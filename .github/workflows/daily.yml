@@ -1,61 +1,44 @@
 name: daily
-# Collects events, updates the database and publishes the site on GitHub Pages.
-# State (SQLite + Instagram pacing) lives in the `data` release, not in git.
+# Publishes the site on GitHub Pages every day, even when the owner's Mac is off.
+# Instagram refuses GitHub's IPs (ig-probe, 2026-11-27: login required), so Instagram + Claude run on
+# the Mac (run-daily.sh), which uploads the database to the `data` release and triggers this workflow.
+# Here: restore that database, refresh conciertos.club (structured data, no Claude), build, deploy.
+# This job never uploads the database, so it can't overwrite a newer one from the Mac.
 on:
   schedule:
-    - cron: "17 4 * * *"   # 05:17 / 06:17 Spain
+    - cron: "17 4 * * *"
   workflow_dispatch:
-    inputs:
-      max:
-        description: "Instagram accounts to refresh"
-        default: "120"
-      discover:
-        description: "New accounts to discover"
-        default: "30"
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
 concurrency:
-  group: daily
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
 
 jobs:
-  update:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 340   # Instagram is paced ~1.5 min per account on purpose
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
       - run: pip install -r requirements.txt
-      - run: npm install -g @anthropic-ai/claude-code
-      - name: Restore state
+      - name: Restore database from the Mac
         run: |
           mkdir -p data
           if gh release download data -p state.tar.gz -D /tmp 2>/dev/null; then tar xzf /tmp/state.tar.gz; fi
           ls -la data
-      - name: Collect, extract, build
-        run: python -m agenda daily --max "${{ inputs.max || '120' }}" --discover "${{ inputs.discover || '30' }}"
-      - name: Save state
-        if: always()
-        run: |
-          [ -f data/agenda.db ] || exit 0
-          sqlite3 data/agenda.db "PRAGMA wal_checkpoint(TRUNCATE);" || true
-          tar czf state.tar.gz data/agenda.db $( [ -f data/ig_pace.json ] && echo data/ig_pace.json )
-          gh release view data >/dev/null 2>&1 || gh release create data --title "Data" --notes "Database state, overwritten daily."
-          for i in 1 2 3 4; do gh release upload data state.tar.gz --clobber && break; sleep $((i*30)); done
+      - run: python -m agenda cloud
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
   deploy:
-    needs: update
+    needs: build
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:

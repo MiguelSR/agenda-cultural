@@ -56,14 +56,16 @@ static page `site/index.html` (filters by province, style, dates; directory of p
   caption lacks the date/venue (`needs_poster`).
 
 **Scheduling and hosting**
-- Owner wants it on **GitHub Pages, updated by a cron that doesn't depend on their Mac** (2026-11-27).
-  Plan: repo `MiguelSR/agenda-cultural`, site at miguelsr.js.org/agenda-cultural, workflow
-  `.github/workflows/daily.yml` (state in the `data` release like Metal Atlas; Claude via
-  `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`). Open question: whether Instagram answers
-  from GitHub's datacenter IPs — `ig-probe.yml` checks it with one request. If it doesn't, the
-  Instagram part has to stay on the Mac (`run-daily.sh` + `launchd/` plist, owner installs it).
-- Claude was not allowed to create the public repo or install the launchd job itself: the owner
-  does those steps (or grants the permission).
+- Site: GitHub Pages, repo `MiguelSR/agenda-cultural` (public), https://miguelsr.js.org/agenda-cultural/.
+- **Instagram refuses GitHub's runners** (probe 2026-11-27: anonymous profile page → login required).
+  So the Mac does Instagram + Claude + radar + conciertos.club (`run-daily.sh`, launchd plist in
+  `launchd/`), then `publish.sh` uploads `data/agenda.db` to the `data` release and triggers
+  `daily.yml`. Consequence: Claude runs with the owner's local session; **no Claude token in GitHub**
+  (the owner asked why GitHub would need it — it doesn't with this split).
+- `daily.yml` also runs on a cron so the site keeps updating when the Mac is off: it restores the DB,
+  refreshes conciertos.club (`python -m agenda cloud`), builds and deploys. It never uploads the DB,
+  so it can't overwrite a newer one from the Mac.
+- The owner approved creating the public repo (2026-11-27). The launchd job is installed by the owner.
 - conciertos.club's Sevilla sister site uses the old template (`<li itemscope itemtype=MusicEvent>`,
   windows-1252); the parser handles both.
 

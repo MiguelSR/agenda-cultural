@@ -65,6 +65,7 @@ def main(argv=None) -> None:
     dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
     dl.add_argument("--discover", type=int, default=40)
     sub.add_parser("status")
+    sub.add_parser("cloud")  # GitHub Actions: no Instagram, no Claude
     a = ap.parse_args(argv)
     con = db.connect()
     if a.cmd == "seed":
@@ -97,6 +98,9 @@ def main(argv=None) -> None:
                 print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
     elif a.cmd == "status":
         status(con)
+    elif a.cmd == "cloud":
+        cc.update(con)
+        site.build(con)
 
 
 if __name__ == "__main__":
