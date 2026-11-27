@@ -1,0 +1,151 @@
+"""Anonymous, slow Instagram access: one page request per profile (bio + 12 latest posts).
+
+Pacing state lives in data/ig_pace.json so every process (discovery, daily refresh, manual
+checks) shares it: at most one request every IG_MIN_GAP (+jitter) seconds, and after a block
+(401/429/"please wait") nothing is requested until the cooldown ends. Never bypass it — a burst
+gets the owner's IP blocked, browser included (same lesson as Metal Atlas with iTunes).
+"""
+from __future__ import annotations
+
+import fcntl
+import json
+import random
+import re
+import time
+from dataclasses import dataclass, field
+
+import instaloader
+from instaloader.exceptions import (BadResponseException, ConnectionException,
+                                    LoginRequiredException, QueryReturnedNotFoundException)
+
+from .config import IG_COOLDOWN, IG_JITTER, IG_MIN_GAP, PACE_FILE
+
+IG_EPOCH_MS = 1314220021721
+MENTION_RE = re.compile(r"(?<![\w.])@([A-Za-z0-9_](?:[A-Za-z0-9_.]{0,28}[A-Za-z0-9_])?)")
+
+
+class Blocked(Exception):
+    """Instagram is throttling us; the cooldown has been recorded."""
+
+
+class NotFound(Exception):
+    pass
+
+
+class Private(Exception):
+    pass
+
+
+@dataclass
+class Profile:
+    username: str
+    full_name: str = ""
+    bio: str = ""
+    followers: int | None = None
+    external_url: str | None = None
+    posts: list[dict] = field(default_factory=list)
+
+
+def _read_state() -> dict:
+    try:
+        return json.loads(PACE_FILE.read_text())
+    except (FileNotFoundError, ValueError):
+        return {"last": 0, "cooldown_until": 0, "strikes": 0}
+
+
+def _write_state(st: dict) -> None:
+    PACE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    PACE_FILE.write_text(json.dumps(st))
+
+
+def cooldown_left() -> float:
+    return max(0.0, _read_state().get("cooldown_until", 0) - time.time())
+
+
+def _wait_turn() -> None:
+    """Block until this process may send the next request, then claim the slot."""
+    PACE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(PACE_FILE.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        st = _read_state()
+        if st.get("cooldown_until", 0) > time.time():
+            raise Blocked(f"cooling down for {int(st['cooldown_until'] - time.time())} s")
+        wait = st.get("last", 0) + IG_MIN_GAP + random.uniform(0, IG_JITTER) - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        st["last"] = time.time()
+        _write_state(st)
+
+
+def _record(ok: bool) -> None:
+    st = _read_state()
+    if ok:
+        st["strikes"] = 0
+    else:
+        st["strikes"] = st.get("strikes", 0) + 1
+        st["cooldown_until"] = time.time() + IG_COOLDOWN * 2 ** (st["strikes"] - 1)
+    _write_state(st)
+
+
+_loader: instaloader.Instaloader | None = None
+
+
+def _context():
+    global _loader
+    if _loader is None:
+        _loader = instaloader.Instaloader(max_connection_attempts=1, quiet=True)
+    return _loader.context
+
+
+def post_time(pk: str | int) -> float:
+    return ((int(pk) >> 23) + IG_EPOCH_MS) / 1000
+
+
+def mentions(text: str) -> list[str]:
+    out = []
+    for m in MENTION_RE.findall(text or ""):
+        m = m.lower().rstrip(".")
+        if m not in out:
+            out.append(m)
+    return out
+
+
+def fetch(username: str) -> Profile:
+    """One request: profile page data with bio and the latest 12 posts."""
+    _wait_turn()
+    try:
+        page = _context().get_page_data(f"{username}/")
+    except QueryReturnedNotFoundException:
+        _record(True)
+        raise NotFound(username)
+    except LoginRequiredException:
+        _record(True)
+        raise Private(username)
+    except (ConnectionException, BadResponseException) as e:
+        msg = str(e)
+        if re.search(r"429|401|wait a few minutes|rate limit|checkpoint|login", msg, re.I):
+            _record(False)
+            raise Blocked(msg[:200])
+        _record(True)
+        raise NotFound(f"{username}: {msg[:200]}")
+    _record(True)
+    users = [d["xig_user_by_username"] for d in page if isinstance(d.get("xig_user_by_username"), dict)]
+    if not users:
+        raise NotFound(username)
+    info = next((u for u in users if "biography" in u or "full_name" in u), {})
+    timeline = next((u["polaris_ordered_timeline_connection"] for u in users
+                     if "polaris_ordered_timeline_connection" in u), None)
+    if info.get("is_private"):
+        raise Private(username)
+    links = [b.get("url") for b in (info.get("bio_links") or []) if b.get("url")]
+    prof = Profile(username=username, full_name=info.get("full_name") or "", bio=info.get("biography") or "",
+                   followers=info.get("follower_count"), external_url=links[0] if links else None)
+    for e in (timeline or {}).get("edges", []):
+        n = e.get("node") or {}
+        cap = ((n.get("caption") or {}).get("text")) or ""
+        prof.posts.append({
+            "shortcode": n.get("code"), "taken_at": post_time(n["pk"]) if n.get("pk") else None,
+            "caption": cap, "alt": n.get("accessibility_caption") or "",
+            "image_url": n.get("display_uri"), "mentions": mentions(cap),
+        })
+    return prof

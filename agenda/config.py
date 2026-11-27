@@ -1,0 +1,89 @@
+"""Paths, provinces and the style taxonomy shared by every module."""
+from __future__ import annotations
+
+import glob
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+DB_PATH = DATA / "agenda.db"
+RAW = DATA / "raw"
+IMG = DATA / "img"
+SITE = ROOT / "site"
+PACE_FILE = DATA / "ig_pace.json"
+
+USER_AGENT_CC = "AgendaCultural/0.1 (personal, non-commercial event digest)"
+
+# Instagram: one profile request per account, at most one every IG_MIN_GAP seconds.
+IG_MIN_GAP = float(os.environ.get("AGENDA_IG_GAP", "90"))
+IG_JITTER = 30.0
+# First block → wait this long; each further consecutive block doubles it.
+IG_COOLDOWN = 60 * 60
+
+CC_DELAY = 5.0  # seconds between conciertos.club requests
+
+
+def claude_bin() -> str:
+    """The Claude Code CLI: $CLAUDE_BIN, the PATH, or the newest VS Code extension binary."""
+    if os.environ.get("CLAUDE_BIN"):
+        return os.environ["CLAUDE_BIN"]
+    for d in os.environ.get("PATH", "").split(":"):
+        p = Path(d) / "claude"
+        if p.is_file():
+            return str(p)
+    found = sorted(glob.glob(os.path.expanduser(
+        "~/.vscode/extensions/anthropic.claude-code-*/resources/native-binary/claude")))
+    if not found:
+        raise RuntimeError("Claude Code CLI not found; set CLAUDE_BIN")
+    return found[-1]
+
+
+# Province name → conciertos.club slug. Canonical names are what the site shows.
+PROVINCES: dict[str, str] = {
+    "A Coruña": "a-coruna", "Álava": "alava-vitoria-gasteiz", "Albacete": "albacete",
+    "Alicante": "alicante", "Almería": "almeria", "Asturias": "asturias", "Ávila": "avila",
+    "Badajoz": "badajoz", "Baleares": "baleares", "Barcelona": "barcelona", "Bizkaia": "bilbao-bizkaia",
+    "Burgos": "burgos", "Cáceres": "caceres", "Cádiz": "cadiz", "Cantabria": "cantabria-santander",
+    "Castellón": "castellon", "Ceuta": "ceuta", "Ciudad Real": "ciudad-real", "Córdoba": "cordoba",
+    "Cuenca": "cuenca", "Gipuzkoa": "gipuzkoa-san-sebastian-donostia", "Girona": "girona",
+    "Granada": "granada", "Guadalajara": "guadalajara", "Huelva": "huelva", "Huesca": "huesca",
+    "Jaén": "jaen", "La Rioja": "la-rioja-logrono", "Las Palmas": "las-palmas", "León": "leon",
+    "Lleida": "lleida", "Lugo": "lugo", "Madrid": "madrid", "Málaga": "malaga", "Melilla": "melilla",
+    "Murcia": "murcia", "Navarra": "navarra-pamplona-iruna", "Ourense": "ourense", "Palencia": "palencia",
+    "Pontevedra": "pontevedra-vigo", "Salamanca": "salamanca", "Santa Cruz de Tenerife": "tenerife",
+    "Segovia": "segovia", "Sevilla": "sevilla", "Soria": "soria", "Tarragona": "tarragona",
+    "Teruel": "teruel", "Toledo": "toledo", "Valencia": "valencia", "Valladolid": "valladolid",
+    "Zamora": "zamora", "Zaragoza": "zaragoza",
+}
+
+# Styles the site filters by. The LLM and the conciertos.club mapping both use these keys.
+STYLES: dict[str, str] = {
+    "metal": "Metal",
+    "hardcore": "Hardcore",
+    "punk": "Punk",
+    "postpunk": "Post-punk / Noise",
+    "emo": "Emo / Post-hardcore",
+    "indie": "Indie / Alternativo",
+    "rock": "Rock / Garage",
+    "flamenco": "Flamenco",
+    "jazz": "Jazz / Blues",
+    "electronica": "Electrónica / Experimental",
+    "folk": "Folk / Cantautor",
+    "hiphop": "Hip-hop",
+    "otros": "Otros",
+}
+
+# conciertos.club "estilo" → (styles, fit). fit 0 = mainstream/commercial (hidden by default).
+CC_STYLE = {
+    "Metal/Rock duro": (["metal"], 2), "Punk/Hardcore": (["punk", "hardcore"], 2),
+    "Post-Punk": (["postpunk"], 2), "Rock and roll/Garage": (["rock"], 2),
+    "Rock/Rock Alternativo": (["rock", "indie"], 1), "Pop-rock/Indie": (["indie"], 1),
+    "Flamenco/Copla": (["flamenco"], 1), "Jazz/Swing": (["jazz"], 1), "Blues/RNB": (["jazz"], 1),
+    "Electrónica": (["electronica"], 1), "Experimental": (["electronica"], 2),
+    "Folk": (["folk"], 1), "Cantautores": (["folk"], 1), "Americana/Folk Rock/Country": (["folk", "rock"], 1),
+    "Mestizaje/Fusión": (["otros"], 1), "Reggae/Ska": (["otros"], 1), "Soul/Funk": (["jazz"], 1),
+    "Hip-Hop": (["hiphop"], 0), "Urbana/Reggaeton/Trap": (["hiphop"], 0), "Pop": (["otros"], 0),
+    "Música ligera": (["otros"], 0), "Versiones/Tributos": (["otros"], 0), "Música Latina": (["otros"], 0),
+    "Musicales/Teatro musical": (["otros"], 0), "Clásica": (["otros"], 1),
+}

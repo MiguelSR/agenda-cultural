@@ -1,0 +1,63 @@
+name: daily
+# Collects events, updates the database and publishes the site on GitHub Pages.
+# State (SQLite + Instagram pacing) lives in the `data` release, not in git.
+on:
+  schedule:
+    - cron: "17 4 * * *"   # 05:17 / 06:17 Spain
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Instagram accounts to refresh"
+        default: "120"
+      discover:
+        description: "New accounts to discover"
+        default: "30"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340   # Instagram is paced ~1.5 min per account on purpose
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install -r requirements.txt
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Restore state
+        run: |
+          mkdir -p data
+          if gh release download data -p state.tar.gz -D /tmp 2>/dev/null; then tar xzf /tmp/state.tar.gz; fi
+          ls -la data
+      - name: Collect, extract, build
+        run: python -m agenda daily --max "${{ inputs.max || '120' }}" --discover "${{ inputs.discover || '30' }}"
+      - name: Save state
+        if: always()
+        run: |
+          [ -f data/agenda.db ] || exit 0
+          sqlite3 data/agenda.db "PRAGMA wal_checkpoint(TRUNCATE);" || true
+          tar czf state.tar.gz data/agenda.db $( [ -f data/ig_pace.json ] && echo data/ig_pace.json )
+          gh release view data >/dev/null 2>&1 || gh release create data --title "Data" --notes "Database state, overwritten daily."
+          for i in 1 2 3 4; do gh release upload data state.tar.gz --clobber && break; sleep $((i*30)); done
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

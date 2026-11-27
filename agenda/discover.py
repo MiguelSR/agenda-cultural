@@ -1,0 +1,102 @@
+"""Snowball discovery of the scene through @mentions in captions.
+
+Instagram's "following" lists need a login, so the graph is built from mentions instead:
+posters tag bands, bands tag promoters and venues, promoters tag each other. An account's
+mentions are only followed when the account is a seed or was classified as relevant (fit ≥ 2)
+and based in Spain, which keeps the crawl inside the scene.
+"""
+from __future__ import annotations
+
+import json
+import time
+
+from . import classify, ig
+
+EDGES = """CREATE TABLE IF NOT EXISTS edges (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst))"""
+
+
+def store_profile(con, prof: ig.Profile) -> None:
+    last = max((p["taken_at"] or 0 for p in prof.posts), default=None)
+    con.execute("UPDATE accounts SET full_name=?, bio=?, followers=?, external_url=?, status='ok',"
+                " last_fetched=?, last_post=COALESCE(?, last_post) WHERE username=?",
+                (prof.full_name, prof.bio, prof.followers, prof.external_url, time.time(), last, prof.username))
+    for p in prof.posts:
+        if not p["shortcode"]:
+            continue
+        con.execute("INSERT INTO posts(shortcode, username, taken_at, caption, alt, image_url, mentions)"
+                    " VALUES (?,?,?,?,?,?,?) ON CONFLICT(shortcode) DO UPDATE SET caption=excluded.caption,"
+                    " image_url=excluded.image_url",
+                    (p["shortcode"], prof.username, p["taken_at"], p["caption"], p["alt"], p["image_url"],
+                     json.dumps(p["mentions"])))
+
+
+def expand(con) -> int:
+    """Follow mentions of relevant accounts that haven't been expanded yet. Returns new accounts."""
+    con.execute(EDGES)
+    # Idempotent: edges already recorded are skipped, so refreshed accounts add only new mentions.
+    rows = con.execute(
+        "SELECT username, bio FROM accounts WHERE status='ok' AND (source IN ('seed','web') OR"
+        " (fit >= 2 AND country='ES'))").fetchall()
+    new = 0
+    for src, bio in rows:
+        seen = set(ig.mentions(bio or ""))  # "booking @x", "📍 @sala" — often the best leads
+        for (m,) in con.execute("SELECT mentions FROM posts WHERE username=?", (src,)).fetchall():
+            seen.update(json.loads(m or "[]"))
+        seen.discard(src)
+        for dst in seen:
+            if con.execute("INSERT OR IGNORE INTO edges VALUES (?, ?)", (src, dst)).rowcount:
+                new += _add_mention(con, dst, src)
+    con.commit()
+    return new
+
+
+def _add_mention(con, dst: str, src: str) -> int:
+    from .db import add_account
+    is_new = add_account(con, dst, "mention", src)
+    con.execute("UPDATE accounts SET mentions = mentions + 1 WHERE username=?", (dst,))
+    return int(is_new)
+
+
+def next_pending(con):
+    return con.execute(
+        "SELECT username FROM accounts WHERE status='pending' ORDER BY"
+        " CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END, mentions DESC, rowid LIMIT 1").fetchone()
+
+
+def run(con, max_fetch: int = 50, min_mentions: int = 1, log=print) -> dict:
+    """Fetch up to max_fetch pending accounts (paced), classifying and expanding as it goes."""
+    stats = {"fetched": 0, "missing": 0, "private": 0, "new": 0, "blocked": False}
+    expand(con)
+    while stats["fetched"] < max_fetch:
+        row = next_pending(con)
+        if row is None:
+            break
+        u = row["username"]
+        m = con.execute("SELECT mentions, source FROM accounts WHERE username=?", (u,)).fetchone()
+        if m["source"] == "mention" and m["mentions"] < min_mentions:
+            break
+        try:
+            prof = ig.fetch(u)
+            store_profile(con, prof)
+            stats["fetched"] += 1
+            log(f"  ✓ {u}: {len(prof.posts)} posts, {prof.followers} seguidores")
+        except ig.NotFound as e:
+            con.execute("UPDATE accounts SET status='missing', last_fetched=?, note=? WHERE username=?",
+                        (time.time(), str(e)[:200], u))
+            stats["missing"] += 1
+            log(f"  · {u}: no encontrada")
+        except ig.Private:
+            con.execute("UPDATE accounts SET status='private', last_fetched=? WHERE username=?", (time.time(), u))
+            stats["private"] += 1
+            log(f"  · {u}: privada")
+        except ig.Blocked as e:
+            stats["blocked"] = True
+            log(f"  ✗ Instagram pide pausa: {e}")
+            break
+        con.commit()
+        if stats["fetched"] and stats["fetched"] % 12 == 0:
+            classify.classify_pending(con)
+            stats["new"] += expand(con)
+    classify.classify_pending(con)
+    stats["new"] += expand(con)
+    return stats

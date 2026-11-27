@@ -1,0 +1,13 @@
+# Instagram accounts that start the discovery (one per line, # for comments).
+# Owner's picks, 2026-11-27
+sopajervia
+_poderadolescente
+distortiongirl
+nooiraxproducciones
+alpujarrakofest
+# Venues the owner goes to (handles taken from each venue's own website)
+salatrinchera            # La Trinchera, Málaga
+salaplantabaja           # Planta Baja, Granada
+wurlitzerballroom        # Wurlitzer Ballroom, Madrid
+sala_copernico_conciertos # Copérnico, Madrid
+# Sala El Tren (Granada): handle not on its website; expected to appear through mentions

@@ -1,0 +1,12 @@
+#!/bin/zsh
+# Daily run, started by launchd (~/Library/LaunchAgents/com.miguel.agenda-cultural.plist).
+# Takes several hours: Instagram requests are paced ~1.5 min apart on purpose.
+cd "$(dirname "$0")" || exit 1
+mkdir -p logs
+export PYTHONUNBUFFERED=1
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
+LOG="logs/daily-$(date +%F).log"
+./.venv/bin/python -m agenda daily >> "$LOG" 2>&1
+if [[ -x ./publish.sh ]]; then ./publish.sh >> "$LOG" 2>&1; fi
+# keep two weeks of logs
+find logs -name 'daily-*.log' -mtime +14 -delete

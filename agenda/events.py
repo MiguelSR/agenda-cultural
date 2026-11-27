@@ -1,0 +1,231 @@
+"""Event extraction with Claude: Instagram posts (caption, then poster if needed) and radar.squat.net."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import time
+import urllib.request
+
+from . import llm
+from .cc import event_key
+from .config import IMG, PROVINCES, STYLES, USER_AGENT_CC
+from .db import upsert_event
+
+WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+EVENT = {
+    "type": "object",
+    "properties": {
+        "post": {"type": "string"},
+        "title": {"type": "string"},
+        "artists": {"type": "array", "items": {"type": "string"}},
+        "date": {"type": "string", "description": "YYYY-MM-DD"},
+        "time": {"type": "string", "description": "HH:MM or ''"},
+        "venue": {"type": "string"}, "city": {"type": "string"},
+        "province": {"type": "string", "enum": [""] + list(PROVINCES)},
+        "genres": {"type": "array", "items": {"type": "string", "enum": list(STYLES)}},
+        "price": {"type": "string"},
+        "fit": {"type": "integer", "minimum": 0, "maximum": 3},
+        "description": {"type": "string", "description": "Spanish, max 25 words"},
+    },
+    "required": ["post", "title", "artists", "date", "time", "venue", "city", "province", "genres",
+                 "price", "fit", "description"],
+}
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "events": {"type": "array", "items": EVENT},
+        "needs_poster": {"type": "array", "items": {"type": "string"},
+                         "description": "post ids announcing an event whose date/venue is only on the image"},
+    },
+    "required": ["events", "needs_poster"],
+}
+
+RULES = """Rules:
+- Only real upcoming events open to the public (concerts, festivals, DJ sets, jams, theatre, film,
+  exhibitions, talks with music/culture, flamenco shows...). Skip merch, recaps of past shows,
+  "thank you" posts, band news without a date, recruitment, assemblies, political calls.
+- A post can announce several events (a tour, a monthly calendar): output one item per date & place
+  in Spain. Skip dates outside Spain.
+- Resolve relative dates ("SÁBADO 28", "este viernes", "mañana") against the post date: the event is
+  on or after the post date (within ~4 months). Never invent a date: if unknown, skip the event
+  (or list the post in needs_poster when the image probably has it).
+- venue/city/province: use the account context when the post doesn't say (a venue's own posts are at
+  that venue). province must be one of the allowed Spanish provinces.
+- fit: 3 core underground (metal, hardcore, punk, DIY, CSA), 2 independent/niche (incl. flamenco,
+  jazz, experimental), 1 generalist, 0 mainstream pop / reggaeton / trap / tribute / nightclub party.
+- price like "10 €", "gratis", "socios", or ''. artists: real performer names, not handles: turn
+  "@wearenoviembre" into "Noviembre" when the post makes the name clear; otherwise the handle without @.
+- title: the bill as people would say it ("Liturgy + Simón del Desierto"), not a description.
+"""
+
+IG_PROMPT = """Extract events from these Instagram posts for a Spanish underground cultural agenda.
+Today is {today}.
+
+""" + RULES + """
+Posts (JSON):
+{data}
+"""
+
+POSTER_PROMPT = """These Instagram posts announce events but the details are on the poster image.
+Read each image file with the Read tool (paths given) and extract the events. Today is {today}.
+
+""" + RULES + """
+Posts (JSON):
+{data}
+"""
+
+RADAR_PROMPT = """Events from radar.squat.net (self-managed social centres in Spain). Keep only cultural
+events (concerts, jams, DJ, festivals, theatre, film, exhibitions, presentations, cultural workshops);
+skip assemblies, political talks, fundraising meals without a show, games, sports, classes. Use the
+event id as "post". Today is {today}.
+
+""" + RULES + """
+Events (JSON):
+{data}
+"""
+
+
+def _date_label(ts: float) -> str:
+    d = dt.datetime.fromtimestamp(ts)
+    return f"{d:%Y-%m-%d} ({WEEKDAYS[d.weekday()]})"
+
+
+def _clean(ev: dict) -> dict | None:
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", ev.get("date") or ""):
+        return None
+    ev = {k: (v.strip() if isinstance(v, str) else v) for k, v in ev.items()}
+    ev["time"] = ev["time"] if re.fullmatch(r"\d{1,2}:\d{2}", ev.get("time") or "") else None
+    for k in ("venue", "city", "province", "price"):
+        ev[k] = ev.get(k) or None
+    ev["artists"] = [a.lstrip("@") for a in ev.get("artists") or [] if a.strip()]
+    if re.search(r"\btribut|\btribute\b|\bversiones\b|cover band", f"{ev.get('title')} {ev.get('description')}", re.I):
+        ev["fit"] = 0  # the owner doesn't want tributes; the model is inconsistent about it
+    ev["key"] = event_key(ev["date"], ev["venue"] or ev["city"], (ev["artists"] or [ev["title"]])[0])
+    return ev
+
+
+def _save(con, items: list[dict], sources: dict[str, dict], images: dict[str, str]) -> int:
+    n = 0
+    for raw in items:
+        ev = _clean(raw)
+        src = sources.get(raw.get("post"))
+        if ev is None or src is None:
+            continue
+        ev["image_url"] = images.get(raw["post"])
+        upsert_event(con, ev, src)
+        n += 1
+    return n
+
+
+def extract_ig(con, days: int = 60, batch: int = 8, log=print) -> int:
+    """Posts not yet processed, from relevant accounts (or seeds), posted in the last `days`."""
+    since = time.time() - days * 86400
+    today = dt.date.today().isoformat()
+    total = 0
+    while True:
+        rows = con.execute(
+            "SELECT p.*, a.full_name, a.kind, a.province, a.city, a.note FROM posts p JOIN accounts a"
+            " USING(username) WHERE p.extracted=0 AND p.taken_at>=? AND (a.fit>=1 OR a.source='seed')"
+            " AND COALESCE(a.country,'ES')='ES' ORDER BY p.taken_at DESC LIMIT ?", (since, batch)).fetchall()
+        if not rows:
+            return total
+        data = [{"post": r["shortcode"], "account": r["username"], "account_name": r["full_name"],
+                 "account_kind": r["kind"], "account_place": ", ".join(x for x in (r["city"], r["province"]) if x),
+                 "posted": _date_label(r["taken_at"]), "caption": (r["caption"] or "")[:1800],
+                 "image_alt": r["alt"]} for r in rows]
+        res = llm.ask(IG_PROMPT.format(today=today, data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
+        by = {r["shortcode"]: r for r in rows}
+        sources = {c: {"type": "ig", "url": f"https://www.instagram.com/p/{c}/", "account": r["username"]}
+                   for c, r in by.items()}
+        images = {c: r["image_url"] for c, r in by.items()}
+        n = _save(con, res["events"], sources, images)
+        con.commit()  # never hold the write lock during an LLM call
+        poster = [c for c in res.get("needs_poster", []) if c in by]
+        if poster:
+            n += _from_posters(con, [by[c] for c in poster], sources, images, today)
+        con.executemany("UPDATE posts SET extracted=1 WHERE shortcode=?", [(c,) for c in by])
+        con.commit()
+        total += n
+        log(f"  {len(rows)} posts → {n} eventos ({len(poster)} carteles leídos)")
+
+
+def _download(url: str, path) -> bool:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            path.write_bytes(r.read())
+        return True
+    except Exception:
+        return False
+
+
+def _from_posters(con, rows, sources, images, today) -> int:
+    IMG.mkdir(parents=True, exist_ok=True)
+    data = []
+    for r in rows:
+        p = IMG / f"{r['shortcode']}.jpg"
+        if r["image_url"] and (p.exists() or _download(r["image_url"], p)):
+            data.append({"post": r["shortcode"], "image_path": str(p), "account": r["username"],
+                         "account_place": ", ".join(x for x in (r["city"], r["province"]) if x),
+                         "posted": _date_label(r["taken_at"]), "caption": (r["caption"] or "")[:600]})
+    if not data:
+        return 0
+    res = llm.ask(POSTER_PROMPT.format(today=today, data=json.dumps(data, ensure_ascii=False, indent=1)),
+                  SCHEMA, images=True)
+    return _save(con, res["events"], sources, images)
+
+
+# --- radar.squat.net -------------------------------------------------------------------------
+
+RADAR = "https://radar.squat.net/api/1.2/search/events.json"
+
+
+def _radar_day(day: str) -> list[dict]:
+    url = f"{RADAR}?facets%5Bcountry%5D%5B%5D=ES&facets%5Bdate%5D%5B%5D={day}&limit=200"
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT_CC})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        res = json.load(r).get("result") or {}
+    out = []
+    for e in res.values():
+        place = (e.get("offline") or [{}])[0]
+        addr = place.get("address") or {}
+        start = ((e.get("date_time") or [{}])[0]).get("time_start") or ""
+        body = re.sub(r"<[^>]+>", " ", (e.get("body") or {}).get("value") or "")
+        out.append({"post": e["uuid"], "title": e.get("title"), "start": start[:16],
+                    "place": addr.get("name_line") or place.get("title"), "city": addr.get("locality"),
+                    "price": e.get("price"), "text": re.sub(r"\s+", " ", body)[:700], "url": e.get("url")})
+    return out
+
+
+def update_radar(con, days: int = 21, log=print) -> int:
+    today = dt.date.today()
+    seen = {r[0] for r in con.execute("SELECT url FROM radar_seen")} if _radar_table(con) else set()
+    items = []
+    for i in range(days):
+        day = (today + dt.timedelta(days=i)).isoformat()
+        try:
+            items += [x for x in _radar_day(day) if x["url"] not in seen and x["start"][:10] == day]
+        except Exception as e:
+            log(f"  ✗ radar {day}: {e}")
+        time.sleep(3)
+    uniq = {x["post"]: x for x in items}
+    items = list(uniq.values())
+    total = 0
+    for k in range(0, len(items), 15):
+        chunk = items[k:k + 15]
+        data = [{kk: v for kk, v in x.items() if kk != "url"} for x in chunk]
+        res = llm.ask(RADAR_PROMPT.format(today=today.isoformat(), data=json.dumps(data, ensure_ascii=False, indent=1)),
+                      SCHEMA)
+        sources = {x["post"]: {"type": "radar", "url": x["url"], "account": x["place"]} for x in chunk}
+        total += _save(con, res["events"], sources, {})
+        con.executemany("INSERT OR IGNORE INTO radar_seen VALUES (?)", [(x["url"],) for x in chunk])
+        con.commit()
+    log(f"  radar.squat.net: {len(items)} actividades nuevas → {total} eventos culturales")
+    return total
+
+
+def _radar_table(con) -> bool:
+    con.execute("CREATE TABLE IF NOT EXISTS radar_seen (url TEXT PRIMARY KEY)")
+    return True

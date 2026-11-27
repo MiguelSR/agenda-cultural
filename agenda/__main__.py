@@ -1,0 +1,103 @@
+"""Command line: python -m agenda <command>. Messages are in Spanish (the owner reads them)."""
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+
+from . import cc, classify, db, discover, events, ig, site
+from .config import ROOT
+
+
+def seed(con) -> None:
+    n = 0
+    for line in (ROOT / "seeds.txt").read_text().splitlines():
+        u = line.split("#", 1)[0].strip()
+        if u:
+            n += db.add_account(con, u, "seed")
+            con.execute("UPDATE accounts SET source='seed' WHERE username=?", (u.lower(),))
+    con.commit()
+    print(f"semillas nuevas: {n}")
+
+
+def refresh(con, max_fetch: int) -> None:
+    """Re-fetch tracked accounts (relevant promoters/venues/collectives), least recently fetched first."""
+    rows = con.execute(
+        "SELECT username FROM accounts WHERE status='ok' AND (source='seed' OR (fit>=2 AND country='ES' AND kind IN"
+        " ('promoter','venue','collective','festival','media'))) AND COALESCE(last_fetched,0) < ?"
+        " ORDER BY last_fetched LIMIT ?", (time.time() - 20 * 3600, max_fetch)).fetchall()
+    print(f"refrescando {len(rows)} cuentas")
+    for (u,) in rows:
+        try:
+            discover.store_profile(con, ig.fetch(u))
+            con.commit()
+        except (ig.NotFound, ig.Private) as e:
+            print(f"  · {u}: {type(e).__name__}")
+        except ig.Blocked as e:
+            print(f"  ✗ Instagram pide pausa: {e}")
+            break
+
+
+def status(con) -> None:
+    q = lambda s, *a: con.execute(s, a).fetchall()
+    print("cuentas por estado:", dict(q("SELECT status, COUNT(*) FROM accounts GROUP BY status")))
+    print("relevantes (fit≥2, España) por tipo:",
+          dict(q("SELECT kind, COUNT(*) FROM accounts WHERE fit>=2 AND country='ES' GROUP BY kind")))
+    print("pendientes con ≥2 menciones:", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND mentions>=2")[0][0])
+    print("eventos futuros:", q("SELECT COUNT(*) FROM events WHERE date>=date('now')")[0][0])
+    left = ig.cooldown_left()
+    if left:
+        print(f"Instagram en pausa {int(left // 60)} min más")
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="agenda")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("seed")
+    d = sub.add_parser("discover"); d.add_argument("--max", type=int, default=40)
+    d.add_argument("--min-mentions", type=int, default=1)
+    sub.add_parser("classify")
+    c = sub.add_parser("cc"); c.add_argument("provinces", nargs="*")
+    sub.add_parser("radar")
+    sub.add_parser("extract")
+    sub.add_parser("build")
+    r = sub.add_parser("refresh"); r.add_argument("--max", type=int, default=150)
+    dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
+    dl.add_argument("--discover", type=int, default=40)
+    sub.add_parser("status")
+    a = ap.parse_args(argv)
+    con = db.connect()
+    if a.cmd == "seed":
+        seed(con)
+    elif a.cmd == "discover":
+        print(discover.run(con, a.max, a.min_mentions))
+    elif a.cmd == "classify":
+        print(classify.classify_pending(con), "clasificadas")
+    elif a.cmd == "cc":
+        cc.update(con, a.provinces or None)
+    elif a.cmd == "radar":
+        events.update_radar(con)
+    elif a.cmd == "extract":
+        events.extract_ig(con)
+    elif a.cmd == "build":
+        site.build(con)
+    elif a.cmd == "refresh":
+        refresh(con, a.max)
+    elif a.cmd == "daily":
+        print(time.strftime("== %Y-%m-%d %H:%M"))
+        steps = [("conciertos.club", lambda: cc.update(con)), ("radar", lambda: events.update_radar(con)),
+                 ("instagram", lambda: refresh(con, a.max)),
+                 ("descubrimiento", lambda: print(discover.run(con, a.discover, 2))),
+                 ("extracción", lambda: events.extract_ig(con)), ("web", lambda: site.build(con))]
+        for name, fn in steps:  # one failing source must not stop the rest
+            print(f"-- {name}")
+            try:
+                fn()
+            except Exception as e:
+                print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
+    elif a.cmd == "status":
+        status(con)
+
+
+if __name__ == "__main__":
+    main()

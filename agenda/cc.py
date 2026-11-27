@@ -1,0 +1,121 @@
+"""conciertos.club (and its sister sites for Granada and Sevilla): events and venue directory.
+
+Province pages carry schema.org MusicEvent microdata; one request per province, CC_DELAY apart.
+robots.txt disallows /promotores and /flamenco — never request those.
+"""
+from __future__ import annotations
+
+import html
+import re
+import time
+import unicodedata
+import urllib.request
+
+from .config import CC_DELAY, CC_STYLE, PROVINCES, USER_AGENT_CC
+from .db import upsert_event
+
+SISTER = {"Granada": "https://www.conciertosengranada.es", "Sevilla": "https://www.escenaensevilla.es"}
+
+LI_RE = re.compile(r'<li itemscope[^>]*>.*?</li>', re.S)  # new template: ListItem; old (Sevilla): MusicEvent
+
+
+def base_url(province: str) -> tuple[str, str]:
+    """(page url, prefix for venue links)."""
+    if province in SISTER:
+        return SISTER[province] + "/", SISTER[province]
+    return f"https://conciertos.club/{PROVINCES[province]}", "https://conciertos.club"
+
+
+def _get(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT_CC})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = r.read()
+        charset = r.headers.get_content_charset()
+    if not charset:
+        m = re.search(rb'charset=["\']?([A-Za-z0-9_-]+)', raw[:4000])
+        charset = m.group(1).decode() if m else "utf-8"
+    return raw.decode(charset, "replace")
+
+
+def _meta(block: str, prop: str) -> str | None:
+    m = re.search(rf'itemprop="{prop}" content="([^"]*)"', block)
+    return html.unescape(m.group(1)).strip() if m else None
+
+
+def norm(s: str | None) -> str:
+    s = unicodedata.normalize("NFKD", (s or "").lower())
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    s = re.sub(r"\b(sala|the|la|el|club|bar|pub|cafe|teatro)\b", " ", s)
+    return re.sub(r"[^a-z0-9]+", "", s)
+
+
+def event_key(date: str, venue: str | None, headliner: str | None) -> str:
+    return f"{date}|{norm(venue)[:20]}|{norm(headliner)[:20]}"
+
+
+def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]]:
+    events, venues = [], {}
+    for li in LI_RE.findall(page):
+        if "schema.org/MusicEvent" not in li and "schema.org/Event" not in li:
+            continue
+        start = _meta(li, "startDate")
+        if not start:
+            continue
+        nm = re.search(r'class="nombre" href="([^"]+)"[^>]*>(.*?)</a>', li, re.S)
+        st = re.search(r'class="estilo">\s*/?\s*([^<]*)<', li)
+        loc = re.search(r'class="local" href="([^"]+)"', li)
+        place = re.search(r'itemprop="location".*?itemprop="name" content="([^"]*)"', li, re.S)
+        venue = html.unescape(place.group(1)).strip() if place else None
+        locality = _meta(li, "addressLocality") or ""
+        city = locality.split(",")[0].strip() or None
+        style = (st.group(1).strip() if st else "") or None
+        genres, fit = CC_STYLE.get(style or "", (["otros"], 1))
+        performers = [html.unescape(p) for p in re.findall(
+            r'itemtype="http://schema.org/MusicGroup">\s*<meta itemprop="name" content="([^"]*)"', li)]
+        title = html.unescape(re.sub(r"<[^>]+>", "", nm.group(2))).strip() if nm else ""
+        title = title or (_meta(li, "name") or "").rstrip(". ")
+        url = nm.group(1) if nm else None
+        if url and url.startswith("/"):
+            url = prefix + url
+        price = _meta(li, "price")
+        pw = re.search(r'class="precio_wrap">(.*?)</span>\s*</div>', li, re.S)
+        price_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(pw.group(1)))).strip() if pw else ""
+        if price_text and not re.search(r"comprar", price_text, re.I):
+            price = None
+        date, _, hour = start.partition("T")
+        events.append({
+            "key": event_key(date, venue, (performers or [title])[0]), "date": date, "time": hour[:5] or None,
+            "title": title, "artists": performers or [title], "venue": venue, "city": city,
+            "province": province, "genres": genres, "price": f"{price} €" if price else (price_text or None), "fit": fit,
+            "description": style, "image_url": _meta(li, "image"), "url": url,
+        })
+        if venue and loc:
+            venues[venue] = {"name": venue, "city": city, "cc_slug": loc.group(1).rsplit("/", 1)[-1]}
+    return events, list(venues.values())
+
+
+def update(con, provinces: list[str] | None = None, log=print) -> int:
+    total = 0
+    today = time.strftime("%Y-%m-%d")
+    for i, prov in enumerate(provinces or list(PROVINCES)):
+        if i:
+            time.sleep(CC_DELAY)
+        url, prefix = base_url(prov)
+        try:
+            page = _get(url)
+        except Exception as e:  # one province failing must not stop the rest
+            log(f"  ✗ {prov}: {e}")
+            continue
+        events, venues = parse(page, prov, prefix)
+        events = [e for e in events if e["date"] >= today]
+        for e in events:
+            src = {"type": "cc", "url": e.pop("url"), "account": None}
+            upsert_event(con, e, src)
+        for v in venues:
+            con.execute("INSERT INTO venues(province, name, city, cc_slug) VALUES (?,?,?,?) ON CONFLICT"
+                        " DO UPDATE SET city=excluded.city, cc_slug=excluded.cc_slug",
+                        (prov, v["name"], v["city"], v["cc_slug"]))
+        con.commit()
+        total += len(events)
+        log(f"  {prov}: {len(events)} eventos, {len(venues)} salas")
+    return total

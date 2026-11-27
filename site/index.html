@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda underground</title>
+<style>
+:root {
+  --bg: #f6f4ef; --panel: #ffffff; --ink: #1d1b18; --muted: #6b665e; --line: #e2ddd3;
+  --accent: #b3261e; --accent-ink: #ffffff; --chip: #ece7dc; --chip-on: #1d1b18; --chip-on-ink: #f6f4ef;
+  --core: #b3261e; --rel: #8a5a00; --gen: #6b665e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141311; --panel: #1d1b18; --ink: #ece7dc; --muted: #9c968b; --line: #2f2c27;
+    --accent: #ff6b5e; --accent-ink: #141311; --chip: #2a2723; --chip-on: #ece7dc; --chip-on-ink: #141311;
+    --core: #ff6b5e; --rel: #e0a840; --gen: #9c968b;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141311; --panel: #1d1b18; --ink: #ece7dc; --muted: #9c968b; --line: #2f2c27;
+  --accent: #ff6b5e; --accent-ink: #141311; --chip: #2a2723; --chip-on: #ece7dc; --chip-on-ink: #141311;
+  --core: #ff6b5e; --rel: #e0a840; --gen: #9c968b;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: inherit; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 16px 48px; }
+header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 20px 0 8px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+h1 span { color: var(--accent); }
+.built { color: var(--muted); font-size: 12px; }
+nav.tabs { margin-left: auto; display: flex; gap: 4px; }
+nav.tabs button, .chip, .qbtn { font: inherit; border: 0; cursor: pointer; border-radius: 999px;
+  background: var(--chip); color: var(--ink); padding: 5px 12px; font-size: 13px; }
+nav.tabs button[aria-pressed="true"], .chip[aria-pressed="true"], .qbtn[aria-pressed="true"] {
+  background: var(--chip-on); color: var(--chip-on-ink); }
+.filters { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0;
+  border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.row label.lbl { color: var(--muted); font-size: 12px; min-width: 56px; }
+input[type=search], input[type=date], select { font: inherit; font-size: 13px; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+input[type=search] { flex: 1 1 180px; min-width: 0; }
+details.prov { position: relative; }
+details.prov summary { list-style: none; cursor: pointer; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 5px 10px; font-size: 13px; }
+details.prov summary::-webkit-details-marker { display: none; }
+details.prov .menu { position: absolute; top: 34px; left: 0; z-index: 10; width: min(320px, 86vw);
+  max-height: 60vh; overflow: auto; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+details.prov .menu label { display: flex; gap: 8px; padding: 3px 4px; font-size: 14px; cursor: pointer; }
+details.prov .menu label small { margin-left: auto; color: var(--muted); }
+details.prov .menu .acts { display: flex; gap: 8px; margin-bottom: 6px; }
+details.prov .menu .acts button { font: inherit; font-size: 12px; background: none; border: 0;
+  color: var(--accent); cursor: pointer; padding: 0; }
+.toggle { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.summary { margin: 16px 0 4px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.sumcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.sumcard h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.sumcard ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
+.sumcard li b { font-weight: 600; }
+.sumcard .more { color: var(--muted); font-size: 13px; }
+.count { color: var(--muted); font-size: 13px; margin: 14px 0 0; }
+.day { margin-top: 18px; }
+.day h2::first-letter { text-transform: uppercase; }
+.day h2 { font-size: 14px; margin: 0 0 8px; padding: 4px 0;
+  border-bottom: 2px solid var(--ink); display: flex; justify-content: space-between; }
+.day h2 small { color: var(--muted); font-weight: 400; text-transform: none; }
+.ev { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ev .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; padding-top: 1px; }
+.ev .title { font-weight: 600; font-size: 16px; }
+.ev .title .fit { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 2px; }
+.ev .artists { font-size: 14px; }
+.ev .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.ev .desc { font-size: 13px; margin-top: 3px; }
+.tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+.tag { font-size: 11px; background: var(--chip); border-radius: 4px; padding: 1px 6px; }
+.src { font-size: 12px; margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; }
+.src a { color: var(--accent); text-decoration: none; }
+.ev img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--chip); }
+.empty { color: var(--muted); padding: 32px 0; text-align: center; }
+.dir { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 14px; }
+.acc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.acc a { font-weight: 600; text-decoration: none; }
+.acc .meta { color: var(--muted); font-size: 12px; }
+.acc .note { font-size: 13px; margin-top: 3px; }
+.dirh { margin: 20px 0 0; font-size: 15px; }
+.legend { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.foot { margin-top: 40px; text-align: center; font-size: 12px; }
+.foot a { color: var(--muted); text-decoration: none; opacity: .7; }
+.foot a:hover { opacity: 1; text-decoration: underline; }
+.srcsec { margin-top: 18px; }
+.srcsec h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 6px; }
+.srcrow { display: flex; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.srcrow .k { color: var(--muted); font-size: 12px; }
+.srcrow .n { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.srcrow a { text-decoration: none; font-weight: 600; }
+.srcnote { color: var(--muted); font-size: 12px; margin-top: 8px; }
+@media (max-width: 560px) {
+  .ev { grid-template-columns: 40px 1fr; }
+  .ev img { display: none; }
+  nav.tabs { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Agenda <span>underground</span></h1>
+    <span class="built" id="built"></span>
+    <nav class="tabs">
+      <button id="tabAgenda" aria-pressed="true">Agenda</button>
+      <button id="tabDir" aria-pressed="false">Directorio</button>
+    </nav>
+  </header>
+
+  <section class="filters" id="filters">
+    <div class="row">
+      <details class="prov" id="provBox">
+        <summary id="provSum">Todas las provincias</summary>
+        <div class="menu">
+          <div class="acts"><button type="button" id="provAll">Todas</button><button type="button" id="provNone">Ninguna</button></div>
+          <div id="provList"></div>
+        </div>
+      </details>
+      <input type="search" id="q" placeholder="Buscar grupo, sala, ciudad…">
+    </div>
+    <div class="row" id="dateRow">
+      <label class="lbl">Cuándo</label>
+      <button class="qbtn" data-range="today">Hoy</button>
+      <button class="qbtn" data-range="weekend">Este finde</button>
+      <button class="qbtn" data-range="7">7 días</button>
+      <button class="qbtn" data-range="30">30 días</button>
+      <button class="qbtn" data-range="all">Todo</button>
+      <input type="date" id="from" aria-label="Desde"> <input type="date" id="to" aria-label="Hasta">
+    </div>
+    <div class="row" id="styleRow"><label class="lbl">Estilo</label></div>
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="core"> Solo escena (punk, metal, DIY…)</label>
+      <label class="toggle"><input type="checkbox" id="mainstream"> Incluir comercial</label>
+    </div>
+  </section>
+
+  <main id="agenda">
+    <div class="summary" id="summary"></div>
+    <p class="count" id="count"></p>
+    <div class="legend"><span><i style="background:var(--core)"></i>escena</span><span><i style="background:var(--rel)"></i>independiente / nicho</span><span><i style="background:var(--gen)"></i>generalista</span></div>
+    <div id="list"></div>
+  </main>
+
+  <main id="directory" hidden>
+    <div class="row" style="margin-top:12px">
+      <button class="chip" data-kind="" aria-pressed="true">Todo</button>
+      <button class="chip" data-kind="promoter" aria-pressed="false">Promotoras</button>
+      <button class="chip" data-kind="venue" aria-pressed="false">Salas</button>
+      <button class="chip" data-kind="collective" aria-pressed="false">Colectivos / CSA</button>
+      <button class="chip" data-kind="festival" aria-pressed="false">Festivales</button>
+      <button class="chip" data-kind="media" aria-pressed="false">Medios / agendas</button>
+    </div>
+    <div id="dirList"></div>
+  </main>
+
+  <main id="sources" hidden>
+    <div class="row" style="margin-top:16px">
+      <button class="chip" id="srcBack">← Volver</button>
+      <select id="srcProv" aria-label="Provincia"></select>
+    </div>
+    <div id="srcList"></div>
+  </main>
+
+  <footer class="foot"><a href="#fuentes" id="srcLink">fuentes</a></footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const D = window.AGENDA || { events: [], directory: [], venues: [], styles: {}, provinces: [] };
+  const $ = (id) => document.getElementById(id);
+  const KIND = { promoter: "Promotora", venue: "Sala", collective: "Colectivo / CSA", festival: "Festival", media: "Medio / agenda" };
+  const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net" };
+  const FITC = ["var(--gen)", "var(--gen)", "var(--rel)", "var(--core)"];
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("agenda." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("agenda." + k, JSON.stringify(v)); } catch {} },
+  };
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const addDays = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return iso(d); };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  const st = {
+    prov: new Set(store.get("prov", [])),         // empty = all
+    styles: new Set(store.get("styles", [])),
+    range: store.get("range", "30"), from: "", to: "",
+    core: store.get("core", false), mainstream: store.get("mainstream", false), q: "", kind: "",
+  };
+
+  $("built").textContent = D.built ? "actualizado " + new Date(D.built).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "";
+
+  // Provinces with events first, with counts.
+  const provCount = {};
+  for (const e of D.events) if (e.p) provCount[e.p] = (provCount[e.p] || 0) + 1;
+  for (const a of D.directory) if (a.p && !provCount[a.p]) provCount[a.p] = 0;
+  const provs = D.provinces.slice().sort((a, b) => a.localeCompare(b, "es"));
+  $("provList").innerHTML = provs.map((p) =>
+    `<label><input type="checkbox" value="${esc(p)}" ${st.prov.has(p) ? "checked" : ""}> ${esc(p)} <small>${provCount[p] || ""}</small></label>`).join("");
+  $("provList").addEventListener("change", (ev) => {
+    const v = ev.target.value; ev.target.checked ? st.prov.add(v) : st.prov.delete(v); save(); render();
+  });
+  $("provAll").onclick = () => { st.prov.clear(); syncProv(); save(); render(); };
+  $("provNone").onclick = () => { st.prov = new Set(["__none__"]); syncProv(); save(); render(); };
+  function syncProv() { for (const i of $("provList").querySelectorAll("input")) i.checked = st.prov.has(i.value); }
+  document.addEventListener("click", (e) => { if (!$("provBox").contains(e.target)) $("provBox").open = false; });
+
+  // Styles
+  const styleRow = $("styleRow");
+  for (const [k, label] of Object.entries(D.styles)) {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = label; b.dataset.style = k;
+    b.setAttribute("aria-pressed", st.styles.has(k));
+    b.onclick = () => { st.styles.has(k) ? st.styles.delete(k) : st.styles.add(k); b.setAttribute("aria-pressed", st.styles.has(k)); save(); render(); };
+    styleRow.appendChild(b);
+  }
+
+  // Dates
+  function rangeBounds() {
+    if (st.from || st.to) return [st.from || "0000", st.to || "9999"];
+    const dow = today.getDay(); // 0 Sun
+    switch (st.range) {
+      case "today": return [iso(today), iso(today)];
+      case "weekend": // Fri–Sun; from Friday on, the current one
+        if (dow === 0) return [iso(today), iso(today)];
+        if (dow >= 5) return [iso(today), addDays(7 - dow)];
+        return [addDays(5 - dow), addDays(7 - dow)];
+      case "7": return [iso(today), addDays(6)];
+      case "30": return [iso(today), addDays(29)];
+      default: return [iso(today), "9999"];
+    }
+  }
+  for (const b of $("dateRow").querySelectorAll(".qbtn")) {
+    b.onclick = () => { st.range = b.dataset.range; st.from = st.to = ""; $("from").value = $("to").value = ""; save(); render(); };
+  }
+  $("from").onchange = (e) => { st.from = e.target.value; render(); };
+  $("to").onchange = (e) => { st.to = e.target.value; render(); };
+  $("core").checked = st.core; $("mainstream").checked = st.mainstream;
+  $("core").onchange = (e) => { st.core = e.target.checked; save(); render(); };
+  $("mainstream").onchange = (e) => { st.mainstream = e.target.checked; save(); render(); };
+  let qTimer; $("q").oninput = (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { st.q = norm(e.target.value); render(); }, 150); };
+
+  function save() {
+    store.set("prov", [...st.prov]); store.set("styles", [...st.styles]); store.set("range", st.range);
+    store.set("core", st.core); store.set("mainstream", st.mainstream);
+  }
+
+  const provOk = (p) => st.prov.size === 0 || st.prov.has(p);
+  function baseMatch(e) {
+    if (!provOk(e.p)) return false;
+    if (!st.mainstream && (e.f ?? 1) === 0) return false;
+    if (st.core && (e.f ?? 0) < 3) return false;
+    if (st.styles.size && !e.g.some((g) => st.styles.has(g))) return false;
+    if (st.q) {
+      const hay = norm([e.ti, e.a.join(" "), e.v, e.c, e.p, e.de, e.s.map((s) => s.a).join(" ")].join(" "));
+      if (!hay.includes(st.q)) return false;
+    }
+    return true;
+  }
+
+  const dayFmt = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" });
+  const parseDay = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+
+  function card(e) {
+    const where = [e.v, e.c && e.c !== e.v ? e.c : null, e.p && e.p !== e.c ? e.p : null].filter(Boolean).join(" · ");
+    const artists = e.a.filter((a) => norm(a) !== norm(e.ti)).join(", ");
+    const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(D.styles[g] || g)}</span>`).join("");
+    const srcs = e.s.map((s) => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t === "ig" && s.a ? "@" + s.a : SRC[s.t] || s.t)}</a>`).join("");
+    const img = e.im && /^https:/.test(e.im) ? `<img loading="lazy" src="${esc(e.im)}" alt="" onerror="this.remove()">` : "";
+    return `<article class="ev"><div class="time">${esc(e.t || "")}</div><div>
+      <div class="title"><span class="fit" style="background:${FITC[e.f ?? 1]}"></span>${esc(e.ti || artists)}</div>
+      ${artists ? `<div class="artists">${esc(artists)}</div>` : ""}
+      <div class="meta">${esc(where)}${e.pr ? " · " + esc(e.pr) : ""}</div>
+      ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
+      ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}</div></div>${img}</article>`;
+  }
+
+  function summary() {
+    // Today + this weekend, ignoring the date filter but honouring the rest; scene first.
+    const blocks = [["Hoy", "today"], ["Este fin de semana", "weekend"]];
+    const keep = st.range; const out = [];
+    for (const [title, r] of blocks) {
+      st.range = r; const [a, b] = rangeBounds();
+      const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e))
+        .sort((x, y) => (y.f ?? 0) - (x.f ?? 0) || x.d.localeCompare(y.d) || (x.t || "").localeCompare(y.t || ""));
+      const top = evs.slice(0, 5).map((e) => `<li><b>${esc(e.ti)}</b> — ${esc(e.v || e.c || "")}${r === "weekend" ? ` <span class="more">(${esc(dayFmt.format(parseDay(e.d)).split(",")[0])})</span>` : ""}</li>`).join("");
+      out.push(`<div class="sumcard"><h3>${title} · ${evs.length}</h3>${evs.length ? `<ul>${top}</ul>` : '<span class="more">Nada con estos filtros.</span>'}${evs.length > 5 ? `<div class="more">y ${evs.length - 5} más</div>` : ""}</div>`);
+    }
+    st.range = keep;
+    $("summary").innerHTML = out.join("");
+  }
+
+  function render() {
+    for (const b of $("dateRow").querySelectorAll(".qbtn")) b.setAttribute("aria-pressed", !st.from && !st.to && b.dataset.range === st.range);
+    $("provSum").textContent = st.prov.size === 0 ? "Todas las provincias" : st.prov.has("__none__") ? "Ninguna provincia" :
+      st.prov.size <= 2 ? [...st.prov].join(", ") : `${st.prov.size} provincias`;
+    if (!$("directory").hidden) return renderDir();
+    summary();
+    const [a, b] = rangeBounds();
+    const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e));
+    $("count").textContent = `${evs.length} eventos`;
+    const byDay = new Map();
+    for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
+    const html = [];
+    for (const [d, list] of byDay) {
+      list.sort((x, y) => (x.t || "99").localeCompare(y.t || "99"));
+      html.push(`<section class="day"><h2>${esc(dayFmt.format(parseDay(d)))}<small>${list.length}</small></h2>${list.slice(0, 300).map(card).join("")}</section>`);
+      if (html.length > 120) break;
+    }
+    $("list").innerHTML = html.join("") || '<p class="empty">No hay eventos con estos filtros.</p>';
+  }
+
+  function renderDir() {
+    const accs = D.directory.filter((x) => provOk(x.p) && (!st.kind || x.k === st.kind) &&
+      (!st.styles.size || x.g.some((g) => st.styles.has(g))) &&
+      (!st.q || norm([x.u, x.n, x.c, x.no].join(" ")).includes(st.q)));
+    const byProv = new Map();
+    for (const x of accs) { const p = x.p || "Sin provincia"; if (!byProv.has(p)) byProv.set(p, []); byProv.get(p).push(x); }
+    const parts = [...byProv.entries()].sort((a, b) => a[0].localeCompare(b[0], "es")).map(([p, list]) =>
+      `<h3 class="dirh">${esc(p)} <small class="built">${list.length}</small></h3><div class="dir">${list.sort((a, b) => (b.f - a.f) || (b.fo || 0) - (a.fo || 0)).map((x) =>
+        `<div class="acc"><a href="https://www.instagram.com/${esc(x.u)}/" target="_blank" rel="noopener">@${esc(x.u)}</a>
+         <div class="meta">${esc(KIND[x.k] || x.k)}${x.c ? " · " + esc(x.c) : ""}${x.fo ? " · " + x.fo.toLocaleString("es-ES") + " seguidores" : ""}</div>
+         ${x.n ? `<div class="note"><b>${esc(x.n)}</b></div>` : ""}<div class="note">${esc(x.no || "")}</div></div>`).join("")}</div>`);
+    $("dirList").innerHTML = parts.join("") || '<p class="empty">Aún no hay cuentas en el directorio con estos filtros.</p>';
+  }
+
+  for (const b of $("directory").querySelectorAll(".chip[data-kind]")) {
+    b.onclick = () => { st.kind = b.dataset.kind;
+      for (const o of $("directory").querySelectorAll(".chip[data-kind]")) o.setAttribute("aria-pressed", o === b); renderDir(); };
+  }
+  function tab(dir) {
+    $("agenda").hidden = dir; $("directory").hidden = !dir;
+    $("tabAgenda").setAttribute("aria-pressed", !dir); $("tabDir").setAttribute("aria-pressed", dir);
+    for (const id of ["dateRow"]) $(id).style.display = dir ? "none" : "";
+    for (const el of [$("core").parentElement.parentElement]) el.style.display = dir ? "none" : "";
+    render();
+  }
+  $("tabAgenda").onclick = () => tab(false);
+  $("tabDir").onclick = () => tab(true);
+
+  // Sources: deliberately tucked away behind a small footer link (owner's request).
+  const S = D.sources || {};
+  const srcProvs = Object.keys(S).sort((a, b) => a.localeCompare(b, "es"));
+  $("srcProv").innerHTML = srcProvs.map((p) => `<option>${esc(p)}</option>`).join("");
+  function showSources(on) {
+    for (const el of [$("agenda"), $("directory"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
+      el.hidden = on;
+    $("sources").hidden = !on;
+    if (on) {
+      const pref = [...st.prov].find((p) => S[p]) ||
+        srcProvs.slice().sort((a, b) => S[b].ig.length - S[a].ig.length)[0];
+      if (pref) $("srcProv").value = pref;
+      renderSources(); window.scrollTo(0, 0);
+    } else { tab(false); }
+  }
+  function renderSources() {
+    const p = S[$("srcProv").value] || { ig: [], radar: [], cc: null };
+    const n = (e) => e ? `${e} evento${e === 1 ? "" : "s"}` : "sin eventos próximos";
+    const ig = p.ig.map((x) => `<div class="srcrow"><a href="https://www.instagram.com/${esc(x.u)}/" target="_blank" rel="noopener">@${esc(x.u)}</a>
+      <span class="k">${esc(KIND[x.k] || x.k || "")}</span><span class="n">${n(x.e)}</span></div>`).join("");
+    const radar = p.radar.map((x) => `<div class="srcrow"><span>${esc(x.n)}</span><span class="n">${n(x.e)}</span></div>`).join("");
+    const cc = p.cc ? `<div class="srcrow"><a href="${esc(p.cc.u)}" target="_blank" rel="noopener">conciertos.club</a><span class="n">${n(p.cc.e)}</span></div>` : "";
+    $("srcList").innerHTML =
+      `<section class="srcsec"><h3>Instagram · ${p.ig.length}</h3>${ig || '<p class="srcnote">Ninguna cuenta todavía.</p>'}</section>` +
+      (cc ? `<section class="srcsec"><h3>Agendas web</h3>${cc}</section>` : "") +
+      (radar ? `<section class="srcsec"><h3>radar.squat.net</h3>${radar}</section>` : "") +
+      `<p class="srcnote">Las cuentas de Instagram se descubren solas a partir de las menciones entre promotoras, salas y grupos.</p>`;
+  }
+  $("srcProv").onchange = renderSources;
+  $("srcLink").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", "#fuentes"); showSources(true); };
+  $("srcBack").onclick = () => { history.replaceState(null, "", location.pathname); showSources(false); };
+  render();
+  if (location.hash === "#fuentes") showSources(true);
+})();
+</script>
+</body>
+</html>
