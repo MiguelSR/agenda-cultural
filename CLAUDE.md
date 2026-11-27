@@ -37,6 +37,14 @@ static page `site/index.html` (filters by province, style, dates; directory of p
 - Must run on the owner's Mac, not GitHub Actions: Instagram blocks datacenter IPs.
 - Stories are not available (no login); events announced only in stories are missed.
 - Discovery only expands from seeds and accounts classified `fit ≥ 2` in Spain, to stay in the scene.
+- **Triage before fetching** (`triage.py`): mentions are mostly bands, poster designers and brands;
+  ordering by mention count wasted the first hours on them (owner: "¿por qué no has añadido más
+  promotoras / salas?"). Claude guesses each pending handle from the caption text around the mention
+  (no Instagram request) → priority 3 promoter/venue/collective/festival … 0 designer/brand/foreign.
+  Priority 0 is never fetched unless 3+ accounts mention it.
+- **Adaptive refresh** (`refresh` in `__main__.py`): ~1.75 min per account, so tracked accounts are
+  re-fetched daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly.
+  Bands are never refreshed (discovery only). The owner wants the site based mainly on Instagram.
 
 **Other sources**
 - conciertos.club: province pages have schema.org microdata. Granada and Sevilla redirect to

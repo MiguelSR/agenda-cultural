@@ -21,13 +21,23 @@ def seed(con) -> None:
 
 
 def refresh(con, max_fetch: int) -> None:
-    """Re-fetch tracked accounts (relevant promoters/venues/collectives), least recently fetched first."""
+    """Re-fetch tracked accounts (relevant promoters/venues/collectives/festivals/media, and seeds) when
+    due: daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly.
+    Bands are not refreshed: they only serve discovery, and venues/promoters announce their shows."""
+    now = time.time()
     rows = con.execute(
-        "SELECT username FROM accounts WHERE status='ok' AND (source='seed' OR (fit>=2 AND country='ES' AND kind IN"
-        " ('promoter','venue','collective','festival','media'))) AND COALESCE(last_fetched,0) < ?"
-        " ORDER BY last_fetched LIMIT ?", (time.time() - 20 * 3600, max_fetch)).fetchall()
-    print(f"refrescando {len(rows)} cuentas")
-    for (u,) in rows:
+        "SELECT username, last_fetched, last_post FROM accounts WHERE status='ok' AND (source='seed' OR"
+        " (fit>=2 AND country='ES' AND kind IN ('promoter','venue','collective','festival','media')))").fetchall()
+    due = []
+    for r in rows:
+        age = now - (r["last_post"] or 0)
+        every = 20 * 3600 if age < 10 * 86400 else 3 * 86400 if age < 45 * 86400 else 7 * 86400
+        overdue = now - (r["last_fetched"] or 0) - every
+        if overdue >= 0:
+            due.append((-overdue, r["username"]))
+    due.sort()
+    print(f"cuentas seguidas: {len(rows)}; toca revisar {len(due)}; se revisan {min(len(due), max_fetch)}")
+    for _, u in due[:max_fetch]:
         try:
             discover.store_profile(con, ig.fetch(u))
             con.commit()
@@ -55,7 +65,7 @@ def main(argv=None) -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("seed")
     d = sub.add_parser("discover"); d.add_argument("--max", type=int, default=40)
-    d.add_argument("--min-mentions", type=int, default=1)
+    d.add_argument("--min-priority", type=int, default=1)
     sub.add_parser("classify")
     c = sub.add_parser("cc"); c.add_argument("provinces", nargs="*")
     sub.add_parser("radar")
@@ -71,7 +81,7 @@ def main(argv=None) -> None:
     if a.cmd == "seed":
         seed(con)
     elif a.cmd == "discover":
-        print(discover.run(con, a.max, a.min_mentions))
+        print(discover.run(con, a.max, a.min_priority))
     elif a.cmd == "classify":
         print(classify.classify_pending(con), "clasificadas")
     elif a.cmd == "cc":

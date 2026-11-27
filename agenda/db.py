@@ -54,6 +54,10 @@ def connect() -> sqlite3.Connection:
     con.execute("PRAGMA journal_mode=WAL")
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(accounts)")}
+    for col, typ in (("guess", "TEXT"), ("priority", "INTEGER")):  # triage before fetching
+        if col not in cols:
+            con.execute(f"ALTER TABLE accounts ADD COLUMN {col} {typ}")
     return con
 
 

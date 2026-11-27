@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import time
 
-from . import classify, ig
+from . import classify, ig, triage
 
 EDGES = """CREATE TABLE IF NOT EXISTS edges (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst))"""
 
@@ -57,24 +57,25 @@ def _add_mention(con, dst: str, src: str) -> int:
     return int(is_new)
 
 
-def next_pending(con):
+def next_pending(con, min_priority: int = 1):
+    """Seeds first, then what triage thinks are promoters/venues/collectives, then Spanish bands.
+    Priority 0 (designers, brands, foreign acts…) is never fetched unless 3+ accounts mention it."""
     return con.execute(
-        "SELECT username FROM accounts WHERE status='pending' ORDER BY"
-        " CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END, mentions DESC, rowid LIMIT 1").fetchone()
+        "SELECT username FROM accounts WHERE status='pending' AND (source<>'mention' OR priority>=? OR mentions>=3)"
+        " ORDER BY CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END, COALESCE(priority, 1) DESC,"
+        " mentions DESC, rowid LIMIT 1", (min_priority,)).fetchone()
 
 
-def run(con, max_fetch: int = 50, min_mentions: int = 1, log=print) -> dict:
+def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
     """Fetch up to max_fetch pending accounts (paced), classifying and expanding as it goes."""
     stats = {"fetched": 0, "missing": 0, "private": 0, "new": 0, "blocked": False}
     expand(con)
+    triage.run(con, log=log)
     while stats["fetched"] < max_fetch:
-        row = next_pending(con)
+        row = next_pending(con, min_priority)
         if row is None:
             break
         u = row["username"]
-        m = con.execute("SELECT mentions, source FROM accounts WHERE username=?", (u,)).fetchone()
-        if m["source"] == "mention" and m["mentions"] < min_mentions:
-            break
         try:
             prof = ig.fetch(u)
             store_profile(con, prof)
@@ -97,6 +98,8 @@ def run(con, max_fetch: int = 50, min_mentions: int = 1, log=print) -> dict:
         if stats["fetched"] and stats["fetched"] % 12 == 0:
             classify.classify_pending(con)
             stats["new"] += expand(con)
+            triage.run(con, log=log)
     classify.classify_pending(con)
     stats["new"] += expand(con)
+    triage.run(con, log=log)
     return stats
