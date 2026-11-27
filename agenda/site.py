@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+from zoneinfo import ZoneInfo
 
 from .config import PROVINCES, SITE, STYLES
 
@@ -80,7 +81,7 @@ def build(con, log=print) -> None:
                           "fo": r["followers"]})
     venues = [{"n": r["name"], "p": r["province"], "c": r["city"]} for r in
               con.execute("SELECT * FROM venues ORDER BY province, name")]
-    data = {"built": dt.datetime.now().isoformat(timespec="minutes"), "styles": STYLES,
+    data = {"built": dt.datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"), "styles": STYLES,
             "provinces": list(PROVINCES), "events": events, "directory": directory, "venues": venues,
             "sources": sources(con, since)}
     SITE.mkdir(exist_ok=True)
