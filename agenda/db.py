@@ -55,7 +55,8 @@ def connect() -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
     cols = {r[1] for r in con.execute("PRAGMA table_info(accounts)")}
-    for col, typ in (("guess", "TEXT"), ("priority", "INTEGER")):  # triage before fetching
+    # guess/priority: triage before fetching; claimed: a process is fetching it (see discover.next_pending)
+    for col, typ in (("guess", "TEXT"), ("priority", "INTEGER"), ("claimed", "REAL")):
         if col not in cols:
             con.execute(f"ALTER TABLE accounts ADD COLUMN {col} {typ}")
     return con

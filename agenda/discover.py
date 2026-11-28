@@ -57,13 +57,24 @@ def _add_mention(con, dst: str, src: str) -> int:
     return int(is_new)
 
 
+CLAIM_TTL = 2 * 3600  # a claim left by a crashed or blocked run expires after this
+
+
 def next_pending(con, min_priority: int = 1):
-    """Seeds first, then what triage thinks are promoters/venues/collectives, then Spanish bands.
-    Priority 0 (designers, brands, foreign acts…) is never fetched unless 3+ accounts mention it."""
-    return con.execute(
-        "SELECT username FROM accounts WHERE status='pending' AND (source<>'mention' OR priority>=? OR mentions>=3)"
+    """Claim the next account to fetch: seeds first, then what triage thinks are promoters/venues/
+    collectives, then Spanish bands. Priority 0 (designers, brands, foreign acts…) is never fetched
+    unless 3+ accounts mention it. The claim is committed at once, so a second discover running at the
+    same time (e.g. the daily run) takes the next account instead of fetching the same one again."""
+    now = time.time()
+    row = con.execute(
+        "UPDATE accounts SET claimed=? WHERE username=("
+        " SELECT username FROM accounts WHERE status='pending' AND (claimed IS NULL OR claimed<?)"
+        " AND (source<>'mention' OR priority>=? OR mentions>=3)"
         " ORDER BY CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END, COALESCE(priority, 1) DESC,"
-        " mentions DESC, rowid LIMIT 1", (min_priority,)).fetchone()
+        " mentions DESC, rowid LIMIT 1) RETURNING username",
+        (now, now - CLAIM_TTL, min_priority)).fetchone()
+    con.commit()
+    return row
 
 
 def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
@@ -91,6 +102,8 @@ def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
             stats["private"] += 1
             log(f"  · {u}: privada")
         except ig.Blocked as e:
+            con.execute("UPDATE accounts SET claimed=NULL WHERE username=?", (u,))
+            con.commit()
             stats["blocked"] = True
             log(f"  ✗ Instagram pide pausa: {e}")
             break

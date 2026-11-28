@@ -48,6 +48,9 @@ static page `site/index.html` (filters by province, style, dates; directory of p
   promotoras / salas?"). Claude guesses each pending handle from the caption text around the mention
   (no Instagram request) → priority 3 promoter/venue/collective/festival … 0 designer/brand/foreign.
   Priority 0 is never fetched unless 3+ accounts mention it.
+- **Pending accounts are claimed before fetching** (`accounts.claimed`, committed at once, expires
+  after 2 h): on 2026-11-28 a manual discover and the daily run worked at the same time and both fetched
+  every account, wasting half the paced requests.
 - **Adaptive refresh** (`refresh` in `__main__.py`): ~1.75 min per account, so tracked accounts are
   re-fetched daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly.
   Bands are never refreshed (discovery only). The owner wants the site based mainly on Instagram.
