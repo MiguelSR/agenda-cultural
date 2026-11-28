@@ -94,4 +94,7 @@ static page `site/index.html` (filters by province, style, dates; directory of p
 
 **Site**
 - `data.js` (not JSON) so the page works from `file://`. Filter state in localStorage (try/catch).
+- Province filter is a type-ahead multi-select (owner, 2026-11-28: scrolling a 52-item list was
+  awkward): typing matches the start of any word, accents ignored; chips remove; none = all.
+  `.claude/launch.json` serves `site/` on :8765 for testing (localStorage doesn't work from `file://` in the preview).
 - Instagram image URLs expire after some weeks; images hide themselves on error.

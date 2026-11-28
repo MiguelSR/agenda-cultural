@@ -44,18 +44,23 @@ nav.tabs button[aria-pressed="true"], .chip[aria-pressed="true"], .qbtn[aria-pre
 input[type=search], input[type=date], select { font: inherit; font-size: 13px; color: var(--ink);
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
 input[type=search] { flex: 1 1 180px; min-width: 0; }
-details.prov { position: relative; }
-details.prov summary { list-style: none; cursor: pointer; background: var(--panel); border: 1px solid var(--line);
-  border-radius: 8px; padding: 5px 10px; font-size: 13px; }
-details.prov summary::-webkit-details-marker { display: none; }
-details.prov .menu { position: absolute; top: 34px; left: 0; z-index: 10; width: min(320px, 86vw);
-  max-height: 60vh; overflow: auto; background: var(--panel); border: 1px solid var(--line);
-  border-radius: 10px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-details.prov .menu label { display: flex; gap: 8px; padding: 3px 4px; font-size: 14px; cursor: pointer; }
-details.prov .menu label small { margin-left: auto; color: var(--muted); }
-details.prov .menu .acts { display: flex; gap: 8px; margin-bottom: 6px; }
-details.prov .menu .acts button { font: inherit; font-size: 12px; background: none; border: 0;
-  color: var(--accent); cursor: pointer; padding: 0; }
+.prov { position: relative; flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; cursor: text; }
+.prov:focus-within { border-color: var(--muted); }
+.prov .pchip { display: inline-flex; align-items: center; gap: 2px; font: inherit; font-size: 13px; border: 0;
+  border-radius: 999px; background: var(--chip-on); color: var(--chip-on-ink); padding: 2px 4px 2px 10px; cursor: pointer; }
+.prov .pchip span { font-size: 15px; line-height: 1; padding: 0 4px; opacity: .7; }
+.prov .pchip:hover span { opacity: 1; }
+.prov input { flex: 1 1 110px; min-width: 90px; font: inherit; font-size: 13px; color: var(--ink);
+  background: none; border: 0; outline: none; padding: 3px 2px; }
+.prov ul { position: absolute; top: calc(100% + 4px); left: 0; z-index: 10; width: min(320px, 86vw); margin: 0;
+  list-style: none; max-height: 50vh; overflow: auto; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.prov li { display: flex; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+.prov li small { margin-left: auto; color: var(--muted); }
+.prov li[aria-selected="true"] { background: var(--chip); }
+.prov li.on::before { content: "✓"; color: var(--accent); }
+.prov li.none { color: var(--muted); cursor: default; }
 .toggle { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
 .summary { margin: 16px 0 4px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .sumcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
@@ -120,13 +125,12 @@ details.prov .menu .acts button { font: inherit; font-size: 12px; background: no
 
   <section class="filters" id="filters">
     <div class="row">
-      <details class="prov" id="provBox">
-        <summary id="provSum">Todas las provincias</summary>
-        <div class="menu">
-          <div class="acts"><button type="button" id="provAll">Todas</button><button type="button" id="provNone">Ninguna</button></div>
-          <div id="provList"></div>
-        </div>
-      </details>
+      <div class="prov" id="provBox">
+        <span id="provChips"></span>
+        <input id="provIn" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="provList"
+               aria-label="Provincias" placeholder="Todas las provincias">
+        <ul id="provList" role="listbox" hidden></ul>
+      </div>
       <input type="search" id="q" placeholder="Buscar grupo, sala, ciudad…">
     </div>
     <div class="row" id="dateRow">
@@ -207,15 +211,55 @@ details.prov .menu .acts button { font: inherit; font-size: 12px; background: no
   for (const e of D.events) if (e.p) provCount[e.p] = (provCount[e.p] || 0) + 1;
   for (const a of D.directory) if (a.p && !provCount[a.p]) provCount[a.p] = 0;
   const provs = D.provinces.slice().sort((a, b) => a.localeCompare(b, "es"));
-  $("provList").innerHTML = provs.map((p) =>
-    `<label><input type="checkbox" value="${esc(p)}" ${st.prov.has(p) ? "checked" : ""}> ${esc(p)} <small>${provCount[p] || ""}</small></label>`).join("");
-  $("provList").addEventListener("change", (ev) => {
-    const v = ev.target.value; ev.target.checked ? st.prov.add(v) : st.prov.delete(v); save(); render();
+  st.prov.delete("__none__");  // old "Ninguna" button
+  // Province picker: type to filter (start of any word, accents ignored), Enter/click adds, × or
+  // Backspace removes. Several can be selected; none selected means all.
+  const pin = $("provIn"), plist = $("provList");
+  let pmatch = [], pactive = 0;
+  const provMatches = (q) => {
+    q = norm(q.trim());
+    if (!q) return provs;
+    const words = (p) => norm(p).split(/[\s\/-]+/);
+    return provs.filter((p) => words(p).some((w) => w.startsWith(q)) || norm(p).startsWith(q))
+      .sort((a, b) => (norm(b).startsWith(q) - norm(a).startsWith(q)) || a.localeCompare(b, "es"));
+  };
+  function drawProvList() {
+    pmatch = provMatches(pin.value);
+    pactive = Math.min(pactive, Math.max(pmatch.length - 1, 0));
+    plist.innerHTML = pmatch.map((p, i) => `<li role="option" data-p="${esc(p)}" class="${st.prov.has(p) ? "on" : ""}"
+      aria-selected="${i === pactive}">${esc(p)}<small>${provCount[p] || ""}</small></li>`).join("") ||
+      '<li class="none">Ninguna provincia empieza así</li>';
+    plist.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }
+  function openProv(on) { plist.hidden = !on; pin.setAttribute("aria-expanded", on); if (on) drawProvList(); }
+  function drawProvChips() {
+    $("provChips").innerHTML = [...st.prov].sort((a, b) => a.localeCompare(b, "es")).map((p) =>
+      `<button type="button" class="pchip" data-p="${esc(p)}" aria-label="Quitar ${esc(p)}">${esc(p)}<span>×</span></button>`).join("");
+    pin.placeholder = st.prov.size ? "Añadir provincia…" : "Todas las provincias";
+  }
+  function toggleProv(p) {
+    st.prov.has(p) ? st.prov.delete(p) : st.prov.add(p);
+    pin.value = ""; pactive = 0; drawProvChips(); drawProvList(); save(); render();
+  }
+  pin.addEventListener("focus", () => openProv(true));
+  pin.addEventListener("input", () => { pactive = 0; openProv(true); });
+  pin.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (plist.hidden) return openProv(true);
+      pactive = (pactive + (e.key === "ArrowDown" ? 1 : -1) + pmatch.length) % Math.max(pmatch.length, 1); drawProvList();
+    } else if (e.key === "Enter") {
+      e.preventDefault(); if (pmatch[pactive]) toggleProv(pmatch[pactive]);
+    } else if (e.key === "Backspace" && !pin.value && st.prov.size) {
+      toggleProv([...st.prov].sort((a, b) => a.localeCompare(b, "es")).pop());
+    } else if (e.key === "Escape") { pin.value = ""; openProv(false); pin.blur(); }
   });
-  $("provAll").onclick = () => { st.prov.clear(); syncProv(); save(); render(); };
-  $("provNone").onclick = () => { st.prov = new Set(["__none__"]); syncProv(); save(); render(); };
-  function syncProv() { for (const i of $("provList").querySelectorAll("input")) i.checked = st.prov.has(i.value); }
-  document.addEventListener("click", (e) => { if (!$("provBox").contains(e.target)) $("provBox").open = false; });
+  plist.addEventListener("mousedown", (e) => {  // mousedown keeps the focus in the input
+    const li = e.target.closest("li[data-p]"); e.preventDefault(); if (li) toggleProv(li.dataset.p);
+  });
+  $("provChips").addEventListener("click", (e) => { const b = e.target.closest(".pchip"); if (b) toggleProv(b.dataset.p); });
+  $("provBox").addEventListener("mousedown", (e) => { if (e.target === $("provBox")) { e.preventDefault(); pin.focus(); } });
+  document.addEventListener("click", (e) => { if (!$("provBox").contains(e.target)) { pin.value = ""; openProv(false); } });
+  drawProvChips();
 
   // Styles
   const styleRow = $("styleRow");
@@ -304,8 +348,6 @@ details.prov .menu .acts button { font: inherit; font-size: 12px; background: no
 
   function render() {
     for (const b of $("dateRow").querySelectorAll(".qbtn")) b.setAttribute("aria-pressed", !st.from && !st.to && b.dataset.range === st.range);
-    $("provSum").textContent = st.prov.size === 0 ? "Todas las provincias" : st.prov.has("__none__") ? "Ninguna provincia" :
-      st.prov.size <= 2 ? [...st.prov].join(", ") : `${st.prov.size} provincias`;
     if (!$("directory").hidden) return renderDir();
     summary();
     const [a, b] = rangeBounds();
