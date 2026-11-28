@@ -23,8 +23,11 @@ static page `site/index.html` (filters by province, style, dates; directory of p
 - Owner's seed accounts and venues are in `seeds.txt` (La Trinchera, Planta Baja, CSA Las Vegas,
   Sala El Tren, Wurlitzer Ballroom, Copérnico). Málaga, Granada and Madrid matter most.
 - **Small festivals matter too** (owner, 2026-11-28: Alpujarrako, Almendra Rock, Huevo Rock, MolviRock,
-  Metalmería) and the promoter Andalucía Über Alles. Festival handles weren't findable on the web, so
-  seeds.txt holds guesses; check `status='missing'` ones and ask the owner for the real handle.
+  Metalmería) and the promoter Andalucía Über Alles. Huevo Rock (Órgiva) and MolviRock (Molvízar) have
+  no Instagram (only town-hall announcements; not worth tracking), marked `missing` in the DB.
+- **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
+  en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
+  (`salatren`) were one search away; guessed handles waste paced Instagram requests.
 
 ## Decisions and why
 
@@ -58,7 +61,7 @@ static page `site/index.html` (filters by province, style, dates; directory of p
   La Ganzúa (laganzua.net), Bandsintown and DICE (checked 2026-11-27, owner suggested the last two).
   Respect it. Bandsintown's official API (artist-based, needs an approved app_id) is a possible future
   source if the owner asks for a key.
-- Venue websites were used once to find Instagram handles (Sala El Tren's site has none).
+- Venue websites were used once to find Instagram handles (Sala El Tren's site has none; its handle is `salatren`).
 
 **Claude**
 - `claude -p` with `--tools ""` (text) or only `Read` limited to `data/img` (posters), a JSON schema,
