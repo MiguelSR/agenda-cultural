@@ -11,3 +11,13 @@ salaplantabaja           # Planta Baja, Granada
 wurlitzerballroom        # Wurlitzer Ballroom, Madrid
 sala_copernico_conciertos # Copérnico, Madrid
 # Sala El Tren (Granada): handle not on its website; expected to appear through mentions
+# Owner, 2026-11-28: small festivals and a promoter. Festival handles are best guesses (not on the
+# web); the ones that don't exist end up as status='missing'.
+andaluciauberalles       # promoter, handle from its Bandcamp
+almendrarock             # Almendra Rock, Rubite (Granada)
+almendrarockrubite
+huevorock                # Huevo Rock (location unknown)
+huevorockfestival
+molvirock                # MolviRock, Molvízar (Granada)
+metalmeria               # Metalmería Fest, Almería (Asociación Metalmeria, Berlín Social Club)
+metalmeriafest

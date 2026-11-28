@@ -22,6 +22,9 @@ static page `site/index.html` (filters by province, style, dates; directory of p
   Wanted: metal, hardcore punk, DIY, flamenco and any niche genre. This is the `fit` scale (0–3).
 - Owner's seed accounts and venues are in `seeds.txt` (La Trinchera, Planta Baja, CSA Las Vegas,
   Sala El Tren, Wurlitzer Ballroom, Copérnico). Málaga, Granada and Madrid matter most.
+- **Small festivals matter too** (owner, 2026-11-28: Alpujarrako, Almendra Rock, Huevo Rock, MolviRock,
+  Metalmería) and the promoter Andalucía Über Alles. Festival handles weren't findable on the web, so
+  seeds.txt holds guesses; check `status='missing'` ones and ask the owner for the real handle.
 
 ## Decisions and why
 
