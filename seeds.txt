@@ -13,6 +13,9 @@ sala_copernico_conciertos # Copérnico, Madrid
 salatren                 # Sala El Tren, Granada (owner, 2026-11-28)
 # Owner, 2026-11-28: small festivals and a promoter.
 andaluciauberalles       # promoter, handle from its Bandcamp
+slowlywepromote          # promoter, Granada (owner, 2026-11-28)
+serpientenegrx           # promoter, Granada (owner, 2026-11-28)
+napalmitmorning          # promoter, Granada (owner, 2026-11-28)
 almendrarock_rubite      # Almendra Rock, Rubite (Granada) (owner, 2026-11-28)
 # Huevo Rock (Órgiva) and MolviRock (Molvízar) have no Instagram; announced by the town halls (not tracked)
 metalmeria               # Metalmería Fest, Almería (owner, 2026-11-28)
