@@ -124,6 +124,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
     older one); never two different Instagram accounts or websites. Run 2026-11-30: only 4 (rooms of
     Apolo and Movistar Arena, El Zaguán), since the network was rebuilt with the newer rules.
 
+**Events: one show, several sources** (`db.same_show`, 2026-11-30, owner spotted 'Mea Culpa + Lluvia'
+twice): same date, same venue once the city/province is removed ('Rocknrolla' ↔ 'Rocknrollagranada')
+or one name starting the other, and the title/artists share a word that isn't the venue's name
+('Fuet!' and 'HERDOIL' the same night at Sala Totem stay apart). Two conciertos.club listings are
+never joined (tablaos). `build` re-checks upcoming events (`dedupe_events`): 19 joined on the first run.
+
 **Claude**
 - `claude -p` with `--tools ""` (text), only `Read` limited to `data/img` (posters) or only `WebSearch`
   (handle lookup by name), a JSON schema,

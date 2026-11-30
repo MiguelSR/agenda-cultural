@@ -71,6 +71,85 @@ def add_account(con, username: str, source: str, discovered_from: str | None = N
     return cur.rowcount > 0
 
 
+def same_venue(a, b) -> bool:
+    """'Rocknrolla' ↔ 'Rocknrollagranada' (Granada), 'Sala El Sol' ↔ 'El Sol Madrid': same name once
+    the city/province is removed, or one name starting the other (5+ letters). Same province if known."""
+    from .cc import norm
+    g = lambda r, k: r[k] if k in r.keys() else None  # dicts (new events) and sqlite rows
+    a = {k: g(a, k) for k in ("venue", "city", "province")}
+    b = {k: g(b, k) for k in ("venue", "city", "province")}
+    if a["province"] and b["province"] and a["province"] != b["province"]:
+        return False
+    x, y = norm(a["venue"]), norm(b["venue"])
+    if not x or not y:
+        return False
+    if x[:20] == y[:20]:
+        return True
+    for place in {norm(a["city"]), norm(a["province"]), norm(b["city"]), norm(b["province"])} - {""}:
+        x, y = (x.replace(place, "") or x), (y.replace(place, "") or y)
+    return x == y or (min(len(x), len(y)) >= 5 and (x.startswith(y) or y.startswith(x)))
+
+
+COMMON = {"sala", "live", "club", "band", "banda", "trio", "quartet", "cuarteto", "quinteto", "presenta",
+          "concierto", "conciertos", "tributo", "tribute", "gira", "tour", "fest", "festival", "friends",
+          "noche", "night", "session", "sesion", "musica", "special", "guest", "guests", "invitados", "plays",
+          "entrada", "gratis", "ciclo", "jazz", "rock", "punk", "metal"}
+
+
+def _words(r) -> set[str]:
+    import unicodedata
+    g = lambda k: r[k] if k in r.keys() else None
+    arts = g("artists")
+    arts = " ".join(json.loads(arts) if isinstance(arts, str) else (arts or []))
+    t = unicodedata.normalize("NFKD", f"{g('title') or ''} {arts}".lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    import re
+    return {w for w in re.findall(r"[a-z0-9]{4,}", t)} - COMMON
+
+
+def same_show(a, b) -> bool:
+    """Same venue (see same_venue) and the title/artists share a word that isn't the venue's own name:
+    'Mea Culpa + Lluvia' ↔ 'Meaculpa + Lluvia', not 'Fuet!' ↔ 'HERDOIL + Chulería Joder!' at one venue.
+    An event without usable words (a poster with no names) matches on the venue alone."""
+    if not same_venue(a, b):
+        return False
+    wa, wb = _words(a), _words(b)
+    import re
+    venue_words = set(re.findall(r"[a-z0-9]{4,}", " ".join(
+        str(r[k] if k in r.keys() else "") for r in (a, b) for k in ("venue", "city", "province")).lower()))
+    wa, wb = wa - venue_words, wb - venue_words
+    return not wa or not wb or bool(wa & wb)
+
+
+def dedupe_events(con) -> int:
+    """Join upcoming events that `upsert_event` would join today (rules improve; order of arrival
+    matters): the one with more non-conciertos.club sources is kept, the other's sources move to it."""
+    rows = con.execute("SELECT * FROM events WHERE date>=date('now','-1 day') AND venue IS NOT NULL"
+                       " ORDER BY date").fetchall()
+    rich = lambda r: sum(s["type"] != "cc" for s in json.loads(r["sources"]))
+    gone, n = set(), 0
+    for i, a in enumerate(rows):
+        for b in rows[i + 1:]:
+            if b["date"] != a["date"]:
+                break
+            if a["key"] in gone or b["key"] in gone or not same_show(a, b):
+                continue
+            if rich(a) == 0 and rich(b) == 0:  # two conciertos.club listings: tablaos, pubs
+                continue
+            keep, drop = (a, b) if rich(a) >= rich(b) else (b, a)
+            gone.add(drop["key"])
+            con.execute("DELETE FROM events WHERE key=?", (drop["key"],))
+            ev = {k: drop[k] for k in ("date", "time", "title", "venue", "city", "province", "price", "fit",
+                                       "description", "image_url")}
+            ev.update(key=keep["key"], artists=json.loads(drop["artists"] or "[]"),
+                      genres=json.loads(drop["genres"] or "[]"))
+            for src in json.loads(drop["sources"]):
+                upsert_event(con, ev, src)
+            n += 1
+    con.commit()
+    return n
+
+
 def upsert_event(con, ev: dict, source: dict) -> None:
     """Insert an event or merge a new source into an existing one with the same key."""
     row = con.execute("SELECT sources, description, image_url, time, price FROM events WHERE key=?",
@@ -78,10 +157,9 @@ def upsert_event(con, ev: dict, source: dict) -> None:
     if row is None and ev.get("venue"):
         # Same date and venue from another source (or with the artists in another order) is the same
         # event. Two listings from conciertos.club at one venue on one day stay separate (tablaos, pubs).
-        from .cc import norm
-        v = norm(ev["venue"])[:20]
-        for other in con.execute("SELECT key, venue, sources FROM events WHERE date=?", (ev["date"],)):
-            if v and norm(other["venue"])[:20] == v and not (
+        for other in con.execute("SELECT key, venue, city, province, title, artists, sources FROM events"
+                                 " WHERE date=?", (ev["date"],)):
+            if same_show(ev, other) and not (
                     source.get("type") == "cc" and all(s["type"] == "cc" for s in json.loads(other["sources"]))):
                 ev = {**ev, "key": other["key"]}
                 row = con.execute("SELECT sources, description, image_url, time, price FROM events WHERE key=?",

@@ -96,7 +96,11 @@ def sources(con, since: str) -> dict:
 
 
 def build(con, log=print) -> None:
+    from .db import dedupe_events
     fill_places(con)
+    n = dedupe_events(con)
+    if n:
+        log(f"  {n} eventos duplicados juntados")
     since = (dt.date.today() - dt.timedelta(days=1)).isoformat()
     events, index = [], {}
     # fit 0 (mainstream, tributes, party nights) is never shown: not shipped either (28% of the file)
