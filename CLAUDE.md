@@ -183,7 +183,10 @@ never joined (tablaos). `build` re-checks upcoming events (`dedupe_events`): 19 
   first post where A mentioned B and its date); the one that led to a node is its discovery link
   (`par`), used for "path from the seed". Only organisations we use are drawn (directory orgs and seeds; owner,
   2026-11-30: a band like VOUL shouldn't appear): bands on a discovery path are skipped, the node
-  points to the nearest drawn ancestor and lists them in `via` ("Sopa Jervía → VOUL → La Casika"). Colours: seeds in ink with a ring; Instagram / websites /
+  points to the nearest drawn ancestor and lists them in `via` ("Sopa Jervía → VOUL → La Casika"). Every link says why it exists (`r`) and links its
+  evidence: a mention (first post, or the bio), a show announced/organised at a venue (first such
+  event's post or page; owner found 'Mencionada por HFMN CREW' on Sala Capitol with no link — it was
+  never a mention), or an organiser named on a website (that page). The detail lists each kind apart. Colours: seeds in ink with a ring; Instagram / websites /
   listings in the validated categorical slots 1–3 (no 4th hue: conciertos.club and event venues share
   "listings"). `orgs.found_at` is when an org entered: real history exists only for Instagram
   (classification time, from 2026-11-27); everything else was rebuilt on 2026-11-30.

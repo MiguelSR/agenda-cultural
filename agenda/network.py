@@ -176,15 +176,39 @@ def build(con, log=print) -> dict:
         from .cc import norm
         from .orgs import clean_name
         promoter_url.setdefault(norm(clean_name(r["name"])), (json.loads(r["urls"] or "[]") or [None])[0])
+    def shown_event(org: int, venue: int) -> tuple:
+        """The first event `org` announced or organised at `venue`: (url where it did, date)."""
+        users = {a["username"] for a in by_org_acc.get(org, [])}
+        for r in con.execute("SELECT e.date, e.sources FROM org_events o JOIN org_events v ON v.event_key=o.event_key"
+                             " AND v.role='venue' JOIN events e ON e.key=o.event_key WHERE o.org_id=? AND v.org_id=?"
+                             " AND o.role<>'venue' ORDER BY e.date", (org, venue)):
+            srcs = json.loads(r["sources"])
+            best = next((x for x in srcs if x.get("account") in users), None) or next(
+                (x for x in srcs if x["type"] == "web"), None) or (srcs[0] if srcs else {})
+            return best.get("url"), r["date"]
+        return None, None
+
+    # Why a link exists ("r"): mention (default, with the first post), host (announced or organised
+    # shows at that venue, with the first one), web (named as organiser on that site's event page).
     for child, par in parent.items():
         if (par, child) not in links:
             o = orgs.get(int(child[1:])) if child.startswith("o") else None
-            add(par, child, "d", promoter_url.get(o["key"]) if o and o["origin"] == "organiser" else None)
+            if o and o["origin"] == "organiser":
+                add(par, child, "d", promoter_url.get(o["key"]))
+                links[(par, child)]["r"] = "web"
+            elif o and par.startswith("o"):
+                u, d = shown_event(int(par[1:]), o["id"])
+                add(par, child, "d", u, d)
+                links[(par, child)]["r"] = "host"
+            else:
+                add(par, child, "d")
     for venue, orgs_n in hosts.items():
         for org, n in orgs_n.items():
             s_, t_ = f"o{org}", f"o{venue}"
             if s_ in nodes and t_ in nodes and (s_, t_) not in links and (t_, s_) not in links:
-                add(s_, t_, "e")
+                u, d = shown_event(org, venue)
+                add(s_, t_, "e", u, d)
+                links[(s_, t_)]["r"] = "host"
 
     # Only the organisations we use are drawn (owner, 2026-11-30: a band like VOUL shouldn't appear).
     # Bands and other accounts on a discovery path are skipped: a node points to the nearest drawn

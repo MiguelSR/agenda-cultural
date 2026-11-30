@@ -295,7 +295,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       entered: "entró el", via_seed: "Semilla: punto de partida elegido a mano.",
       via_ig: "Mencionada en Instagram por", via_web: "Nombrada como organizadora en la web de", via_list: "Con conciertos anunciados por",
       via_none: "Llegó desde las agendas generales (conciertos.club, radar.squat.net).", path: "Camino desde la semilla",
-      day: "Día", total: "Total", netMissing: "No se pudo cargar la red.", through: "a través de",
+      day: "Día", total: "Total", netMissing: "No se pudo cargar la red.", through: "a través de", mentionedBy: "Mencionada por", mentions: "Menciona a",
+      hostedBy: "Conciertos anunciados u organizados por", playsAt: "Anuncia u organiza conciertos en",
+      namedBy: "Nombrada como organizadora en la web de", names: "Su web nombra como organizadora a", listing: "agenda",
     },
     en: {
       dir: "Directory", provinces: "Provinces", province: "Province", search: "Search band, venue, city…",
@@ -322,7 +324,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       entered: "joined on", via_seed: "Seed: a hand-picked starting point.",
       via_ig: "Mentioned on Instagram by", via_web: "Named as organiser on the website of", via_list: "With shows announced by",
       via_none: "Came from general listings (conciertos.club, radar.squat.net).", path: "Path from the seed",
-      day: "Day", total: "Total", netMissing: "The network could not be loaded.", through: "through",
+      day: "Day", total: "Total", netMissing: "The network could not be loaded.", through: "through", mentionedBy: "Mentioned by", mentions: "Mentions",
+      hostedBy: "Shows announced or organised by", playsAt: "Announces or organises shows at",
+      namedBy: "Named as organiser on the website of", names: "Its website names as organiser", listing: "listing",
     },
   };
   const T = I18N[LANG];
@@ -668,7 +672,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   function linkRow(l, other, dir) {
     const o = byId[other];
     const when = l.d ? ` · ${shortDay(l.d)}` : "";
-    const src = l.u ? ` <a href="${esc(l.u)}" target="_blank" rel="noopener">${l.u.includes("/p/") ? "post" : l.u.includes("instagram.com") ? "bio" : "web"}${esc(when)} ↗</a>` : esc(when);
+    const src = l.u ? ` <a href="${esc(l.u)}" target="_blank" rel="noopener">${l.u.includes("/p/") ? "post" : l.u.includes("instagram.com") ? "bio" : l.u.includes("conciertos") || l.u.includes("radar.squat") ? T.listing : "web"}${esc(when)} ↗</a>` : esc(when);
     return `<button data-id="${esc(o.id)}">${esc(o.n)}</button>${src}`;
   }
   function selectNode(id) {
@@ -678,13 +682,15 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const through = n.via ? ` (${T.through} ${n.via.map(esc).join(", ")})` : "";
     const via = n.g === "seed" ? T.via_seed : par ? `${T["via_" + n.g] || T.via_list} <b>${esc(par.n)}</b>${through}.` : T.via_none;
     const path = pathTo(id);
-    const vis = (ls, key) => ls.filter((l) => visible(byId[l[key]]) && l.k !== "e" && !l.v);
-    const ins = vis(n.in, "s"), outs = vis(n.out, "t");
+    const vis = (ls, key, r) => ls.filter((l) => visible(byId[l[key]]) && !l.v && (l.r || "m") === r);
+    const ins = vis(n.in, "s", "m"), outs = vis(n.out, "t", "m");
     const list = (title, ls, key) => ls.length ? `<div class="path"><span>${title}:</span>${ls.map((l) => linkRow(l, l[key])).join('<span>·</span>')}</div>` : "";
     $("netInfo").innerHTML = `<b>${esc(n.n)}</b> <span class="k">${esc([KIND[n.k] || n.k, n.p, `${T.entered} ${shortDay(n.t)}`].filter(Boolean).join(" · "))}</span>
       ${n.ig ? " · " + igLink(n.ig) : ""}<div>${via}</div>
       ${path.length > 1 ? `<div class="path"><span>${T.path}:</span>${path.map((p) => (p.via ? p.via.map((v) => `<span>${esc(v)}</span>`).join("<span>→</span>") + "<span>→</span>" : "") + `<button data-id="${esc(p.id)}">${esc(p.n)}</button>`).join("<span>→</span>")}</div>` : ""}
-      ${list(LANG === "en" ? "Mentioned by" : "Mencionada por", ins, "s")}${list(LANG === "en" ? "Mentions" : "Menciona a", outs, "t")}`;
+      ${list(T.mentionedBy, ins, "s")}${list(T.mentions, outs, "t")}
+      ${list(T.hostedBy, vis(n.in, "s", "host"), "s")}${list(T.playsAt, vis(n.out, "t", "host"), "t")}
+      ${list(T.namedBy, vis(n.in, "s", "web"), "s")}${list(T.names, vis(n.out, "t", "web"), "t")}`;
   }
   $("netInfo").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) selectNode(b.dataset.id); });
   function tipFor(n, ev) {
