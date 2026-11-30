@@ -367,9 +367,15 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   $("built").textContent = D.built ? T.updated + " " + new Date(D.built).toLocaleString(LOC, { dateStyle: "medium", timeStyle: "short" }) : "";
 
   // Provinces with events first, with counts.
-  const provCount = {};
-  for (const e of D.events) if (e.p) provCount[e.p] = (provCount[e.p] || 0) + 1;
-  for (const a of D.directory) if (a.p && !provCount[a.p]) provCount[a.p] = 0;
+  // Count per province of what selecting it would show: the current dates, styles and search
+  // (owner, 2026-12-01: Segovia said 2 and showed 1 — one was past, the other beyond 30 days).
+  let provCount = {};
+  function countProvs() {
+    provCount = {};
+    const [a, b] = rangeBounds(), keep = st.prov; st.prov = new Set();
+    for (const e of D.events) if (e.p && e.d >= a && e.d <= b && baseMatch(e)) provCount[e.p] = (provCount[e.p] || 0) + 1;
+    st.prov = keep;
+  }
   const provs = D.provinces.slice().sort((a, b) => a.localeCompare(b, "es"));
   st.prov.delete("__none__");  // old "Ninguna" button
   // Province picker: type to filter (start of any word, accents ignored), Enter/click adds, × or
@@ -384,6 +390,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       .sort((a, b) => (norm(b).startsWith(q) - norm(a).startsWith(q)) || a.localeCompare(b, "es"));
   };
   function drawProvList() {
+    countProvs();
     pmatch = provMatches(pin.value);
     pactive = Math.min(pactive, Math.max(pmatch.length - 1, 0));
     plist.innerHTML = pmatch.map((p, i) => `<li role="option" data-p="${esc(p)}" class="${st.prov.has(p) ? "on" : ""}"
