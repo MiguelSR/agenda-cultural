@@ -1,0 +1,383 @@
+"""Promoter discovery from venue websites (owner's idea, 2026-11-30).
+
+The main venues of each city (venues.txt) publish their agenda on their own website, and event pages
+often name who organises the show ("SERPIENTE NEGRA PRESENTA: …", "con @undergroundboxingranada").
+For each venue: find its agenda page and the links to single events (Claude picks them from the link
+list), read the event pages not seen before, and let Claude extract the events and the promoters.
+Promoters with an Instagram handle on the page go straight to the pending accounts; the rest are
+looked up by name with Claude's WebSearch (only accepted when a result shows the handle).
+
+No Instagram requests here. robots.txt is respected, both for our user agent and for Anthropic's
+crawlers (the page text goes to Claude), and each host gets one request every HOST_DELAY seconds.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import html
+import json
+import re
+import time
+import urllib.parse
+import urllib.request
+import urllib.robotparser
+
+from . import llm
+from .cc import norm
+from .config import PROVINCES, ROOT, USER_AGENT_CC
+from .db import add_account, upsert_event
+from .events import EVENT, RULES, _clean
+
+HOST_DELAY = 5.0
+RECRAWL_DAYS = 3          # agenda pages are re-read at most this often
+MAX_PAGES = 30            # new event pages per venue and run
+BATCH = 5                 # event pages per Claude call
+TICKETING = re.compile(r"entradium|dice\.fm|wegow|ticketmaster|eventbrite|enterticket|giglon|"
+                       r"tickentradas|taquilla|seetickets|fever|elcorteingles|ticketea|universe\.com", re.I)
+HANDLE = re.compile(r"^[a-z0-9._]{2,30}$")
+
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS venue_sites (
+    name TEXT PRIMARY KEY, province TEXT NOT NULL, site TEXT NOT NULL, ig TEXT,
+    agenda_url TEXT, last_crawled REAL, note TEXT
+);
+CREATE TABLE IF NOT EXISTS venue_pages (
+    url TEXT PRIMARY KEY, venue TEXT NOT NULL, fetched REAL, events INTEGER, promoters TEXT
+);
+CREATE TABLE IF NOT EXISTS promoters (
+    key TEXT PRIMARY KEY,          -- normalised name
+    name TEXT NOT NULL, handle TEXT, province TEXT,
+    venues TEXT, urls TEXT,        -- JSON lists (where it was seen)
+    n INTEGER NOT NULL DEFAULT 0,  -- event pages naming it
+    first_seen REAL,
+    lookup TEXT                    -- NULL | found | notfound (WebSearch by name)
+);
+"""
+
+LINKS_PROMPT = """You are mapping the website of the music venue "{venue}" ({province}, Spain).
+Below are the links found on the page {url} (link text → URL). Today is {today}.
+
+Return:
+- event_urls: links to pages of single upcoming events/concerts at this venue (one show per page).
+  Not categories, archives, past events, news, shop/merch, legal pages or ticket platforms.
+- agenda_url: if this page is not itself the agenda/calendar of shows but one of the links is
+  ("agenda", "conciertos", "programación", "próximos eventos", "calendar"…), that link; else "".
+
+Links (JSON):
+{links}
+"""
+
+PAGES_PROMPT = """These are event pages from the website of the venue "{venue}" ({city}, {province}).
+Today is {today}. For each page (identified by url) extract:
+
+1. events — the show(s) the page announces. Use the page url as "post". venue is "{venue}" unless the
+   page says the show is elsewhere.
+""" + RULES + """
+2. promoters — who organises or presents the show, other than the venue itself: promoters, booking
+   agencies, collectives, labels, associations, festivals, cycles ("Serpiente Negra presenta…",
+   "organiza: …", "una producción de …", "en colaboración con …", logos named as organisers).
+   Not the performers, not ticket platforms, not sponsors (beer brands, councils, EU funds).
+   instagram: the handle only if the page shows it (an @mention or instagram.com link that belongs
+   to that promoter); otherwise "". Never guess a handle. evidence: the few words that show it.
+   Most pages have no promoter: return an empty list then.
+
+Pages (JSON):
+{data}
+"""
+
+PAGES_SCHEMA = {
+    "type": "object",
+    "properties": {"pages": {"type": "array", "items": {
+        "type": "object",
+        "properties": {
+            "url": {"type": "string"},
+            "events": {"type": "array", "items": EVENT},
+            "promoters": {"type": "array", "items": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}, "instagram": {"type": "string"},
+                               "evidence": {"type": "string"}},
+                "required": ["name", "instagram", "evidence"]}},
+        },
+        "required": ["url", "events", "promoters"]}}},
+    "required": ["pages"],
+}
+LINKS_SCHEMA = {
+    "type": "object",
+    "properties": {"event_urls": {"type": "array", "items": {"type": "string"}},
+                   "agenda_url": {"type": "string"}},
+    "required": ["event_urls", "agenda_url"],
+}
+
+LOOKUP_PROMPT = """Find the official Instagram account of "{name}", a concert promoter / collective /
+organiser seen at these venues in {province}, Spain: {venues}. Example evidence: {evidence}
+
+Search the web. Answer with the handle only if a search result clearly shows instagram.com/<handle>
+(or the organiser's own site linking to it) and it is this organiser, not a band or venue with a
+similar name. Otherwise handle "" and confident false.
+"""
+LOOKUP_SCHEMA = {
+    "type": "object",
+    "properties": {"handle": {"type": "string"}, "evidence_url": {"type": "string"},
+                   "confident": {"type": "boolean"}},
+    "required": ["handle", "evidence_url", "confident"],
+}
+
+
+# --- polite fetching -------------------------------------------------------------------------
+
+_robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
+_last_hit: dict[str, float] = {}
+
+
+def _wait(host: str) -> None:
+    gap = time.time() - _last_hit.get(host, 0)
+    if gap < HOST_DELAY:
+        time.sleep(HOST_DELAY - gap)
+    _last_hit[host] = time.time()
+
+
+def allowed(url: str) -> bool:
+    """robots.txt must allow our agent and Anthropic's (the text is sent to Claude)."""
+    parts = urllib.parse.urlsplit(url)
+    host = f"{parts.scheme}://{parts.netloc}"
+    if host not in _robots:
+        rp = urllib.robotparser.RobotFileParser()
+        try:
+            _wait(parts.netloc)
+            req = urllib.request.Request(host + "/robots.txt", headers={"User-Agent": USER_AGENT_CC})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                rp.parse(r.read().decode("utf-8", "replace").splitlines())
+        except Exception:
+            rp.parse([])  # no robots.txt: everything allowed
+        _robots[host] = rp
+    rp = _robots[host]
+    return all(rp.can_fetch(ua, url) for ua in ("AgendaCultural", "ClaudeBot", "anthropic-ai"))
+
+
+def fetch(url: str) -> tuple[str, str] | None:
+    """(html, final url), or None if robots.txt forbids it."""
+    if not allowed(url):
+        return None
+    _wait(urllib.parse.urlsplit(url).netloc)
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT_CC})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw, final = r.read(), r.geturl()
+        charset = r.headers.get_content_charset() or "utf-8"
+    return raw.decode(charset, "replace"), final
+
+
+def links(page: str, base: str) -> list[dict]:
+    """Same-site links with their text, deduplicated, without fragments, files and obvious junk."""
+    host = urllib.parse.urlsplit(base).netloc.removeprefix("www.")
+    out, seen = [], set()
+    for href, inner in re.findall(r'<a\s[^>]*?href=["\']([^"\'#]+)[^>]*>(.*?)</a>', page, re.S | re.I):
+        u = urllib.parse.urljoin(base, html.unescape(href.strip()))
+        p = urllib.parse.urlsplit(u)
+        if p.scheme not in ("http", "https") or p.netloc.removeprefix("www.") != host:
+            continue
+        if re.search(r"\.(jpe?g|png|gif|webp|pdf|zip|mp3|css|js)$|/wp-(admin|login|json)|/feed/?$|"
+                     r"add-to-cart|/cart|/carrito|/checkout|/my-account|/mi-cuenta|cookie|privacidad|"
+                     r"legal|/tag/|/author/|replytocom|/page/\d", u, re.I):
+            continue
+        u = u.split("#")[0]
+        if u in seen:
+            continue
+        seen.add(u)
+        text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", inner))).strip()
+        out.append({"text": text[:90], "url": u})
+    return out[:300]
+
+
+def page_text(page: str, limit: int = 3500) -> str:
+    """Visible text of an event page plus the Instagram handles it links or mentions."""
+    igs = sorted({h.lower() for h in re.findall(r'instagram\.com/([A-Za-z0-9_.]{2,30})', page)}
+                 - {"p", "reel", "explore", "stories", "accounts"})
+    t = re.sub(r"(?is)<(script|style|noscript|svg|nav|header|footer|form)\b.*?</\1>", " ", page)
+    t = re.sub(r"(?is)<!--.*?-->", " ", t)
+    title = re.search(r"(?is)<title>(.*?)</title>", page)
+    t = html.unescape(re.sub(r"<[^>]+>", " ", t))
+    t = re.sub(r"\s+", " ", t).strip()
+    head = html.unescape(title.group(1)).strip() if title else ""
+    return (f"[title] {head}\n" + t[:limit] + (f"\n[instagram links] {', '.join(igs)}" if igs else ""))
+
+
+# --- venues ----------------------------------------------------------------------------------
+
+def load(con) -> None:
+    """venues.txt → venue_sites (keeps the agenda_url learnt for each venue)."""
+    con.executescript(SCHEMA_SQL)
+    for line in (ROOT / "venues.txt").read_text().splitlines():
+        line = line.split("#")[0].strip()
+        if not line:
+            continue
+        prov, name, site, ig = ([x.strip() for x in line.split("|")] + [""])[:4]
+        if prov not in PROVINCES:
+            raise ValueError(f"venues.txt: unknown province {prov!r}")
+        con.execute("INSERT INTO venue_sites(name, province, site, ig) VALUES (?,?,?,?) ON CONFLICT(name) DO"
+                    " UPDATE SET province=excluded.province, ig=excluded.ig, agenda_url=CASE WHEN"
+                    " venue_sites.site=excluded.site THEN agenda_url END, site=excluded.site",
+                    (name, prov, site, ig.lstrip("@").lower() or None))
+    con.commit()
+
+
+def _event_links(v, today: str, log) -> list[str]:
+    """Event page URLs from the venue's agenda page; learns the agenda URL from the home page once."""
+    url = v["agenda_url"] or v["site"]
+    for _ in range(2):  # home page → agenda page at most once
+        got = fetch(url)
+        if got is None:
+            log(f"  · {v['name']}: robots.txt no permite {url}")
+            return []
+        page, final = got
+        ls = links(page, final)
+        res = llm.ask(LINKS_PROMPT.format(venue=v["name"], province=v["province"], url=final, today=today,
+                                          links=json.dumps(ls, ensure_ascii=False)), LINKS_SCHEMA)
+        known = {x["url"] for x in ls}
+        evs = [u for u in res["event_urls"] if u in known]
+        nxt = res["agenda_url"] if res["agenda_url"] in known and res["agenda_url"] != final else ""
+        if evs or not nxt:
+            return evs
+        url = nxt
+        v["agenda_url"] = nxt
+    return []
+
+
+def crawl(con, log=print, force: bool = False) -> dict:
+    load(con)
+    today = dt.date.today().isoformat()
+    stats = {"venues": 0, "pages": 0, "events": 0, "promoters": 0, "new_accounts": 0}
+    for row in con.execute("SELECT * FROM venue_sites ORDER BY province, name").fetchall():
+        v = dict(row)
+        if not force and v["last_crawled"] and time.time() - v["last_crawled"] < RECRAWL_DAYS * 86400:
+            continue
+        try:
+            urls = _event_links(v, today, log)
+        except Exception as e:
+            log(f"  ✗ {v['name']}: {type(e).__name__}: {e}")
+            continue
+        new = [u for u in dict.fromkeys(urls)
+               if not con.execute("SELECT 1 FROM venue_pages WHERE url=?", (u,)).fetchone()][:MAX_PAGES]
+        con.execute("UPDATE venue_sites SET agenda_url=?, last_crawled=? WHERE name=?",
+                    (v["agenda_url"], time.time(), v["name"]))
+        con.commit()
+        pages = []
+        for u in new:
+            try:
+                got = fetch(u)
+            except Exception as e:
+                log(f"    ✗ {u}: {e}")
+                continue
+            if got:
+                pages.append({"url": u, "text": page_text(got[0])})
+        n_ev = n_pr = 0
+        for i in range(0, len(pages), BATCH):
+            e, p, a = _extract(con, v, pages[i:i + BATCH], today)
+            n_ev += e; n_pr += p; stats["new_accounts"] += a
+        stats["venues"] += 1; stats["pages"] += len(pages); stats["events"] += n_ev; stats["promoters"] += n_pr
+        log(f"  {v['name']} ({v['province']}): {len(urls)} eventos en la agenda, {len(pages)} nuevos leídos"
+            f" → {n_ev} eventos, {n_pr} menciones de promotoras")
+    return stats
+
+
+def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int]:
+    city = v["province"] if v["province"] != "Madrid" else "Madrid"
+    res = llm.ask(PAGES_PROMPT.format(venue=v["name"], city=city, province=v["province"], today=today,
+                                      data=json.dumps(pages, ensure_ascii=False, indent=1)), PAGES_SCHEMA)
+    by_url = {p["url"]: p for p in res["pages"]}
+    n_ev = n_pr = n_acc = 0
+    venue_keys = {norm(v["name"]), norm(v["ig"] or "")}
+    for page in pages:
+        out = by_url.get(page["url"], {"events": [], "promoters": []})
+        src = {"type": "web", "url": page["url"], "account": v["name"]}
+        for raw in out["events"]:
+            ev = _clean(raw)
+            if ev:
+                ev["province"] = ev["province"] or v["province"]
+                upsert_event(con, ev, src)
+                n_ev += 1
+        names = []
+        for pr in out["promoters"]:
+            name = pr["name"].strip()
+            handle = pr["instagram"].strip().lstrip("@").lower().removesuffix("/")
+            handle = handle.rsplit("/", 1)[-1]
+            key = norm(name)
+            if not key or key in venue_keys or TICKETING.search(name) or (handle and handle == v["ig"]):
+                continue
+            if handle and (not HANDLE.match(handle) or handle not in page["text"].lower()):
+                handle = ""  # a handle must appear on the page
+            names.append(name)
+            n_pr += 1
+            n_acc += _record(con, key, name, handle, v, page["url"])
+        con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)",
+                    (page["url"], v["name"], time.time(), len(out["events"]), json.dumps(names, ensure_ascii=False)))
+    con.commit()
+    return n_ev, n_pr, n_acc
+
+
+def _add_handle(con, handle: str, venue_ig: str | None) -> int:
+    """New pending account from a venue page, fetched right after the seeds (source 'web')."""
+    new = add_account(con, handle, "web", venue_ig)
+    con.execute("UPDATE accounts SET source='web', priority=3 WHERE username=? AND status='pending'", (handle,))
+    return int(new)
+
+
+def known_handle(con, key: str) -> str | None:
+    """An account we already have whose name or handle is this promoter's name."""
+    for r in con.execute("SELECT username, full_name FROM accounts WHERE status IN ('ok','pending')"):
+        full, user = norm(r["full_name"]), norm(r["username"])
+        if key in (full, user) or (len(key) >= 6 and user.rstrip("xs") == key.rstrip("xs")) or (
+                len(key) >= 8 and full.startswith(key)):  # "Serpiente Negra ★ Granada"
+            return r["username"]
+    return None
+
+
+def _record(con, key, name, handle, v, url) -> int:
+    handle = handle or known_handle(con, key) or ""
+    row = con.execute("SELECT * FROM promoters WHERE key=?", (key,)).fetchone()
+    if row is None:
+        con.execute("INSERT INTO promoters(key, name, handle, province, venues, urls, n, first_seen)"
+                    " VALUES (?,?,?,?,?,?,1,?)", (key, name, handle or None, v["province"],
+                                                  json.dumps([v["name"]], ensure_ascii=False),
+                                                  json.dumps([url]), time.time()))
+    else:
+        venues = sorted(set(json.loads(row["venues"])) | {v["name"]})
+        urls = (json.loads(row["urls"]) + [url])[-10:]
+        con.execute("UPDATE promoters SET n=n+1, venues=?, urls=?, handle=COALESCE(handle, ?) WHERE key=?",
+                    (json.dumps(venues, ensure_ascii=False), json.dumps(urls), handle or None, key))
+    return _add_handle(con, handle, v["ig"]) if handle else 0
+
+
+def resolve(con, max_lookups: int = 5, log=print) -> int:
+    """Promoters seen without a handle: look the handle up by name (Claude + WebSearch)."""
+    con.executescript(SCHEMA_SQL)
+    rows = con.execute("SELECT * FROM promoters WHERE handle IS NULL AND lookup IS NULL ORDER BY n DESC"
+                       " LIMIT ?", (max_lookups,)).fetchall()
+    added = 0
+    for r in rows:
+        try:
+            res = llm.ask(LOOKUP_PROMPT.format(name=r["name"], province=r["province"],
+                                               venues=", ".join(json.loads(r["venues"])),
+                                               evidence=json.loads(r["urls"])[0]), LOOKUP_SCHEMA,
+                          web_search=True, timeout=300)
+        except Exception as e:
+            log(f"  ✗ {r['name']}: {e}")
+            continue
+        h = res["handle"].strip().lstrip("@").lower().rsplit("/", 1)[-1] if res["handle"] else ""
+        if res["confident"] and HANDLE.match(h or "-"):
+            con.execute("UPDATE promoters SET handle=?, lookup='found' WHERE key=?", (h, r["key"]))
+            added += _add_handle(con, h, None)
+            log(f"  ✓ {r['name']} → @{h} ({res['evidence_url']})")
+        else:
+            con.execute("UPDATE promoters SET lookup='notfound' WHERE key=?", (r["key"],))
+            log(f"  · {r['name']}: sin cuenta clara")
+        con.commit()
+    return added
+
+
+def report(con) -> None:
+    con.executescript(SCHEMA_SQL)
+    for r in con.execute("SELECT p.*, a.status, a.kind, a.fit FROM promoters p LEFT JOIN accounts a"
+                         " ON a.username=p.handle ORDER BY p.province, p.n DESC"):
+        state = f"@{r['handle']} [{r['status'] or '-'}{', ' + r['kind'] if r['kind'] else ''}" \
+                f"{', fit ' + str(r['fit']) if r['fit'] is not None else ''}]" if r["handle"] else \
+                f"(sin cuenta{', buscada' if r['lookup'] else ''})"
+        print(f"{r['province']:8} {r['n']:2}× {r['name']} {state} — {', '.join(json.loads(r['venues']))}")

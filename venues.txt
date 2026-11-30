@@ -1,0 +1,23 @@
+# Venue websites whose agendas are read to find promoters (owner's idea, 2026-11-30).
+# province | venue name | website (home or agenda page) | Instagram handle (optional)
+# Pilot: the venues with the most relevant events in Granada, Málaga and Madrid.
+Granada | Planta Baja | https://plantabaja.club/agenda/ | salaplantabaja
+Granada | El Tren | https://salaeltren.com/agenda/ | salatren
+Granada | Sala Riff | https://s938589897.websitebuilder.online/ | sala_riff
+Granada | Industrial Copera | https://industrialcopera.com/ |
+Granada | Sala Premier | https://salapremier.com/ | salapremiergranada
+Málaga | La Trinchera | https://salatrinchera.com/category/proximos-eventos/ | salatrinchera
+Málaga | ZZ Pub | https://zzpub.es/ | zzpub
+Málaga | Sala Paris 15 | https://paris15.es/ |
+Málaga | La Cochera Cabaret | https://lacocheracabaret.com/ |
+Málaga | Velvet Club | https://velvetclub.es/ |
+Madrid | Wurlitzer Ballroom | https://wurlitzerballroom.com/ | wurlitzerballroom
+Madrid | Sala Copérnico | https://conciertoscopernico.com/ | sala_copernico_conciertos
+Madrid | Sala Nazca | https://www.salanazcaconciertos.com/ | sala_nazca
+Madrid | Sala El Sol | https://salaelsol.com/ | salaelsol
+Madrid | Revi Live | https://conciertos.revi.live/ | revi.live
+Madrid | Silikona | https://silikona.es/ | salasilikona.conciertos
+Madrid | Wagon | https://www.wagon.live/ | wagon.live
+Madrid | Clamores | https://salaclamores.es/ |
+Madrid | Moby Dick | https://mobydickclub.com/ |
+Madrid | Gruta 77 | https://gruta77.com/ |

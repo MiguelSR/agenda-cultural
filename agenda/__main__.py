@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import cc, classify, db, discover, events, ig, site
+from . import cc, classify, db, discover, events, ig, site, venues
 from .config import ROOT
 
 
@@ -69,6 +69,8 @@ def main(argv=None) -> None:
     sub.add_parser("classify")
     c = sub.add_parser("cc"); c.add_argument("provinces", nargs="*")
     sub.add_parser("radar")
+    v = sub.add_parser("venues"); v.add_argument("--force", action="store_true")
+    sub.add_parser("promoters")
     sub.add_parser("extract")
     sub.add_parser("build")
     r = sub.add_parser("refresh"); r.add_argument("--max", type=int, default=150)
@@ -86,6 +88,11 @@ def main(argv=None) -> None:
         print(classify.classify_pending(con), "clasificadas")
     elif a.cmd == "cc":
         cc.update(con, a.provinces or None)
+    elif a.cmd == "venues":
+        print(venues.crawl(con, force=a.force))
+        print(venues.resolve(con), "cuentas nuevas por búsqueda")
+    elif a.cmd == "promoters":
+        venues.report(con)
     elif a.cmd == "radar":
         events.update_radar(con)
     elif a.cmd == "extract":
@@ -97,6 +104,7 @@ def main(argv=None) -> None:
     elif a.cmd == "daily":
         print(time.strftime("== %Y-%m-%d %H:%M"))
         steps = [("conciertos.club", lambda: cc.update(con)), ("radar", lambda: events.update_radar(con)),
+                 ("webs de salas", lambda: (print(venues.crawl(con)), venues.resolve(con))),
                  ("instagram", lambda: refresh(con, a.max)),
                  ("descubrimiento", lambda: print(discover.run(con, a.discover, 2))),
                  ("extracción", lambda: events.extract_ig(con)), ("web", lambda: site.build(con))]

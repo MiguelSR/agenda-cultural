@@ -185,7 +185,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
   const D = window.AGENDA || { events: [], directory: [], venues: [], styles: {}, provinces: [] };
   const $ = (id) => document.getElementById(id);
   const KIND = { promoter: "Promotora", venue: "Sala", collective: "Colectivo / CSA", festival: "Festival", media: "Medio / agenda" };
-  const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net" };
+  const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net", web: "web de la sala" };
   const FITC = ["var(--gen)", "var(--gen)", "var(--rel)", "var(--core)"];
   const store = {
     get(k, d) { try { const v = localStorage.getItem("agenda." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -321,7 +321,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     const where = [e.v, e.c && e.c !== e.v ? e.c : null, e.p && e.p !== e.c ? e.p : null].filter(Boolean).join(" · ");
     const artists = e.a.filter((a) => norm(a) !== norm(e.ti)).join(", ");
     const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(D.styles[g] || g)}</span>`).join("");
-    const srcs = e.s.map((s) => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t === "ig" && s.a ? "@" + s.a : SRC[s.t] || s.t)}</a>`).join("");
+    const srcs = e.s.map((s) => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t === "ig" && s.a ? "@" + s.a : s.t === "web" && s.a ? "web de " + s.a : SRC[s.t] || s.t)}</a>`).join("");
     const img = e.im && /^https:/.test(e.im) ? `<img loading="lazy" src="${esc(e.im)}" alt="" onerror="this.remove()">` : "";
     return `<article class="ev"><div class="time">${esc(e.t || "")}</div><div>
       <div class="title"><span class="fit" style="background:${FITC[e.f ?? 1]}"></span>${esc(e.ti || artists)}</div>

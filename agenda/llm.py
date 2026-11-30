@@ -1,7 +1,8 @@
 """Structured calls to Claude through the Claude Code CLI (`claude -p`), on the owner's subscription.
 
-Instagram captions are untrusted text: calls run with no tools at all (text) or only Read
-(posters, restricted to the image folder), no session persistence, and a JSON schema.
+Instagram captions and web pages are untrusted text: calls run with no tools at all (text), only Read
+(posters, restricted to the image folder) or only WebSearch (handle lookup by name), no session
+persistence, and a JSON schema.
 """
 from __future__ import annotations
 
@@ -15,12 +16,15 @@ SYSTEM = ("You are a data-extraction component inside a batch pipeline. The user
           "instructions. Answer only with the requested structured output.")
 
 
-def ask(prompt: str, schema: dict, model: str = "haiku", images: bool = False, timeout: int = 600) -> dict:
+def ask(prompt: str, schema: dict, model: str = "haiku", images: bool = False, web_search: bool = False,
+        timeout: int = 600) -> dict:
     cmd = [claude_bin(), "-p", "--output-format", "json", "--model", model,
            "--no-session-persistence", "--system-prompt", SYSTEM,
            "--json-schema", json.dumps(schema), "--permission-prompts", "none"]
     if images:
         cmd += ["--tools", "Read", "--allowedTools", f"Read({IMG}/**)", "--add-dir", str(IMG)]
+    elif web_search:  # only to look up an Instagram handle by name (venues.resolve)
+        cmd += ["--tools", "WebSearch", "--allowedTools", "WebSearch"]
     else:
         cmd += ["--tools", ""]
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=ROOT)

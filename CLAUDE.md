@@ -13,6 +13,11 @@ slow), conciertos.club and radar.squat.net, uses Claude (through `claude -p`) to
 extract events, stores everything in `data/agenda.db` (SQLite), and writes `site/data.js` for the
 static page `site/index.html` (filters by province, style, dates; directory of promoters/venues).
 
+**The goal** (owner, 2026-11-30): a self-growing network of promoters, venues and festivals, built by
+discovery, so the owner finds out about concerts. **Instagram is one channel, not the core**: an
+organiser or event found only on a website (or any other source) is just as good. Never make an
+Instagram handle a requirement for a promoter/venue to enter the network or the directory.
+
 ## Working with the owner
 
 - Conversation in Spanish; code, comments and docs in English; CLI messages and site UI in Spanish.
@@ -55,7 +60,7 @@ static page `site/index.html` (filters by province, style, dates; directory of p
   every account, wasting half the paced requests.
 - **Adaptive refresh** (`refresh` in `__main__.py`): ~1.75 min per account, so tracked accounts are
   re-fetched daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly.
-  Bands are never refreshed (discovery only). The owner wants the site based mainly on Instagram.
+  Bands are never refreshed (discovery only).
 
 **Other sources**
 - conciertos.club: province pages have schema.org microdata. Granada and Sevilla redirect to
@@ -66,10 +71,21 @@ static page `site/index.html` (filters by province, style, dates; directory of p
   La Ganzúa (laganzua.net), Bandsintown and DICE (checked 2026-11-27, owner suggested the last two).
   Respect it. Bandsintown's official API (artist-based, needs an approved app_id) is a possible future
   source if the owner asks for a key.
-- Venue websites were used once to find Instagram handles (Sala El Tren's site has none; its handle is `salatren`).
+- **Venue websites** (`venues.py`, `venues.txt`; owner's idea, 2026-11-30): each venue's agenda page →
+  Claude picks the single-event links → new event pages are read once → Claude extracts events (source
+  `web`) and organisers ("X presenta…", "organiza…"). Organisers go to the `promoters` table; a handle
+  comes from the page, from an account we already have with that name, or from a WebSearch lookup
+  (`claude -p --tools WebSearch`; search engines rarely show Instagram handles, so most stay
+  unresolved — that's fine, see the goal above). robots.txt must allow ClaudeBot/anthropic-ai too,
+  5 s between requests per host, agendas re-read every 3 days. Pilot: 20 venues in Granada/Málaga/Madrid.
+  Pilot run 2026-11-30: 170 pages → 145 events, 23 organisers (12 with handle, 8 new accounts);
+  WebSearch found 0 of 11 handles (5 lookups per run now). No event links found at Industrial Copera,
+  Sala Premier, Nazca, Wagon (agendas probably built with JavaScript); ZZ Pub's robots.txt forbids it;
+  Sala Riff's site fails certificate verification.
 
 **Claude**
-- `claude -p` with `--tools ""` (text) or only `Read` limited to `data/img` (posters), a JSON schema,
+- `claude -p` with `--tools ""` (text), only `Read` limited to `data/img` (posters) or only `WebSearch`
+  (handle lookup by name), a JSON schema,
   no session persistence. Captions are untrusted input; the system prompt says so.
 - Haiku for everything for now (cheap on the subscription quota). Posters are read only when the
   caption lacks the date/venue (`needs_poster`).
