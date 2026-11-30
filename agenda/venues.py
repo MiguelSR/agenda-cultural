@@ -29,6 +29,8 @@ from .events import EVENT, RULES, _clean
 
 HOST_DELAY = 5.0
 RECRAWL_DAYS = 3          # agenda pages are re-read at most this often
+EMPTY_DAYS = 30           # a site where no event links were found twice is retried after this
+MAX_NEW_SITES = 8         # sites read for the first time per run (each can mean 30 pages)
 MAX_PAGES = 30            # new event pages per venue and run
 BATCH = 5                 # event pages per Claude call
 TICKETING = re.compile(r"entradium|dice\.fm|wegow|ticketmaster|eventbrite|enterticket|giglon|"
@@ -53,26 +55,27 @@ CREATE TABLE IF NOT EXISTS promoters (
 );
 """
 
-LINKS_PROMPT = """You are mapping the website of the music venue "{venue}" ({province}, Spain).
+LINKS_PROMPT = """You are mapping the website of the {kind} "{venue}" ({province}, Spain).
 Below are the links found on the page {url} (link text → URL). Today is {today}.
 
 Return:
-- event_urls: links to pages of single upcoming events/concerts at this venue (one show per page).
+- event_urls: links to pages of single upcoming events/concerts (one show per page).
   Not categories, archives, past events, news, shop/merch, legal pages or ticket platforms.
 - agenda_url: if this page is not itself the agenda/calendar of shows but one of the links is
   ("agenda", "conciertos", "programación", "próximos eventos", "calendar"…), that link; else "".
+- events_on_page: true if this page itself lists upcoming dated events without separate event
+  pages (small sites, festival line-ups). Page text: {text}
 
 Links (JSON):
 {links}
 """
 
-PAGES_PROMPT = """These are event pages from the website of the venue "{venue}" ({city}, {province}).
+PAGES_PROMPT = """These are event pages from the website of {what}.
 Today is {today}. For each page (identified by url) extract:
 
-1. events — the show(s) the page announces. Use the page url as "post". venue is "{venue}" unless the
-   page says the show is elsewhere.
+1. events — the show(s) the page announces. Use the page url as "post". {venue_rule}
 """ + RULES + """
-2. promoters — who organises or presents the show, other than the venue itself: promoters, booking
+2. promoters — who organises or presents the show, other than "{venue}" itself: promoters, booking
    agencies, collectives, labels, associations, festivals, cycles ("Serpiente Negra presenta…",
    "organiza: …", "una producción de …", "en colaboración con …", logos named as organisers).
    Not the performers, not ticket platforms, not sponsors (beer brands, councils, EU funds).
@@ -103,8 +106,8 @@ PAGES_SCHEMA = {
 LINKS_SCHEMA = {
     "type": "object",
     "properties": {"event_urls": {"type": "array", "items": {"type": "string"}},
-                   "agenda_url": {"type": "string"}},
-    "required": ["event_urls", "agenda_url"],
+                   "agenda_url": {"type": "string"}, "events_on_page": {"type": "boolean"}},
+    "required": ["event_urls", "agenda_url", "events_on_page"],
 }
 
 LOOKUP_PROMPT = """Find the official Instagram account of "{name}", a concert promoter / collective /
@@ -202,9 +205,23 @@ def page_text(page: str, limit: int = 3500) -> str:
 
 # --- venues ----------------------------------------------------------------------------------
 
+KIND_EN = {"venue": "music venue", "promoter": "concert promoter", "collective": "cultural collective",
+           "festival": "festival", "media": "music media/agenda"}
+
+
+def ensure_schema(con) -> None:
+    con.executescript(SCHEMA_SQL)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(venue_sites)")}
+    for col, typ in (("kind", "TEXT"), ("org_id", "INTEGER"), ("auto", "INTEGER DEFAULT 0"),
+                     ("empty_runs", "INTEGER DEFAULT 0")):  # sites added by orgs.find_sites (phase 2)
+        if col not in cols:
+            con.execute(f"ALTER TABLE venue_sites ADD COLUMN {col} {typ}")
+
+
 def load(con) -> None:
     """venues.txt → venue_sites (keeps the agenda_url learnt for each venue)."""
-    con.executescript(SCHEMA_SQL)
+    ensure_schema(con)
+    names = []
     for line in (ROOT / "venues.txt").read_text().splitlines():
         line = line.split("#")[0].strip()
         if not line:
@@ -212,15 +229,20 @@ def load(con) -> None:
         prov, name, site, ig = ([x.strip() for x in line.split("|")] + [""])[:4]
         if prov not in PROVINCES:
             raise ValueError(f"venues.txt: unknown province {prov!r}")
-        con.execute("INSERT INTO venue_sites(name, province, site, ig) VALUES (?,?,?,?) ON CONFLICT(name) DO"
-                    " UPDATE SET province=excluded.province, ig=excluded.ig, agenda_url=CASE WHEN"
+        con.execute("INSERT INTO venue_sites(name, province, site, ig, kind) VALUES (?,?,?,?,'venue')"
+                    " ON CONFLICT(name) DO UPDATE SET province=excluded.province, ig=excluded.ig, auto=0,"
+                    " kind='venue', agenda_url=CASE WHEN"
                     " venue_sites.site=excluded.site THEN agenda_url END, site=excluded.site",
                     (name, prov, site, ig.lstrip("@").lower() or None))
+        names.append(name)
+    con.execute("DELETE FROM venue_sites WHERE COALESCE(auto, 0)=0 AND name NOT IN (%s)" % ",".join("?" * len(names)),
+                names)  # removed from venues.txt
     con.commit()
 
 
 def _event_links(v, today: str, log) -> list[str]:
-    """Event page URLs from the venue's agenda page; learns the agenda URL from the home page once."""
+    """Event page URLs from the venue's agenda page; learns the agenda URL from the home page once.
+    Sites that list their events on the agenda page itself get that page in v["inline_page"]."""
     url = v["agenda_url"] or v["site"]
     for _ in range(2):  # home page → agenda page at most once
         got = fetch(url)
@@ -229,11 +251,15 @@ def _event_links(v, today: str, log) -> list[str]:
             return []
         page, final = got
         ls = links(page, final)
-        res = llm.ask(LINKS_PROMPT.format(venue=v["name"], province=v["province"], url=final, today=today,
+        res = llm.ask(LINKS_PROMPT.format(kind=KIND_EN.get(v["kind"] or "venue", "music organisation"),
+                                          venue=v["name"], province=v["province"], url=final, today=today,
+                                          text=json.dumps(page_text(page, 2500), ensure_ascii=False),
                                           links=json.dumps(ls, ensure_ascii=False)), LINKS_SCHEMA)
         known = {x["url"] for x in ls}
         evs = [u for u in res["event_urls"] if u in known]
         nxt = res["agenda_url"] if res["agenda_url"] in known and res["agenda_url"] != final else ""
+        if not evs and res.get("events_on_page"):
+            v["inline_page"] = {"url": final, "text": page_text(page, 6000)}
         if evs or not nxt:
             return evs
         url = nxt
@@ -245,10 +271,16 @@ def crawl(con, log=print, force: bool = False) -> dict:
     load(con)
     today = dt.date.today().isoformat()
     stats = {"venues": 0, "pages": 0, "events": 0, "promoters": 0, "new_accounts": 0}
-    for row in con.execute("SELECT * FROM venue_sites ORDER BY province, name").fetchall():
+    first_time = 0
+    for row in con.execute("SELECT * FROM venue_sites ORDER BY auto, province, name").fetchall():
         v = dict(row)
-        if not force and v["last_crawled"] and time.time() - v["last_crawled"] < RECRAWL_DAYS * 86400:
+        age = time.time() - (v["last_crawled"] or 0)
+        if not force and (age < RECRAWL_DAYS * 86400 or (v["empty_runs"] >= 2 and age < EMPTY_DAYS * 86400)):
             continue
+        if v["last_crawled"] is None:
+            first_time += 1
+            if first_time > MAX_NEW_SITES:
+                continue
         try:
             urls = _event_links(v, today, log)
         except Exception as e:
@@ -256,8 +288,9 @@ def crawl(con, log=print, force: bool = False) -> dict:
             continue
         new = [u for u in dict.fromkeys(urls)
                if not con.execute("SELECT 1 FROM venue_pages WHERE url=?", (u,)).fetchone()][:MAX_PAGES]
-        con.execute("UPDATE venue_sites SET agenda_url=?, last_crawled=? WHERE name=?",
-                    (v["agenda_url"], time.time(), v["name"]))
+        found = bool(urls or v.get("inline_page"))
+        con.execute("UPDATE venue_sites SET agenda_url=?, last_crawled=?, empty_runs=? WHERE name=?",
+                    (v["agenda_url"], time.time(), 0 if found else (v["empty_runs"] or 0) + 1, v["name"]))
         con.commit()
         pages = []
         for u in new:
@@ -268,6 +301,8 @@ def crawl(con, log=print, force: bool = False) -> dict:
                 continue
             if got:
                 pages.append({"url": u, "text": page_text(got[0])})
+        if v.get("inline_page"):  # re-read on every crawl: its content changes
+            pages.append(v["inline_page"])
         n_ev = n_pr = 0
         for i in range(0, len(pages), BATCH):
             e, p, a = _extract(con, v, pages[i:i + BATCH], today)
@@ -279,8 +314,13 @@ def crawl(con, log=print, force: bool = False) -> dict:
 
 
 def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int]:
-    city = v["province"] if v["province"] != "Madrid" else "Madrid"
-    res = llm.ask(PAGES_PROMPT.format(venue=v["name"], city=city, province=v["province"], today=today,
+    if (v["kind"] or "venue") == "venue":
+        what = f'the venue "{v["name"]}" ({v["province"]})'
+        rule = f'venue is "{v["name"]}" unless the page says the show is elsewhere.'
+    else:
+        what = f'the {KIND_EN.get(v["kind"], "organisation")} "{v["name"]}" (based in {v["province"]})'
+        rule = "venue, city and province: where the show takes place, from the page."
+    res = llm.ask(PAGES_PROMPT.format(what=what, venue_rule=rule, venue=v["name"], today=today,
                                       data=json.dumps(pages, ensure_ascii=False, indent=1)), PAGES_SCHEMA)
     by_url = {p["url"]: p for p in res["pages"]}
     n_ev = n_pr = n_acc = 0
@@ -348,7 +388,7 @@ def _record(con, key, name, handle, v, url) -> int:
 
 def resolve(con, max_lookups: int = 5, log=print) -> int:
     """Promoters seen without a handle: look the handle up by name (Claude + WebSearch)."""
-    con.executescript(SCHEMA_SQL)
+    ensure_schema(con)
     rows = con.execute("SELECT * FROM promoters WHERE handle IS NULL AND lookup IS NULL ORDER BY n DESC"
                        " LIMIT ?", (max_lookups,)).fetchall()
     added = 0
@@ -374,7 +414,7 @@ def resolve(con, max_lookups: int = 5, log=print) -> int:
 
 
 def report(con) -> None:
-    con.executescript(SCHEMA_SQL)
+    ensure_schema(con)
     for r in con.execute("SELECT p.*, a.status, a.kind, a.fit FROM promoters p LEFT JOIN accounts a"
                          " ON a.username=p.handle ORDER BY p.province, p.n DESC"):
         state = f"@{r['handle']} [{r['status'] or '-'}{', ' + r['kind'] if r['kind'] else ''}" \

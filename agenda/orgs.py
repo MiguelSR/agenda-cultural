@@ -55,7 +55,8 @@ CREATE TABLE IF NOT EXISTS org_events (
 
 SOCIAL = re.compile(r"instagram|facebook|linktr\.ee|lnk\.bio|linkin\.bio|beacons|tiktok|twitter|x\.com|"
                     r"youtube|spotify|bandcamp|entradium|dice\.fm|wegow|amzn|amazon|whatsapp|t\.me|"
-                    r"google\.|goo\.gl|bit\.ly|smartmenu|netlify|bio\.site|hoo\.be|campsite\.bio|solo\.to|carrd\.co|taplink|allmylinks|entrees\.es|tomaticket|ticketmaster|eventbrite", re.I)
+                    r"google\.|goo\.gl|bit\.ly|smartmenu|netlify|entradas|tickets?\b|ticketgate|qr4events|compralaentrada|"
+                    r"forms\.gle|gofund|mtrbio|paypal|bio\.site|hoo\.be|campsite\.bio|solo\.to|carrd\.co|taplink|allmylinks|entrees\.es|tomaticket|ticketmaster|eventbrite", re.I)
 
 
 def clean_name(s: str | None) -> str:
@@ -64,6 +65,17 @@ def clean_name(s: str | None) -> str:
     s = re.split(r"\s+[|·•/]\s+|\s+[-–—]\s+", s)[0]
     s = re.sub(r"[^\w\s&'.,()!+-]", " ", s)
     return re.sub(r"\s+", " ", s).strip(" .,-")
+
+
+def readable(name: str) -> bool:
+    """Latin letters only: '🅻🅾🅾🅿 🅱🅰🆁' and 'ɢᴀᴢᴘᴀᴛxᴏ' (decorative Unicode) are not."""
+    letters = [c for c in name if c.isalpha()]
+    return len(letters) >= 2 and all(ord(c) < 0x250 for c in letters)
+
+
+def account_name(full_name: str | None, username: str) -> str:
+    n = clean_name(full_name)
+    return n if readable(n) else re.sub(r"[_.]+", " ", username).strip().title()
 
 
 def site_of(url: str | None) -> str | None:
@@ -128,26 +140,33 @@ def upsert(con, name: str, province: str | None, kind_hint: str | None = None,
 # --- sync ------------------------------------------------------------------------------------
 
 def sync(con, log=print) -> None:
-    con.executescript(SCHEMA_SQL)
-    from . import venues
-    con.executescript(venues.SCHEMA_SQL)
+    ensure_schema(con)
     n0 = con.execute("SELECT COUNT(*) FROM orgs").fetchone()[0]
 
     # 1. Instagram accounts classified as organisations (their classification wins).
     for a in con.execute("SELECT * FROM accounts WHERE status='ok' AND kind IN (%s)" %
                          ",".join("?" * len(ORG_KINDS)), ORG_KINDS).fetchall():
-        oid = upsert(con, a["full_name"] or a["username"], a["province"], a["kind"],
+        oid = upsert(con, account_name(a["full_name"], a["username"]), a["province"], a["kind"],
                      [("instagram", a["username"]), ("web", site_of(a["external_url"]))])
         con.execute("UPDATE orgs SET kind=?, province=COALESCE(?, province), city=COALESCE(?, city), country=?,"
                     " genres=?, fit=?, note=?, class_src='ig', classified_at=? WHERE id=?",
                     (a["kind"], a["province"], a["city"], a["country"], a["genres"], a["fit"], a["note"],
                      a["classified_at"], oid))
         con.execute("UPDATE accounts SET org_id=? WHERE username=?", (oid, a["username"]))
+        name = con.execute("SELECT name FROM orgs WHERE id=?", (oid,)).fetchone()["name"]
+        if not readable(name):  # created before decorative names were handled
+            con.execute("UPDATE orgs SET name=? WHERE id=?", (account_name(a["full_name"], a["username"]), oid))
+    for c in con.execute("SELECT value FROM channels WHERE type='web'").fetchall():
+        if site_of(c["value"]) is None:  # shops, forms, link pages from older rules
+            con.execute("DELETE FROM channels WHERE type='web' AND value=?", (c["value"],))
 
     # 2. Venues whose website agenda we read.
     for v in con.execute("SELECT * FROM venue_sites").fetchall():
-        upsert(con, v["name"], v["province"], "venue",
-               [("instagram", v["ig"]), ("web", site_of(v["site"])), ("agenda", v["agenda_url"])])
+        oid = v["org_id"] or upsert(con, v["name"], v["province"], v["kind"] or "venue",
+                                    [("instagram", v["ig"]), ("web", site_of(v["site"]))])
+        if v["agenda_url"]:
+            con.execute("INSERT OR IGNORE INTO channels VALUES ('agenda', ?, ?)", (v["agenda_url"], oid))
+        con.execute("UPDATE venue_sites SET org_id=? WHERE name=?", (oid, v["name"]))
 
     # 3. Organisers named on venue event pages.
     for p in con.execute("SELECT * FROM promoters").fetchall():
@@ -164,6 +183,20 @@ def sync(con, log=print) -> None:
     log(f"  red: {n1} organizaciones ({n1 - n0} nuevas)")
 
 
+def s_kind_organiser(kind: str | None) -> bool:
+    return bool(kind) and kind != "venue"
+
+
+def ensure_schema(con) -> None:
+    from . import venues
+    con.executescript(SCHEMA_SQL)
+    venues.ensure_schema(con)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(orgs)")}
+    for col, typ in (("site_checked", "REAL"), ("site_note", "TEXT")):  # find_sites
+        if col not in cols:
+            con.execute(f"ALTER TABLE orgs ADD COLUMN {col} {typ}")
+
+
 def link_events(con) -> None:
     """Rebuild org_events: venue (event's venue name), organiser (named on the venue page the event
     came from), announcer (Instagram account that posted it)."""
@@ -173,8 +206,10 @@ def link_events(con) -> None:
         venue_orgs.setdefault((r["key"], r["province"]), r["id"])
     ig_orgs = {r["value"]: r["org_id"] for r in con.execute("SELECT * FROM channels WHERE type='instagram'")}
     page_orgs: dict[str, list[int]] = {}
-    for pg in con.execute("SELECT p.url, p.promoters, s.province FROM venue_pages p JOIN venue_sites s"
-                          " ON s.name=p.venue"):
+    for pg in con.execute("SELECT p.url, p.promoters, s.province, s.kind, s.org_id FROM venue_pages p"
+                          " JOIN venue_sites s ON s.name=p.venue"):
+        if s_kind_organiser(pg["kind"]) and pg["org_id"]:  # a promoter's/festival's own site
+            page_orgs.setdefault(pg["url"], []).append(pg["org_id"])
         for name in json.loads(pg["promoters"] or "[]"):
             oid = by_name(con, norm(clean_name(name)), pg["province"])
             if oid:
@@ -284,7 +319,7 @@ def classify(con, batch: int = 15, limit: int = 120, log=print) -> int:
 
 def directory(con, since: str) -> list[dict]:
     out = []
-    con.executescript(SCHEMA_SQL)
+    ensure_schema(con)
     for o in con.execute("SELECT * FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES' AND kind IN (%s)"
                          " ORDER BY province, kind, name" % ",".join("?" * len(ORG_KINDS)), ORG_KINDS):
         ch = {c["type"]: c["value"] for c in con.execute("SELECT * FROM channels WHERE org_id=?", (o["id"],))}
@@ -305,7 +340,7 @@ def directory(con, since: str) -> list[dict]:
 
 
 def status(con) -> None:
-    con.executescript(SCHEMA_SQL)
+    ensure_schema(con)
     q = lambda s: con.execute(s).fetchall()
     print("organizaciones:", q("SELECT COUNT(*) FROM orgs")[0][0],
           "· en el directorio (fit≥2):", q("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND kind IN"
@@ -314,3 +349,148 @@ def status(con) -> None:
           "· con web:", q("SELECT COUNT(DISTINCT org_id) FROM channels WHERE type='web'")[0][0],
           "· sin Instagram y fit≥2:", q("SELECT COUNT(*) FROM orgs o WHERE fit>=2 AND NOT EXISTS (SELECT 1 FROM"
                                         " channels c WHERE c.org_id=o.id AND c.type='instagram')")[0][0])
+
+
+# --- phase 2: find websites so the list of sites to read grows by itself --------------------------
+
+LINKPAGE = re.compile(r"linktr\.ee|lnk\.bio|linkin\.bio|beacons\.ai|bio\.site|hoo\.be|campsite\.bio|solo\.to|"
+                      r"taplink|allmylinks|carrd\.co", re.I)
+DIRECTORIES = re.compile(r"conciertos\.club|conciertosen|escenaensevilla|laganzua|songkick|bandsintown|"
+                         r"wikipedia|tripadvisor|yelp|google\.|facebook|instagram|timeout|guiadelocio|"
+                         r"lavanguardia|elpais|diario|europapress|20minutos|eventbrite|ticket|entradas", re.I)
+
+SITE_PROMPT = """Find the official website of "{name}", a {kind} in {place}, Spain. {note}
+
+Search the web. Return the organisation's own website (its own domain, ideally with its agenda of
+concerts or events), not social networks, link-in-bio pages, ticket shops, news, listings or
+directories (conciertos.club, La Ganzúa, Songkick…). If you are not sure it is this organisation,
+or it has no website of its own, return url "" and confident false.
+"""
+SITE_SCHEMA = {"type": "object", "properties": {"url": {"type": "string"}, "confident": {"type": "boolean"}},
+               "required": ["url", "confident"]}
+
+
+def _looks_like(con_text: str, name: str) -> bool:
+    """The page mentions the organisation's name (its longest word, at least)."""
+    words = [w for w in re.findall(r"\w+", norm_words(name)) if len(w) >= 4 and w not in
+             {"sala", "club", "live", "music", "producciones", "promociones", "festival", "fest", "granada",
+              "madrid", "malaga", "conciertos", "rock", "espacio", "asociacion", "cultural"}]
+    t = norm_words(con_text)
+    return bool(words) and any(w in t for w in sorted(words, key=len, reverse=True)[:2])
+
+
+def norm_words(s: str | None) -> str:
+    s = unicodedata.normalize("NFKD", (s or "").lower())
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
+def _from_link_page(url: str) -> list[str]:
+    """Non-social links of a link-in-bio page (Linktree…), in page order."""
+    from . import venues
+    try:
+        got = venues.fetch(url)
+    except Exception:
+        return []
+    if not got:
+        return []
+    out = []
+    for href in re.findall(r'href=["\'](https?://[^"\']+)', got[0]):
+        s = site_of(href)
+        if s and not LINKPAGE.search(href) and not DIRECTORIES.search(href) and s not in out:
+            out.append(s)
+    return out
+
+
+def _validate(url: str, name: str, handle: str | None = None) -> tuple[str | None, str]:
+    """(site, why not): the home page loads, robots.txt lets us (and Anthropic) read it, and the page
+    or the domain names the organisation ('salavol.com' for VOL)."""
+    from . import venues
+    if not venues.allowed(url):
+        return None, "robots.txt no permite leerla"
+    try:
+        got = venues.fetch(url)
+    except Exception as e:
+        return None, f"no carga ({type(e).__name__})"
+    if not got:
+        return None, "robots.txt no permite leerla"
+    host = norm(urllib.parse.urlsplit(got[1]).netloc)
+    words = [w for w in re.findall(r"\w+", norm_words(name)) if len(w) >= 3] + ([norm(handle)] if handle else [])
+    if not (_looks_like(got[0][:200000], name) or any(norm(w) and norm(w) in host for w in words)):
+        return None, "no parece suya"
+    return site_of(got[1]), ""
+
+
+def find_sites(con, max_lookups: int = 10, log=print) -> int:
+    """Relevant organisations (fit ≥ 2) without a website: try the link page in their Instagram bio,
+    then a WebSearch by name; a found site is validated and added to the sites whose agenda is read.
+    Organisations with a site that isn't read yet are added too. Most active ones first."""
+    ensure_schema(con)
+    added = 0
+    # Already known websites that aren't read yet.
+    for r in con.execute(
+            "SELECT o.*, c.value AS web FROM orgs o JOIN channels c ON c.org_id=o.id AND c.type='web'"
+            " WHERE o.fit>=2 AND o.kind IN ('venue','promoter','collective','festival') AND o.province IS NOT NULL"
+            " AND NOT EXISTS (SELECT 1 FROM venue_sites s WHERE s.org_id=o.id) AND o.site_checked IS NULL").fetchall():
+        ig = con.execute("SELECT value FROM channels WHERE org_id=? AND type='instagram'", (r["id"],)).fetchone()
+        site, why = _validate(r["web"], r["name"], ig["value"] if ig else None)  # bio links: shops, forms…
+        con.execute("UPDATE orgs SET site_checked=?, site_note=? WHERE id=?",
+                    (time.time(), site or f"{r['web']}: {why}", r["id"]))
+        if site:
+            added += _add_site(con, r, site)
+    con.commit()
+    rows = con.execute(
+        "SELECT o.*, (SELECT COUNT(*) FROM org_events oe WHERE oe.org_id=o.id) AS n,"
+        " (SELECT a.external_url FROM channels c JOIN accounts a ON a.username=c.value WHERE c.org_id=o.id"
+        "  AND c.type='instagram' LIMIT 1) AS bio_url"
+        " FROM orgs o WHERE o.fit>=2 AND o.kind IN ('venue','promoter','collective','festival')"
+        " AND o.province IS NOT NULL AND o.site_checked IS NULL"
+        " AND NOT EXISTS (SELECT 1 FROM channels c WHERE c.org_id=o.id AND c.type='web')"
+        " ORDER BY o.province IN ('Granada','Málaga','Madrid') DESC, n DESC LIMIT ?", (max_lookups,)).fetchall()
+    for o in rows:
+        site, how, why = None, "", ""
+        if o["bio_url"] and LINKPAGE.search(o["bio_url"]):
+            for cand in _from_link_page(o["bio_url"])[:4]:
+                site, why = _validate(cand, o["name"])
+                if site:
+                    how = "enlace de la bio"
+                    break
+        if not site:
+            try:
+                res = llm.ask(SITE_PROMPT.format(name=o["name"], kind=KIND_ES_EN.get(o["kind"], o["kind"]),
+                                                 place=", ".join(x for x in (o["city"], o["province"]) if x),
+                                                 note=o["note"] or ""), SITE_SCHEMA, web_search=True, timeout=300)
+            except Exception as e:
+                log(f"  ✗ {o['name']}: {e}")
+                continue
+            if res["confident"] and res["url"] and site_of(res["url"]) and not DIRECTORIES.search(res["url"]):
+                site, why = _validate(res["url"], o["name"])
+                how = "búsqueda web"
+                why = f"{res['url']}: {why}" if why else ""
+        con.execute("UPDATE orgs SET site_checked=?, site_note=? WHERE id=?",
+                    (time.time(), site or why or "sin web", o["id"]))
+        if site:
+            con.execute("INSERT OR IGNORE INTO channels VALUES ('web', ?, ?)", (site, o["id"]))
+            added += _add_site(con, o, site)
+            log(f"  ✓ {o['name']} ({o['province']}): {site} ({how})")
+        else:
+            log(f"  · {o['name']} ({o['province']}): {why or 'sin web propia'}")
+        con.commit()
+    return added
+
+
+KIND_ES_EN = {"venue": "concert venue", "promoter": "concert promoter", "collective": "cultural collective",
+              "festival": "music festival"}
+
+
+def _add_site(con, o, site: str) -> int:
+    """Put an organisation's website on the list whose agenda is read (venues.crawl)."""
+    if con.execute("SELECT 1 FROM venue_sites WHERE org_id=? OR site LIKE ?", (o["id"], site + "%")).fetchone():
+        return 0
+    ig = con.execute("SELECT value FROM channels WHERE org_id=? AND type='instagram'", (o["id"],)).fetchone()
+    name = o["name"]
+    if con.execute("SELECT 1 FROM venue_sites WHERE name=?", (name,)).fetchone():
+        name = f"{name} ({o['province']})"
+    con.execute("INSERT OR IGNORE INTO venue_sites(name, province, site, ig, kind, org_id, auto)"
+                " VALUES (?,?,?,?,?,?,1)", (name, o["province"], site + "/", ig["value"] if ig else None,
+                                            o["kind"], o["id"]))
+    return 1

@@ -92,9 +92,17 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - Instagram classification wins; the rest are classified from the events they host/organise. Venues
   from conciertos.club are only classified when one of their events has fit ≥ 2 (hundreds of
   auditoriums otherwise). The directory is `orgs` with fit ≥ 2, with "Organiza en …".
-- Next phases (agreed plan): 2 find websites/agenda pages for relevant orgs so venue_sites grows by
-  itself; 3 read promoters' own sites and grow from what event pages name; 4 daily budgets, growth
-  stats in `status`, sources view by organisation.
+- **Phase 2 (2026-11-30): sites to read grow by themselves** (`orgs.find_sites`). Relevant orgs
+  (fit ≥ 2) without a read site: the website in their Instagram bio, else a site on their link page
+  (Linktree…), else a WebSearch by name (10 per run, Granada/Málaga/Madrid first). A site is accepted
+  only if it loads, robots.txt allows us and Anthropic, and the page or domain names the org; the
+  outcome is kept in `orgs.site_note` (many venues block ClaudeBot in robots.txt — respected).
+  Accepted sites go to `venue_sites` with `auto=1` and their kind; promoters' sites are read the same
+  way (events at other venues, the org itself as organiser). At most 8 first-time sites per run; a
+  site with no event links twice is retried after 30 days. Small sites listing events on the agenda
+  page itself (no page per event) are read from that page (`events_on_page`).
+- Next phases: 3 grow from what event pages name (venues elsewhere, co-organisers → orgs, then their
+  sites); 4 daily budgets, growth stats in `status`, sources view by organisation.
 
 **Claude**
 - `claude -p` with `--tools ""` (text), only `Read` limited to `data/img` (posters) or only `WebSearch`

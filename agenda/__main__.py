@@ -73,6 +73,7 @@ def main(argv=None) -> None:
     v = sub.add_parser("venues"); v.add_argument("--force", action="store_true")
     sub.add_parser("promoters")
     sub.add_parser("orgs")
+    fs = sub.add_parser("sites"); fs.add_argument("--max", type=int, default=10)
     sub.add_parser("extract")
     sub.add_parser("build")
     r = sub.add_parser("refresh"); r.add_argument("--max", type=int, default=150)
@@ -95,6 +96,8 @@ def main(argv=None) -> None:
         print(venues.resolve(con), "cuentas nuevas por búsqueda")
     elif a.cmd == "orgs":
         orgs.sync(con); orgs.classify(con); orgs.status(con)
+    elif a.cmd == "sites":
+        orgs.sync(con); print(orgs.find_sites(con, a.max), "webs nuevas para leer")
     elif a.cmd == "promoters":
         venues.report(con)
     elif a.cmd == "radar":
@@ -108,11 +111,12 @@ def main(argv=None) -> None:
     elif a.cmd == "daily":
         print(time.strftime("== %Y-%m-%d %H:%M"))
         steps = [("conciertos.club", lambda: cc.update(con)), ("radar", lambda: events.update_radar(con)),
-                 ("webs de salas", lambda: (print(venues.crawl(con)), venues.resolve(con))),
                  ("instagram", lambda: refresh(con, a.max)),
                  ("descubrimiento", lambda: print(discover.run(con, a.discover, 2))),
                  ("extracción", lambda: events.extract_ig(con)),
-                 ("red", lambda: (orgs.sync(con), orgs.classify(con))), ("web", lambda: site.build(con))]
+                 ("red", lambda: (orgs.sync(con), orgs.classify(con), orgs.find_sites(con))),
+                 ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
+                 ("web", lambda: (orgs.sync(con), orgs.classify(con), site.build(con)))]
         for name, fn in steps:  # one failing source must not stop the rest
             print(f"-- {name}")
             try:
