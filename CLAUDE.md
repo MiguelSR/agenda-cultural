@@ -161,6 +161,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   awkward): typing matches the start of any word, accents ignored; chips remove; none = all.
   `.claude/launch.json` serves `site/` on :8765 for testing (localStorage doesn't work from `file://` in the preview).
 - Instagram image URLs expire after some weeks; images hide themselves on error.
+- Spanish/English interface (owner, 2026-11-30): `I18N` in index.html, a switch in the header (stored
+  in localStorage, reloads the page), default from the browser language. Names of venues, promoters,
+  bands and provinces are never translated; event descriptions, prices and directory notes stay in
+  Spanish as Claude writes them.
+- No "Hoy" / "Este fin de semana" boxes above the list (owner, 2026-11-30: just noise).
 - Performance (owner noticed slowness, 2026-11-30): with no province selected the agenda drew 1,000+
   cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60
   events as the reader scrolls (IntersectionObserver), the search text is normalised once per event,

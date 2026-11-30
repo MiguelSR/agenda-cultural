@@ -33,6 +33,8 @@ h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
 h1 span { color: var(--accent); }
 .built { color: var(--muted); font-size: 12px; }
 nav.tabs { margin-left: auto; display: flex; gap: 4px; }
+nav.tabs .lang { background: transparent; color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+nav.tabs .lang:hover { color: var(--ink); }
 nav.tabs button, .chip, .qbtn { font: inherit; border: 0; cursor: pointer; border-radius: 999px;
   background: var(--chip); color: var(--ink); padding: 5px 12px; font-size: 13px; }
 nav.tabs button[aria-pressed="true"], .chip[aria-pressed="true"], .qbtn[aria-pressed="true"] {
@@ -61,12 +63,6 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .prov li[aria-selected="true"] { background: var(--chip); }
 .prov li.on::before { content: "✓"; color: var(--accent); }
 .prov li.none { color: var(--muted); cursor: default; }
-.summary { margin: 16px 0 4px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-.sumcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-.sumcard h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.sumcard ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
-.sumcard li b { font-weight: 600; }
-.sumcard .more { color: var(--muted); font-size: 13px; }
 .count { color: var(--muted); font-size: 13px; margin: 14px 0 0; }
 .day { margin-top: 18px; }
 .day h2::first-letter { text-transform: uppercase; }
@@ -134,7 +130,8 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     <span class="built" id="built"></span>
     <nav class="tabs">
       <button id="tabAgenda" aria-pressed="true">Agenda</button>
-      <button id="tabDir" aria-pressed="false">Directorio</button>
+      <button id="tabDir" aria-pressed="false" data-i18n="dir">Directorio</button>
+      <button id="lang" class="lang" title="English"></button>
     </nav>
   </header>
 
@@ -143,52 +140,51 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
       <div class="prov" id="provBox">
         <span id="provChips"></span>
         <input id="provIn" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="provList"
-               aria-label="Provincias" placeholder="Todas las provincias">
+               aria-label="Provincias" data-i18n-aria="provinces" placeholder="Todas las provincias">
         <ul id="provList" role="listbox" hidden></ul>
       </div>
-      <input type="search" id="q" placeholder="Buscar grupo, sala, ciudad…">
+      <input type="search" id="q" placeholder="Buscar grupo, sala, ciudad…" data-i18n-ph="search">
     </div>
     <div class="row" id="dateRow">
-      <label class="lbl">Cuándo</label>
-      <button class="qbtn" data-range="today">Hoy</button>
-      <button class="qbtn" data-range="weekend">Este finde</button>
-      <button class="qbtn" data-range="7">7 días</button>
-      <button class="qbtn" data-range="30">30 días</button>
-      <button class="qbtn" data-range="all">Todo</button>
-      <input type="date" id="from" aria-label="Desde"> <input type="date" id="to" aria-label="Hasta">
+      <label class="lbl" data-i18n="when">Cuándo</label>
+      <button class="qbtn" data-range="today" data-i18n="today">Hoy</button>
+      <button class="qbtn" data-range="weekend" data-i18n="weekendShort">Este finde</button>
+      <button class="qbtn" data-range="7" data-i18n="d7">7 días</button>
+      <button class="qbtn" data-range="30" data-i18n="d30">30 días</button>
+      <button class="qbtn" data-range="all" data-i18n="all">Todo</button>
+      <input type="date" id="from" aria-label="Desde" data-i18n-aria="from"> <input type="date" id="to" aria-label="Hasta" data-i18n-aria="to">
     </div>
-    <div class="row" id="styleRow"><label class="lbl">Estilo</label></div>
+    <div class="row" id="styleRow"><label class="lbl" data-i18n="style">Estilo</label></div>
   </section>
 
   <main id="agenda">
-    <div class="summary" id="summary"></div>
     <p class="count" id="count"></p>
-    <div class="legend"><span><i style="background:var(--core)"></i>escena</span><span><i style="background:var(--rel)"></i>independiente / nicho</span><span><i style="background:var(--gen)"></i>generalista</span></div>
+    <div class="legend"><span><i style="background:var(--core)"></i><span data-i18n="fit3">escena</span></span><span><i style="background:var(--rel)"></i><span data-i18n="fit2">independiente / nicho</span></span><span><i style="background:var(--gen)"></i><span data-i18n="fit1">generalista</span></span></div>
     <div id="list"></div>
-    <div id="moreSentinel" class="empty" hidden>Cargando más…</div>
+    <div id="moreSentinel" class="empty" hidden data-i18n="loading">Cargando más…</div>
   </main>
 
   <main id="directory" hidden>
     <div class="row" style="margin-top:12px">
-      <button class="chip" data-kind="" aria-pressed="true">Todo</button>
-      <button class="chip" data-kind="promoter" aria-pressed="false">Promotoras</button>
-      <button class="chip" data-kind="venue" aria-pressed="false">Salas</button>
-      <button class="chip" data-kind="collective" aria-pressed="false">Colectivos / CSA</button>
-      <button class="chip" data-kind="festival" aria-pressed="false">Festivales</button>
-      <button class="chip" data-kind="media" aria-pressed="false">Medios / agendas</button>
+      <button class="chip" data-kind="" aria-pressed="true" data-i18n="all">Todo</button>
+      <button class="chip" data-kind="promoter" aria-pressed="false" data-i18n="promoters">Promotoras</button>
+      <button class="chip" data-kind="venue" aria-pressed="false" data-i18n="venues">Salas</button>
+      <button class="chip" data-kind="collective" aria-pressed="false" data-i18n="collectives">Colectivos / CSA</button>
+      <button class="chip" data-kind="festival" aria-pressed="false" data-i18n="festivals">Festivales</button>
+      <button class="chip" data-kind="media" aria-pressed="false" data-i18n="media">Medios / agendas</button>
     </div>
     <div id="dirList"></div>
   </main>
 
   <main id="sources" hidden>
     <div class="row" style="margin-top:16px">
-      <button class="chip" id="srcBack">← Volver</button>
-      <select id="srcProv" aria-label="Provincia"></select>
+      <button class="chip" id="srcBack" data-i18n="back">← Volver</button>
+      <select id="srcProv" aria-label="Provincia" data-i18n-aria="province"></select>
     </div>
     <div id="srcList"></div>
   </main>
 
-  <footer class="foot"><a href="#fuentes" id="srcLink">fuentes</a></footer>
+  <footer class="foot"><a href="#fuentes" id="srcLink" data-i18n="sources">fuentes</a></footer>
 </div>
 
 <script src="data.js"></script>
@@ -196,9 +192,67 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 (() => {
   const D = window.AGENDA || { events: [], directory: [], venues: [], styles: {}, provinces: [] };
   const $ = (id) => document.getElementById(id);
-  const KIND = { promoter: "Promotora", venue: "Sala", collective: "Colectivo / CSA", festival: "Festival", media: "Medio / agenda",
-    band: "Grupo", artist: "Artista", label: "Sello", shop: "Tienda", other: "Otro" };
-  const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net", web: "web de la sala" };
+  // Interface language. Names of venues, promoters, bands and places are never translated; event
+  // descriptions and directory notes are written in Spanish when the data is built.
+  const store0 = (k, d) => { try { const v = localStorage.getItem("agenda." + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+  const LANG = store0("lang", /^en\b/i.test(navigator.language || "") ? "en" : "es");
+  const LOC = LANG === "en" ? "en-GB" : "es-ES";
+  const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const I18N = {
+    es: {
+      dir: "Directorio", provinces: "Provincias", province: "Provincia", search: "Buscar grupo, sala, ciudad…",
+      when: "Cuándo", today: "Hoy", weekendShort: "Este finde", d7: "7 días", d30: "30 días", all: "Todo",
+      from: "Desde", to: "Hasta", style: "Estilo", fit3: "escena", fit2: "independiente / nicho", fit1: "generalista",
+      loading: "Cargando más…", promoters: "Promotoras", venues: "Salas", collectives: "Colectivos / CSA",
+      festivals: "Festivales", media: "Medios / agendas", back: "← Volver", sources: "fuentes",
+      updated: "actualizado", allProv: "Todas las provincias", addProv: "Añadir provincia…", noProv: "Ninguna provincia empieza así",
+      remove: "Quitar",
+      events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
+      upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
+      organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
+      dirEmpty: "Aún no hay nada en el directorio con estos filtros.", webOf: (a) => "web de " + a,
+      noUpcomingShort: "sin eventos próximos", read: "leída", toRead: "por leer", emptyAgenda: "sin eventos en su agenda",
+      readOrgs: "Organizaciones que se leen", noneYet: "Ninguna todavía.", unread: "Relevantes sin nada que leer",
+      general: "Agendas generales",
+      srcNote: "La red crece sola: cuentas mencionadas en Instagram, organizadores nombrados en las webs y salas con conciertos relevantes entran como organizaciones, y se busca su web para leer su agenda.",
+      other: "English", otherShort: "EN",
+    },
+    en: {
+      dir: "Directory", provinces: "Provinces", province: "Province", search: "Search band, venue, city…",
+      when: "When", today: "Today", weekendShort: "This weekend", d7: "7 days", d30: "30 days", all: "All",
+      from: "From", to: "To", style: "Style", fit3: "scene", fit2: "independent / niche", fit1: "general",
+      loading: "Loading more…", promoters: "Promoters", venues: "Venues", collectives: "Collectives / squats",
+      festivals: "Festivals", media: "Media / listings", back: "← Back", sources: "sources",
+      updated: "updated", allProv: "All provinces", addProv: "Add province…", noProv: "No province starts like that",
+      remove: "Remove",
+      events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
+      upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
+      organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
+      dirEmpty: "Nothing in the directory with these filters yet.", webOf: (a) => a + " website",
+      noUpcomingShort: "no upcoming events", read: "read", toRead: "not read yet", emptyAgenda: "no events on its agenda",
+      readOrgs: "Organisations we read", noneYet: "None yet.", unread: "Relevant, nothing to read",
+      general: "General listings",
+      srcNote: "The network grows by itself: accounts mentioned on Instagram, organisers named on websites and venues with relevant shows join as organisations, and their website is looked up to read their agenda.",
+      other: "Español", otherShort: "ES",
+    },
+  };
+  const T = I18N[LANG];
+  const KIND = LANG === "en"
+    ? { promoter: "Promoter", venue: "Venue", collective: "Collective / squat", festival: "Festival", media: "Media / listing",
+        band: "Band", artist: "Artist", label: "Label", shop: "Shop", other: "Other" }
+    : { promoter: "Promotora", venue: "Sala", collective: "Colectivo / CSA", festival: "Festival", media: "Medio / agenda",
+        band: "Grupo", artist: "Artista", label: "Sello", shop: "Tienda", other: "Otro" };
+  const STYLE_EN = { indie: "Indie / Alternative", electronica: "Electronic / Experimental", folk: "Folk / Singer-songwriter",
+    otros: "Other", jazz: "Jazz / Blues" };
+  const styleName = (k) => (LANG === "en" && STYLE_EN[k]) || D.styles[k] || k;
+  const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net", web: LANG === "en" ? "venue website" : "web de la sala" };
+  document.documentElement.lang = LANG;
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = T[el.dataset.i18n];
+  for (const el of document.querySelectorAll("[data-i18n-ph]")) el.placeholder = T[el.dataset.i18nPh];
+  for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", T[el.dataset.i18nAria]);
+  $("lang").textContent = T.otherShort; $("lang").title = T.other; $("lang").setAttribute("aria-label", T.other);
+  $("lang").onclick = () => { try { localStorage.setItem("agenda.lang", JSON.stringify(LANG === "en" ? "es" : "en")); } catch {}
+    location.reload(); };
   const FITC = ["var(--gen)", "var(--gen)", "var(--rel)", "var(--core)"];
   const store = {
     get(k, d) { try { const v = localStorage.getItem("agenda." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -217,7 +271,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     q: "", kind: "",
   };
 
-  $("built").textContent = D.built ? "actualizado " + new Date(D.built).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "";
+  $("built").textContent = D.built ? T.updated + " " + new Date(D.built).toLocaleString(LOC, { dateStyle: "medium", timeStyle: "short" }) : "";
 
   // Provinces with events first, with counts.
   const provCount = {};
@@ -241,14 +295,14 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     pactive = Math.min(pactive, Math.max(pmatch.length - 1, 0));
     plist.innerHTML = pmatch.map((p, i) => `<li role="option" data-p="${esc(p)}" class="${st.prov.has(p) ? "on" : ""}"
       aria-selected="${i === pactive}">${esc(p)}<small>${provCount[p] || ""}</small></li>`).join("") ||
-      '<li class="none">Ninguna provincia empieza así</li>';
+      `<li class="none">${T.noProv}</li>`;
     plist.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }
   function openProv(on) { plist.hidden = !on; pin.setAttribute("aria-expanded", on); if (on) drawProvList(); }
   function drawProvChips() {
     $("provChips").innerHTML = [...st.prov].sort((a, b) => a.localeCompare(b, "es")).map((p) =>
-      `<button type="button" class="pchip" data-p="${esc(p)}" aria-label="Quitar ${esc(p)}">${esc(p)}<span>×</span></button>`).join("");
-    pin.placeholder = st.prov.size ? "Añadir provincia…" : "Todas las provincias";
+      `<button type="button" class="pchip" data-p="${esc(p)}" aria-label="${T.remove} ${esc(p)}">${esc(p)}<span>×</span></button>`).join("");
+    pin.placeholder = st.prov.size ? T.addProv : T.allProv;
   }
   function toggleProv(p) {
     st.prov.has(p) ? st.prov.delete(p) : st.prov.add(p);
@@ -278,7 +332,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
   const styleRow = $("styleRow");
   for (const [k, label] of Object.entries(D.styles)) {
     const b = document.createElement("button");
-    b.className = "chip"; b.textContent = label; b.dataset.style = k;
+    b.className = "chip"; b.textContent = styleName(k); b.dataset.style = k;
     b.setAttribute("aria-pressed", st.styles.has(k));
     b.onclick = () => { st.styles.has(k) ? st.styles.delete(k) : st.styles.add(k); b.setAttribute("aria-pressed", st.styles.has(k)); save(); render(); };
     styleRow.appendChild(b);
@@ -322,15 +376,15 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     return true;
   }
 
-  const dayFmt = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" });
+  const dayFmt = new Intl.DateTimeFormat(LOC, { weekday: "long", day: "numeric", month: "long" });
   const parseDay = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 
   function card(e) {
     const where = [e.v, e.c && e.c !== e.v ? e.c : null, e.p && e.p !== e.c ? e.p : null].filter(Boolean).join(" · ");
     const artists = e.a.filter((a) => norm(a) !== norm(e.ti)).join(", ");
-    const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(D.styles[g] || g)}</span>`).join("");
+    const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(styleName(g))}</span>`).join("");
     const seenSrc = new Set();  // two pages of the same website: one link
-    const srcs = e.s.map((s) => [s.u, s.t === "ig" && s.a ? "@" + s.a : s.t === "web" && s.a ? "web de " + s.a : SRC[s.t] || s.t])
+    const srcs = e.s.map((s) => [s.u, s.t === "ig" && s.a ? "@" + s.a : s.t === "web" && s.a ? T.webOf(s.a) : SRC[s.t] || s.t])
       .filter(([, l]) => !seenSrc.has(l) && seenSrc.add(l))
       .map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("");
     const img = e.im && /^https:/.test(e.im) ? `<img loading="lazy" decoding="async" width="72" height="72" src="${esc(e.im)}" alt="" onerror="this.remove()">` : "";
@@ -342,32 +396,16 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
       ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}</div></div>${img}</article>`;
   }
 
-  function summary() {
-    // Today + this weekend, ignoring the date filter but honouring the rest; scene first.
-    const blocks = [["Hoy", "today"], ["Este fin de semana", "weekend"]];
-    const keep = st.range; const out = [];
-    for (const [title, r] of blocks) {
-      st.range = r; const [a, b] = rangeBounds();
-      const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e))
-        .sort((x, y) => (y.f ?? 0) - (x.f ?? 0) || x.d.localeCompare(y.d) || (x.t || "").localeCompare(y.t || ""));
-      const top = evs.slice(0, 5).map((e) => `<li><b>${esc(e.ti)}</b> — ${esc(e.v || e.c || "")}${r === "weekend" ? ` <span class="more">(${esc(dayFmt.format(parseDay(e.d)).split(",")[0])})</span>` : ""}</li>`).join("");
-      out.push(`<div class="sumcard"><h3>${title} · ${evs.length}</h3>${evs.length ? `<ul>${top}</ul>` : '<span class="more">Nada con estos filtros.</span>'}${evs.length > 5 ? `<div class="more">y ${evs.length - 5} más</div>` : ""}</div>`);
-    }
-    st.range = keep;
-    $("summary").innerHTML = out.join("");
-  }
-
   function render() {
     for (const b of $("dateRow").querySelectorAll(".qbtn")) b.setAttribute("aria-pressed", !st.from && !st.to && b.dataset.range === st.range);
     if (!$("directory").hidden) return renderDir();
-    summary();
     const [a, b] = rangeBounds();
     const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e));
-    $("count").textContent = `${evs.length} eventos`;
+    $("count").textContent = T.events(evs.length);
     const byDay = new Map();
     for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
     const days = [...byDay].map(([d, list]) => [d, list.sort((x, y) => (x.t || "99").localeCompare(y.t || "99"))]);
-    $("list").innerHTML = days.length ? "" : '<p class="empty">No hay eventos con estos filtros.</p>';
+    $("list").innerHTML = days.length ? "" : `<p class="empty">${T.noEvents}</p>`;
     pending = days; next = 0; more();
     window.scrollTo({ top: Math.min(window.scrollY, $("agenda").offsetTop) });
   }
@@ -400,7 +438,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
       (!st.styles.size || x.g.some((g) => st.styles.has(g))) &&
       (!st.q || norm([x.n, x.ig, x.c, x.no, (x.sv || []).map((s) => s[0]).join(" ")].join(" ")).includes(st.q)));
     const byProv = new Map();
-    for (const x of accs) { const p = x.p || "Sin provincia"; if (!byProv.has(p)) byProv.set(p, []); byProv.get(p).push(x); }
+    for (const x of accs) { const p = x.p || T.noProvince; if (!byProv.has(p)) byProv.set(p, []); byProv.get(p).push(x); }
     const host = (u) => u.replace(/^https?:\/\//, "");
     const parts = [...byProv.entries()].sort((a, b) => a[0].localeCompare(b[0], "es")).map(([p, list]) =>
       `<h3 class="dirh">${esc(p)} <small class="built">${list.length}</small></h3><div class="dir">${list.sort((a, b) =>
@@ -409,18 +447,18 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
         const evs = (x.ev || []).map((i) => D.events[i]).filter((e) => (e.f ?? 1) > 0);
         const links = [x.ig ? `<a href="https://www.instagram.com/${esc(x.ig)}/" target="_blank" rel="noopener">@${esc(x.ig)} ↗</a>` : "",
           x.w ? `<a href="${esc(x.w)}" target="_blank" rel="noopener">${esc(host(x.w))} ↗</a>` : ""].filter(Boolean).join("");
-        const meta = [KIND[x.k] || x.k, x.c, evs.length ? `${evs.length} evento${evs.length === 1 ? " próximo" : "s próximos"}` : "",
-          x.fo ? x.fo.toLocaleString("es-ES") + " seguidores" : ""].filter(Boolean).join(" · ");
-        const seen = (x.sv || []).length ? `<div class="note">Organiza en ${x.sv.map(([v, n]) => `${esc(v)} (${n})`).join(", ")}</div>` : "";
+        const meta = [KIND[x.k] || x.k, x.c, evs.length ? T.upcoming(evs.length) : "",
+          x.fo ? x.fo.toLocaleString(LOC) + " " + T.followers : ""].filter(Boolean).join(" · ");
+        const seen = (x.sv || []).length ? `<div class="note">${T.organisesAt} ${x.sv.map(([v, n]) => `${esc(v)} (${n})`).join(", ")}</div>` : "";
         const list = open ? `<div class="accev">${evs.length ? evs.map((e) =>
           `<div class="accd">${esc(dayFmt.format(parseDay(e.d)))}</div>${card(e)}`).join("")
-          : '<p class="empty">No tiene eventos próximos en la agenda.</p>'}</div>` : "";
+          : `<p class="empty">${T.noUpcoming}</p>`}</div>` : "";
         return `<div class="acc${open ? " open" : ""}">
          <button class="accn" data-id="${esc(id)}" aria-expanded="${open}">${esc(x.n)}${evs.length ? ` <span class="cnt">${evs.length}</span>` : ""}</button>
          <div class="meta">${esc(meta)}</div>${links ? `<div class="meta links">${links}</div>` : ""}
          <div class="note">${esc(x.no || "")}</div>${seen}${list}</div>`;
       }).join("")}</div>`);
-    $("dirList").innerHTML = parts.join("") || '<p class="empty">Aún no hay nada en el directorio con estos filtros.</p>';
+    $("dirList").innerHTML = parts.join("") || `<p class="empty">${T.dirEmpty}</p>`;
   }
 
   for (const b of $("directory").querySelectorAll(".chip[data-kind]")) {
@@ -453,14 +491,14 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
   }
   function renderSources() {
     const p = S[$("srcProv").value] || { o: [], radar: [], cc: null };
-    const n = (e) => e ? `${e} evento${e === 1 ? "" : "s"}` : "sin eventos próximos";
-    const day = (d) => d ? new Date(d + "T12:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "";
+    const n = (e) => e ? T.events(e) : T.noUpcomingShort;
+    const day = (d) => d ? new Date(d + "T12:00").toLocaleDateString(LOC, { day: "numeric", month: "short" }) : "";
     const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
     const chan = (c) => {
       const label = c.t === "ig" ? `<a href="https://www.instagram.com/${esc(c.u)}/" target="_blank" rel="noopener">@${esc(c.u)}</a>`
         : `<a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(host(c.u))}</a>`;
-      const when = c.lf ? `leída ${day(c.lf)}` : "por leer";
-      return `<span class="ch">${label} <span class="k">${c.e ? n(c.e) + " · " : ""}${when}${c.z ? " · sin eventos en su agenda" : ""}</span></span>`;
+      const when = c.lf ? `${T.read} ${day(c.lf)}` : T.toRead;
+      return `<span class="ch">${label} <span class="k">${c.e ? n(c.e) + " · " : ""}${when}${c.z ? " · " + T.emptyAgenda : ""}</span></span>`;
     };
     const read = p.o.filter((o) => o.ch.length), unread = p.o.filter((o) => !o.ch.length);
     const total = (o) => o.ch.reduce((a, c) => a + c.e, 0);
@@ -471,11 +509,11 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     const radar = p.radar.map((x) => `<div class="srcrow"><span>${esc(x.n)}</span><span class="n">${n(x.e)}</span></div>`).join("");
     const cc = p.cc ? `<div class="srcrow"><a href="${esc(p.cc.u)}" target="_blank" rel="noopener">conciertos.club</a><span class="n">${n(p.cc.e)}</span></div>` : "";
     $("srcList").innerHTML =
-      `<section class="srcsec"><h3>Organizaciones que se leen · ${read.length}</h3>${rows || '<p class="srcnote">Ninguna todavía.</p>'}</section>` +
-      (none ? `<section class="srcsec"><h3>Relevantes sin nada que leer · ${unread.length}</h3>${none}</section>` : "") +
-      (cc ? `<section class="srcsec"><h3>Agendas generales</h3>${cc}</section>` : "") +
+      `<section class="srcsec"><h3>${T.readOrgs} · ${read.length}</h3>${rows || `<p class="srcnote">${T.noneYet}</p>`}</section>` +
+      (none ? `<section class="srcsec"><h3>${T.unread} · ${unread.length}</h3>${none}</section>` : "") +
+      (cc ? `<section class="srcsec"><h3>${T.general}</h3>${cc}</section>` : "") +
       (radar ? `<section class="srcsec"><h3>radar.squat.net</h3>${radar}</section>` : "") +
-      `<p class="srcnote">La red crece sola: cuentas mencionadas en Instagram, organizadores nombrados en las webs y salas con conciertos relevantes entran como organizaciones, y se busca su web para leer su agenda.</p>`;
+      `<p class="srcnote">${T.srcNote}</p>`;
   }
   $("srcProv").onchange = renderSources;
   $("srcLink").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", "#fuentes"); showSources(true); };
