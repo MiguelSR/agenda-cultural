@@ -181,7 +181,9 @@ never joined (tablaos). `build` re-checks upcoming events (`dedupe_events`): 19 
   (`network.py`, loaded only by that tab): directory orgs + seeds + the Instagram accounts on the
   path from a seed. Links are directed and many-to-many (every mention between two nodes, with the
   first post where A mentioned B and its date); the one that led to a node is its discovery link
-  (`par`), used for "path from the seed". Colours: seeds in ink with a ring; Instagram / websites /
+  (`par`), used for "path from the seed". Only organisations we use are drawn (directory orgs and seeds; owner,
+  2026-11-30: a band like VOUL shouldn't appear): bands on a discovery path are skipped, the node
+  points to the nearest drawn ancestor and lists them in `via` ("Sopa Jervía → VOUL → La Casika"). Colours: seeds in ink with a ring; Instagram / websites /
   listings in the validated categorical slots 1–3 (no 4th hue: conciertos.club and event venues share
   "listings"). `orgs.found_at` is when an org entered: real history exists only for Instagram
   (classification time, from 2026-11-27); everything else was rebuilt on 2026-11-30.

@@ -186,6 +186,36 @@ def build(con, log=print) -> dict:
             if s_ in nodes and t_ in nodes and (s_, t_) not in links and (t_, s_) not in links:
                 add(s_, t_, "e")
 
+    # Only the organisations we use are drawn (owner, 2026-11-30: a band like VOUL shouldn't appear).
+    # Bands and other accounts on a discovery path are skipped: a node points to the nearest drawn
+    # node up its path and keeps the skipped names in `via` ("La Trinchera → via VOUL → X").
+    kept = {nid for nid, n in nodes.items() if n["rel"] or n["g"] == "seed"}
+    new_parent = {}
+    for nid in kept:
+        via, last, up, seen = [], nid, parent.get(nid), {nid}
+        while up and up not in kept and up not in seen:
+            seen.add(up); via.append(nodes[up]); last = up; up = parent.get(up)
+        if up in kept:
+            new_parent[nid] = up
+            if via:
+                nodes[nid]["via"] = [v["n"] for v in reversed(via)]
+                if (up, nid) in links:  # it also mentioned it directly
+                    links[(up, nid)]["k"] = "d"
+                else:  # only through the band: a path link, not a mention
+                    links[(up, nid)] = {"s": up, "t": nid, "k": "d", "v": 1}
+            elif (up, nid) in links:
+                links[(up, nid)]["k"] = "d"
+    parent = new_parent
+    nodes = {nid: n for nid, n in nodes.items() if nid in kept}
+    for n in nodes.values():
+        n.pop("par", None)
+        if n["id"] in parent:
+            n["par"] = parent[n["id"]]
+    links = {k: l for k, l in links.items() if l["s"] in kept and l["t"] in kept}
+    for l in links.values():  # a former discovery link that is now just a mention
+        if l["k"] == "d" and parent.get(l["t"]) != l["s"]:
+            l["k"] = "m"
+
     # A node can't appear before the one that led to it (estimated dates): pull it forward.
     def day(nid, seen=()):
         p = parent.get(nid)

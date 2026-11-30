@@ -288,14 +288,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       srcNote: "La red crece sola: cuentas mencionadas en Instagram, organizadores nombrados en las webs y salas con conciertos relevantes entran como organizaciones, y se busca su web para leer su agenda.",
       other: "English", otherShort: "EN",
       net: "Red", growth: "Organizaciones en la red, por día", table: "Ver los datos en tabla",
-      netIntro: "Cómo ha ido creciendo la red de salas, promotoras, colectivos y festivales. Unas pocas semillas elegidas a mano; cada una lleva a otras: las que menciona en Instagram, las que su web nombra como organizadoras, las salas donde tocan. Mueve la barra para verlo día a día; toca un punto para ver de dónde salió.",
+      netIntro: "Cómo ha ido creciendo la red de salas, promotoras, colectivos y festivales. Unas pocas semillas elegidas a mano; cada una lleva a otras: las que menciona en Instagram (a veces a través de un grupo), las que su web nombra como organizadoras, las salas donde tocan. Mueve la barra para verlo día a día; toca un punto para ver de dónde salió.",
       play: "▶ Reproducir", pause: "❚❚ Pausa", netStat: (n, k) => `${n} organizaciones${k ? ` · ${k} nuevas ese día` : ""}`,
       gseed: "Semillas", gig: "Instagram (menciones)", gweb: "Webs (organizadores)", glist: "Agendas y salas de eventos",
       ld: "descubrimiento", lm: "mención", le: "eventos compartidos", reset: "Ver todo",
       entered: "entró el", via_seed: "Semilla: punto de partida elegido a mano.",
       via_ig: "Mencionada en Instagram por", via_web: "Nombrada como organizadora en la web de", via_list: "Con conciertos anunciados por",
       via_none: "Llegó desde las agendas generales (conciertos.club, radar.squat.net).", path: "Camino desde la semilla",
-      day: "Día", total: "Total", netMissing: "No se pudo cargar la red.",
+      day: "Día", total: "Total", netMissing: "No se pudo cargar la red.", through: "a través de",
     },
     en: {
       dir: "Directory", provinces: "Provinces", province: "Province", search: "Search band, venue, city…",
@@ -315,14 +315,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       srcNote: "The network grows by itself: accounts mentioned on Instagram, organisers named on websites and venues with relevant shows join as organisations, and their website is looked up to read their agenda.",
       other: "Español", otherShort: "ES",
       net: "Network", growth: "Organisations in the network, by day", table: "Show the data as a table",
-      netIntro: "How the network of venues, promoters, collectives and festivals has grown. A few hand-picked seeds; each leads to others: the ones it mentions on Instagram, the ones its website names as organisers, the venues where they play. Move the bar to see it day by day; tap a dot to see where it came from.",
+      netIntro: "How the network of venues, promoters, collectives and festivals has grown. A few hand-picked seeds; each leads to others: the ones it mentions on Instagram (sometimes through a band), the ones its website names as organisers, the venues where they play. Move the bar to see it day by day; tap a dot to see where it came from.",
       play: "▶ Play", pause: "❚❚ Pause", netStat: (n, k) => `${n} organisations${k ? ` · ${k} new that day` : ""}`,
       gseed: "Seeds", gig: "Instagram (mentions)", gweb: "Websites (organisers)", glist: "Listings and event venues",
       ld: "discovery", lm: "mention", le: "shared events", reset: "Show all",
       entered: "joined on", via_seed: "Seed: a hand-picked starting point.",
       via_ig: "Mentioned on Instagram by", via_web: "Named as organiser on the website of", via_list: "With shows announced by",
       via_none: "Came from general listings (conciertos.club, radar.squat.net).", path: "Path from the seed",
-      day: "Day", total: "Total", netMissing: "The network could not be loaded.",
+      day: "Day", total: "Total", netMissing: "The network could not be loaded.", through: "through",
     },
   };
   const T = I18N[LANG];
@@ -675,14 +675,15 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     netSel = id; highlight();
     if (!id) { $("netInfo").innerHTML = ""; return; }
     const n = byId[id], par = byId[n.par];
-    const via = n.g === "seed" ? T.via_seed : par ? `${T["via_" + n.g] || T.via_list} <b>${esc(par.n)}</b>.` : T.via_none;
+    const through = n.via ? ` (${T.through} ${n.via.map(esc).join(", ")})` : "";
+    const via = n.g === "seed" ? T.via_seed : par ? `${T["via_" + n.g] || T.via_list} <b>${esc(par.n)}</b>${through}.` : T.via_none;
     const path = pathTo(id);
-    const vis = (ls, key) => ls.filter((l) => visible(byId[l[key]]) && l.k !== "e");
+    const vis = (ls, key) => ls.filter((l) => visible(byId[l[key]]) && l.k !== "e" && !l.v);
     const ins = vis(n.in, "s"), outs = vis(n.out, "t");
     const list = (title, ls, key) => ls.length ? `<div class="path"><span>${title}:</span>${ls.map((l) => linkRow(l, l[key])).join('<span>·</span>')}</div>` : "";
     $("netInfo").innerHTML = `<b>${esc(n.n)}</b> <span class="k">${esc([KIND[n.k] || n.k, n.p, `${T.entered} ${shortDay(n.t)}`].filter(Boolean).join(" · "))}</span>
       ${n.ig ? " · " + igLink(n.ig) : ""}<div>${via}</div>
-      ${path.length > 1 ? `<div class="path"><span>${T.path}:</span>${path.map((p) => `<button data-id="${esc(p.id)}">${esc(p.n)}</button>`).join("<span>→</span>")}</div>` : ""}
+      ${path.length > 1 ? `<div class="path"><span>${T.path}:</span>${path.map((p) => (p.via ? p.via.map((v) => `<span>${esc(v)}</span>`).join("<span>→</span>") + "<span>→</span>" : "") + `<button data-id="${esc(p.id)}">${esc(p.n)}</button>`).join("<span>→</span>")}</div>` : ""}
       ${list(LANG === "en" ? "Mentioned by" : "Mencionada por", ins, "s")}${list(LANG === "en" ? "Mentions" : "Menciona a", outs, "t")}`;
   }
   $("netInfo").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) selectNode(b.dataset.id); });
