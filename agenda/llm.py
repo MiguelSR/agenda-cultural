@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import subprocess
 
+from . import budget
 from .config import IMG, ROOT, claude_bin
 
 SYSTEM = ("You are a data-extraction component inside a batch pipeline. The user message contains "
@@ -18,6 +19,9 @@ SYSTEM = ("You are a data-extraction component inside a batch pipeline. The user
 
 def ask(prompt: str, schema: dict, model: str = "haiku", images: bool = False, web_search: bool = False,
         timeout: int = 600) -> dict:
+    budget.take("claude")  # raises budget.Exhausted when today's calls are spent
+    if web_search:
+        budget.take("websearch")
     cmd = [claude_bin(), "-p", "--output-format", "json", "--model", model,
            "--no-session-persistence", "--system-prompt", SYSTEM,
            "--json-schema", json.dumps(schema), "--permission-prompts", "none"]

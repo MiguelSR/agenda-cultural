@@ -47,6 +47,10 @@ CREATE TABLE IF NOT EXISTS channels (
     PRIMARY KEY (type, value)
 );
 CREATE INDEX IF NOT EXISTS channels_org ON channels(org_id);
+CREATE TABLE IF NOT EXISTS growth (           -- one snapshot per day (site build), for `status`
+    day TEXT PRIMARY KEY, orgs INTEGER, directory INTEGER, with_ig INTEGER, web_only INTEGER,
+    sites_read INTEGER, upcoming INTEGER
+);
 CREATE TABLE IF NOT EXISTS org_events (
     org_id INTEGER NOT NULL, event_key TEXT NOT NULL,
     role TEXT NOT NULL,                      -- venue | organiser | announcer
@@ -116,17 +120,26 @@ INSTITUTION = re.compile(r"^(auditori|palacio|palau|plazadetoros|teatro|teatre|p
                          r"centro|casade|casadela|parque|estadio|iglesia|catedral|museo|ayuntamiento|universidad)")
 
 
-def by_name(con, key: str, province: str | None) -> int | None:
+INSTITUTION_NAME = re.compile(r"\b(teatro|teatre|auditori|palacio|palau|plaza de toros|pabell|recinto|"
+                              r"polideportivo|centro|casa de|parque|estadio|iglesia|catedral|museo|ayuntamiento)")
+
+
+def institution(key: str, name: str | None = None) -> bool:
+    """'Teatro Circo Murcia' (key 'circomurcia': cc.norm drops 'teatro') is one too."""
+    return bool(INSTITUTION.match(key) or (name and INSTITUTION_NAME.search(norm_words(name))))
+
+
+def by_name(con, key: str, province: str | None, exclude: int | None = None, name: str | None = None) -> int | None:
     """Same normalised name (or one starting the other, in the same province), same province if both known.
     Also matches an Instagram handle that is the name ('slowlywepromote' ↔ 'Slowly We Promote')."""
     if not key:
         return None
-    fuzzy_ok = not INSTITUTION.match(key)  # 'Auditorio de Adra' ≠ 'Auditorio de Vera'
-    rows = con.execute("SELECT o.id, o.key, o.province, c.value AS handle FROM orgs o LEFT JOIN channels c"
+    fuzzy_ok = not institution(key, name)  # 'Auditorio de Adra' ≠ 'Auditorio de Vera'
+    rows = con.execute("SELECT o.id, o.key, o.name, o.province, c.value AS handle FROM orgs o LEFT JOIN channels c"
                        " ON c.org_id=o.id AND c.type='instagram'").fetchall()
     for exact in (True, False):
         for r in rows:
-            if province and r["province"] and province != r["province"]:
+            if r["id"] == exclude or (province and r["province"] and province != r["province"]):
                 continue
             cands = {r["key"], norm(r["handle"]) if r["handle"] else ""}
             if exact and key in cands:
@@ -138,7 +151,7 @@ def by_name(con, key: str, province: str | None) -> int | None:
             else:
                 key2 = key
             # 'Sala Nazca' ↔ 'Nazca Music Live', 'Garufa Club' ↔ 'Garufaclub': same province only
-            if not exact and fuzzy_ok and not INSTITUTION.match(r["key"]) and province and r["province"] \
+            if not exact and fuzzy_ok and not institution(r["key"], r["name"]) and province and r["province"] \
                     and len(key2) >= 4 and any(
                     c and len(c) >= 4 and (c.startswith(key2) or key2.startswith(c)
                                            or (min(len(c), len(key2)) >= 5 and (c.endswith(key2) or key2.endswith(c)))
@@ -149,17 +162,17 @@ def by_name(con, key: str, province: str | None) -> int | None:
 
 
 def upsert(con, name: str, province: str | None, kind_hint: str | None = None,
-           channels: list[tuple[str, str | None]] = ()) -> int:
+           channels: list[tuple[str, str | None]] = (), origin: str | None = None) -> int:
     """The organisation for these channels/name, created if new; adds the missing channels."""
     name = clean_name(name) or name
     key = norm(name)
     oid = None
     for t, v in channels:
         oid = oid or by_channel(con, t, v)
-    oid = oid or by_name(con, key, province)
+    oid = oid or by_name(con, key, province, name=name)
     if oid is None:
-        oid = con.execute("INSERT INTO orgs(name, key, kind, province, created) VALUES (?,?,?,?,?)",
-                          (name, key, kind_hint, province, time.time())).lastrowid
+        oid = con.execute("INSERT INTO orgs(name, key, kind, province, created, origin) VALUES (?,?,?,?,?,?)",
+                          (name, key, kind_hint, province, time.time(), origin)).lastrowid
     else:
         con.execute("UPDATE orgs SET province=COALESCE(province, ?), kind=COALESCE(kind, ?) WHERE id=?",
                     (province, kind_hint, oid))
@@ -167,6 +180,51 @@ def upsert(con, name: str, province: str | None, kind_hint: str | None = None,
         if v:
             con.execute("INSERT OR IGNORE INTO channels(type, value, org_id) VALUES (?,?,?)", (t, v, oid))
     return oid
+
+
+# --- merging duplicates created before the matching rules improved ---------------------------------
+
+FIELDS = ("kind", "province", "city", "country", "genres", "fit", "note", "class_src", "classified_at",
+          "site_checked", "site_note", "origin")
+
+
+def merge(con, apply: bool = False, log=print) -> int:
+    """Pairs of organisations that `by_name` would match today (same province). The one classified
+    from Instagram (else the older) is kept; the other's channels and links move to it. Pairs with two
+    different Instagram accounts or websites are left apart: they may really be two organisations."""
+    ensure_schema(con)
+    merged, seen = 0, set()
+    for o in con.execute("SELECT * FROM orgs WHERE province IS NOT NULL ORDER BY id").fetchall():
+        if not con.execute("SELECT 1 FROM orgs WHERE id=?", (o["id"],)).fetchone():
+            continue  # already merged into another one
+        oid = by_name(con, o["key"], o["province"], exclude=o["id"], name=o["name"])
+        other = oid and con.execute("SELECT * FROM orgs WHERE id=?", (oid,)).fetchone()
+        if not other or other["province"] != o["province"] or frozenset((o["id"], oid)) in seen:
+            continue
+        seen.add(frozenset((o["id"], oid)))
+        ch = lambda i, t: {c["value"] for c in con.execute("SELECT value FROM channels WHERE org_id=? AND type=?", (i, t))}
+        clash = [t for t in ("instagram", "web") if ch(o["id"], t) and ch(oid, t) and not ch(o["id"], t) & ch(oid, t)]
+        if clash:
+            log(f"  · {o['name']} / {other['name']} ({o['province']}): no se juntan, {' y '.join(clash)} distintos")
+            continue
+        keep, drop = (other, o) if (other["class_src"] == "ig") > (o["class_src"] == "ig") or \
+            ((other["class_src"] == "ig") == (o["class_src"] == "ig") and other["id"] < o["id"]) else (o, other)
+        log(f"  {'✓' if apply else '·'} {keep['name']} ← {drop['name']} ({o['province']})")
+        merged += 1
+        if not apply:
+            continue
+        sets = ", ".join(f"{f}=COALESCE({f}, ?)" for f in FIELDS)
+        con.execute(f"UPDATE orgs SET {sets}, created=MIN(created, ?) WHERE id=?",
+                    [drop[f] for f in FIELDS] + [drop["created"], keep["id"]])
+        con.execute("UPDATE OR IGNORE channels SET org_id=? WHERE org_id=?", (keep["id"], drop["id"]))
+        con.execute("DELETE FROM channels WHERE org_id=?", (drop["id"],))
+        con.execute("UPDATE accounts SET org_id=? WHERE org_id=?", (keep["id"], drop["id"]))
+        con.execute("UPDATE venue_sites SET org_id=? WHERE org_id=?", (keep["id"], drop["id"]))
+        con.execute("DELETE FROM orgs WHERE id=?", (drop["id"],))
+        con.commit()
+    if apply and merged:
+        link_events(con)
+    return merged
 
 
 # --- sync ------------------------------------------------------------------------------------
@@ -179,7 +237,7 @@ def sync(con, log=print) -> None:
     for a in con.execute("SELECT * FROM accounts WHERE status='ok' AND kind IN (%s)" %
                          ",".join("?" * len(ORG_KINDS)), ORG_KINDS).fetchall():
         oid = upsert(con, account_name(a["full_name"], a["username"]), a["province"], a["kind"],
-                     [("instagram", a["username"]), ("web", site_of(a["external_url"]))])
+                     [("instagram", a["username"]), ("web", site_of(a["external_url"]))], "instagram")
         con.execute("UPDATE orgs SET kind=?, province=COALESCE(?, province), city=COALESCE(?, city), country=?,"
                     " genres=?, fit=?, note=?, class_src='ig', classified_at=? WHERE id=?",
                     (a["kind"], a["province"], a["city"], a["country"], a["genres"], a["fit"], a["note"],
@@ -195,19 +253,19 @@ def sync(con, log=print) -> None:
     # 2. Venues whose website agenda we read.
     for v in con.execute("SELECT * FROM venue_sites").fetchall():
         oid = v["org_id"] or upsert(con, v["name"], v["province"], v["kind"] or "venue",
-                                    [("instagram", v["ig"]), ("web", site_of(v["site"]))])
+                                    [("instagram", v["ig"]), ("web", site_of(v["site"]))], "site")
         if v["agenda_url"]:
             con.execute("INSERT OR IGNORE INTO channels VALUES ('agenda', ?, ?)", (v["agenda_url"], oid))
         con.execute("UPDATE venue_sites SET org_id=? WHERE name=?", (oid, v["name"]))
 
     # 3. Organisers named on venue event pages.
     for p in con.execute("SELECT * FROM promoters").fetchall():
-        upsert(con, p["name"], p["province"], None, [("instagram", p["handle"])])
+        upsert(con, p["name"], p["province"], None, [("instagram", p["handle"])], "organiser")
 
     # 4. conciertos.club venue directory.
     for v in con.execute("SELECT * FROM venues").fetchall():
         url = f"{base_url(v['province'])[1]}/sala/{v['cc_slug']}" if v["cc_slug"] else None
-        upsert(con, v["name"], v["province"], "venue", [("cc", url)])
+        upsert(con, v["name"], v["province"], "venue", [("cc", url)], "cc")
 
     # 5. Venues named by events from any source (phase 3: the network grows from what it reads).
     #    Only places with relevant shows: 2+ events with fit ≥ 2, or one core (fit 3) event.
@@ -216,8 +274,9 @@ def sync(con, log=print) -> None:
         name = clean_name(e["venue"])
         if (e["good"] or 0) >= 2 or e["top"] == 3:
             if usable_venue(name, e["province"]):
-                upsert(con, name, e["province"], "venue")
+                upsert(con, name, e["province"], "venue", origin="event")
     con.commit()
+    _infer_origins(con)
 
     link_events(con)
     n1 = con.execute("SELECT COUNT(*) FROM orgs").fetchone()[0]
@@ -233,7 +292,8 @@ def ensure_schema(con) -> None:
     con.executescript(SCHEMA_SQL)
     venues.ensure_schema(con)
     cols = {r[1] for r in con.execute("PRAGMA table_info(orgs)")}
-    for col, typ in (("site_checked", "REAL"), ("site_note", "TEXT")):  # find_sites
+    for col, typ in (("site_checked", "REAL"), ("site_note", "TEXT"),  # find_sites
+                     ("origin", "TEXT")):  # how it entered: instagram | site | organiser | cc | event
         if col not in cols:
             con.execute(f"ALTER TABLE orgs ADD COLUMN {col} {typ}")
 
@@ -252,7 +312,7 @@ def link_events(con) -> None:
         if s_kind_organiser(pg["kind"]) and pg["org_id"]:  # a promoter's/festival's own site
             page_orgs.setdefault(pg["url"], []).append(pg["org_id"])
         for name in json.loads(pg["promoters"] or "[]"):
-            oid = by_name(con, norm(clean_name(name)), pg["province"])
+            oid = by_name(con, norm(clean_name(name)), pg["province"], name=name)
             if oid:
                 page_orgs.setdefault(pg["url"], []).append(oid)
     rows = []
@@ -380,16 +440,58 @@ def directory(con, since: str) -> list[dict]:
     return out
 
 
-def status(con) -> None:
+DIRECTORY_SQL = ("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES' AND kind IN"
+                 " ('promoter','venue','collective','festival','media')")
+ORIGIN_ES = {"instagram": "Instagram", "site": "webs de venues.txt", "organiser": "organizadores en webs",
+             "cc": "conciertos.club", "event": "salas de eventos", None: "?"}
+
+
+def _infer_origins(con) -> None:
+    """Organisations created before `origin` existed: guess it from their channels."""
+    organisers = {norm(clean_name(r["name"])) for r in con.execute("SELECT name FROM promoters")}
+    for o in con.execute("SELECT id, key FROM orgs WHERE origin IS NULL").fetchall():
+        types = {c["type"] for c in con.execute("SELECT type FROM channels WHERE org_id=?", (o["id"],))}
+        origin = ("instagram" if "instagram" in types else "site" if "agenda" in types else
+                  "cc" if "cc" in types else "organiser" if o["key"] in organisers else "event")
+        con.execute("UPDATE orgs SET origin=? WHERE id=?", (origin, o["id"]))
+    con.commit()
+
+
+def snapshot(con, since: str) -> None:
+    """Today's size of the network (one row per day; the last build of the day wins)."""
     ensure_schema(con)
-    q = lambda s: con.execute(s).fetchall()
-    print("organizaciones:", q("SELECT COUNT(*) FROM orgs")[0][0],
-          "· en el directorio (fit≥2):", q("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND kind IN"
-                                           " ('promoter','venue','collective','festival','media')")[0][0])
+    q = lambda sql, *a: con.execute(sql, a).fetchone()[0]
+    con.execute("INSERT OR REPLACE INTO growth VALUES (?,?,?,?,?,?,?)", (
+        dt.date.today().isoformat(), q("SELECT COUNT(*) FROM orgs"), q(DIRECTORY_SQL),
+        q("SELECT COUNT(DISTINCT org_id) FROM channels WHERE type='instagram'"),
+        q(DIRECTORY_SQL + " AND NOT EXISTS (SELECT 1 FROM channels c WHERE c.org_id=orgs.id AND c.type='instagram')"),
+        q("SELECT COUNT(*) FROM venue_sites WHERE last_crawled IS NOT NULL"),
+        q("SELECT COUNT(*) FROM events WHERE date>=?", since)))
+    con.commit()
+
+
+def status(con) -> None:
+    from . import budget
+    ensure_schema(con)
+    q = lambda sql, *a: con.execute(sql, a).fetchall()
+    print("organizaciones:", q("SELECT COUNT(*) FROM orgs")[0][0], "· en el directorio (fit≥2):", q(DIRECTORY_SQL)[0][0])
     print("  con Instagram:", q("SELECT COUNT(DISTINCT org_id) FROM channels WHERE type='instagram'")[0][0],
           "· con web:", q("SELECT COUNT(DISTINCT org_id) FROM channels WHERE type='web'")[0][0],
-          "· sin Instagram y fit≥2:", q("SELECT COUNT(*) FROM orgs o WHERE fit>=2 AND NOT EXISTS (SELECT 1 FROM"
-                                        " channels c WHERE c.org_id=o.id AND c.type='instagram')")[0][0])
+          "· webs leídas:", q("SELECT COUNT(*) FROM venue_sites WHERE last_crawled IS NOT NULL")[0][0],
+          "· sin Instagram en el directorio:",
+          q(DIRECTORY_SQL + " AND NOT EXISTS (SELECT 1 FROM channels c WHERE c.org_id=orgs.id AND c.type='instagram')")[0][0])
+    week = time.time() - 7 * 86400
+    new = q("SELECT origin, COUNT(*), SUM(fit>=2) FROM orgs WHERE created>=? GROUP BY origin ORDER BY 2 DESC", week)
+    if new:
+        print("  nuevas en 7 días por origen:",
+              ", ".join(f"{ORIGIN_ES.get(o, o)} {n} ({g or 0} relevantes)" for o, n, g in new))
+    rows = q("SELECT * FROM growth ORDER BY day DESC LIMIT 8")[::-1]
+    if rows:
+        print("  crecimiento:   día         orgs  directorio  sin IG  webs  eventos")
+        for r in rows:
+            print(f"                {r['day']}  {r['orgs']:5}  {r['directory']:10}  {r['web_only']:6}"
+                  f"  {r['sites_read']:4}  {r['upcoming']:7}")
+    print("  hoy:", " · ".join(f"{budget.NAMES[k]} {u}/{lim}" for k, (u, lim) in budget.usage().items()))
 
 
 # --- phase 2: find websites so the list of sites to read grows by itself --------------------------
@@ -500,6 +602,8 @@ def find_sites(con, max_lookups: int = 10, log=print) -> int:
                 res = llm.ask(SITE_PROMPT.format(name=o["name"], kind=KIND_ES_EN.get(o["kind"], o["kind"]),
                                                  place=", ".join(x for x in (o["city"], o["province"]) if x),
                                                  note=o["note"] or ""), SITE_SCHEMA, web_search=True, timeout=300)
+            except llm.budget.Exhausted:
+                raise
             except Exception as e:
                 log(f"  ✗ {o['name']}: {e}")
                 continue

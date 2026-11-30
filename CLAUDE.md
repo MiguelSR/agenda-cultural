@@ -98,7 +98,7 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   only if it loads, robots.txt allows us and Anthropic, and the page or domain names the org; the
   outcome is kept in `orgs.site_note` (many venues block ClaudeBot in robots.txt — respected).
   Accepted sites go to `venue_sites` with `auto=1` and their kind; promoters' sites are read the same
-  way (events at other venues, the org itself as organiser). At most 8 first-time sites per run; a
+  way (events at other venues, the org itself as organiser). At most 8 first-time sites per day (budget); a
   site with no event links twice is retried after 30 days. Small sites listing events on the agenda
   page itself (no page per event) are read from that page (`events_on_page`).
 - **Phase 3 (2026-11-30): grow from what events name.** Co-organisers already enter through the
@@ -108,8 +108,21 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   generic 'Gaztetxea') are skipped. Name matching also catches 'Wagon Madrid' ↔ 'Sala Lab Wagon'
   (province stripped, suffixes, ≥ 0.93 similarity) but never fuzzily for institutions (auditorios,
   palacios, plazas de toros…), which merged different towns' buildings.
-- Next: 4 daily budgets, growth stats in `status`, sources view by organisation, merging duplicates
-  created before the matching rules improved.
+  Institutions are recognised by the full name too ('Teatro Circo Murcia': `cc.norm` drops "teatro").
+- **Phase 4 (2026-11-30): budgets, growth, sources, merging.**
+  - **Daily budgets** (`budget.py`, `data/budget.json` with a lock, reset at midnight): 400 Claude
+    calls, 20 WebSearch lookups, 400 Instagram requests, 8 first-time websites per *day*, not per run,
+    so a manual run plus the launchd run can't spend twice. `AGENDA_BUDGET_<KIND>` overrides. A spent
+    budget raises `budget.Exhausted`, which ends that step only; the site build is its own step so it
+    always runs.
+  - **Growth**: `orgs.origin` (instagram | site | organiser | cc | event; guessed from channels for
+    older rows) and a `growth` row per day written by `build`. `status` shows new orgs in 7 days by
+    origin, the last 8 days and today's budget use.
+  - **Sources page** (footer link) is by organisation: each one's channels (Instagram, website agenda)
+    with last read and upcoming events, then relevant orgs with nothing to read and why.
+  - **`merge [--apply]`** joins pairs `by_name` would match today (keeps the Instagram-classified or
+    older one); never two different Instagram accounts or websites. Run 2026-11-30: only 4 (rooms of
+    Apolo and Movistar Arena, El Zaguán), since the network was rebuilt with the newer rules.
 
 **Claude**
 - `claude -p` with `--tools ""` (text), only `Read` limited to `data/img` (posters) or only `WebSearch`

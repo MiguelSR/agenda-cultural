@@ -45,6 +45,8 @@ turns it into one filterable agenda (province, style, dates) plus a directory of
 - **Polite by design.** Instagram is fetched without an account, one profile at a time, at least
   90 s apart, with long back-offs when it pushes back. Websites are read only if `robots.txt`
   allows both this client and Anthropic's crawlers, 5 s apart per host, and only new pages.
+- **Daily budgets** (`agenda/budget.py`) cap Claude calls, web searches, Instagram requests and new
+  websites per day, shared by every run; when one is spent, only that step stops.
 
 ## Running it
 
@@ -71,7 +73,9 @@ Open `site/index.html` directly (it reads `site/data.js`, so it works from `file
 | `sites --max N` | find websites for relevant organisations and queue them for reading |
 | `venues [--force]` | read queued websites' agendas: events and organisers |
 | `promoters` | organisers found on websites, with their Instagram handle if known |
-| `build` | write `site/data.js` |
+| `merge [--apply]` | list (or join) duplicate organisations |
+| `build` | write `site/data.js` (and today's growth snapshot) |
+| `status` | accounts, network size and growth, today's budget use |
 | `daily` | all of the above in a sensible order |
 
 ## Scheduling and hosting
@@ -97,6 +101,7 @@ agenda/
   venues.py     websites: agenda page → event pages → events and organisers
   orgs.py       the network: organisations, channels, website lookup, classification by events
   site.py       writes site/data.js
+  budget.py     daily budgets shared by every run
   llm.py        `claude -p` wrapper with JSON schema
 site/index.html the page (agenda, directory, sources)
 seeds.txt       starting Instagram accounts

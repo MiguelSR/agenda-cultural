@@ -1,0 +1,70 @@
+"""Daily budgets shared by every process (daily run, manual commands): Claude calls, WebSearch lookups,
+Instagram requests and websites read for the first time.
+
+A second run on the same day (manual + launchd) used to spend everything twice. Usage lives in
+data/budget.json (with a lock, like the Instagram pacing) and resets at midnight. When a budget is
+spent, `take` raises Exhausted and that step stops; the rest of the daily run goes on.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import fcntl
+import json
+import os
+
+from .config import DATA
+
+FILE = DATA / "budget.json"
+
+# Per day. Override with AGENDA_BUDGET_<KIND>=n (e.g. AGENDA_BUDGET_CLAUDE=800).
+LIMITS = {
+    "claude": 400,      # claude -p calls of any kind (Haiku, on the owner's subscription)
+    "websearch": 20,    # of those, the ones with WebSearch (website and handle lookups)
+    "ig": 400,          # Instagram profile requests (also paced, ≥ 90 s apart)
+    "new_sites": 8,     # websites read for the first time (each can mean 30 pages)
+}
+NAMES = {"claude": "llamadas a Claude", "websearch": "búsquedas web", "ig": "peticiones a Instagram",
+         "new_sites": "webs nuevas leídas"}
+
+
+class Exhausted(Exception):
+    """Today's budget for this kind is spent."""
+
+
+def limit(kind: str) -> int:
+    return int(os.environ.get(f"AGENDA_BUDGET_{kind.upper()}", LIMITS[kind]))
+
+
+def _read() -> dict:
+    try:
+        st = json.loads(FILE.read_text())
+    except (FileNotFoundError, ValueError):
+        st = {}
+    today = dt.date.today().isoformat()
+    return st if st.get("day") == today else {"day": today, "used": {}}
+
+
+def take(kind: str, n: int = 1) -> None:
+    """Spend n units of today's budget, or raise Exhausted (spending nothing)."""
+    FILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(FILE.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        st = _read()
+        used = st["used"].get(kind, 0)
+        if used + n > limit(kind):
+            raise Exhausted(f"tope diario de {NAMES.get(kind, kind)} alcanzado ({limit(kind)})")
+        st["used"][kind] = used + n
+        FILE.write_text(json.dumps(st))
+
+
+def try_take(kind: str) -> bool:
+    try:
+        take(kind)
+        return True
+    except Exhausted:
+        return False
+
+
+def usage() -> dict[str, tuple[int, int]]:
+    used = _read()["used"]
+    return {k: (used.get(k, 0), limit(k)) for k in LIMITS}

@@ -105,6 +105,9 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .srcrow .k { color: var(--muted); font-size: 12px; }
 .srcrow .n { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .srcrow a { text-decoration: none; font-weight: 600; }
+.srcrow.org > div { min-width: 0; }
+.chs { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; font-size: 13px; }
+.chs a { font-weight: 400; }
 .srcnote { color: var(--muted); font-size: 12px; margin-top: 8px; }
 @media (max-width: 560px) {
   .ev { grid-template-columns: 40px 1fr; }
@@ -185,7 +188,8 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 (() => {
   const D = window.AGENDA || { events: [], directory: [], venues: [], styles: {}, provinces: [] };
   const $ = (id) => document.getElementById(id);
-  const KIND = { promoter: "Promotora", venue: "Sala", collective: "Colectivo / CSA", festival: "Festival", media: "Medio / agenda" };
+  const KIND = { promoter: "Promotora", venue: "Sala", collective: "Colectivo / CSA", festival: "Festival", media: "Medio / agenda",
+    band: "Grupo", artist: "Artista", label: "Sello", shop: "Tienda", other: "Otro" };
   const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net", web: "web de la sala" };
   const FITC = ["var(--gen)", "var(--gen)", "var(--rel)", "var(--core)"];
   const store = {
@@ -412,23 +416,36 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     $("sources").hidden = !on;
     if (on) {
       const pref = [...st.prov].find((p) => S[p]) ||
-        srcProvs.slice().sort((a, b) => S[b].ig.length - S[a].ig.length)[0];
+        srcProvs.slice().sort((a, b) => S[b].o.length - S[a].o.length)[0];
       if (pref) $("srcProv").value = pref;
       renderSources(); window.scrollTo(0, 0);
     } else { tab(false); }
   }
   function renderSources() {
-    const p = S[$("srcProv").value] || { ig: [], radar: [], cc: null };
+    const p = S[$("srcProv").value] || { o: [], radar: [], cc: null };
     const n = (e) => e ? `${e} evento${e === 1 ? "" : "s"}` : "sin eventos próximos";
-    const ig = p.ig.map((x) => `<div class="srcrow"><a href="https://www.instagram.com/${esc(x.u)}/" target="_blank" rel="noopener">@${esc(x.u)}</a>
-      <span class="k">${esc(KIND[x.k] || x.k || "")}</span><span class="n">${n(x.e)}</span></div>`).join("");
+    const day = (d) => d ? new Date(d + "T12:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "";
+    const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+    const chan = (c) => {
+      const label = c.t === "ig" ? `<a href="https://www.instagram.com/${esc(c.u)}/" target="_blank" rel="noopener">@${esc(c.u)}</a>`
+        : `<a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(host(c.u))}</a>`;
+      const when = c.lf ? `leída ${day(c.lf)}` : "por leer";
+      return `<span class="ch">${label} <span class="k">${c.e ? n(c.e) + " · " : ""}${when}${c.z ? " · sin eventos en su agenda" : ""}</span></span>`;
+    };
+    const read = p.o.filter((o) => o.ch.length), unread = p.o.filter((o) => !o.ch.length);
+    const total = (o) => o.ch.reduce((a, c) => a + c.e, 0);
+    const rows = read.map((o) => `<div class="srcrow org"><div><b>${esc(o.n)}</b> <span class="k">${esc(KIND[o.k] || o.k || "")}</span>
+      <div class="chs">${o.ch.map(chan).join("")}</div></div><span class="n">${n(total(o))}</span></div>`).join("");
+    const none = unread.map((o) => `<div class="srcrow"><span>${esc(o.n)}</span><span class="k">${esc(KIND[o.k] || o.k || "")}</span>
+      <span class="n">${esc(o.w || "")}</span></div>`).join("");
     const radar = p.radar.map((x) => `<div class="srcrow"><span>${esc(x.n)}</span><span class="n">${n(x.e)}</span></div>`).join("");
     const cc = p.cc ? `<div class="srcrow"><a href="${esc(p.cc.u)}" target="_blank" rel="noopener">conciertos.club</a><span class="n">${n(p.cc.e)}</span></div>` : "";
     $("srcList").innerHTML =
-      `<section class="srcsec"><h3>Instagram · ${p.ig.length}</h3>${ig || '<p class="srcnote">Ninguna cuenta todavía.</p>'}</section>` +
-      (cc ? `<section class="srcsec"><h3>Agendas web</h3>${cc}</section>` : "") +
+      `<section class="srcsec"><h3>Organizaciones que se leen · ${read.length}</h3>${rows || '<p class="srcnote">Ninguna todavía.</p>'}</section>` +
+      (none ? `<section class="srcsec"><h3>Relevantes sin nada que leer · ${unread.length}</h3>${none}</section>` : "") +
+      (cc ? `<section class="srcsec"><h3>Agendas generales</h3>${cc}</section>` : "") +
       (radar ? `<section class="srcsec"><h3>radar.squat.net</h3>${radar}</section>` : "") +
-      `<p class="srcnote">Las cuentas de Instagram se descubren solas a partir de las menciones entre promotoras, salas y grupos.</p>`;
+      `<p class="srcnote">La red crece sola: cuentas mencionadas en Instagram, organizadores nombrados en las webs y salas con conciertos relevantes entran como organizaciones, y se busca su web para leer su agenda.</p>`;
   }
   $("srcProv").onchange = renderSources;
   $("srcLink").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", "#fuentes"); showSources(true); };

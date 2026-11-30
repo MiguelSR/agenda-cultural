@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import cc, classify, db, discover, events, ig, orgs, site, venues
+from . import budget, cc, classify, db, discover, events, ig, orgs, site, venues
 from .config import ROOT
 
 
@@ -73,6 +73,7 @@ def main(argv=None) -> None:
     v = sub.add_parser("venues"); v.add_argument("--force", action="store_true")
     sub.add_parser("promoters")
     sub.add_parser("orgs")
+    mg = sub.add_parser("merge"); mg.add_argument("--apply", action="store_true")
     fs = sub.add_parser("sites"); fs.add_argument("--max", type=int, default=10)
     sub.add_parser("extract")
     sub.add_parser("build")
@@ -96,6 +97,9 @@ def main(argv=None) -> None:
         print(venues.resolve(con), "cuentas nuevas por búsqueda")
     elif a.cmd == "orgs":
         orgs.sync(con); orgs.classify(con); orgs.status(con)
+    elif a.cmd == "merge":
+        n = orgs.merge(con, a.apply)
+        print(f"{n} duplicados {'juntados' if a.apply else 'por juntar (añade --apply)'}")
     elif a.cmd == "sites":
         orgs.sync(con); print(orgs.find_sites(con, a.max), "webs nuevas para leer")
     elif a.cmd == "promoters":
@@ -116,11 +120,14 @@ def main(argv=None) -> None:
                  ("extracción", lambda: events.extract_ig(con)),
                  ("red", lambda: (orgs.sync(con), orgs.classify(con), orgs.find_sites(con))),
                  ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
-                 ("web", lambda: (orgs.sync(con), orgs.classify(con), site.build(con)))]
-        for name, fn in steps:  # one failing source must not stop the rest
+                 ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
+                 ("web", lambda: (orgs.sync(con), site.build(con)))]  # apart: a spent budget must not stop it
+        for name, fn in steps:  # one failing source (or a spent daily budget) must not stop the rest
             print(f"-- {name}")
             try:
                 fn()
+            except budget.Exhausted as e:
+                print(f"  · {name}: {e}")
             except Exception as e:
                 print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
     elif a.cmd == "status":

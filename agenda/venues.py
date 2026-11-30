@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 import urllib.robotparser
 
-from . import llm
+from . import budget, llm
 from .cc import norm
 from .config import PROVINCES, ROOT, USER_AGENT_CC
 from .db import add_account, upsert_event
@@ -30,7 +30,7 @@ from .events import EVENT, RULES, _clean
 HOST_DELAY = 5.0
 RECRAWL_DAYS = 3          # agenda pages are re-read at most this often
 EMPTY_DAYS = 30           # a site where no event links were found twice is retried after this
-MAX_NEW_SITES = 8         # sites read for the first time per run (each can mean 30 pages)
+# first-time sites per day: budget.LIMITS["new_sites"]
 MAX_PAGES = 30            # new event pages per venue and run
 BATCH = 5                 # event pages per Claude call
 TICKETING = re.compile(r"entradium|dice\.fm|wegow|ticketmaster|eventbrite|enterticket|giglon|"
@@ -271,18 +271,17 @@ def crawl(con, log=print, force: bool = False) -> dict:
     load(con)
     today = dt.date.today().isoformat()
     stats = {"venues": 0, "pages": 0, "events": 0, "promoters": 0, "new_accounts": 0}
-    first_time = 0
     for row in con.execute("SELECT * FROM venue_sites ORDER BY auto, province, name").fetchall():
         v = dict(row)
         age = time.time() - (v["last_crawled"] or 0)
         if not force and (age < RECRAWL_DAYS * 86400 or (v["empty_runs"] >= 2 and age < EMPTY_DAYS * 86400)):
             continue
-        if v["last_crawled"] is None:
-            first_time += 1
-            if first_time > MAX_NEW_SITES:
-                continue
+        if v["last_crawled"] is None and not budget.try_take("new_sites"):
+            continue
         try:
             urls = _event_links(v, today, log)
+        except budget.Exhausted:
+            raise
         except Exception as e:
             log(f"  ✗ {v['name']}: {type(e).__name__}: {e}")
             continue
@@ -398,6 +397,8 @@ def resolve(con, max_lookups: int = 5, log=print) -> int:
                                                venues=", ".join(json.loads(r["venues"])),
                                                evidence=json.loads(r["urls"])[0]), LOOKUP_SCHEMA,
                           web_search=True, timeout=300)
+        except budget.Exhausted:
+            raise
         except Exception as e:
             log(f"  ✗ {r['name']}: {e}")
             continue

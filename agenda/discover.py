@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import time
 
-from . import classify, ig, triage
+from . import budget, classify, ig, triage
 
 EDGES = """CREATE TABLE IF NOT EXISTS edges (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst))"""
 
@@ -101,7 +101,7 @@ def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
             con.execute("UPDATE accounts SET status='private', last_fetched=? WHERE username=?", (time.time(), u))
             stats["private"] += 1
             log(f"  · {u}: privada")
-        except ig.Blocked as e:
+        except (ig.Blocked, budget.Exhausted) as e:
             con.execute("UPDATE accounts SET claimed=NULL WHERE username=?", (u,))
             con.commit()
             stats["blocked"] = True
