@@ -83,6 +83,19 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Sala Premier, Nazca, Wagon (agendas probably built with JavaScript); ZZ Pub's robots.txt forbids it;
   Sala Riff's site fails certificate verification.
 
+**Network of organisations** (`orgs.py`, phase 1 of 4, 2026-11-30)
+- `orgs` + `channels` (instagram | web | agenda | cc) + `org_events` (venue | organiser | announcer).
+  `sync` rebuilds them from accounts, venue_sites, promoters and conciertos.club venues before each
+  build; `accounts.org_id` links Instagram's crawl state to its organisation. Duplicates merge on a
+  shared channel or the normalised name (exact, or one a prefix of the other in the same province:
+  'Sala Nazca' ↔ 'Nazca Music Live').
+- Instagram classification wins; the rest are classified from the events they host/organise. Venues
+  from conciertos.club are only classified when one of their events has fit ≥ 2 (hundreds of
+  auditoriums otherwise). The directory is `orgs` with fit ≥ 2, with "Organiza en …".
+- Next phases (agreed plan): 2 find websites/agenda pages for relevant orgs so venue_sites grows by
+  itself; 3 read promoters' own sites and grow from what event pages name; 4 daily budgets, growth
+  stats in `status`, sources view by organisation.
+
 **Claude**
 - `claude -p` with `--tools ""` (text), only `Read` limited to `data/img` (posters) or only `WebSearch`
   (handle lookup by name), a JSON schema,

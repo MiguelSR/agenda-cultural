@@ -91,6 +91,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .acc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .acc a { font-weight: 600; text-decoration: none; }
 .acc .meta { color: var(--muted); font-size: 12px; }
+.acc .links a { font-weight: 400; color: var(--accent); }
 .acc .note { font-size: 13px; margin-top: 3px; }
 .dirh { margin: 20px 0 0; font-size: 15px; }
 .legend { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
@@ -367,15 +368,24 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
   function renderDir() {
     const accs = D.directory.filter((x) => provOk(x.p) && (!st.kind || x.k === st.kind) &&
       (!st.styles.size || x.g.some((g) => st.styles.has(g))) &&
-      (!st.q || norm([x.u, x.n, x.c, x.no].join(" ")).includes(st.q)));
+      (!st.q || norm([x.n, x.ig, x.c, x.no, (x.sv || []).map((s) => s[0]).join(" ")].join(" ")).includes(st.q)));
     const byProv = new Map();
     for (const x of accs) { const p = x.p || "Sin provincia"; if (!byProv.has(p)) byProv.set(p, []); byProv.get(p).push(x); }
+    const host = (u) => u.replace(/^https?:\/\//, "");
     const parts = [...byProv.entries()].sort((a, b) => a[0].localeCompare(b[0], "es")).map(([p, list]) =>
-      `<h3 class="dirh">${esc(p)} <small class="built">${list.length}</small></h3><div class="dir">${list.sort((a, b) => (b.f - a.f) || (b.fo || 0) - (a.fo || 0)).map((x) =>
-        `<div class="acc"><a href="https://www.instagram.com/${esc(x.u)}/" target="_blank" rel="noopener">@${esc(x.u)}</a>
-         <div class="meta">${esc(KIND[x.k] || x.k)}${x.c ? " · " + esc(x.c) : ""}${x.fo ? " · " + x.fo.toLocaleString("es-ES") + " seguidores" : ""}</div>
-         ${x.n ? `<div class="note"><b>${esc(x.n)}</b></div>` : ""}<div class="note">${esc(x.no || "")}</div></div>`).join("")}</div>`);
-    $("dirList").innerHTML = parts.join("") || '<p class="empty">Aún no hay cuentas en el directorio con estos filtros.</p>';
+      `<h3 class="dirh">${esc(p)} <small class="built">${list.length}</small></h3><div class="dir">${list.sort((a, b) =>
+        (b.f - a.f) || (b.e || 0) - (a.e || 0) || (b.fo || 0) - (a.fo || 0)).map((x) => {
+        const main = x.w || (x.ig ? `https://www.instagram.com/${x.ig}/` : "");
+        const links = [x.ig ? `<a href="https://www.instagram.com/${esc(x.ig)}/" target="_blank" rel="noopener">@${esc(x.ig)}</a>` : "",
+          x.w ? `<a href="${esc(x.w)}" target="_blank" rel="noopener">${esc(host(x.w))}</a>` : ""].filter(Boolean).join(" · ");
+        const meta = [KIND[x.k] || x.k, x.c, x.e ? `${x.e} evento${x.e === 1 ? " próximo" : "s próximos"}` : "",
+          x.fo ? x.fo.toLocaleString("es-ES") + " seguidores" : ""].filter(Boolean).join(" · ");
+        const seen = (x.sv || []).length ? `<div class="note">Organiza en ${x.sv.map(([v, n]) => `${esc(v)} (${n})`).join(", ")}</div>` : "";
+        return `<div class="acc">${main ? `<a href="${esc(main)}" target="_blank" rel="noopener">${esc(x.n)}</a>` : `<b>${esc(x.n)}</b>`}
+         <div class="meta">${esc(meta)}</div>${links ? `<div class="meta links">${links}</div>` : ""}
+         <div class="note">${esc(x.no || "")}</div>${seen}</div>`;
+      }).join("")}</div>`);
+    $("dirList").innerHTML = parts.join("") || '<p class="empty">Aún no hay nada en el directorio con estos filtros.</p>';
   }
 
   for (const b of $("directory").querySelectorAll(".chip[data-kind]")) {

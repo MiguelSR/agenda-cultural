@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import cc, classify, db, discover, events, ig, site, venues
+from . import cc, classify, db, discover, events, ig, orgs, site, venues
 from .config import ROOT
 
 
@@ -55,6 +55,7 @@ def status(con) -> None:
           dict(q("SELECT kind, COUNT(*) FROM accounts WHERE fit>=2 AND country='ES' GROUP BY kind")))
     print("pendientes con ≥2 menciones:", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND mentions>=2")[0][0])
     print("eventos futuros:", q("SELECT COUNT(*) FROM events WHERE date>=date('now')")[0][0])
+    orgs.status(con)
     left = ig.cooldown_left()
     if left:
         print(f"Instagram en pausa {int(left // 60)} min más")
@@ -71,6 +72,7 @@ def main(argv=None) -> None:
     sub.add_parser("radar")
     v = sub.add_parser("venues"); v.add_argument("--force", action="store_true")
     sub.add_parser("promoters")
+    sub.add_parser("orgs")
     sub.add_parser("extract")
     sub.add_parser("build")
     r = sub.add_parser("refresh"); r.add_argument("--max", type=int, default=150)
@@ -91,6 +93,8 @@ def main(argv=None) -> None:
     elif a.cmd == "venues":
         print(venues.crawl(con, force=a.force))
         print(venues.resolve(con), "cuentas nuevas por búsqueda")
+    elif a.cmd == "orgs":
+        orgs.sync(con); orgs.classify(con); orgs.status(con)
     elif a.cmd == "promoters":
         venues.report(con)
     elif a.cmd == "radar":
@@ -107,7 +111,8 @@ def main(argv=None) -> None:
                  ("webs de salas", lambda: (print(venues.crawl(con)), venues.resolve(con))),
                  ("instagram", lambda: refresh(con, a.max)),
                  ("descubrimiento", lambda: print(discover.run(con, a.discover, 2))),
-                 ("extracción", lambda: events.extract_ig(con)), ("web", lambda: site.build(con))]
+                 ("extracción", lambda: events.extract_ig(con)),
+                 ("red", lambda: (orgs.sync(con), orgs.classify(con))), ("web", lambda: site.build(con))]
         for name, fn in steps:  # one failing source must not stop the rest
             print(f"-- {name}")
             try:

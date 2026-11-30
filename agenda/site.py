@@ -73,12 +73,8 @@ def build(con, log=print) -> None:
             "pr": r["price"], "f": r["fit"], "de": r["description"], "im": r["image_url"],
             "s": [{"t": s["type"], "u": s["url"], "a": s.get("account")} for s in json.loads(r["sources"])],
         })
-    directory = []
-    for r in con.execute("SELECT * FROM accounts WHERE status='ok' AND fit>=2 AND country='ES' AND kind IN"
-                         " ('promoter','venue','collective','festival','media') ORDER BY province, kind, username"):
-        directory.append({"u": r["username"], "n": r["full_name"], "k": r["kind"], "p": r["province"],
-                          "c": r["city"], "g": json.loads(r["genres"] or "[]"), "f": r["fit"], "no": r["note"],
-                          "fo": r["followers"]})
+    from . import orgs
+    directory = orgs.directory(con, since)
     venues = [{"n": r["name"], "p": r["province"], "c": r["city"]} for r in
               con.execute("SELECT * FROM venues ORDER BY province, name")]
     data = {"built": dt.datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"), "styles": STYLES,
@@ -86,4 +82,4 @@ def build(con, log=print) -> None:
             "sources": sources(con, since)}
     SITE.mkdir(exist_ok=True)
     (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
-    log(f"  web: {len(events)} eventos, {len(directory)} cuentas en el directorio, {len(venues)} salas")
+    log(f"  web: {len(events)} eventos, {len(directory)} organizaciones en el directorio, {len(venues)} salas")
