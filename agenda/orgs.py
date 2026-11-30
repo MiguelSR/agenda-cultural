@@ -427,16 +427,18 @@ def directory(con, since: str) -> list[dict]:
         acc = ch.get("instagram") and con.execute("SELECT followers FROM accounts WHERE username=?",
                                                   (ch["instagram"],)).fetchone()
         seen: dict[str, int] = {}
-        n = 0
+        keys: list[str] = []
         for r in con.execute("SELECT DISTINCT e.key, e.venue, oe.role FROM org_events oe JOIN events e"
-                             " ON e.key=oe.event_key WHERE oe.org_id=? AND e.date>=?", (o["id"], since)):
-            n += 1
+                             " ON e.key=oe.event_key WHERE oe.org_id=? AND e.date>=? ORDER BY e.date, e.time",
+                             (o["id"], since)):
+            if r["key"] not in keys:  # one event can link as venue and announcer
+                keys.append(r["key"])
             if r["role"] == "organiser" and r["venue"]:
                 seen[r["venue"]] = seen.get(r["venue"], 0) + 1
         out.append({"n": o["name"], "k": o["kind"], "p": o["province"], "c": o["city"],
                     "g": json.loads(o["genres"] or "[]"), "f": o["fit"], "no": o["note"],
                     "ig": ch.get("instagram"), "w": ch.get("web"), "fo": acc["followers"] if acc else None,
-                    "e": n, "sv": sorted(seen.items(), key=lambda x: -x[1])[:4]})
+                    "e": len(keys), "ek": keys, "sv": sorted(seen.items(), key=lambda x: -x[1])[:4]})
     return out
 
 

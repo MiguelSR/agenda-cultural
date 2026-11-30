@@ -157,3 +157,6 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - Instagram image URLs expire after some weeks; images hide themselves on error.
 - No "Solo escena" / "Incluir comercial" checkboxes (owner, 2026-11-30: useless and redundant with the
   style filter). Fit 0 (mainstream, tributes, party nights) is never shown; colours still mark fit.
+- Directory (owner, 2026-11-30): clicking an organisation's name unfolds its upcoming events (all of
+  them, as cards; `ev` = positions in `events`, from `org_events`); Instagram and website are separate
+  pill links.

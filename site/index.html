@@ -90,8 +90,20 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .acc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .acc a { font-weight: 600; text-decoration: none; }
 .acc .meta { color: var(--muted); font-size: 12px; }
-.acc .links a { font-weight: 400; color: var(--accent); }
+.acc .links { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.acc .links a { font-weight: 400; font-size: 12px; color: var(--ink, inherit); background: var(--chip); border-radius: 999px; padding: 2px 10px; }
+.acc .links a:hover { background: var(--chip-on); color: var(--chip-on-ink); }
 .acc .note { font-size: 13px; margin-top: 3px; }
+.acc.open { grid-column: 1 / -1; }
+.accn { all: unset; cursor: pointer; font-weight: 600; color: var(--accent); }
+.accn:hover { text-decoration: underline; }
+.accn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.accn::after { content: " ▸"; color: var(--muted); font-weight: 400; font-size: 12px; }
+.accn[aria-expanded="true"]::after { content: " ▾"; }
+.accn .cnt { font-weight: 400; font-size: 12px; color: var(--muted); }
+.accev { margin-top: 10px; border-top: 1px solid var(--line); }
+.accd { font-size: 12px; color: var(--muted); margin-top: 10px; }
+.accd::first-letter { text-transform: uppercase; }
 .dirh { margin: 20px 0 0; font-size: 15px; }
 .legend { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
 .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
@@ -316,7 +328,10 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     const where = [e.v, e.c && e.c !== e.v ? e.c : null, e.p && e.p !== e.c ? e.p : null].filter(Boolean).join(" · ");
     const artists = e.a.filter((a) => norm(a) !== norm(e.ti)).join(", ");
     const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(D.styles[g] || g)}</span>`).join("");
-    const srcs = e.s.map((s) => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t === "ig" && s.a ? "@" + s.a : s.t === "web" && s.a ? "web de " + s.a : SRC[s.t] || s.t)}</a>`).join("");
+    const seenSrc = new Set();  // two pages of the same website: one link
+    const srcs = e.s.map((s) => [s.u, s.t === "ig" && s.a ? "@" + s.a : s.t === "web" && s.a ? "web de " + s.a : SRC[s.t] || s.t])
+      .filter(([, l]) => !seenSrc.has(l) && seenSrc.add(l))
+      .map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("");
     const img = e.im && /^https:/.test(e.im) ? `<img loading="lazy" src="${esc(e.im)}" alt="" onerror="this.remove()">` : "";
     return `<article class="ev"><div class="time">${esc(e.t || "")}</div><div>
       <div class="title"><span class="fit" style="background:${FITC[e.f ?? 1]}"></span>${esc(e.ti || artists)}</div>
@@ -359,6 +374,14 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     $("list").innerHTML = html.join("") || '<p class="empty">No hay eventos con estos filtros.</p>';
   }
 
+  const dirOpen = new Set();  // directory entries showing their events
+  $("dirList").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".accn"); if (!b) return;
+    const id = b.dataset.id; dirOpen.has(id) ? dirOpen.delete(id) : dirOpen.add(id);
+    renderDir();
+    const again = [...$("dirList").querySelectorAll(".accn")].find((x) => x.dataset.id === id);
+    if (again) { again.focus({ preventScroll: true }); if (dirOpen.has(id)) again.closest(".acc").scrollIntoView({ block: "nearest" }); }
+  });
   function renderDir() {
     const accs = D.directory.filter((x) => provOk(x.p) && (!st.kind || x.k === st.kind) &&
       (!st.styles.size || x.g.some((g) => st.styles.has(g))) &&
@@ -369,15 +392,20 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     const parts = [...byProv.entries()].sort((a, b) => a[0].localeCompare(b[0], "es")).map(([p, list]) =>
       `<h3 class="dirh">${esc(p)} <small class="built">${list.length}</small></h3><div class="dir">${list.sort((a, b) =>
         (b.f - a.f) || (b.e || 0) - (a.e || 0) || (b.fo || 0) - (a.fo || 0)).map((x) => {
-        const main = x.w || (x.ig ? `https://www.instagram.com/${x.ig}/` : "");
-        const links = [x.ig ? `<a href="https://www.instagram.com/${esc(x.ig)}/" target="_blank" rel="noopener">@${esc(x.ig)}</a>` : "",
-          x.w ? `<a href="${esc(x.w)}" target="_blank" rel="noopener">${esc(host(x.w))}</a>` : ""].filter(Boolean).join(" · ");
-        const meta = [KIND[x.k] || x.k, x.c, x.e ? `${x.e} evento${x.e === 1 ? " próximo" : "s próximos"}` : "",
+        const id = x.p + "|" + x.n, open = dirOpen.has(id);
+        const evs = (x.ev || []).map((i) => D.events[i]).filter((e) => (e.f ?? 1) > 0);
+        const links = [x.ig ? `<a href="https://www.instagram.com/${esc(x.ig)}/" target="_blank" rel="noopener">@${esc(x.ig)} ↗</a>` : "",
+          x.w ? `<a href="${esc(x.w)}" target="_blank" rel="noopener">${esc(host(x.w))} ↗</a>` : ""].filter(Boolean).join("");
+        const meta = [KIND[x.k] || x.k, x.c, evs.length ? `${evs.length} evento${evs.length === 1 ? " próximo" : "s próximos"}` : "",
           x.fo ? x.fo.toLocaleString("es-ES") + " seguidores" : ""].filter(Boolean).join(" · ");
         const seen = (x.sv || []).length ? `<div class="note">Organiza en ${x.sv.map(([v, n]) => `${esc(v)} (${n})`).join(", ")}</div>` : "";
-        return `<div class="acc">${main ? `<a href="${esc(main)}" target="_blank" rel="noopener">${esc(x.n)}</a>` : `<b>${esc(x.n)}</b>`}
+        const list = open ? `<div class="accev">${evs.length ? evs.map((e) =>
+          `<div class="accd">${esc(dayFmt.format(parseDay(e.d)))}</div>${card(e)}`).join("")
+          : '<p class="empty">No tiene eventos próximos en la agenda.</p>'}</div>` : "";
+        return `<div class="acc${open ? " open" : ""}">
+         <button class="accn" data-id="${esc(id)}" aria-expanded="${open}">${esc(x.n)}${evs.length ? ` <span class="cnt">${evs.length}</span>` : ""}</button>
          <div class="meta">${esc(meta)}</div>${links ? `<div class="meta links">${links}</div>` : ""}
-         <div class="note">${esc(x.no || "")}</div>${seen}</div>`;
+         <div class="note">${esc(x.no || "")}</div>${seen}${list}</div>`;
       }).join("")}</div>`);
     $("dirList").innerHTML = parts.join("") || '<p class="empty">Aún no hay nada en el directorio con estos filtros.</p>';
   }

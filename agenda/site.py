@@ -98,8 +98,9 @@ def sources(con, since: str) -> dict:
 def build(con, log=print) -> None:
     fill_places(con)
     since = (dt.date.today() - dt.timedelta(days=1)).isoformat()
-    events = []
+    events, index = [], {}
     for r in con.execute("SELECT * FROM events WHERE date>=? ORDER BY date, time", (since,)):
+        index[r["key"]] = len(events)
         events.append({
             "d": r["date"], "t": r["time"], "ti": r["title"], "a": json.loads(r["artists"] or "[]"),
             "v": r["venue"], "c": r["city"], "p": r["province"], "g": json.loads(r["genres"] or "[]"),
@@ -109,6 +110,8 @@ def build(con, log=print) -> None:
     from . import orgs
     directory = orgs.directory(con, since)
     orgs.snapshot(con, since)
+    for o in directory:  # the organisation's events, as positions in `events` (shown when it's clicked)
+        o["ev"] = [index[k] for k in o.pop("ek") if k in index]
     venues = [{"n": r["name"], "p": r["province"], "c": r["city"]} for r in
               con.execute("SELECT * FROM venues ORDER BY province, name")]
     data = {"built": dt.datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"), "styles": STYLES,
