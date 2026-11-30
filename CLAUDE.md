@@ -158,6 +158,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   awkward): typing matches the start of any word, accents ignored; chips remove; none = all.
   `.claude/launch.json` serves `site/` on :8765 for testing (localStorage doesn't work from `file://` in the preview).
 - Instagram image URLs expire after some weeks; images hide themselves on error.
+- Performance (owner noticed slowness, 2026-11-30): with no province selected the agenda drew 1,000+
+  cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60
+  events as the reader scrolls (IntersectionObserver), the search text is normalised once per event,
+  and fit-0 events are not written to data.js at all (−28%).
 - No "Solo escena" / "Incluir comercial" checkboxes (owner, 2026-11-30: useless and redundant with the
   style filter). Fit 0 (mainstream, tributes, party nights) is never shown; colours still mark fit.
 - Directory (owner, 2026-11-30): clicking an organisation's name unfolds its upcoming events (all of

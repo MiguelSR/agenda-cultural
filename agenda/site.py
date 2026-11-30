@@ -99,7 +99,8 @@ def build(con, log=print) -> None:
     fill_places(con)
     since = (dt.date.today() - dt.timedelta(days=1)).isoformat()
     events, index = [], {}
-    for r in con.execute("SELECT * FROM events WHERE date>=? ORDER BY date, time", (since,)):
+    # fit 0 (mainstream, tributes, party nights) is never shown: not shipped either (28% of the file)
+    for r in con.execute("SELECT * FROM events WHERE date>=? AND COALESCE(fit, 1)>0 ORDER BY date, time", (since,)):
         index[r["key"]] = len(events)
         events.append({
             "d": r["date"], "t": r["time"], "ti": r["title"], "a": json.loads(r["artists"] or "[]"),

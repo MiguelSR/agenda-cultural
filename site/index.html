@@ -165,6 +165,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     <p class="count" id="count"></p>
     <div class="legend"><span><i style="background:var(--core)"></i>escena</span><span><i style="background:var(--rel)"></i>independiente / nicho</span><span><i style="background:var(--gen)"></i>generalista</span></div>
     <div id="list"></div>
+    <div id="moreSentinel" class="empty" hidden>Cargando más…</div>
   </main>
 
   <main id="directory" hidden>
@@ -315,8 +316,8 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     if ((e.f ?? 1) === 0) return false;  // mainstream, tributes, party nights: never shown
     if (st.styles.size && !e.g.some((g) => st.styles.has(g))) return false;
     if (st.q) {
-      const hay = norm([e.ti, e.a.join(" "), e.v, e.c, e.p, e.de, e.s.map((s) => s.a).join(" ")].join(" "));
-      if (!hay.includes(st.q)) return false;
+      e._h ??= norm([e.ti, e.a.join(" "), e.v, e.c, e.p, e.de, e.s.map((s) => s.a).join(" ")].join(" "));
+      if (!e._h.includes(st.q)) return false;
     }
     return true;
   }
@@ -332,7 +333,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     const srcs = e.s.map((s) => [s.u, s.t === "ig" && s.a ? "@" + s.a : s.t === "web" && s.a ? "web de " + s.a : SRC[s.t] || s.t])
       .filter(([, l]) => !seenSrc.has(l) && seenSrc.add(l))
       .map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("");
-    const img = e.im && /^https:/.test(e.im) ? `<img loading="lazy" src="${esc(e.im)}" alt="" onerror="this.remove()">` : "";
+    const img = e.im && /^https:/.test(e.im) ? `<img loading="lazy" decoding="async" width="72" height="72" src="${esc(e.im)}" alt="" onerror="this.remove()">` : "";
     return `<article class="ev"><div class="time">${esc(e.t || "")}</div><div>
       <div class="title"><span class="fit" style="background:${FITC[e.f ?? 1]}"></span>${esc(e.ti || artists)}</div>
       ${artists ? `<div class="artists">${esc(artists)}</div>` : ""}
@@ -365,14 +366,26 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     $("count").textContent = `${evs.length} eventos`;
     const byDay = new Map();
     for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
-    const html = [];
-    for (const [d, list] of byDay) {
-      list.sort((x, y) => (x.t || "99").localeCompare(y.t || "99"));
-      html.push(`<section class="day"><h2>${esc(dayFmt.format(parseDay(d)))}<small>${list.length}</small></h2>${list.slice(0, 300).map(card).join("")}</section>`);
-      if (html.length > 120) break;
-    }
-    $("list").innerHTML = html.join("") || '<p class="empty">No hay eventos con estos filtros.</p>';
+    const days = [...byDay].map(([d, list]) => [d, list.sort((x, y) => (x.t || "99").localeCompare(y.t || "99"))]);
+    $("list").innerHTML = days.length ? "" : '<p class="empty">No hay eventos con estos filtros.</p>';
+    pending = days; next = 0; more();
+    window.scrollTo({ top: Math.min(window.scrollY, $("agenda").offsetTop) });
   }
+  // Days are added in chunks as the reader scrolls: a thousand cards (and their posters) at once made
+  // the page slow when no province was selected.
+  let pending = [], next = 0;
+  const CHUNK = 60;
+  function more() {
+    let n = 0; const html = [];
+    while (next < pending.length && n < CHUNK) {
+      const [d, list] = pending[next++]; n += list.length;
+      html.push(`<section class="day"><h2>${esc(dayFmt.format(parseDay(d)))}<small>${list.length}</small></h2>${list.map(card).join("")}</section>`);
+    }
+    $("list").insertAdjacentHTML("beforeend", html.join(""));
+    $("moreSentinel").hidden = next >= pending.length;
+  }
+  new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && next < pending.length) more(); },
+    { rootMargin: "800px" }).observe($("moreSentinel"));
 
   const dirOpen = new Set();  // directory entries showing their events
   $("dirList").addEventListener("click", (ev) => {
