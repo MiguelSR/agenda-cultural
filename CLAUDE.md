@@ -155,3 +155,5 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   awkward): typing matches the start of any word, accents ignored; chips remove; none = all.
   `.claude/launch.json` serves `site/` on :8765 for testing (localStorage doesn't work from `file://` in the preview).
 - Instagram image URLs expire after some weeks; images hide themselves on error.
+- No "Solo escena" / "Incluir comercial" checkboxes (owner, 2026-11-30: useless and redundant with the
+  style filter). Fit 0 (mainstream, tributes, party nights) is never shown; colours still mark fit.

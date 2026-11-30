@@ -61,7 +61,6 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .prov li[aria-selected="true"] { background: var(--chip); }
 .prov li.on::before { content: "✓"; color: var(--accent); }
 .prov li.none { color: var(--muted); cursor: default; }
-.toggle { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
 .summary { margin: 16px 0 4px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .sumcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .sumcard h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
@@ -147,10 +146,6 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
       <input type="date" id="from" aria-label="Desde"> <input type="date" id="to" aria-label="Hasta">
     </div>
     <div class="row" id="styleRow"><label class="lbl">Estilo</label></div>
-    <div class="row">
-      <label class="toggle"><input type="checkbox" id="core"> Solo escena (punk, metal, DIY…)</label>
-      <label class="toggle"><input type="checkbox" id="mainstream"> Incluir comercial</label>
-    </div>
   </section>
 
   <main id="agenda">
@@ -206,7 +201,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     prov: new Set(store.get("prov", [])),         // empty = all
     styles: new Set(store.get("styles", [])),
     range: store.get("range", "30"), from: "", to: "",
-    core: store.get("core", false), mainstream: store.get("mainstream", false), q: "", kind: "",
+    q: "", kind: "",
   };
 
   $("built").textContent = D.built ? "actualizado " + new Date(D.built).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "";
@@ -296,21 +291,16 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
   }
   $("from").onchange = (e) => { st.from = e.target.value; render(); };
   $("to").onchange = (e) => { st.to = e.target.value; render(); };
-  $("core").checked = st.core; $("mainstream").checked = st.mainstream;
-  $("core").onchange = (e) => { st.core = e.target.checked; save(); render(); };
-  $("mainstream").onchange = (e) => { st.mainstream = e.target.checked; save(); render(); };
   let qTimer; $("q").oninput = (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { st.q = norm(e.target.value); render(); }, 150); };
 
   function save() {
     store.set("prov", [...st.prov]); store.set("styles", [...st.styles]); store.set("range", st.range);
-    store.set("core", st.core); store.set("mainstream", st.mainstream);
   }
 
   const provOk = (p) => st.prov.size === 0 || st.prov.has(p);
   function baseMatch(e) {
     if (!provOk(e.p)) return false;
-    if (!st.mainstream && (e.f ?? 1) === 0) return false;
-    if (st.core && (e.f ?? 0) < 3) return false;
+    if ((e.f ?? 1) === 0) return false;  // mainstream, tributes, party nights: never shown
     if (st.styles.size && !e.g.some((g) => st.styles.has(g))) return false;
     if (st.q) {
       const hay = norm([e.ti, e.a.join(" "), e.v, e.c, e.p, e.de, e.s.map((s) => s.a).join(" ")].join(" "));
@@ -400,7 +390,6 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     $("agenda").hidden = dir; $("directory").hidden = !dir;
     $("tabAgenda").setAttribute("aria-pressed", !dir); $("tabDir").setAttribute("aria-pressed", dir);
     for (const id of ["dateRow"]) $(id).style.display = dir ? "none" : "";
-    for (const el of [$("core").parentElement.parentElement]) el.style.display = dir ? "none" : "";
     render();
   }
   $("tabAgenda").onclick = () => tab(false);
