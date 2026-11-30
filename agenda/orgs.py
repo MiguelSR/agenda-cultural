@@ -21,6 +21,7 @@ import re
 import time
 import unicodedata
 import urllib.parse
+from difflib import SequenceMatcher
 
 from . import llm
 from .cc import base_url, norm
@@ -78,6 +79,22 @@ def account_name(full_name: str | None, username: str) -> str:
     return n if readable(n) else re.sub(r"[_.]+", " ", username).strip().title()
 
 
+JUNK_VENUE = re.compile(r"^(varios|varias|online|streaming|por confirmar|tba|tbc|secret[oa]?|lugar secreto|"
+                        r"ubicaci[oó]n secreta|on line|internet|calle|la calle|plaza|centro|varios espacios)\b|"
+                        r"varias ubicaciones|por determinar|por anunciar|\bonline\b", re.I)
+
+
+GENERIC = {"gaztetxea", "ateneo", "ateneu", "csa", "cso", "cs", "local", "auditorio", "teatro", "pabellon",
+           "polideportivo", "recinto", "recintoferial", "casadecultura", "centrocultural", "plazadetoros"}
+
+
+def usable_venue(name: str, province: str | None) -> bool:
+    """A real place name: not 'Varias ubicaciones', 'Online', 'Por confirmar' or just the city."""
+    key = norm(name)
+    return (len(key) >= 3 and readable(name) and not JUNK_VENUE.search(name) and key not in GENERIC
+            and key != norm(province or "") and key not in {norm(p) for p in PROVINCES})
+
+
 def site_of(url: str | None) -> str | None:
     """A website channel: scheme+host, unless it's a social network, link page or ticket shop."""
     if not url or SOCIAL.search(url):
@@ -95,11 +112,16 @@ def by_channel(con, type_: str, value: str | None) -> int | None:
     return r["org_id"] if r else None
 
 
+INSTITUTION = re.compile(r"^(auditori|palacio|palau|plazadetoros|teatro|teatre|pabellon|recinto|polideportivo|"
+                         r"centro|casade|casadela|parque|estadio|iglesia|catedral|museo|ayuntamiento|universidad)")
+
+
 def by_name(con, key: str, province: str | None) -> int | None:
     """Same normalised name (or one starting the other, in the same province), same province if both known.
     Also matches an Instagram handle that is the name ('slowlywepromote' ↔ 'Slowly We Promote')."""
     if not key:
         return None
+    fuzzy_ok = not INSTITUTION.match(key)  # 'Auditorio de Adra' ≠ 'Auditorio de Vera'
     rows = con.execute("SELECT o.id, o.key, o.province, c.value AS handle FROM orgs o LEFT JOIN channels c"
                        " ON c.org_id=o.id AND c.type='instagram'").fetchall()
     for exact in (True, False):
@@ -109,9 +131,19 @@ def by_name(con, key: str, province: str | None) -> int | None:
             cands = {r["key"], norm(r["handle"]) if r["handle"] else ""}
             if exact and key in cands:
                 return r["id"]
+            if not exact and province:  # 'Wagon Madrid' ↔ 'Sala Lab Wagon'
+                strip = norm(province)
+                cands = {c.replace(strip, "") or c for c in cands}
+                key2 = key.replace(strip, "") or key
+            else:
+                key2 = key
             # 'Sala Nazca' ↔ 'Nazca Music Live', 'Garufa Club' ↔ 'Garufaclub': same province only
-            if not exact and province and r["province"] and len(key) >= 4 and any(
-                    c and len(c) >= 4 and (c.startswith(key) or key.startswith(c)) for c in cands):
+            if not exact and fuzzy_ok and not INSTITUTION.match(r["key"]) and province and r["province"] \
+                    and len(key2) >= 4 and any(
+                    c and len(c) >= 4 and (c.startswith(key2) or key2.startswith(c)
+                                           or (min(len(c), len(key2)) >= 5 and (c.endswith(key2) or key2.endswith(c)))
+                                           or (len(key2) >= 8 and SequenceMatcher(None, c, key2).ratio() >= 0.93))
+                    for c in cands):  # also 'Sala Lab Wagon' ↔ 'Wagon', 'Guineuta' ↔ 'Guineueta' 
                 return r["id"]
     return None
 
@@ -176,6 +208,15 @@ def sync(con, log=print) -> None:
     for v in con.execute("SELECT * FROM venues").fetchall():
         url = f"{base_url(v['province'])[1]}/sala/{v['cc_slug']}" if v["cc_slug"] else None
         upsert(con, v["name"], v["province"], "venue", [("cc", url)])
+
+    # 5. Venues named by events from any source (phase 3: the network grows from what it reads).
+    #    Only places with relevant shows: 2+ events with fit ≥ 2, or one core (fit 3) event.
+    for e in con.execute("SELECT venue, province, COUNT(*) AS n, SUM(fit>=2) AS good, MAX(fit) AS top FROM events"
+                         " WHERE venue IS NOT NULL AND province IS NOT NULL GROUP BY venue, province").fetchall():
+        name = clean_name(e["venue"])
+        if (e["good"] or 0) >= 2 or e["top"] == 3:
+            if usable_venue(name, e["province"]):
+                upsert(con, name, e["province"], "venue")
     con.commit()
 
     link_events(con)

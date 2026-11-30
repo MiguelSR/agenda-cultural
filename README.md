@@ -1,7 +1,86 @@
 # Agenda Cultural
 
-Daily digest of underground cultural events in Spain, gathered from venue websites, Instagram (without
-an account), conciertos.club and radar.squat.net, filtered by province, style and dates.
+A personal, daily-updated agenda of underground cultural events in Spain: metal, hardcore, punk,
+post-punk, DIY spaces and squats (CSA/CSO), flamenco, jazz, experimental and other niche scenes.
+
+**Site:** https://miguelsr.js.org/agenda-cultural/
+
+Most of these shows are only announced on Instagram, on small venue websites or in self-managed
+spaces' own calendars, so no single listing covers them. This project builds and keeps growing a
+**network of venues, promoters, collectives and festivals**, reads what each of them publishes and
+turns it into one filterable agenda (province, style, dates) plus a directory of the scene.
+
+## How it works
+
+```
+          seeds.txt, venues.txt  (starting points chosen by hand)
+                     │
+   ┌─────────────────┼──────────────────────────┬─────────────────────┐
+   ▼                 ▼                          ▼                     ▼
+ Instagram        organisation websites     conciertos.club       radar.squat.net
+ (anonymous,      (agenda page → event      (schema.org data       (open API,
+  paced)           pages, read with Claude)  per province)          squats)
+   │                 │                          │                     │
+   └──── events + who organises them + where ───┴─────────────────────┘
+                     │
+                     ▼
+        network of organisations (orgs + channels)
+        ├─ classified by Claude: kind, province, styles, fit 0–3
+        ├─ new venues/organisers named by events join the network
+        └─ their websites are looked up and read in later runs
+                     │
+                     ▼
+        data/agenda.db (SQLite) ──► site/data.js ──► GitHub Pages
+```
+
+- **Discovery grows the network by itself.** Instagram accounts mentioned by relevant accounts,
+  organisers named on event pages ("X presenta…"), and venues hosting relevant shows all become
+  organisations; relevant ones (fit ≥ 2) get their website looked up and their agenda read.
+  Instagram is one channel among others: an organiser that only exists on a website counts the same.
+- **Claude does the reading.** Classification, event extraction from captions, posters and web
+  pages, and picking event links from an agenda page all go through `claude -p` (the Claude Code
+  CLI) with a JSON schema and no tools beyond what each step needs. Scraped text is treated as data.
+- **Relevance (`fit`)**: 3 core underground, 2 independent/niche, 1 generalist, 0 mainstream,
+  tributes or party nights (hidden by default on the site).
+- **Polite by design.** Instagram is fetched without an account, one profile at a time, at least
+  90 s apart, with long back-offs when it pushes back. Websites are read only if `robots.txt`
+  allows both this client and Anthropic's crawlers, 5 s apart per host, and only new pages.
+
+## Running it
+
+Requirements: Python 3.12+, the [Claude Code](https://claude.com/claude-code) CLI signed in (found
+on `PATH`, in the VS Code extension, or via `$CLAUDE_BIN`), `sqlite3`, and `gh` for publishing.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m agenda seed          # load seeds.txt
+.venv/bin/python -m agenda daily         # everything below, in order
+.venv/bin/python -m agenda status
+```
+
+Open `site/index.html` directly (it reads `site/data.js`, so it works from `file://`).
+
+| Command | What it does |
+|---|---|
+| `cc [Provincia …]` | conciertos.club province pages: events and venue directory |
+| `radar` | radar.squat.net events for the next weeks |
+| `refresh --max N` | re-fetch tracked Instagram accounts (adaptive: daily to weekly) |
+| `discover --max N` | fetch pending Instagram accounts, classify them, follow their mentions |
+| `extract` | events from new Instagram posts (and posters when needed) |
+| `orgs` | update the network of organisations and classify new ones |
+| `sites --max N` | find websites for relevant organisations and queue them for reading |
+| `venues [--force]` | read queued websites' agendas: events and organisers |
+| `promoters` | organisers found on websites, with their Instagram handle if known |
+| `build` | write `site/data.js` |
+| `daily` | all of the above in a sensible order |
+
+## Scheduling and hosting
+
+Instagram refuses datacenter IPs, so the daily run happens on a Mac (`run-daily.sh`, started by
+the launchd job in `launchd/`). When it finishes, `publish.sh` uploads the database to the `data`
+release of this repository and triggers the `daily` GitHub Actions workflow, which restores it,
+refreshes conciertos.club, builds the site and deploys it to GitHub Pages. The workflow also runs on
+its own schedule, so the site stays current when the Mac is off. No Claude credentials live in GitHub.
 
 ## Layout
 
@@ -11,33 +90,23 @@ agenda/
   db.py         SQLite schema (accounts, posts, events, venues) and event merging
   ig.py         anonymous, paced Instagram client (one request per profile)
   discover.py   snowball discovery through @mentions
-  classify.py   Claude classification of accounts (kind, province, genres, fit 0–3)
-  events.py     Claude extraction of events from posts/posters; radar.squat.net
-  cc.py         conciertos.club province pages (events + venue directory)
-  venues.py     venue websites: agenda pages → events and organisers (venues.txt)
-  orgs.py       the network: organisations with channels (Instagram, web, agenda, conciertos.club)
+  triage.py     guesses what a mentioned account is before spending a request on it
+  classify.py   classification of Instagram accounts
+  events.py     event extraction from posts/posters; radar.squat.net
+  cc.py         conciertos.club
+  venues.py     websites: agenda page → event pages → events and organisers
+  orgs.py       the network: organisations, channels, website lookup, classification by events
   site.py       writes site/data.js
   llm.py        `claude -p` wrapper with JSON schema
-site/index.html the page (open it directly or serve the folder)
+site/index.html the page (agenda, directory, sources)
 seeds.txt       starting Instagram accounts
-data/           database, raw images, pacing state (not in git)
+venues.txt      starting venue websites
+data/           database, images, pacing state (not in git)
 ```
 
-## Commands
+`CLAUDE.md` records the design decisions and the reasons behind them.
 
-```
-python -m agenda seed                 # load seeds.txt
-python -m agenda discover --max 60    # fetch pending accounts (≈1.5 min each), classify, expand
-python -m agenda cc [Provincia …]     # conciertos.club (all provinces by default)
-python -m agenda radar                # radar.squat.net, next 3 weeks
-python -m agenda extract              # events from unprocessed Instagram posts
-python -m agenda venues [--force]     # venue websites (no Instagram)
-python -m agenda orgs                 # update the network of organisations and classify new ones
-python -m agenda promoters            # organisers found on venue websites
-python -m agenda refresh --max 150    # re-fetch tracked accounts not fetched in 20 h
-python -m agenda build                # site/data.js
-python -m agenda daily                # all of the above, in order
-python -m agenda status
-```
+## Sources not used
 
-Use `.venv/bin/python`. Needs the Claude Code CLI (found on PATH, in the VS Code extension, or `$CLAUDE_BIN`).
+Sites whose `robots.txt` disallows Anthropic's crawlers (for example La Ganzúa, Bandsintown, DICE
+and a number of venue websites) are not read. No paid scraping services are used.

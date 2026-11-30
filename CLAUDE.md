@@ -101,8 +101,15 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   way (events at other venues, the org itself as organiser). At most 8 first-time sites per run; a
   site with no event links twice is retried after 30 days. Small sites listing events on the agenda
   page itself (no page per event) are read from that page (`events_on_page`).
-- Next phases: 3 grow from what event pages name (venues elsewhere, co-organisers → orgs, then their
-  sites); 4 daily budgets, growth stats in `status`, sources view by organisation.
+- **Phase 3 (2026-11-30): grow from what events name.** Co-organisers already enter through the
+  `promoters` table; now every event venue with relevant shows (2+ events with fit ≥ 2, or one with
+  fit 3) becomes a venue org, so phase 2 then finds and reads its site (CSA Las Vegas, La Casa
+  Invisible, CSO La Rosa… came in this way). Junk places ('Varias ubicaciones', 'Online', a city,
+  generic 'Gaztetxea') are skipped. Name matching also catches 'Wagon Madrid' ↔ 'Sala Lab Wagon'
+  (province stripped, suffixes, ≥ 0.93 similarity) but never fuzzily for institutions (auditorios,
+  palacios, plazas de toros…), which merged different towns' buildings.
+- Next: 4 daily budgets, growth stats in `status`, sources view by organisation, merging duplicates
+  created before the matching rules improved.
 
 **Claude**
 - `claude -p` with `--tools ""` (text), only `Read` limited to `data/img` (posters) or only `WebSearch`
