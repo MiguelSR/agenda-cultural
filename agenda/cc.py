@@ -118,4 +118,14 @@ def update(con, provinces: list[str] | None = None, log=print) -> int:
         con.commit()
         total += len(events)
         log(f"  {prov}: {len(events)} eventos, {len(venues)} salas")
+    if not provinces:  # a full refresh: `cloud` skips its own when this one is recent
+        con.execute("CREATE TABLE IF NOT EXISTS runs (name TEXT PRIMARY KEY, at REAL)")
+        con.execute("INSERT OR REPLACE INTO runs VALUES ('cc', ?)", (time.time(),))
+        con.commit()
     return total
+
+
+def hours_since_update(con) -> float:
+    con.execute("CREATE TABLE IF NOT EXISTS runs (name TEXT PRIMARY KEY, at REAL)")
+    r = con.execute("SELECT at FROM runs WHERE name='cc'").fetchone()
+    return (time.time() - r[0]) / 3600 if r else float("inf")

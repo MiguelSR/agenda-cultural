@@ -8,6 +8,8 @@ import time
 from . import budget, cc, classify, db, discover, events, ig, orgs, site, venues
 from .config import ROOT
 
+CC_FRESH_HOURS = 12
+
 
 def seed(con) -> None:
     n = 0
@@ -133,7 +135,14 @@ def main(argv=None) -> None:
     elif a.cmd == "status":
         status(con)
     elif a.cmd == "cloud":
-        cc.update(con)
+        # 52 province pages, 5 s apart (~6 min): skipped when the Mac's database already has a recent
+        # refresh (deploys right after publish.sh or after a code change). The 04:17 cron, before the
+        # Mac's 05:30 run, still refreshes it, so the site stays current when the Mac is off.
+        age = cc.hours_since_update(con)
+        if age < CC_FRESH_HOURS:
+            print(f"conciertos.club actualizado hace {age:.1f} h: no se vuelve a leer")
+        else:
+            cc.update(con)
         site.build(con)
 
 

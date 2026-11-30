@@ -140,7 +140,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   (the owner asked why GitHub would need it — it doesn't with this split).
 - `daily.yml` also runs on a cron so the site keeps updating when the Mac is off: it restores the DB,
   refreshes conciertos.club (`python -m agenda cloud`), builds and deploys. It never uploads the DB,
-  so it can't overwrite a newer one from the Mac.
+  so it can't overwrite a newer one from the Mac. `cloud` skips conciertos.club (52 pages, 5 s apart, ~6 min)
+  when the restored DB had a full refresh in the last 12 h (`runs` table, written by `cc.update`):
+  deploys after `publish.sh` or a code change don't re-read it; the 04:17 cron, before the Mac's
+  05:30 run, still does (owner asked why every deploy took 6 min, 2026-11-30).
 - Moving the non-Instagram sources (webs, radar, network) to GitHub was considered (2026-11-30): it
   needs a subscription token (`claude setup-token`) as a repo secret and two writers of the DB. The
   owner chose to keep it as is: the Mac runs everything, GitHub only refreshes conciertos.club.
