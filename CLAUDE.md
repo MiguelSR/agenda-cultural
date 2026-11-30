@@ -141,6 +141,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - `daily.yml` also runs on a cron so the site keeps updating when the Mac is off: it restores the DB,
   refreshes conciertos.club (`python -m agenda cloud`), builds and deploys. It never uploads the DB,
   so it can't overwrite a newer one from the Mac.
+- Moving the non-Instagram sources (webs, radar, network) to GitHub was considered (2026-11-30): it
+  needs a subscription token (`claude setup-token`) as a repo secret and two writers of the DB. The
+  owner chose to keep it as is: the Mac runs everything, GitHub only refreshes conciertos.club.
 - The owner approved creating the public repo (2026-11-27). The launchd job is installed by the owner.
 - conciertos.club's Sevilla sister site uses the old template (`<li itemscope itemtype=MusicEvent>`,
   windows-1252); the parser handles both.
