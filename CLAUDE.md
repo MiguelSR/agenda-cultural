@@ -172,6 +172,19 @@ never joined (tablaos). `build` re-checks upcoming events (`dedupe_events`): 19 
   bands and provinces are never translated; event descriptions, prices and directory notes stay in
   Spanish as Claude writes them.
 - No "Hoy" / "Este fin de semana" boxes above the list (owner, 2026-11-30: just noise).
+- **Network page** ("Red" tab, `#red`; owner's idea, 2026-11-30, for people curious about the data):
+  the growth of the network on a map of Spain with a day slider. Owner first proposed one graph cloud
+  per update; agreed instead on one graph with fixed positions (otherwise nodes jump between steps),
+  then on placing nodes in their province (owner's idea): a sunflower spiral around the province
+  centre, earliest in the middle, so it visibly grows outwards. Map: es-atlas (MIT, `agenda/geo/`),
+  projected in `geo.py` at build time, no map library in the page. Data in `site/network.js`
+  (`network.py`, loaded only by that tab): directory orgs + seeds + the Instagram accounts on the
+  path from a seed. Links are directed and many-to-many (every mention between two nodes, with the
+  first post where A mentioned B and its date); the one that led to a node is its discovery link
+  (`par`), used for "path from the seed". Colours: seeds in ink with a ring; Instagram / websites /
+  listings in the validated categorical slots 1–3 (no 4th hue: conciertos.club and event venues share
+  "listings"). `orgs.found_at` is when an org entered: real history exists only for Instagram
+  (classification time, from 2026-11-27); everything else was rebuilt on 2026-11-30.
 - Performance (owner noticed slowness, 2026-11-30): with no province selected the agenda drew 1,000+
   cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60
   events as the reader scrolls (IntersectionObserver), the search text is normalised once per event,

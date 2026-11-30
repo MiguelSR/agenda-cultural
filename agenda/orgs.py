@@ -171,8 +171,9 @@ def upsert(con, name: str, province: str | None, kind_hint: str | None = None,
         oid = oid or by_channel(con, t, v)
     oid = oid or by_name(con, key, province, name=name)
     if oid is None:
-        oid = con.execute("INSERT INTO orgs(name, key, kind, province, created, origin) VALUES (?,?,?,?,?,?)",
-                          (name, key, kind_hint, province, time.time(), origin)).lastrowid
+        oid = con.execute("INSERT INTO orgs(name, key, kind, province, created, origin, found_at)"
+                          " VALUES (?,?,?,?,?,?,?)", (name, key, kind_hint, province, time.time(), origin,
+                                                     time.time())).lastrowid
     else:
         con.execute("UPDATE orgs SET province=COALESCE(province, ?), kind=COALESCE(kind, ?) WHERE id=?",
                     (province, kind_hint, oid))
@@ -293,7 +294,8 @@ def ensure_schema(con) -> None:
     venues.ensure_schema(con)
     cols = {r[1] for r in con.execute("PRAGMA table_info(orgs)")}
     for col, typ in (("site_checked", "REAL"), ("site_note", "TEXT"),  # find_sites
-                     ("origin", "TEXT")):  # how it entered: instagram | site | organiser | cc | event
+                     ("origin", "TEXT"),  # how it entered: instagram | site | organiser | cc | event
+                     ("found_at", "REAL")):  # when it entered (network page); see network.backfill_found
         if col not in cols:
             con.execute(f"ALTER TABLE orgs ADD COLUMN {col} {typ}")
 

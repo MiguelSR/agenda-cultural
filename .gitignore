@@ -5,3 +5,4 @@ site/data.js
 __pycache__/
 *.pyc
 .env
+site/network.js

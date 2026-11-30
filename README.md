@@ -60,6 +60,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m agenda status
 ```
 
+The site has three views: the agenda, a directory of organisations and a **network** page showing
+how discovery grew from the seeds on a map of Spain, day by day.
+
 Open `site/index.html` directly (it reads `site/data.js`, so it works from `file://`).
 
 | Command | What it does |
@@ -101,6 +104,8 @@ agenda/
   venues.py     websites: agenda page → event pages → events and organisers
   orgs.py       the network: organisations, channels, website lookup, classification by events
   site.py       writes site/data.js
+  network.py    writes site/network.js (the network page: nodes, links, map)
+  geo.py        map of Spain's provinces (es-atlas, MIT) projected for that page
   budget.py     daily budgets shared by every run
   llm.py        `claude -p` wrapper with JSON schema
 site/index.html the page (agenda, directory, sources)

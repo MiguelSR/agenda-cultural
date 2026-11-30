@@ -116,6 +116,55 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .chs { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; font-size: 13px; }
 .chs a { font-weight: 400; }
 .srcnote { color: var(--muted); font-size: 12px; margin-top: 8px; }
+/* Network page. Series colours: validated set (light on white, dark on the dark panel). */
+:root { --s-ig: #2a78d6; --s-web: #eb6834; --s-list: #1baf7a; --s-seed: var(--ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s-ig: #3987e5; --s-web: #d95926; --s-list: #199e70; } }
+:root[data-theme="dark"] { --s-ig: #3987e5; --s-web: #d95926; --s-list: #199e70; }
+.netintro { color: var(--muted); font-size: 14px; max-width: 70ch; margin: 16px 0 10px; }
+.netctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.netctl input[type=range] { flex: 1; min-width: 160px; accent-color: var(--ink); }
+.netctl .lbl { font-variant-numeric: tabular-nums; font-size: 14px; min-width: 9ch; }
+.netlegend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); margin: 8px 0; }
+.netlegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.netlegend i.ring { box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3px var(--ink); width: 8px; height: 8px; margin-right: 7px; }
+.netlegend s { display: inline-block; width: 18px; border-top: 1.5px solid var(--muted); margin-right: 5px; vertical-align: 3px; }
+.netlegend s.m { border-top-style: dashed; } .netlegend s.e { border-top-style: dotted; border-top-width: 2px; }
+.netmap { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; touch-action: none; }
+.netmap svg { display: block; width: 100%; height: auto; cursor: grab; user-select: none; }
+.netmap svg.drag { cursor: grabbing; }
+.netmap .prov { fill: var(--bg); stroke: var(--line); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.netmap .inset { fill: none; stroke: var(--line); vector-effect: non-scaling-stroke; }
+.netmap line { stroke: var(--muted); vector-effect: non-scaling-stroke; }
+.netmap line.d { stroke-opacity: .55; stroke-width: 1; }
+.netmap line.m { stroke-opacity: .35; stroke-width: 1; stroke-dasharray: 3 3; }
+.netmap line.e { stroke-opacity: .4; stroke-width: 1.2; stroke-dasharray: 1 3; }
+.netmap line.hl { stroke: var(--ink); stroke-opacity: 1; stroke-width: 2.2; }
+.netmap circle.n { stroke: var(--panel); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
+.netmap circle.n.seed { stroke: var(--ink); stroke-width: 1.5; }
+.netmap circle.n.minor { fill-opacity: .45; }
+.netmap circle.new { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: .7; pointer-events: none; }
+.netmap circle.n.sel { stroke: var(--ink); stroke-width: 3; }
+.netmap text { font-size: 10px; fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; pointer-events: none; }
+.netmap .gone { display: none; }
+.netmap text.maplbl { fill: var(--muted); font-size: 11px; stroke-width: 0; }
+.netzoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.netzoom button { font: inherit; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 6px; max-width: 240px; z-index: 2; }
+.netinfo { min-height: 3em; margin: 12px 0 4px; font-size: 14px; }
+.netinfo .path { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; }
+.netinfo .path button { all: unset; cursor: pointer; padding: 1px 8px; border-radius: 999px; background: var(--chip); font-size: 13px; }
+.netinfo .path button:focus-visible { outline: 2px solid var(--accent); }
+.netinfo .path span { color: var(--muted); }
+#netChart svg { display: block; width: 100%; height: auto; overflow: visible; }
+#netChart .grid { stroke: var(--line); }
+#netChart text { fill: var(--muted); font-size: 11px; }
+#netChart rect.hit { fill: transparent; cursor: default; }
+#netChart .cur { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.netchartwrap { position: relative; }
+details.nettable { margin: 10px 0 24px; font-size: 13px; }
+details.nettable table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+details.nettable td, details.nettable th { padding: 3px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+details.nettable th:first-child, details.nettable td:first-child { text-align: left; }
 @media (max-width: 560px) {
   .ev { grid-template-columns: 40px 1fr; }
   .ev img { display: none; }
@@ -131,6 +180,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     <nav class="tabs">
       <button id="tabAgenda" aria-pressed="true">Agenda</button>
       <button id="tabDir" aria-pressed="false" data-i18n="dir">Directorio</button>
+      <button id="tabNet" aria-pressed="false" data-i18n="net">Red</button>
       <button id="lang" class="lang" title="English"></button>
     </nav>
   </header>
@@ -176,6 +226,27 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     <div id="dirList"></div>
   </main>
 
+  <main id="network" hidden>
+    <p class="netintro" data-i18n="netIntro"></p>
+    <div class="netctl">
+      <button id="netPlay" class="qbtn"></button>
+      <input type="range" id="netDay" min="0" max="0" step="1" value="0">
+      <span class="lbl" id="netDayLbl"></span>
+    </div>
+    <p class="count" id="netStat"></p>
+    <div class="netlegend" id="netLegend"></div>
+    <div class="netmap" id="netMap">
+      <svg id="netSvg" role="img"></svg>
+      <div class="netzoom"><button id="zIn" aria-label="+">+</button><button id="zOut" aria-label="−">−</button><button id="zReset">⟲</button></div>
+      <div class="tip" id="netTip" hidden></div>
+    </div>
+    <div class="netinfo" id="netInfo"></div>
+    <h3 class="dirh" data-i18n="growth"></h3>
+    <div class="netlegend" id="chartLegend"></div>
+    <div class="netchartwrap"><div id="netChart"></div><div class="tip" id="chartTip" hidden></div></div>
+    <details class="nettable"><summary data-i18n="table"></summary><div id="netTable"></div></details>
+  </main>
+
   <main id="sources" hidden>
     <div class="row" style="margin-top:16px">
       <button class="chip" id="srcBack" data-i18n="back">← Volver</button>
@@ -216,6 +287,15 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
       general: "Agendas generales",
       srcNote: "La red crece sola: cuentas mencionadas en Instagram, organizadores nombrados en las webs y salas con conciertos relevantes entran como organizaciones, y se busca su web para leer su agenda.",
       other: "English", otherShort: "EN",
+      net: "Red", growth: "Organizaciones en la red, por día", table: "Ver los datos en tabla",
+      netIntro: "Cómo ha ido creciendo la red de salas, promotoras, colectivos y festivales. Unas pocas semillas elegidas a mano; cada una lleva a otras: las que menciona en Instagram, las que su web nombra como organizadoras, las salas donde tocan. Mueve la barra para verlo día a día; toca un punto para ver de dónde salió.",
+      play: "▶ Reproducir", pause: "❚❚ Pausa", netStat: (n, k) => `${n} organizaciones${k ? ` · ${k} nuevas ese día` : ""}`,
+      gseed: "Semillas", gig: "Instagram (menciones)", gweb: "Webs (organizadores)", glist: "Agendas y salas de eventos",
+      ld: "descubrimiento", lm: "mención", le: "eventos compartidos", reset: "Ver todo",
+      entered: "entró el", via_seed: "Semilla: punto de partida elegido a mano.",
+      via_ig: "Mencionada en Instagram por", via_web: "Nombrada como organizadora en la web de", via_list: "Con conciertos anunciados por",
+      via_none: "Llegó desde las agendas generales (conciertos.club, radar.squat.net).", path: "Camino desde la semilla",
+      day: "Día", total: "Total", netMissing: "No se pudo cargar la red.",
     },
     en: {
       dir: "Directory", provinces: "Provinces", province: "Province", search: "Search band, venue, city…",
@@ -234,6 +314,15 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
       general: "General listings",
       srcNote: "The network grows by itself: accounts mentioned on Instagram, organisers named on websites and venues with relevant shows join as organisations, and their website is looked up to read their agenda.",
       other: "Español", otherShort: "ES",
+      net: "Network", growth: "Organisations in the network, by day", table: "Show the data as a table",
+      netIntro: "How the network of venues, promoters, collectives and festivals has grown. A few hand-picked seeds; each leads to others: the ones it mentions on Instagram, the ones its website names as organisers, the venues where they play. Move the bar to see it day by day; tap a dot to see where it came from.",
+      play: "▶ Play", pause: "❚❚ Pause", netStat: (n, k) => `${n} organisations${k ? ` · ${k} new that day` : ""}`,
+      gseed: "Seeds", gig: "Instagram (mentions)", gweb: "Websites (organisers)", glist: "Listings and event venues",
+      ld: "discovery", lm: "mention", le: "shared events", reset: "Show all",
+      entered: "joined on", via_seed: "Seed: a hand-picked starting point.",
+      via_ig: "Mentioned on Instagram by", via_web: "Named as organiser on the website of", via_list: "With shows announced by",
+      via_none: "Came from general listings (conciertos.club, radar.squat.net).", path: "Path from the seed",
+      day: "Day", total: "Total", netMissing: "The network could not be loaded.",
     },
   };
   const T = I18N[LANG];
@@ -465,21 +554,222 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
     b.onclick = () => { st.kind = b.dataset.kind;
       for (const o of $("directory").querySelectorAll(".chip[data-kind]")) o.setAttribute("aria-pressed", o === b); renderDir(); };
   }
-  function tab(dir) {
-    $("agenda").hidden = dir; $("directory").hidden = !dir;
-    $("tabAgenda").setAttribute("aria-pressed", !dir); $("tabDir").setAttribute("aria-pressed", dir);
-    for (const id of ["dateRow"]) $(id).style.display = dir ? "none" : "";
-    render();
+  function tab(which) {  // false/"agenda", true/"dir", "net"
+    which = which === true ? "dir" : which || "agenda";
+    $("agenda").hidden = which !== "agenda"; $("directory").hidden = which !== "dir"; $("network").hidden = which !== "net";
+    $("filters").hidden = which === "net";
+    $("tabAgenda").setAttribute("aria-pressed", which === "agenda"); $("tabDir").setAttribute("aria-pressed", which === "dir");
+    $("tabNet").setAttribute("aria-pressed", which === "net");
+    $("dateRow").style.display = which === "dir" ? "none" : "";
+    if (which === "net") { history.replaceState(null, "", "#red"); showNet(); }
+    else { if (location.hash === "#red") history.replaceState(null, "", location.pathname); netStop(); render(); }
   }
-  $("tabAgenda").onclick = () => tab(false);
-  $("tabDir").onclick = () => tab(true);
+  $("tabAgenda").onclick = () => tab("agenda");
+  $("tabDir").onclick = () => tab("dir");
+  $("tabNet").onclick = () => tab("net");
+
+  // --- Network page: the growth of the network on a map of Spain (data in network.js, loaded on demand).
+  const G = ["seed", "ig", "web", "list"];
+  const GCOL = { seed: "var(--s-seed)", ig: "var(--s-ig)", web: "var(--s-web)", list: "var(--s-list)" };
+  const SVGNS = "http://www.w3.org/2000/svg";
+  let N = null, byId = {}, dayIx = {}, netDay = 0, netSel = null, netTimer = null, vb = null, full = null;
+  const nodeEls = {}, ringEls = {}, linkEls = [];
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); parent?.appendChild(e); return e; };
+  const shortDay = (d) => parseDay(d).toLocaleDateString(LOC, { day: "numeric", month: "short" });
+  const igLink = (u) => `<a href="https://www.instagram.com/${esc(u)}/" target="_blank" rel="noopener">@${esc(u)} ↗</a>`;
+  function showNet() {
+    $("netPlay").textContent = T.play; $("zReset").title = T.reset; $("zReset").setAttribute("aria-label", T.reset);
+    if (N) return drawNet();
+    if (window.NETWORK) return initNet();
+    const sc = document.createElement("script");
+    sc.src = "network.js?v=" + encodeURIComponent(D.built || "");
+    sc.onload = initNet; sc.onerror = () => { $("netStat").textContent = T.netMissing; };
+    document.head.appendChild(sc);
+  }
+  function initNet() {
+    N = window.NETWORK; if (!N) return;
+    N.days.forEach((d, i) => { dayIx[d] = i; });
+    for (const n of N.nodes) { byId[n.id] = n; n.di = dayIx[n.t]; n.in = []; n.out = []; }
+    for (const l of N.links) { if (byId[l.s] && byId[l.t]) { byId[l.s].out.push(l); byId[l.t].in.push(l); } }
+    const svg = $("netSvg"), m = N.map;
+    full = [0, 0, m.w, m.h]; vb = full.slice(); setVB();
+    svg.setAttribute("aria-label", T.netIntro);
+    const gp = el("g", {}, svg);
+    for (const p of m.provinces) el("path", { d: p.d, class: "prov" }, gp).appendChild(el("title", {})).textContent = p.p;
+    if (m.noprov) el("text", { x: m.noprov[0], y: m.noprov[1], "text-anchor": "middle", class: "maplbl" }, gp).textContent = T.noProvince;
+    if (m.inset) el("rect", { x: m.inset[0], y: m.inset[1], width: m.inset[2], height: m.inset[3], rx: 6, class: "inset" }, gp);
+    const gl = el("g", {}, svg);
+    for (const l of N.links) {
+      const a = byId[l.s], b = byId[l.t]; if (!a || !b) continue;
+      linkEls.push([l, el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: l.k }, gl)]);
+    }
+    const gr = el("g", {}, svg), gn = el("g", {}, svg);
+    N.labels = el("g", {}, svg);
+    for (const n of [...N.nodes].sort((a, b) => (a.rel - b.rel) || (a.e - b.e))) {
+      const r = n.rel || n.g === "seed" ? 3.2 + Math.min(4.5, Math.sqrt(n.e) * 0.9) : 2.3;
+      n.r = r;
+      ringEls[n.id] = el("circle", { cx: n.x, cy: n.y, r: r + 3.5, class: "new" }, gr);
+      const c = el("circle", { cx: n.x, cy: n.y, r, fill: GCOL[n.g], tabindex: 0, role: "button",
+        class: "n" + (n.g === "seed" ? " seed" : "") + (n.rel || n.g === "seed" ? "" : " minor"), "data-id": n.id,
+        "aria-label": `${n.n}, ${n.p || ""}` }, gn);
+      nodeEls[n.id] = c;
+    }
+    const dr = $("netDay"); dr.max = N.days.length - 1; dr.value = netDay = N.days.length - 1;
+    dr.setAttribute("aria-label", T.day);
+    dr.oninput = () => { netStop(); netDay = +dr.value; drawNet(); };
+    $("netPlay").onclick = () => netTimer ? netStop() : netPlay();
+    gn.addEventListener("click", (e) => { const id = e.target.dataset?.id; if (id) selectNode(id); });
+    gn.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.id) { e.preventDefault(); selectNode(e.target.dataset.id); } });
+    gn.addEventListener("pointerover", (e) => { const id = e.target.dataset?.id; if (id) tipFor(byId[id], e); });
+    gn.addEventListener("pointerout", () => { $("netTip").hidden = true; });
+    panZoom(svg);
+    drawLegend(); drawNet(); drawChart();
+  }
+  function netPlay() {
+    if (netDay >= N.days.length - 1) netDay = -1;
+    $("netPlay").textContent = T.pause;
+    const step = () => { netDay++; $("netDay").value = netDay; drawNet();
+      if (netDay >= N.days.length - 1) netStop(); };
+    step(); netTimer = setInterval(step, 1400);
+  }
+  function netStop() { if (netTimer) { clearInterval(netTimer); netTimer = null; } if (N) $("netPlay").textContent = T.play; }
+  const visible = (n) => n && n.di <= netDay;
+  function drawNet() {
+    if (!N) return;
+    let total = 0, fresh = 0;
+    for (const n of N.nodes) {
+      const v = visible(n); nodeEls[n.id].classList.toggle("gone", !v);
+      ringEls[n.id].classList.toggle("gone", !(v && n.di === netDay && netDay > 0));
+      if (v) { total++; if (n.di === netDay) fresh++; }
+    }
+    for (const [l, line] of linkEls) line.classList.toggle("gone", !(visible(byId[l.s]) && visible(byId[l.t])));
+    $("netDayLbl").textContent = N.days[netDay] ? shortDay(N.days[netDay]) : "";
+    $("netStat").textContent = T.netStat(total, netDay > 0 ? fresh : 0);
+    drawLegend(); highlight(); drawChartCursor();
+    if (netSel && !visible(byId[netSel])) selectNode(null);
+  }
+  function drawLegend() {
+    const cnt = {}; for (const n of N.nodes) if (visible(n)) cnt[n.g] = (cnt[n.g] || 0) + 1;
+    $("netLegend").innerHTML = G.map((g) => `<span><i class="${g === "seed" ? "ring" : ""}" style="background:${GCOL[g]}"></i>${esc(T["g" + g])} · ${cnt[g] || 0}</span>`).join("") +
+      `<span><s></s>${T.ld}</span><span><s class="m"></s>${T.lm}</span><span><s class="e"></s>${T.le}</span>`;
+  }
+  function pathTo(id) { const out = []; const seen = new Set(); let n = byId[id];
+    while (n && !seen.has(n.id)) { seen.add(n.id); out.unshift(n); n = byId[n.par]; } return out; }
+  function highlight() {
+    const path = netSel ? pathTo(netSel) : [];
+    const onPath = new Set(path.map((n) => n.id));
+    for (const [l, line] of linkEls) line.classList.toggle("hl", onPath.has(l.s) && onPath.has(l.t) && byId[l.t].par === l.s);
+    for (const [id, c] of Object.entries(nodeEls)) c.classList.toggle("sel", id === netSel);
+    N.labels.innerHTML = "";
+    for (const n of path) if (visible(n)) {
+      const t = el("text", { x: n.x + n.r + 3, y: n.y + 3.5 }, N.labels); t.textContent = n.n; }
+  }
+  function linkRow(l, other, dir) {
+    const o = byId[other];
+    const when = l.d ? ` · ${shortDay(l.d)}` : "";
+    const src = l.u ? ` <a href="${esc(l.u)}" target="_blank" rel="noopener">${l.u.includes("/p/") ? "post" : l.u.includes("instagram.com") ? "bio" : "web"}${esc(when)} ↗</a>` : esc(when);
+    return `<button data-id="${esc(o.id)}">${esc(o.n)}</button>${src}`;
+  }
+  function selectNode(id) {
+    netSel = id; highlight();
+    if (!id) { $("netInfo").innerHTML = ""; return; }
+    const n = byId[id], par = byId[n.par];
+    const via = n.g === "seed" ? T.via_seed : par ? `${T["via_" + n.g] || T.via_list} <b>${esc(par.n)}</b>.` : T.via_none;
+    const path = pathTo(id);
+    const vis = (ls, key) => ls.filter((l) => visible(byId[l[key]]) && l.k !== "e");
+    const ins = vis(n.in, "s"), outs = vis(n.out, "t");
+    const list = (title, ls, key) => ls.length ? `<div class="path"><span>${title}:</span>${ls.map((l) => linkRow(l, l[key])).join('<span>·</span>')}</div>` : "";
+    $("netInfo").innerHTML = `<b>${esc(n.n)}</b> <span class="k">${esc([KIND[n.k] || n.k, n.p, `${T.entered} ${shortDay(n.t)}`].filter(Boolean).join(" · "))}</span>
+      ${n.ig ? " · " + igLink(n.ig) : ""}<div>${via}</div>
+      ${path.length > 1 ? `<div class="path"><span>${T.path}:</span>${path.map((p) => `<button data-id="${esc(p.id)}">${esc(p.n)}</button>`).join("<span>→</span>")}</div>` : ""}
+      ${list(LANG === "en" ? "Mentioned by" : "Mencionada por", ins, "s")}${list(LANG === "en" ? "Mentions" : "Menciona a", outs, "t")}`;
+  }
+  $("netInfo").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) selectNode(b.dataset.id); });
+  function tipFor(n, ev) {
+    const box = $("netMap").getBoundingClientRect(), tip = $("netTip");
+    tip.textContent = [n.n, KIND[n.k] || n.k, n.p, shortDay(n.t)].filter(Boolean).join(" · ");
+    tip.hidden = false;
+    const x = Math.min(ev.clientX - box.left + 12, box.width - tip.offsetWidth - 4);
+    tip.style.left = Math.max(4, x) + "px"; tip.style.top = (ev.clientY - box.top + 14) + "px";
+  }
+  function setVB() { $("netSvg").setAttribute("viewBox", vb.map((v) => v.toFixed(1)).join(" ")); }
+  function zoomAt(f, cx, cy) {
+    const w = Math.min(full[2], Math.max(full[2] / 12, vb[2] * f)), h = w * full[3] / full[2];
+    cx ??= vb[0] + vb[2] / 2; cy ??= vb[1] + vb[3] / 2;
+    vb = [cx - (cx - vb[0]) * w / vb[2], cy - (cy - vb[1]) * h / vb[3], w, h]; clampVB(); setVB();
+  }
+  function clampVB() { vb[0] = Math.max(-vb[2] * .3, Math.min(full[2] - vb[2] * .7, vb[0]));
+    vb[1] = Math.max(-vb[3] * .3, Math.min(full[3] - vb[3] * .7, vb[1])); }
+  function panZoom(svg) {
+    const pt = (e) => { const r = svg.getBoundingClientRect(); return [vb[0] + (e.clientX - r.left) / r.width * vb[2], vb[1] + (e.clientY - r.top) / r.height * vb[3]]; };
+    svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = pt(e); zoomAt(e.deltaY > 0 ? 1.2 : 1 / 1.2, x, y); }, { passive: false });
+    const ptrs = new Map(); let last = null, pinch = null, moved = 0;
+    svg.addEventListener("pointerdown", (e) => { ptrs.set(e.pointerId, e); moved = 0; last = [e.clientX, e.clientY];
+      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
+    svg.addEventListener("pointermove", (e) => {
+      if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, e);
+      const r = svg.getBoundingClientRect();
+      if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        zoomAt(pinch / d, ...pt({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 })); pinch = d; return; }
+      const dx = e.clientX - last[0], dy = e.clientY - last[1]; moved += Math.abs(dx) + Math.abs(dy); last = [e.clientX, e.clientY];
+      if (moved > 4) { svg.classList.add("drag"); if (!svg.hasPointerCapture(e.pointerId)) svg.setPointerCapture(e.pointerId);
+        vb[0] -= dx / r.width * vb[2]; vb[1] -= dy / r.height * vb[3]; clampVB(); setVB(); }
+    });
+    const up = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; svg.classList.remove("drag"); };
+    svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+    svg.addEventListener("click", (e) => { if (moved > 4) { e.stopPropagation(); e.preventDefault(); } else if (!e.target.dataset?.id) selectNode(null); }, true);
+    $("zIn").onclick = () => zoomAt(1 / 1.5); $("zOut").onclick = () => zoomAt(1.5);
+    $("zReset").onclick = () => { vb = full.slice(); setVB(); };
+  }
+  // Growth chart: stacked bars, organisations in the network by day and origin (cumulative).
+  function counts() {
+    return N.days.map((d, i) => { const c = { d }; for (const g of G) c[g] = 0;
+      for (const n of N.nodes) if (n.di <= i) c[n.g]++; c.total = G.reduce((a, g) => a + c[g], 0); return c; });
+  }
+  function drawChart() {
+    const rows = counts(), W = Math.max(300, $("netChart").clientWidth || 640), H = W < 500 ? 200 : 240, L = 36, B = 22, top = 8;
+    const max = Math.max(...rows.map((r) => r.total)), step = Math.pow(10, Math.floor(Math.log10(max))) * (max / Math.pow(10, Math.floor(Math.log10(max))) > 5 ? 1 : .5);
+    const ymax = Math.ceil(max / step) * step, y = (v) => top + (H - top - B) * (1 - v / ymax);
+    const bw = Math.min(56, (W - L) / rows.length * .6), x = (i) => L + (W - L) / rows.length * (i + .5);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T.growth)}">`;
+    for (let v = 0; v <= ymax; v += step) svg += `<line class="grid" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    rows.forEach((r, i) => {
+      let acc = 0;
+      for (const g of G) { if (!r[g]) continue;
+        const y0 = y(acc), y1 = y(acc + r[g]); acc += r[g];
+        svg += `<rect x="${x(i) - bw / 2}" y="${y1 + 1}" width="${bw}" height="${Math.max(0, y0 - y1 - 2)}" rx="2" fill="${GCOL[g]}"/>`; }
+      svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(shortDay(r.d))}</text>`;
+      svg += `<rect class="hit" data-i="${i}" x="${x(i) - (W - L) / rows.length / 2}" y="0" width="${(W - L) / rows.length}" height="${H}"/>`;
+    });
+    svg += `<rect class="cur" id="chartCur" rx="4"/></svg>`;
+    $("netChart").innerHTML = svg;
+    N.chart = { rows, x, y, bw, H, B };
+    $("chartLegend").innerHTML = G.map((g) => `<span><i class="${g === "seed" ? "ring" : ""}" style="background:${GCOL[g]}"></i>${esc(T["g" + g])}</span>`).join("");
+    const tip = $("chartTip");
+    $("netChart").onpointermove = (e) => { const h = e.target.closest("rect.hit"); if (!h) { tip.hidden = true; return; }
+      const r = rows[+h.dataset.i], box = $("netChart").getBoundingClientRect();
+      tip.innerHTML = `<b>${esc(shortDay(r.d))}</b><br>${G.map((g) => `${esc(T["g" + g])}: ${r[g]}`).join("<br>")}<br>${T.total}: ${r.total}`;
+      tip.hidden = false; tip.style.left = Math.min(e.clientX - box.left + 12, box.width - tip.offsetWidth - 4) + "px"; tip.style.top = (e.clientY - box.top - 10) + "px"; };
+    $("netChart").onpointerleave = () => { tip.hidden = true; };
+    $("netChart").onclick = (e) => { const h = e.target.closest("rect.hit"); if (h) { netStop(); netDay = +h.dataset.i; $("netDay").value = netDay; drawNet(); } };
+    $("netTable").innerHTML = `<table><tr><th>${T.day}</th>${G.map((g) => `<th>${esc(T["g" + g])}</th>`).join("")}<th>${T.total}</th></tr>` +
+      rows.map((r) => `<tr><td>${esc(shortDay(r.d))}</td>${G.map((g) => `<td>${r[g]}</td>`).join("")}<td>${r.total}</td></tr>`).join("") + "</table>";
+    drawChartCursor();
+  }
+  function drawChartCursor() {
+    const c = N && N.chart && $("chartCur"); if (!c) return;
+    const r = N.chart.rows[netDay];
+    c.setAttribute("x", N.chart.x(netDay) - N.chart.bw / 2 - 3); c.setAttribute("width", N.chart.bw + 6);
+    c.setAttribute("y", N.chart.y(r.total) - 3); c.setAttribute("height", N.chart.y(0) - N.chart.y(r.total) + 6);
+  }
 
   // Sources: deliberately tucked away behind a small footer link (owner's request).
   const S = D.sources || {};
   const srcProvs = Object.keys(S).sort((a, b) => a.localeCompare(b, "es"));
   $("srcProv").innerHTML = srcProvs.map((p) => `<option>${esc(p)}</option>`).join("");
   function showSources(on) {
-    for (const el of [$("agenda"), $("directory"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
+    for (const el of [$("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
       el.hidden = on;
     $("sources").hidden = !on;
     if (on) {
@@ -520,6 +810,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
   $("srcBack").onclick = () => { history.replaceState(null, "", location.pathname); showSources(false); };
   render();
   if (location.hash === "#fuentes") showSources(true);
+  else if (location.hash === "#red") tab("net");
 })();
 </script>
 </body>

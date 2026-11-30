@@ -124,4 +124,6 @@ def build(con, log=print) -> None:
             "sources": sources(con, since)}
     SITE.mkdir(exist_ok=True)
     (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    from . import network
+    network.build(con, log)
     log(f"  web: {len(events)} eventos, {len(directory)} organizaciones en el directorio, {len(venues)} salas")
