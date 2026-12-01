@@ -37,6 +37,14 @@ class Private(Exception):
     pass
 
 
+class LoginWall(Exception):
+    """Instagram answered this request with its login page. Not a private account: public profiles
+    get it too when Instagram is wary of anonymous traffic, so retry later."""
+
+
+WALLS_TO_BLOCK = 3      # consecutive login walls are treated as a block (cooldown)
+
+
 @dataclass
 class Profile:
     username: str
@@ -82,6 +90,7 @@ def _record(ok: bool) -> None:
     st = _read_state()
     if ok:
         st["strikes"] = 0
+        st["walls"] = 0
     else:
         st["strikes"] = st.get("strikes", 0) + 1
         st["cooldown_until"] = time.time() + IG_COOLDOWN * 2 ** (st["strikes"] - 1)
@@ -121,8 +130,13 @@ def fetch(username: str) -> Profile:
         _record(True)
         raise NotFound(username)
     except LoginRequiredException:
-        _record(True)
-        raise Private(username)
+        st = _read_state()
+        st["walls"] = st.get("walls", 0) + 1
+        _write_state(st)
+        if st["walls"] >= WALLS_TO_BLOCK:
+            _record(False)
+            raise Blocked(f"{st['walls']} redirecciones seguidas al login")
+        raise LoginWall(username)
     except (ConnectionException, BadResponseException) as e:
         msg = str(e)
         if re.search(r"429|401|wait a few minutes|rate limit|checkpoint|login", msg, re.I):

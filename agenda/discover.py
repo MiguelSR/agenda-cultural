@@ -79,7 +79,7 @@ def next_pending(con, min_priority: int = 1):
 
 def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
     """Fetch up to max_fetch pending accounts (paced), classifying and expanding as it goes."""
-    stats = {"fetched": 0, "missing": 0, "private": 0, "new": 0, "blocked": False}
+    stats = {"fetched": 0, "missing": 0, "private": 0, "walls": 0, "new": 0, "blocked": False}
     expand(con)
     triage.run(con, log=log)
     while stats["fetched"] < max_fetch:
@@ -101,6 +101,10 @@ def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
             con.execute("UPDATE accounts SET status='private', last_fetched=? WHERE username=?", (time.time(), u))
             stats["private"] += 1
             log(f"  · {u}: privada")
+        except ig.LoginWall:
+            # stays pending; the claim (2 h) keeps this run from asking again
+            stats["walls"] += 1
+            log(f"  · {u}: Instagram pidió login, se reintentará")
         except (ig.Blocked, budget.Exhausted) as e:
             con.execute("UPDATE accounts SET claimed=NULL WHERE username=?", (u,))
             con.commit()

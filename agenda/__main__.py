@@ -43,8 +43,12 @@ def refresh(con, max_fetch: int) -> None:
         try:
             discover.store_profile(con, ig.fetch(u))
             con.commit()
-        except (ig.NotFound, ig.Private) as e:
-            print(f"  · {u}: {type(e).__name__}")
+        except ig.NotFound:
+            print(f"  · {u}: no encontrada")
+        except ig.Private:
+            print(f"  · {u}: privada")
+        except ig.LoginWall:
+            print(f"  · {u}: Instagram pidió login, se reintentará")
         except ig.Blocked as e:
             print(f"  ✗ Instagram pide pausa: {e}")
             break

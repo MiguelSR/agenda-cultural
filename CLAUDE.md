@@ -49,6 +49,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   the owner's IP (and browser) got blocked for hours by iTunes in Metal Atlas.
 - Must run on the owner's Mac, not GitHub Actions: Instagram blocks datacenter IPs.
 - Stories are not available (no login); events announced only in stories are missed.
+- **A redirect to the login page is not a private account** (owner, 2026-12-01: napalmitmorning and
+  salaplantabaja, fetched fine the day before, were reported 'Private'). Instagram sends public profiles
+  to its login page when wary of anonymous traffic; `ig.LoginWall` leaves the account as it was (retried
+  later), and 3 in a row count as a block (cooldown). Only `is_private` in the page data means private.
 - Discovery only expands from seeds and accounts classified `fit ≥ 2` in Spain, to stay in the scene.
 - **Triage before fetching** (`triage.py`): mentions are mostly bands, poster designers and brands;
   ordering by mention count wasted the first hours on them (owner: "¿por qué no has añadido más
