@@ -89,6 +89,30 @@ release of this repository and triggers the `daily` GitHub Actions workflow, whi
 refreshes conciertos.club, builds the site and deploys it to GitHub Pages. The workflow also runs on
 its own schedule, so the site stays current when the Mac is off. No Claude credentials live in GitHub.
 
+## Public API
+
+Other websites can use the events, for example "shows within 30 km of a place between two dates".
+Documentation and a live explorer: https://miguelsr.js.org/agenda-cultural/api/
+
+GitHub Pages is static, so it can't answer query parameters itself. The build writes
+`site/api/events.json` (every upcoming event with `lat`/`lon` of its town) and `site/api/places.json`
+(towns and province centres for `near=`); `site/api/agenda.js` downloads them and filters by distance,
+dates, province, style and text:
+
+```html
+<script src="https://miguelsr.js.org/agenda-cultural/api/agenda.js"></script>
+<script>
+  AgendaCultural.events({ near: "Granada", km: 30, from: "2026-12-05", to: "2026-12-14" })
+    .then((r) => console.log(r.total, r.events));
+</script>
+```
+
+The docs page reads the same parameters from its URL
+(`api/?near=Granada&km=30&from=2026-12-05&to=2026-12-14`) and shows the result, and
+`AgendaCultural.params(location.search)` turns any page's query string into options. Towns are
+located once with Nominatim (OpenStreetMap; at most 60 new towns per build, 1 request/s) and cached;
+a town that can't be found uses its province's centre (`precision: "province"`).
+
 ## Layout
 
 ```
@@ -103,12 +127,14 @@ agenda/
   cc.py         conciertos.club
   venues.py     websites: agenda page → event pages → events and organisers
   orgs.py       the network: organisations, channels, website lookup, classification by events
-  site.py       writes site/data.js
+  site.py       writes site/data.js and the public API files (site/api/events.json, places.json)
+  places.py     coordinates of event towns (Nominatim, cached in the `places` table)
   network.py    writes site/network.js (the network page: nodes, links, map)
   geo.py        map of Spain's provinces (es-atlas, MIT) projected for that page
   budget.py     daily budgets shared by every run
   llm.py        `claude -p` wrapper with JSON schema
 site/index.html the page (agenda, directory, sources)
+site/api/       public API: agenda.js (client) and index.html (docs + query-parameter explorer)
 seeds.txt       starting Instagram accounts
 venues.txt      starting venue websites
 data/           database, images, pacing state (not in git)

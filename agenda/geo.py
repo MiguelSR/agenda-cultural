@@ -100,3 +100,28 @@ def load() -> dict:
         bx = [p[0] for p in canary_box]; by = [p[1] for p in canary_box]
         out["inset"] = [round(min(bx) - 12), round(min(by) - 12), round(max(bx) - min(bx) + 24), round(max(by) - min(by) + 24)]
     return out
+
+
+def lonlat_centres() -> dict[str, tuple[float, float]]:
+    """Each province's centre in degrees, (lat, lon): the centroid of its largest ring (mainland or
+    main island). Used to place events whose town couldn't be located."""
+    topo = json.loads(TOPO.read_text())
+    arcs = _decode(topo)
+    out = {}
+    for g in topo["objects"]["provinces"]["geometries"]:
+        prov = _province(g["properties"]["name"])
+        if not prov:
+            continue
+        polys = [g["arcs"]] if g["type"] == "Polygon" else g["arcs"]
+        best, best_area = None, 0.0
+        for poly in polys:
+            r = _ring(arcs, poly[0])
+            cross = [a[0] * b[1] - b[0] * a[1] for a, b in zip(r, r[1:] + r[:1])]
+            area = sum(cross) / 2
+            if abs(area) > best_area:
+                best_area, best = abs(area), (r, cross, area)
+        r, cross, area = best
+        cx = sum((a[0] + b[0]) * c for a, b, c in zip(r, r[1:] + r[:1], cross)) / (6 * area)
+        cy = sum((a[1] + b[1]) * c for a, b, c in zip(r, r[1:] + r[:1], cross)) / (6 * area)
+        out[prov] = (round(cy, 4), round(cx, 4))
+    return out

@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 .env
 site/network.js
+site/api/events.json
+site/api/places.json

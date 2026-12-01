@@ -124,6 +124,52 @@ def build(con, log=print) -> None:
             "sources": sources(con, since)}
     SITE.mkdir(exist_ok=True)
     (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    write_api(con, events, data["built"], log)
     from . import network
     network.build(con, log)
     log(f"  web: {len(events)} eventos, {len(directory)} organizaciones en el directorio, {len(venues)} salas")
+
+
+API_VERSION = 1
+
+
+def write_api(con, events: list[dict], built: str, log=print) -> None:
+    """site/api/events.json: the upcoming events with coordinates, for other websites (CORS is open on
+    GitHub Pages). Filtering by distance and dates happens in the caller (site/api/agenda.js), since
+    a static host can't answer query parameters. Documented in site/api/index.html."""
+    from . import places
+    try:
+        places.update(con, log)
+    except Exception as e:  # locating towns is a nicety; the site must still build
+        log(f"  · lugares: {type(e).__name__}: {e}")
+    towns, provs = places.coords(con)
+    out = []
+    for e in events:
+        ll, prec = towns.get(places.key(e["c"], e["p"])) if e["c"] else None, "town"
+        if not ll:
+            ll, prec = provs.get(e["p"]), "province"
+        if not ll:
+            prec = None
+        first = next((s["u"] for s in e["s"] if s.get("u")), None)
+        out.append({
+            "date": e["d"], "time": e["t"], "title": e["ti"], "artists": e["a"],
+            "venue": e["v"], "city": e["c"], "province": e["p"],
+            "lat": ll and round(ll[0], 4), "lon": ll and round(ll[1], 4), "precision": prec,
+            "styles": e["g"], "fit": e["f"], "price": e["pr"], "description": e["de"], "image": e["im"],
+            "url": first, "sources": [{"type": s["t"], "url": s["u"], "account": s["a"]} for s in e["s"]],
+        })
+    meta = {"version": API_VERSION, "generated": built, "attribution": places.ATTRIBUTION,
+            "docs": "https://miguelsr.js.org/agenda-cultural/api/"}
+    api = SITE / "api"
+    api.mkdir(exist_ok=True)
+    dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+    (api / "events.json").write_text(dump({**meta, "styles": STYLES, "count": len(out), "events": out}))
+    (api / "places.json").write_text(dump({**meta,
+        # every town ever located (not only this week's), so `near=` keeps working for quiet towns
+        "towns": sorted(({"name": r["city"], "province": r["province"], "lat": round(r["lat"], 4),
+                          "lon": round(r["lon"], 4)} for r in con.execute(
+                             "SELECT city, province, lat, lon FROM places WHERE lat IS NOT NULL")),
+                        key=lambda t: (t["province"], t["name"])),
+        "provinces": [{"name": p, "lat": ll[0], "lon": ll[1]} for p, ll in sorted(provs.items())]}))
+    exact = sum(1 for e in out if e["precision"] == "town")
+    log(f"  api: {len(out)} eventos ({exact} con coordenadas del pueblo, {len(out) - exact} de la provincia o sin ellas)")

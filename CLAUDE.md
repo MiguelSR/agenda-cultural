@@ -202,6 +202,15 @@ never joined (tablaos). `build` re-checks upcoming events (`dedupe_events`): 19 
   and fit-0 events are not written to data.js at all (−28%).
 - No "Solo escena" / "Incluir comercial" checkboxes (owner, 2026-11-30: useless and redundant with the
   style filter). Fit 0 (mainstream, tributes, party nights) is never shown; colours still mark fit.
+- **Public API** (owner, 2026-12-01: "que en otra web podamos sacar los eventos cerca de un lugar en un
+  rango de fechas", with query params). GitHub Pages can't run code per request, so: `site/api/events.json`
+  (upcoming events, fit ≥ 1, with the town's lat/lon) + `places.json` (every town ever located, so quiet towns still work, and province centres for
+  `near=`), a dependency-free client `site/api/agenda.js` that filters (near/lat/lon/km, from/to, province,
+  style, q, fit, limit), and `site/api/index.html`, the docs, which reads those params from its own URL.
+  A server fetching `api/?near=…` gets HTML, not JSON — documented. Coordinates are per town, not per
+  venue (`places.py`): Nominatim, free, 1 req/s, cached, 60 new towns per build, attributed (ODbL);
+  a town found > 160 km from its province's centre is rejected; not found → province centre
+  (`precision: "province"`), retried after 30 days. Footer link "API".
 - Directory (owner, 2026-11-30): clicking an organisation's name unfolds its upcoming events (all of
   them, as cards; `ev` = positions in `events`, from `org_events`); Instagram and website are separate
   pill links.
