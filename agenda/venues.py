@@ -156,12 +156,22 @@ def allowed(url: str) -> bool:
     return all(rp.can_fetch(ua, url) for ua in ("AgendaCultural", "ClaudeBot", "anthropic-ai"))
 
 
+def ascii_url(url: str) -> str:
+    """urllib only sends ASCII: 'españa-2027' → 'espa%C3%B1a-2027', 'ñandú.es' → punycode.
+    Existing %XX escapes are kept, so an already-encoded URL comes back unchanged."""
+    p = urllib.parse.urlsplit(url)
+    host = p.netloc.encode("idna").decode() if not p.netloc.isascii() else p.netloc
+    q = lambda s, safe: urllib.parse.quote(s, safe=safe + "%")
+    return urllib.parse.urlunsplit((p.scheme, host, q(p.path, "/:@!$&'()*+,;="),
+                                    q(p.query, "/?:@!$&'()*+,;="), q(p.fragment, "/?:@")))
+
+
 def fetch(url: str) -> tuple[str, str] | None:
     """(html, final url), or None if robots.txt forbids it."""
     if not allowed(url):
         return None
     _wait(urllib.parse.urlsplit(url).netloc)
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT_CC})
+    req = urllib.request.Request(ascii_url(url), headers={"User-Agent": USER_AGENT_CC})
     with urllib.request.urlopen(req, timeout=60) as r:
         raw, final = r.read(), r.geturl()
         charset = r.headers.get_content_charset() or "utf-8"
