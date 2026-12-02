@@ -196,6 +196,11 @@ never joined (tablaos). `build` re-checks upcoming events (`dedupe_events`): 19 
   listings in the validated categorical slots 1–3 (no 4th hue: conciertos.club and event venues share
   "listings"). `orgs.found_at` is when an org entered: real history exists only for Instagram
   (classification time, from 2026-11-27); everything else was rebuilt on 2026-11-30.
+- **Log** under the network chart (owner, 2026-12-02: "una bitácora para ver qué organizaciones se añaden
+  cada día", retroactive): built in the page from each node's day (`t`, i.e. `orgs.found_at`), newest
+  day first and open, each org with kind, province and how it came ("mencionada por X" = its `par`);
+  clicking one selects it on the map. Same history caveat as the chart: before 2026-11-30 only
+  Instagram dates are real (stated under the log).
 - Performance (owner noticed slowness, 2026-11-30): with no province selected the agenda drew 1,000+
   cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60
   events as the reader scrolls (IntersectionObserver), the search text is normalised once per event,

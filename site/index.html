@@ -162,6 +162,19 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 #netChart .cur { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .netchartwrap { position: relative; }
 details.nettable { margin: 10px 0 24px; font-size: 13px; }
+.netlog details { border-bottom: 1px solid var(--line); }
+.netlog summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+.netlog summary b { font-weight: 600; }
+.netlog summary span { color: var(--muted); }
+.netlog ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 2px; }
+.netlog li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 0 6px; align-items: baseline; font-size: 13px; padding: 2px 0; }
+.netlog li i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.netlog li i.ring { box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3px var(--ink); width: 7px; height: 7px; margin-left: 1px; }
+.netlog li button { all: unset; cursor: pointer; font-weight: 600; }
+.netlog li button:hover { text-decoration: underline; }
+.netlog li button:focus-visible { outline: 2px solid var(--accent); }
+.netlog li .k { color: var(--muted); }
+.netlog .note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
 details.nettable table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
 details.nettable td, details.nettable th { padding: 3px 10px; border-bottom: 1px solid var(--line); text-align: right; }
 details.nettable th:first-child, details.nettable td:first-child { text-align: left; }
@@ -245,6 +258,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     <div class="netlegend" id="chartLegend"></div>
     <div class="netchartwrap"><div id="netChart"></div><div class="tip" id="chartTip" hidden></div></div>
     <details class="nettable"><summary data-i18n="table"></summary><div id="netTable"></div></details>
+    <h3 class="dirh" data-i18n="log"></h3>
+    <div class="netlog" id="netLog"></div>
   </main>
 
   <main id="sources" hidden>
@@ -298,6 +313,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       day: "Día", total: "Total", netMissing: "No se pudo cargar la red.", through: "a través de", mentionedBy: "Mencionada por", mentions: "Menciona a",
       hostedBy: "Conciertos anunciados u organizados por", playsAt: "Anuncia u organiza conciertos en",
       namedBy: "Nombrada como organizadora en la web de", names: "Su web nombra como organizadora a", listing: "agenda",
+      log: "Bitácora: qué entró cada día", logNew: (n) => `${n} nueva${n === 1 ? "" : "s"}`,
+      lseed: "semilla", lig: "mencionada por", lweb: "nombrada en la web de", llist: "con conciertos de", lnone: "desde las agendas generales",
+      logNote: "Las organizaciones que llegaron por Instagram tienen su fecha real desde el 27 nov. Las de webs y agendas se reconstruyeron el 30 nov, así que todas las anteriores aparecen ese día.",
     },
     en: {
       dir: "Directory", provinces: "Provinces", province: "Province", search: "Search band, venue, city…",
@@ -327,6 +345,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       day: "Day", total: "Total", netMissing: "The network could not be loaded.", through: "through", mentionedBy: "Mentioned by", mentions: "Mentions",
       hostedBy: "Shows announced or organised by", playsAt: "Announces or organises shows at",
       namedBy: "Named as organiser on the website of", names: "Its website names as organiser", listing: "listing",
+      log: "Log: what joined each day", logNew: (n) => `${n} new`,
+      lseed: "seed", lig: "mentioned by", lweb: "named on the website of", llist: "with shows by", lnone: "from general listings",
+      logNote: "Organisations that came through Instagram have their real date since 27 Nov. Those from websites and listings were rebuilt on 30 Nov, so all earlier ones show on that day.",
     },
   };
   const T = I18N[LANG];
@@ -635,8 +656,27 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     gn.addEventListener("pointerover", (e) => { const id = e.target.dataset?.id; if (id) tipFor(byId[id], e); });
     gn.addEventListener("pointerout", () => { $("netTip").hidden = true; });
     panZoom(svg);
-    drawLegend(); drawNet(); drawChart();
+    drawLegend(); drawNet(); drawChart(); drawLog();
   }
+  // Log: the organisations that joined each day, newest day first (from each node's day `t`).
+  function drawLog() {
+    const by = N.days.map(() => []);
+    for (const n of N.nodes) by[n.di]?.push(n);
+    const how = (n) => { const par = byId[n.par];
+      if (n.g === "seed") return T.lseed;
+      return par ? `${T["l" + n.g] || T.llist} ${par.n}` : T.lnone; };
+    $("netLog").innerHTML = by.map((ns, i) => [ns, i]).reverse().filter(([ns]) => ns.length).map(([ns, i], k) => {
+      ns.sort((a, b) => G.indexOf(a.g) - G.indexOf(b.g) || (a.p || "~").localeCompare(b.p || "~", "es") || a.n.localeCompare(b.n, "es"));
+      return `<details${k === 0 ? " open" : ""}><summary><b>${esc(shortDay(N.days[i]))}</b> <span>· ${esc(T.logNew(ns.length))}</span></summary><ul>` +
+        ns.map((n) => `<li><i class="${n.g === "seed" ? "ring" : ""}" style="background:${GCOL[n.g]}"></i><span><button data-id="${esc(n.id)}">${esc(n.n)}</button>` +
+          ` <span class="k">${esc([KIND[n.k] || n.k, n.p].filter(Boolean).join(" · "))} — ${esc(how(n))}</span></span></li>`).join("") + "</ul></details>";
+    }).join("") + `<p class="note">${esc(T.logNote)}</p>`;
+  }
+  $("netLog").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-id]"); if (!b) return;
+    netStop(); netDay = N.days.length - 1; $("netDay").value = netDay; drawNet();
+    selectNode(b.dataset.id); $("netMap").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   function netPlay() {
     if (netDay >= N.days.length - 1) netDay = -1;
     $("netPlay").textContent = T.pause;
