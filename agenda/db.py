@@ -107,10 +107,28 @@ def _words(r) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]{4,}", t)} - COMMON
 
 
+def same_bill_in_town(a, b) -> bool:
+    """Same headliner in the same town on the same day, whatever the venue: a show moved to another
+    room keeps its old venue in some listings (owner, 2026-12-02: Bloodhunter + Death & Legacy, Sala Uni
+    per conciertos.club and the promoter, Sala Nazca per Hellpress's older announcement)."""
+    from .cc import norm
+    g = lambda r, k: r[k] if k in r.keys() else None
+    if not g(a, "province") or g(a, "province") != g(b, "province"):
+        return False
+    if not norm(g(a, "city")) or norm(g(a, "city")) != norm(g(b, "city")):
+        return False
+    head = lambda r: (lambda arts: norm(arts[0])[:20] if arts else "")(
+        json.loads(g(r, "artists")) if isinstance(g(r, "artists"), str) else (g(r, "artists") or []))
+    h = head(a)
+    return len(h) >= 4 and h == head(b)
+
+
 def same_show(a, b) -> bool:
     """Same venue (see same_venue) and the title/artists share a word that isn't the venue's own name:
     'Mea Culpa + Lluvia' ↔ 'Meaculpa + Lluvia', not 'Fuet!' ↔ 'HERDOIL + Chulería Joder!' at one venue.
     An event without usable words (a poster with no names) matches on the venue alone."""
+    if same_bill_in_town(a, b):
+        return True
     if not same_venue(a, b):
         return False
     wa, wb = _words(a), _words(b)

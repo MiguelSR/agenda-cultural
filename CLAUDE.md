@@ -153,6 +153,11 @@ twice): same date, same venue once the city/province is removed ('Rocknrolla' �
 or one name starting the other, and the title/artists share a word that isn't the venue's name
 ('Fuet!' and 'HERDOIL' the same night at Sala Totem stay apart). Two conciertos.club listings are
 never joined (tablaos). `build` re-checks upcoming events (`dedupe_events`): 19 joined on the first run.
+Also the same headliner in the same town on the same day, whatever the venue (`same_bill_in_town`;
+owner, 2026-12-02, saw 'Bloodhunter + Death & Legacy' twice: the show moved from Sala Nazca to Sala
+Uni and Hellpress kept the old room; venue spellings like 'Olímpic Arena' ↔ 'Pabellón Olímpico' too).
+47 joined on that run. Candlelight series (headliner "Candlelight" everywhere) are conciertos.club-only,
+so the cc rule keeps them apart.
 
 **Claude**
 - `claude -p` with `--tools ""` (text), only `Read` limited to `data/img` (posters) or only `WebSearch`
