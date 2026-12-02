@@ -32,6 +32,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   serpientenegrx, napalmitmorning — none had been @mentioned by any fetched account, so mention-based
   discovery can't find everything; add the owner's picks as seeds. Huevo Rock (Órgiva) and MolviRock (Molvízar) have
   no Instagram (only town-hall announcements; not worth tracking), marked `missing` in the DB.
+- **Diabolical Mayhem IV** (owner, 2026-12-02) wasn't on any website: its organiser `osm_temple`
+  (Order of the Satanis Music, Vitoria) announced it on Instagram with "hermanos" meditmetalmaniacs,
+  hellions_hmfc, slowlywepromote and metalmeria. osm_temple became an owner seed; the post was added
+  by hand (read in the in-app browser, one visit). Promoters of this scene cross-mention as a family.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.
