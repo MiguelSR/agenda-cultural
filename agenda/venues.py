@@ -74,6 +74,8 @@ PAGES_PROMPT = """These are event pages from the website of {what}.
 Today is {today}. For each page (identified by url) extract:
 
 1. events — the show(s) the page announces. Use the page url as "post". {venue_rule}
+   "listing", when present, is how the agenda page lists that event: often the only place with
+   its date (many event pages leave it out).
 """ + RULES + """
 2. promoters — who organises or presents the show, other than "{venue}" itself: promoters, booking
    agencies, collectives, labels, associations, festivals, cycles ("Serpiente Negra presenta…",
@@ -266,6 +268,7 @@ def _event_links(v, today: str, log) -> list[str]:
                                           text=json.dumps(page_text(page, 2500), ensure_ascii=False),
                                           links=json.dumps(ls, ensure_ascii=False)), LINKS_SCHEMA)
         known = {x["url"] for x in ls}
+        v.setdefault("listing", {}).update({x["url"]: x["text"] for x in ls})
         evs = [u for u in res["event_urls"] if u in known]
         nxt = res["agenda_url"] if res["agenda_url"] in known and res["agenda_url"] != final else ""
         if not evs and res.get("events_on_page"):
@@ -309,7 +312,7 @@ def crawl(con, log=print, force: bool = False) -> dict:
                 log(f"    ✗ {u}: {e}")
                 continue
             if got:
-                pages.append({"url": u, "text": page_text(got[0])})
+                pages.append({"url": u, "listing": v.get("listing", {}).get(u, ""), "text": page_text(got[0])})
         if v.get("inline_page"):  # re-read on every crawl: its content changes
             pages.append(v["inline_page"])
         n_ev = n_pr = 0

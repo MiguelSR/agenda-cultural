@@ -45,6 +45,9 @@ turns it into one filterable agenda (province, style, dates) plus a directory of
 - **Polite by design.** Instagram is fetched without an account, one profile at a time, at least
   90 s apart, with long back-offs when it pushes back. Websites are read only if `robots.txt`
   allows both this client and Anthropic's crawlers, 5 s apart per host, and only new pages.
+- **Press listings** (TodoHeavyMetal, Hellpress, MariskalRock, WebMetalExtremo) catch big tours and
+  small festivals announced months ahead, which conciertos.club (about two months per province)
+  and the latest 12 Instagram posts of a venue miss.
 - **Daily budgets** (`agenda/budget.py`) cap Claude calls, web searches, Instagram requests and new
   websites per day, shared by every run; when one is spent, only that step stops.
 
@@ -75,6 +78,7 @@ Open `site/index.html` directly (it reads `site/data.js`, so it works from `file
 | `orgs` | update the network of organisations and classify new ones |
 | `sites --max N` | find websites for relevant organisations and queue them for reading |
 | `venues [--force]` | read queued websites' agendas: events and organisers |
+| `listings [--force]` | metal press concert listings (`listings.txt`): only new chunks go to Claude |
 | `promoters` | organisers found on websites, with their Instagram handle if known |
 | `merge [--apply]` | list (or join) duplicate organisations |
 | `build` | write `site/data.js` (and today's growth snapshot) |
@@ -126,6 +130,7 @@ agenda/
   events.py     event extraction from posts/posters; radar.squat.net
   cc.py         conciertos.club
   venues.py     websites: agenda page → event pages → events and organisers
+  listings.py   long concert listings of the metal press, read in chunks
   orgs.py       the network: organisations, channels, website lookup, classification by events
   site.py       writes site/data.js and the public API files (site/api/events.json, places.json)
   places.py     coordinates of event towns (Nominatim, cached in the `places` table)
@@ -137,6 +142,7 @@ site/index.html the page (agenda, directory, sources)
 site/api/       public API: agenda.js (client) and index.html (docs + query-parameter explorer)
 seeds.txt       starting Instagram accounts
 venues.txt      starting venue websites
+listings.txt    metal press concert listings read daily
 data/           database, images, pacing state (not in git)
 ```
 

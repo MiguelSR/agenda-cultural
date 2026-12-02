@@ -1,0 +1,7 @@
+# Concert listings of the metal press, read whole (agenda/listings.py; 2026-12-02).
+# name | agenda URL. robots.txt of each allows ClaudeBot/anthropic-ai (checked 2026-12-02).
+# Not The Metal Circus (robots.txt disallows ClaudeBot).
+TodoHeavyMetal | https://www.todoheavymetal.com/index.php/agenda
+Hellpress | https://www.hellpress.com/agenda-conciertos/
+MariskalRock | https://mariskalrock.com/guia-de-conciertos/
+WebMetalExtremo | https://www.webmetalextremo.com/conciertos/

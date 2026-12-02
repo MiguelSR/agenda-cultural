@@ -87,6 +87,22 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Sala Premier, Nazca, Wagon (agendas probably built with JavaScript); ZZ Pub's robots.txt forbids it;
   Sala Riff's site fails certificate verification.
 
+- **Venue event pages without a date** (owner's list of missing shows, 2026-12-02): Barracudas' event
+  pages carry only the title; the date is in the agenda's link text. That text goes with each page as
+  `listing`. Pages that gave 0 events were forgotten so they're read again with it.
+- **Press listings** (`listings.py`, `listings.txt`; owner's list of 12 missing shows, 2026-12-02).
+  Why they were missed: conciertos.club province pages only reach ~2 months ahead (Madrid: 5 weeks)
+  and don't list many shows at all (Manowar, Anthrax, Henge); venues' own sites list only the next
+  few weeks (Silikona: 6 events) or nothing; Instagram gives the latest 12 posts, so a show announced
+  months ago has scrolled away; the promoters (Manguales Extreme Metal Union, Mediterranean Metal
+  Maniacs, Diabolical Mayhem) live on Facebook. Metal webs keep one long agenda page each: read
+  daily, cut into content-defined chunks (a cut after a line whose hash ends in 0, 5–9 k chars), only
+  unseen chunks go to Claude (stored in `venue_pages` as `url#hash`). The Metal Circus is excluded
+  (robots.txt disallows ClaudeBot); Hellpress/TodoHeavyMetal/MariskalRock/WebMetalExtremo allow it.
+- **A website that joins an org after its site check** (Sala Villanos: 'sin web' on 2026-11-30, then
+  its Instagram bio brought villanosdeljazz.es) is checked again: `find_sites` re-checks any web
+  channel the note doesn't name.
+
 **Network of organisations** (`orgs.py`, phase 1 of 4, 2026-11-30)
 - `orgs` + `channels` (instagram | web | agenda | cc) + `org_events` (venue | organiser | announcer).
   `sync` rebuilds them from accounts, venue_sites, promoters and conciertos.club venues before each

@@ -577,7 +577,10 @@ def find_sites(con, max_lookups: int = 10, log=print) -> int:
     for r in con.execute(
             "SELECT o.*, c.value AS web FROM orgs o JOIN channels c ON c.org_id=o.id AND c.type='web'"
             " WHERE o.fit>=2 AND o.kind IN ('venue','promoter','collective','festival') AND o.province IS NOT NULL"
-            " AND NOT EXISTS (SELECT 1 FROM venue_sites s WHERE s.org_id=o.id) AND o.site_checked IS NULL").fetchall():
+            " AND NOT EXISTS (SELECT 1 FROM venue_sites s WHERE s.org_id=o.id)"
+            # not checked yet, or checked before this website joined the org (Sala Villanos: 'sin web'
+            # on 2026-11-30, then its Instagram account brought villanosdeljazz.es and it was never read)
+            " AND (o.site_checked IS NULL OR COALESCE(o.site_note, '') NOT LIKE c.value || '%')").fetchall():
         ig = con.execute("SELECT value FROM channels WHERE org_id=? AND type='instagram'", (r["id"],)).fetchone()
         site, why = _validate(r["web"], r["name"], ig["value"] if ig else None)  # bio links: shops, forms…
         con.execute("UPDATE orgs SET site_checked=?, site_note=? WHERE id=?",

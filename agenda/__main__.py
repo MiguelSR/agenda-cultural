@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, events, ig, orgs, site, venues
+from . import budget, cc, classify, db, discover, events, ig, listings, orgs, site, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -77,6 +77,7 @@ def main(argv=None) -> None:
     c = sub.add_parser("cc"); c.add_argument("provinces", nargs="*")
     sub.add_parser("radar")
     v = sub.add_parser("venues"); v.add_argument("--force", action="store_true")
+    li = sub.add_parser("listings"); li.add_argument("--force", action="store_true")
     sub.add_parser("promoters")
     sub.add_parser("orgs")
     mg = sub.add_parser("merge"); mg.add_argument("--apply", action="store_true")
@@ -101,6 +102,8 @@ def main(argv=None) -> None:
     elif a.cmd == "venues":
         print(venues.crawl(con, force=a.force))
         print(venues.resolve(con), "cuentas nuevas por búsqueda")
+    elif a.cmd == "listings":
+        print(listings.crawl(con, force=a.force))
     elif a.cmd == "orgs":
         orgs.sync(con); orgs.classify(con); orgs.status(con)
     elif a.cmd == "merge":
@@ -126,6 +129,7 @@ def main(argv=None) -> None:
                  ("extracción", lambda: events.extract_ig(con)),
                  ("red", lambda: (orgs.sync(con), orgs.classify(con), orgs.find_sites(con))),
                  ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
+                 ("agendas de prensa", lambda: print(listings.crawl(con))),
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
                  ("web", lambda: (orgs.sync(con), site.build(con)))]  # apart: a spent budget must not stop it
         for name, fn in steps:  # one failing source (or a spent daily budget) must not stop the rest
