@@ -40,6 +40,9 @@ def backfill_found(con) -> None:
     con.commit()
 
 
+SEEDS = ("seed", "pick")   # owner's seeds; venues Claude picked for the websites pilot
+
+
 def _day(ts: float | None) -> str:
     return dt.date.fromtimestamp(ts or time.time()).isoformat()
 
@@ -61,9 +64,11 @@ def build(con, log=print) -> dict:
         nid = f"o{oid}"
         if nid not in nodes:
             igs = [a for a in acc.values() if a["org_id"] == oid]
-            seed = oid in seeds_sites or any(a["source"] == "seed" for a in igs)
-            nodes[nid] = {"id": nid, "n": o["name"], "k": o["kind"], "p": o["province"], "f": o["fit"],
-                          "g": "seed" if seed else ORIGIN_GROUP.get(o["origin"], "list"),
+            # two kinds of seed: the owner's (seeds.txt) and the venues Claude picked for the websites
+            # pilot (venues.txt, 2026-11-30); an owner's venue that is in both counts as the owner's
+            g = ("seed" if any(a["source"] == "seed" for a in igs) else "pick" if oid in seeds_sites
+                 else ORIGIN_GROUP.get(o["origin"], "list"))
+            nodes[nid] = {"id": nid, "n": o["name"], "k": o["kind"], "p": o["province"], "f": o["fit"], "g": g,
                           "t": _day(o["found_at"]), "e": events.get(oid, 0), "ig": igs[0]["username"] if igs else None,
                           "rel": bool((o["fit"] or 0) >= 2 and o["kind"] in ORG_KINDS)}
         return nid
@@ -112,7 +117,7 @@ def build(con, log=print) -> dict:
     while todo:
         nid = todo.pop()
         node = nodes[nid]
-        if node["g"] == "seed" or nid in parent:
+        if node["g"] in SEEDS or nid in parent:
             continue
         p = None
         igs = [acc[nid[2:]]] if nid.startswith("a:") else by_org_acc.get(int(nid[1:]), [])
@@ -213,7 +218,7 @@ def build(con, log=print) -> dict:
     # Only the organisations we use are drawn (owner, 2026-11-30: a band like VOUL shouldn't appear).
     # Bands and other accounts on a discovery path are skipped: a node points to the nearest drawn
     # node up its path and keeps the skipped names in `via` ("La Trinchera → via VOUL → X").
-    kept = {nid for nid, n in nodes.items() if n["rel"] or n["g"] == "seed"}
+    kept = {nid for nid, n in nodes.items() if n["rel"] or n["g"] in SEEDS}
     new_parent = {}
     for nid in kept:
         via, last, up, seen = [], nid, parent.get(nid), {nid}

@@ -201,6 +201,10 @@ never joined (tablaos). `build` re-checks upcoming events (`dedupe_events`): 19 
   day first and open, each org with kind, province and how it came ("mencionada por X" = its `par`);
   clicking one selects it on the map. Same history caveat as the chart: before 2026-11-30 only
   Instagram dates are real (stated under the log).
+- **Two kinds of seed** (owner, 2026-12-02: tell apart the seeds the owner gave from the ones Claude
+  found): `seed` = an Instagram account in seeds.txt (all the owner's), drawn in ink; `pick` = a venue
+  of venues.txt (Claude picked the websites pilot, 2026-11-30) that isn't also an owner's seed, drawn
+  grey; both with the ring. Map, legend, chart, table, log and detail tell them apart.
 - Performance (owner noticed slowness, 2026-11-30): with no province selected the agenda drew 1,000+
   cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60
   events as the reader scrolls (IntersectionObserver), the search text is normalised once per event,
