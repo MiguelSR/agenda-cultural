@@ -77,7 +77,7 @@ Open `site/index.html` directly (it reads `site/data.js`, so it works from `file
 | `extract` | events from new Instagram posts (and posters when needed) |
 | `orgs` | update the network of organisations and classify new ones |
 | `sites --max N` | find websites for relevant organisations and queue them for reading |
-| `venues [--force]` | read queued websites' agendas: events and organisers |
+| `venues [--force] [--only NAME]` | read queued websites' agendas: events and organisers (`--only`: one venue, now) |
 | `listings [--force]` | metal press concert listings (`listings.txt`): only new chunks go to Claude |
 | `promoters` | organisers found on websites, with their Instagram handle if known |
 | `merge [--apply]` | list (or join) duplicate organisations |

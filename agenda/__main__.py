@@ -76,7 +76,7 @@ def main(argv=None) -> None:
     sub.add_parser("classify")
     c = sub.add_parser("cc"); c.add_argument("provinces", nargs="*")
     sub.add_parser("radar")
-    v = sub.add_parser("venues"); v.add_argument("--force", action="store_true")
+    v = sub.add_parser("venues"); v.add_argument("--force", action="store_true"); v.add_argument("--only")
     li = sub.add_parser("listings"); li.add_argument("--force", action="store_true")
     sub.add_parser("promoters")
     sub.add_parser("orgs")
@@ -100,7 +100,7 @@ def main(argv=None) -> None:
     elif a.cmd == "cc":
         cc.update(con, a.provinces or None)
     elif a.cmd == "venues":
-        print(venues.crawl(con, force=a.force))
+        print(venues.crawl(con, force=a.force or bool(a.only), only=a.only))
         print(venues.resolve(con), "cuentas nuevas por búsqueda")
     elif a.cmd == "listings":
         print(listings.crawl(con, force=a.force))

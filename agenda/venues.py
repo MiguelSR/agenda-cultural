@@ -280,16 +280,19 @@ def _event_links(v, today: str, log) -> list[str]:
     return []
 
 
-def crawl(con, log=print, force: bool = False) -> dict:
+def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
+    """Read venue agendas that are due (all with force; one venue by name with only)."""
     load(con)
     today = dt.date.today().isoformat()
     stats = {"venues": 0, "pages": 0, "events": 0, "promoters": 0, "new_accounts": 0}
     for row in con.execute("SELECT * FROM venue_sites ORDER BY auto, province, name").fetchall():
         v = dict(row)
+        if only and v["name"].lower() != only.lower():
+            continue
         age = time.time() - (v["last_crawled"] or 0)
         if not force and (age < RECRAWL_DAYS * 86400 or (v["empty_runs"] >= 2 and age < EMPTY_DAYS * 86400)):
             continue
-        if v["last_crawled"] is None and not budget.try_take("new_sites"):
+        if v["last_crawled"] is None and not only and not budget.try_take("new_sites"):  # a venue named by hand isn't growth
             continue
         try:
             urls = _event_links(v, today, log)

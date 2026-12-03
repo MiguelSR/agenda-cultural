@@ -21,3 +21,5 @@ almendrarock_rubite      # Almendra Rock, Rubite (Granada) (owner, 2026-11-28)
 metalmeria               # Metalmería Fest, Almería (owner, 2026-11-28)
 # Owner, 2026-12-02: the post announcing Diabolical Mayhem IV (Vitoria-Gasteiz)
 osm_temple               # Order of the Satanis Music, organises Diabolical Mayhem (owner, 2026-12-02)
+# Owner, 2026-12-03: one of Granada's busiest live-music bars, classified fit 0 from bare band names
+lemonrockgranada         # Lemon Rock, Granada (owner, 2026-12-03)

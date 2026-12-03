@@ -352,7 +352,15 @@ SCHEMA = {
 
 PROMPT = """Classify these organisations for a personal agenda of UNDERGROUND cultural events in Spain.
 They were found on venue websites and event listings, not on social media: judge them by the events
-they organise or host (given below with style and a relevance score 0–3 computed per event).
+they organise or host (given below with style and a relevance score 0–3 computed per event; a
+sample, best-described first, out of events_total).
+Many events come from listings that give only a band name: an event with style "otros" and a low
+score is usually a band nobody could identify, not evidence of mainstream music. Judge a venue by the
+events that say what they are (a bar with a blues jam, rock, soul and punk nights is relevant even if
+most of its other nights are unknown local bands); fit 0 needs events that are clearly mainstream,
+tributes or parties. Arenas, pavilions, fairgrounds, congress palaces and big theatres that host
+large touring acts are fit 1 at most, even when some of those tours are metal or punk: the owner
+looks for the scene's own places, not the infrastructure of big tours.
 
 The owner likes: metal, hardcore, punk, post-punk, noise, emo/post-hardcore, DIY and self-managed
 spaces (CSA, ateneos), flamenco, and any niche or independent scene (jazz, experimental, folk, small
@@ -379,17 +387,26 @@ def _evidence(con, oid: int) -> list[dict]:
              "styles": json.loads(r["genres"] or "[]"), "fit": r["fit"]}
             for r in con.execute("SELECT e.date, e.title, e.venue, e.genres, e.fit, oe.role FROM org_events oe"
                                  " JOIN events e ON e.key=oe.event_key WHERE oe.org_id=?"
-                                 " ORDER BY e.date DESC LIMIT 10", (oid,))]
+                                 # events that say what they are first: a sample of the latest only was
+                                 # mostly bare band names from conciertos.club (Lemon Rock, 2026-12-03)
+                                 " ORDER BY e.genres NOT LIKE '%otros%' DESC, e.fit DESC, e.date DESC LIMIT 12",
+                                 (oid,))]
+
+
+RECLASSIFY_DAYS = 30   # orgs classified from their events are judged again: more events, better evidence
 
 
 def classify(con, batch: int = 15, limit: int = 120, log=print) -> int:
-    """Organisations not classified from Instagram, with events as evidence. Venues from
+    """Organisations not classified from Instagram, with events as evidence (again after
+    RECLASSIFY_DAYS: Lemon Rock was judged fit 0 from ten bare band names; owner, 2026-12-03). Venues from
     conciertos.club are only classified when at least one of their events is relevant (fit ≥ 2):
     hundreds of auditoriums, churches and bars would otherwise eat the quota."""
     rows = con.execute(
-        "SELECT o.* FROM orgs o WHERE o.class_src IS NULL AND o.classified_at IS NULL AND EXISTS ("
+        "SELECT o.* FROM orgs o WHERE ((o.class_src IS NULL AND o.classified_at IS NULL)"
+        " OR (o.class_src='events' AND o.classified_at < ?)) AND EXISTS ("
         " SELECT 1 FROM org_events oe JOIN events e ON e.key=oe.event_key WHERE oe.org_id=o.id"
-        " AND (oe.role<>'venue' OR e.fit>=2)) ORDER BY o.id LIMIT ?", (limit,)).fetchall()
+        " AND (oe.role<>'venue' OR e.fit>=2)) ORDER BY o.classified_at IS NOT NULL, o.id LIMIT ?",
+        (time.time() - RECLASSIFY_DAYS * 86400, limit)).fetchall()
     done = 0
     for i in range(0, len(rows), batch):
         part = rows[i:i + batch]
@@ -398,7 +415,9 @@ def classify(con, batch: int = 15, limit: int = 120, log=print) -> int:
             chans = {c["type"]: c["value"] for c in con.execute("SELECT * FROM channels WHERE org_id=?", (o["id"],))}
             data.append({"id": o["id"], "name": o["name"], "seen_as": o["kind"] or "organiser",
                          "province": o["province"], "website": chans.get("web"),
-                         "instagram": chans.get("instagram"), "events": _evidence(con, o["id"])})
+                         "instagram": chans.get("instagram"), "events": _evidence(con, o["id"]),
+                         "events_total": con.execute("SELECT COUNT(*) FROM org_events WHERE org_id=?",
+                                                     (o["id"],)).fetchone()[0]})
         res = llm.ask(PROMPT.format(data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
         got = {it["id"]: it for it in res["items"]}
         now = time.time()

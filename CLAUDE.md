@@ -116,6 +116,16 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - Instagram classification wins; the rest are classified from the events they host/organise. Venues
   from conciertos.club are only classified when one of their events has fit ≥ 2 (hundreds of
   auditoriums otherwise). The directory is `orgs` with fit ≥ 2, with "Organiza en …".
+- **Lemon Rock** (Granada; owner, 2026-12-03: "de los que más conciertos tiene") was missing from the
+  directory: classified fit 0 ("pop, comercial") from ten conciertos.club listings that give only a
+  band name, so most of its nights were style "otros", fit 0. Now: the prompt says an unidentified band
+  is unknown, not mainstream; the evidence is the 12 best-described events (style known, highest fit)
+  with the total count, not the 10 latest; arenas, pavilions and congress palaces are fit 1 at most
+  (the first try with the new sample raised Vistalegre, Olímpic Arena, BEC for a few metal tours);
+  orgs classified from events are re-classified every 30 days (`RECLASSIFY_DAYS`). Re-run that day on
+  the 90 at fit 0–1: 28 now fit ≥ 2 (ZZ Pub, Paris 15, La Cochera, Aliatar, Apolo, Sala Even, Sala Z…); @lemonrockgranada (never @mentioned by a tracked account) is an owner seed and
+  its site is in venues.txt. `venues --only NAME` reads one venue now, outside the daily budget of
+  first-time sites (a venue named by hand isn't automatic growth).
 - **Phase 2 (2026-11-30): sites to read grow by themselves** (`orgs.find_sites`). Relevant orgs
   (fit ≥ 2) without a read site: the website in their Instagram bio, else a site on their link page
   (Linktree…), else a WebSearch by name (10 per run, Granada/Málaga/Madrid first). A site is accepted
