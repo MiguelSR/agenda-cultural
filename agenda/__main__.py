@@ -11,6 +11,14 @@ from .config import ROOT
 CC_FRESH_HOURS = 12
 
 
+def explored(con) -> None:
+    """When the Mac's daily run last grew the network (the site's "Red" tab says so: GitHub's builds
+    refresh conciertos.club only, so their "actualizado" date isn't the network's; owner, 2026-12-04)."""
+    con.execute("CREATE TABLE IF NOT EXISTS runs (name TEXT PRIMARY KEY, at REAL)")
+    con.execute("INSERT OR REPLACE INTO runs VALUES ('daily', ?)", (time.time(),))
+    con.commit()
+
+
 def seed(con) -> None:
     n = 0
     for line in (ROOT / "seeds.txt").read_text().splitlines():
@@ -131,7 +139,7 @@ def main(argv=None) -> None:
                  ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
                  ("agendas de prensa", lambda: print(listings.crawl(con))),
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
-                 ("web", lambda: (orgs.sync(con), site.build(con)))]  # apart: a spent budget must not stop it
+                 ("web", lambda: (orgs.sync(con), explored(con), site.build(con)))]  # apart: a spent budget must not stop it
         for name, fn in steps:  # one failing source (or a spent daily budget) must not stop the rest
             print(f"-- {name}")
             try:

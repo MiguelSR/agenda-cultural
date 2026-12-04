@@ -269,8 +269,12 @@ def build(con, log=print) -> dict:
     days = sorted({n["t"] for n in nodes.values()})
     if groups.get(""):
         m["noprov"] = [NO_PROVINCE[0], NO_PROVINCE[1] - SPACING * math.sqrt(len(groups[""])) - 10]
+    con.execute("CREATE TABLE IF NOT EXISTS runs (name TEXT PRIMARY KEY, at REAL)")
+    ran = con.execute("SELECT MAX(COALESCE((SELECT at FROM runs WHERE name='daily'), 0),"
+                      " (SELECT MAX(found_at) FROM orgs))").fetchone()  # a run with older code records nothing
     out = {"days": days, "map": m, "nodes": list(nodes.values()),
-           "links": list(links.values())}
+           "links": list(links.values()),
+           "explored": ran and ran[0] and dt.datetime.fromtimestamp(ran[0], dt.timezone.utc).isoformat(timespec="minutes")}
     (SITE / "network.js").write_text("window.NETWORK=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n")
     log(f"  red: {len(nodes)} nodos, {len(links)} enlaces, {len(days)} días")
     return out

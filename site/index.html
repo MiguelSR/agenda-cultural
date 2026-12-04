@@ -313,6 +313,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       day: "Día", total: "Total", netMissing: "No se pudo cargar la red.", through: "a través de", mentionedBy: "Mencionada por", mentions: "Menciona a",
       hostedBy: "Conciertos anunciados u organizados por", playsAt: "Anuncia u organiza conciertos en",
       namedBy: "Nombrada como organizadora en la web de", names: "Su web nombra como organizadora a", listing: "agenda",
+      explored: (d) => `Red explorada por última vez el ${d}. Crece una vez al día, cuando termina la ejecución diaria (varias horas); el «actualizado» de arriba puede ser más reciente porque solo refresca conciertos.club.`,
       log: "Bitácora: qué entró cada día", logNew: (n) => `${n} nueva${n === 1 ? "" : "s"}`,
       lseed: "semilla elegida a mano", lpick: "semilla elegida por Claude", lig: "mencionada por", lweb: "nombrada en la web de", llist: "con conciertos de", lnone: "desde las agendas generales",
       logNote: "Las organizaciones que llegaron por Instagram tienen su fecha real desde el 27 nov. Las de webs y agendas se reconstruyeron el 30 nov, así que todas las anteriores aparecen ese día.",
@@ -345,6 +346,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       day: "Day", total: "Total", netMissing: "The network could not be loaded.", through: "through", mentionedBy: "Mentioned by", mentions: "Mentions",
       hostedBy: "Shows announced or organised by", playsAt: "Announces or organises shows at",
       namedBy: "Named as organiser on the website of", names: "Its website names as organiser", listing: "listing",
+      explored: (d) => `Network last explored on ${d}. It grows once a day, when the daily run ends (several hours); the "updated" date above can be newer because it only refreshes conciertos.club.`,
       log: "Log: what joined each day", logNew: (n) => `${n} new`,
       lseed: "hand-picked seed", lpick: "seed picked by Claude", lig: "mentioned by", lweb: "named on the website of", llist: "with shows by", lnone: "from general listings",
       logNote: "Organisations that came through Instagram have their real date since 27 Nov. Those from websites and listings were rebuilt on 30 Nov, so all earlier ones show on that day.",
@@ -666,7 +668,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const how = (n) => { const par = byId[n.par];
       if (isSeed(n.g)) return T["l" + n.g];
       return par ? `${T["l" + n.g] || T.llist} ${par.n}` : T.lnone; };
-    $("netLog").innerHTML = by.map((ns, i) => [ns, i]).reverse().filter(([ns]) => ns.length).map(([ns, i], k) => {
+    const ex = N.explored ? `<p class="note">${esc(T.explored(new Date(N.explored).toLocaleString(LOC, { dateStyle: "medium", timeStyle: "short" })))}</p>` : "";
+    $("netLog").innerHTML = ex + by.map((ns, i) => [ns, i]).reverse().filter(([ns]) => ns.length).map(([ns, i], k) => {
       ns.sort((a, b) => G.indexOf(a.g) - G.indexOf(b.g) || (a.p || "~").localeCompare(b.p || "~", "es") || a.n.localeCompare(b.n, "es"));
       return `<details${k === 0 ? " open" : ""}><summary><b>${esc(shortDay(N.days[i]))}</b> <span>· ${esc(T.logNew(ns.length))}</span></summary><ul>` +
         ns.map((n) => `<li><i class="${isSeed(n.g) ? "ring" : ""}" style="background:${GCOL[n.g]}"></i><span><button data-id="${esc(n.id)}">${esc(n.n)}</button>` +

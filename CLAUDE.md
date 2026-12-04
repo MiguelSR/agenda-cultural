@@ -236,6 +236,12 @@ so the cc rule keeps them apart.
   day first and open, each org with kind, province and how it came ("mencionada por X" = its `par`);
   clicking one selects it on the map. Same history caveat as the chart: before 2026-11-30 only
   Instagram dates are real (stated under the log).
+- **"Last explored"** (owner, 2026-12-04: the site said "actualizado 4 dic" but the network showed
+  nothing new that day): GitHub's builds (04:17 cron, pushes) only refresh conciertos.club; the
+  network grows only when the Mac's daily run ends, hours after 05:30 (that day the Mac slept on
+  battery and Instagram didn't start until 10:48). The Red tab now says when the network was last
+  explored (`runs.daily`, written by `daily` before the build, or the newest `orgs.found_at`).
+  `run-daily.sh` wraps the run in `caffeinate -i -s` (no idle sleep; no system sleep on AC power).
 - **Two kinds of seed** (owner, 2026-12-02: tell apart the seeds the owner gave from the ones Claude
   found): `seed` = an Instagram account in seeds.txt (all the owner's), drawn in ink; `pick` = a venue
   of venues.txt (Claude picked the websites pilot, 2026-11-30) that isn't also an owner's seed, drawn

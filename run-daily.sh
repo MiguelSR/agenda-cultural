@@ -6,7 +6,9 @@ mkdir -p logs
 export PYTHONUNBUFFERED=1
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 LOG="logs/daily-$(date +%F).log"
-./.venv/bin/python -m agenda daily >> "$LOG" 2>&1
+# caffeinate: no idle sleep while it runs (-s: no system sleep on AC power). With the lid closed on
+# battery the Mac sleeps anyway and the run only creeps along in brief wakes (2026-12-04).
+caffeinate -i -s ./.venv/bin/python -m agenda daily >> "$LOG" 2>&1
 if [[ -x ./publish.sh ]]; then ./publish.sh >> "$LOG" 2>&1; fi
 # keep two weeks of logs
 find logs -name 'daily-*.log' -mtime +14 -delete
