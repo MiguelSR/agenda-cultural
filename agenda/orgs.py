@@ -269,11 +269,14 @@ def sync(con, log=print) -> None:
         upsert(con, v["name"], v["province"], "venue", [("cc", url)], "cc")
 
     # 5. Venues named by events from any source (phase 3: the network grows from what it reads).
-    #    Only places with relevant shows: 2+ events with fit ≥ 2, or one core (fit 3) event.
-    for e in con.execute("SELECT venue, province, COUNT(*) AS n, SUM(fit>=2) AS good, MAX(fit) AS top FROM events"
+    #    Only places with relevant shows: 2+ events with fit ≥ 2, or one core (fit 3) event; or any
+    #    place with BUSY_VENUE+ upcoming shown shows, so find_sites looks for its own agenda (replacing
+    #    conciertos.club, owner 2026-12-05).
+    for e in con.execute("SELECT venue, province, COUNT(*) AS n, SUM(fit>=2) AS good, MAX(fit) AS top,"
+                         " SUM(date>=date('now') AND COALESCE(fit,1)>=1) AS up FROM events"
                          " WHERE venue IS NOT NULL AND province IS NOT NULL GROUP BY venue, province").fetchall():
         name = clean_name(e["venue"])
-        if (e["good"] or 0) >= 2 or e["top"] == 3:
+        if (e["good"] or 0) >= 2 or e["top"] == 3 or (e["up"] or 0) >= BUSY_VENUE:
             if usable_venue(name, e["province"]):
                 upsert(con, name, e["province"], "venue", origin="event")
     con.commit()
