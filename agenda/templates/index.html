@@ -83,6 +83,8 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .prov li.on::before { content: "✓"; color: var(--accent); }
 .prov li.none { color: var(--muted); cursor: default; }
 .count { color: var(--muted); font-size: 13px; margin: 14px 0 0; }
+.static h2 { font-size: 18px; margin: 22px 0 4px; } .static h3 { font-size: 15px; margin: 16px 0 2px; }
+.static p { margin: 3px 0; font-size: 15px; } .static a { color: var(--ink); } .static .provs { line-height: 1.9; }
 .countrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .countrow .count { margin: 0; }
 .src a.perm { color: var(--muted); }
@@ -250,7 +252,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   <main id="agenda">
     <div class="countrow"><p class="count" id="count"></p><button class="qbtn" id="share" data-i18n="share">Compartir</button></div>
     <div class="legend"><span><i style="background:var(--core)"></i><span data-i18n="fit3">escena</span></span><span><i style="background:var(--rel)"></i><span data-i18n="fit2">independiente / nicho</span></span><span><i style="background:var(--gen)"></i><span data-i18n="fit1">generalista</span></span></div>
-    <div id="list"></div>
+    <div id="list"><!--STATIC--></div>
     <div id="moreSentinel" class="empty" hidden data-i18n="loading">Cargando más…</div>
   </main>
 
@@ -461,10 +463,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const qs = new URLSearchParams(location.search);
   const ownUrl = !location.search || location.search === store.get("url", null);
-  let focusId = ownUrl ? "" : qs.get("e") || "", shared = !ownUrl, firstRender = true, toastLater = "";
+  let focusId = ownUrl ? "" : qs.get("e") || "", shared = !ownUrl, firstRender = true, toastLater = "", waitFocus = "";
   if (shared) {
     const focus = focusId && D.events.find((e) => e.k === focusId);
-    if (focusId && !focus) { focusId = ""; toastLater = T.gone; }
+    if (focusId && !focus && !D.more) { focusId = ""; toastLater = T.gone; }
+    if (focusId && !focus && D.more) waitFocus = focusId;  // a later show: in data-more.js
     if (focus) { st.prov = new Set(); st.styles = new Set(); st.from = st.to = focus.d; }
     else if (!qs.has("e")) {
       const bySlug = Object.fromEntries(D.provinces.map((p) => [slug(p), p]));
@@ -666,6 +669,16 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     pending = days; next = 0; more();
     window.scrollTo({ top: Math.min(window.scrollY, $("agenda").offsetTop) });
   }
+  function extend() {
+    if (!$("list").querySelector(".day")) return render();  // nothing shown yet (e.g. a later range)
+    const [a, b] = rangeBounds();
+    const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e));
+    $("count").textContent = T.events(evs.length);
+    const byDay = new Map();
+    for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
+    pending = [...byDay].map(([d, list]) => [d, list.sort((x, y) => (x.t || "99").localeCompare(y.t || "99"))]);
+    $("moreSentinel").hidden = next >= pending.length;
+  }
   // Days are added in chunks as the reader scrolls: a thousand cards (and their posters) at once made
   // the page slow when no province was selected.
   let pending = [], next = 0;
@@ -701,7 +714,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       `<h3 class="dirh">${esc(p)} <small class="built">${list.length}</small></h3><div class="dir">${list.sort((a, b) =>
         (b.f - a.f) || (b.e || 0) - (a.e || 0) || (b.fo || 0) - (a.fo || 0)).map((x) => {
         const id = x.p + "|" + x.n, open = dirOpen.has(id);
-        const evs = (x.ev || []).map((i) => D.events[i]).filter((e) => (e.f ?? 1) > 0);
+        const evs = (x.ev || []).map((i) => D.events[i]).filter((e) => e && (e.f ?? 1) > 0);
         // What is read and when, or why the website isn't (this replaced the "fuentes" page)
         const rd = x.rd || {}, k = (s) => s ? ` <span class="k">${esc(s)}</span>` : "";
         const read = (d, z) => d ? [`${T.read} ${shortDay(d)}`, z ? T.emptyAgenda : ""].filter(Boolean).join(" · ") : "";
@@ -980,14 +993,39 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const a = document.createElement("a"); a.href = "mai" + "lto:" + m; a.textContent = m;
     $("mailOut").replaceChildren(a); $("mailBtn").hidden = true;
   };
+  function scrollToFocus() {
+    const hl = focusId && document.querySelector("article.ev.hl");
+    if (hl) {  // just below the filters, which stay on top (on phones they fill half the screen)
+      const f = $("filters"), top = getComputedStyle(f).position === "sticky" ? f.offsetHeight : 0;
+      window.scrollTo({ top: hl.getBoundingClientRect().top + window.scrollY - top - 12 });
+    }
+  }
   render();
   firstRender = false;
-  const hl = focusId && document.querySelector("article.ev.hl");
-  if (hl) {  // just below the filters, which stay on top (on phones they fill half the screen)
-    const f = $("filters"), top = getComputedStyle(f).position === "sticky" ? f.offsetHeight : 0;
-    window.scrollTo({ top: hl.getBoundingClientRect().top + window.scrollY - top - 12 });
-  }
+  scrollToFocus();
   if (toastLater) toast(toastLater);
+  // Shows beyond the next weeks come in data-more.js, after the first render: appended to the list
+  // without rebuilding what is already shown (the list is by date and the split is at a day boundary).
+  if (D.more) {
+    const sc = document.createElement("script");
+    sc.src = D.more;
+    sc.onload = () => {
+      D.events.push(...(window.AGENDA_MORE || [])); D.more = null;
+      if (waitFocus) {  // a shared link to a later show
+        const focus = D.events.find((e) => e.k === waitFocus);
+        if (!focus) { toast(T.gone); }
+        else {
+          focusId = waitFocus; st.prov = new Set(); st.styles = new Set(); st.from = st.to = focus.d;
+          $("from").value = $("to").value = focus.d; drawProvChips();
+          for (const b of styleRow.querySelectorAll(".chip")) b.setAttribute("aria-pressed", "false");
+          firstRender = true; render(); firstRender = false; scrollToFocus(); return;
+        }
+      }
+      if (!$("directory").hidden) renderDir();
+      else if (!$("agenda").hidden) extend();
+    };
+    document.head.appendChild(sc);
+  }
   if (location.hash === "#acerca") showAbout(true);
   else if (location.hash === "#fuentes") { history.replaceState(null, "", location.pathname + location.search); tab("dir"); }  // old links
   else if (location.hash === "#red") tab("net");

@@ -1,7 +1,10 @@
-"""Build the static site: site/index.html (hand-written) + site/data.js (generated).
+"""Build the static site: site/index.html (from agenda/templates/index.html, with a static block of
+upcoming shows for crawlers and the first paint) + site/data.js and site/data-more.js (generated).
 
 data.js sets window.AGENDA so the page also works when opened from disk (file://), where
-fetch() of a JSON file is blocked.
+fetch() of a JSON file is blocked. It holds the next NEAR_DAYS days of shows; data-more.js
+(window.AGENDA_MORE) the rest, loaded after the first render (owner, 2026-12-05: 470 KB gzipped
+before anything showed).
 """
 from __future__ import annotations
 
@@ -9,7 +12,12 @@ import datetime as dt
 import json
 from zoneinfo import ZoneInfo
 
-from .config import PROVINCES, SITE, STYLES
+from .config import PROVINCES, ROOT, SITE, STYLES
+
+NEAR_DAYS = 21          # shows in data.js; the rest come in data-more.js
+STATIC_DAYS = 7         # the home page's static block: scene shows of the next days
+STATIC_MAX = 40
+TEMPLATE = ROOT / "agenda" / "templates" / "index.html"
 
 
 def fill_places(con) -> None:
@@ -52,14 +60,46 @@ def build(con, log=print) -> None:
     orgs.snapshot(con, since)
     for o in directory:  # the organisation's events, as positions in `events` (shown when it's clicked)
         o["ev"] = [index[k] for k in o.pop("ek") if k in index]
-    venues = [{"n": r["name"], "p": r["province"], "c": r["city"]} for r in
-              con.execute("SELECT * FROM venues ORDER BY province, name")]
     data = {"built": dt.datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"), "styles": STYLES,
-            "provinces": list(PROVINCES), "events": events, "directory": directory, "venues": venues}
+            "provinces": list(PROVINCES), "directory": directory}
+    near_end = (dt.date.today() + dt.timedelta(days=NEAR_DAYS)).isoformat()
+    cut = next((i for i, ev in enumerate(events) if ev["d"] > near_end), len(events))  # events are by date
+    data["events"] = events[:cut]  # the directory's `ev` positions still index the whole list
+    more = events[cut:]
+    if more:
+        data["more"] = "data-more.js?v=" + data["built"]
+        (SITE / "data-more.js").write_text("window.AGENDA_MORE=" + json.dumps(more, ensure_ascii=False, separators=(",", ":")) + ";\n")
     SITE.mkdir(exist_ok=True)
     (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    (SITE / "index.html").write_text(TEMPLATE.read_text().replace("<!--STATIC-->", static_block(events)))
     from . import pages
     pages.write(con, log)
     from . import network
     network.build(con, log)
-    log(f"  web: {len(events)} eventos, {len(directory)} organizaciones en el directorio, {len(venues)} salas")
+    log(f"  web: {len(events)} eventos ({cut} en data.js), {len(directory)} organizaciones en el directorio")
+
+
+def static_block(events: list[dict]) -> str:
+    """Plain HTML inside the agenda's list: what crawlers and link previews that don't run JavaScript
+    see, and what shows while data.js loads. The page replaces it on its first render."""
+    import html as H
+    from .pages import day_short, slug
+    e = lambda s: H.escape(str(s or ""), quote=True)
+    today = dt.date.today().isoformat()
+    end = (dt.date.today() + dt.timedelta(days=STATIC_DAYS)).isoformat()
+    picks = [ev for ev in events if today <= ev["d"] <= end and (ev["f"] or 0) >= 2][:STATIC_MAX]
+    out, cur = ['<div class="static"><h2>Próximos conciertos de la escena</h2>'], None
+    for ev in picks:
+        if ev["d"] != cur:
+            cur = ev["d"]
+            day = day_short(cur)
+            out.append(f'<h3>{e(day[0].upper() + day[1:])}</h3>')
+        where = ", ".join(x for x in (ev["v"], ev["c"]) if x)
+        out.append(f'<p><a href="e/{e(ev["k"])}">{e(ev["ti"] or ", ".join(ev["a"]))}</a> · {e(where)}</p>')
+    counts: dict[str, int] = {}
+    for ev in events:
+        if ev["d"] >= today and ev["p"]:
+            counts[ev["p"]] = counts.get(ev["p"], 0) + 1
+    out.append('<h2>Conciertos por provincia</h2><p class="provs">' + " · ".join(
+        f'<a href="{e(slug(p))}/">{e(p)}</a> ({n})' for p, n in sorted(counts.items(), key=lambda x: slug(x[0]))) + "</p></div>")
+    return "\n".join(out)

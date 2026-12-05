@@ -9,3 +9,5 @@ site/network.js
 site/e/
 site/sitemap.xml
 site/*/
+site/index.html
+site/data-more.js

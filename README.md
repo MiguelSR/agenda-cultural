@@ -66,7 +66,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 The site has three views: the agenda, a directory of organisations and a **network** page showing
 how discovery grew from the seeds on a map of Spain, day by day.
 
-Open `site/index.html` directly (it reads `site/data.js`, so it works from `file://`).
+After a build, open `site/index.html` directly (it reads `site/data.js`, so it works from `file://`). The page is edited in `agenda/templates/index.html`; `site/index.html` is generated from it.
 
 | Command | What it does |
 |---|---|
@@ -114,7 +114,7 @@ agenda/
   geo.py        map of Spain's provinces (es-atlas, MIT) projected for that page
   budget.py     daily budgets shared by every run
   llm.py        `claude -p` wrapper with JSON schema
-site/index.html the page (agenda, directory, sources)
+agenda/templates/index.html  the page (agenda, directory, network, about); the build writes site/index.html
 seeds.txt       starting Instagram accounts
 venues.txt      starting venue websites
 listings.txt    metal press concert listings read daily

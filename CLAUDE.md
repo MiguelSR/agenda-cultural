@@ -12,6 +12,7 @@ of these events are only announced. Python package `agenda/` collects events fro
 slow), conciertos.club and radar.squat.net, uses Claude (through `claude -p`) to classify accounts and
 extract events, stores everything in `data/agenda.db` (SQLite), and writes `site/data.js` for the
 static page `site/index.html` (filters by province, style, dates; directory of promoters/venues).
+**Edit the page in `agenda/templates/index.html`**: `site/index.html` is generated from it by `build`.
 
 **The goal** (owner, 2026-11-30): a self-growing network of promoters, venues and festivals, built by
 discovery, so the owner finds out about concerts. **Instagram is one channel, not the core**: an
@@ -318,6 +319,15 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   found): `seed` = an Instagram account in seeds.txt (all the owner's), drawn in ink; `pick` = a venue
   of venues.txt (Claude picked the websites pilot, 2026-11-30) that isn't also an owner's seed, drawn
   grey; both with the ring. Map, legend, chart, table, log and detail tell them apart.
+- **Home page: static block and data in two parts** (owner, 2026-12-05). `build` writes `site/index.html`
+  from `agenda/templates/index.html`, putting into `<!--STATIC-->` (inside the list) the scene shows
+  (fit ≥ 2) of the next 7 days, linked to their pages, and the provinces: what crawlers and previews
+  that don't run JavaScript see, and the first paint; the first render replaces it. `data.js` holds the
+  next 21 days (`NEAR_DAYS`), `data-more.js` the rest (`window.AGENDA_MORE`), loaded after the first
+  render and appended without rebuilding the shown days (`extend()`; the split is at a day boundary,
+  and the directory's `ev` positions index the whole list). A shared link to a later show waits for
+  it (`waitFocus`). First download 470 → 257 KB gzipped. `venues` was dropped from data.js (unused).
+  A hidden Browser pane doesn't fire IntersectionObserver: test infinite scroll with the pane shown.
 - Performance (owner noticed slowness, 2026-11-30): with no province selected the agenda drew 1,000+
   cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60
   events as the reader scrolls (IntersectionObserver), the search text is normalised once per event,
