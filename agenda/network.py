@@ -30,6 +30,47 @@ NO_PROVINCE = (840, 770)                        # bottom-right corner of the map
 ORIGIN_GROUP = {"instagram": "ig", "site": "web", "organiser": "web", "cc": "list", "event": "list", None: "list"}
 
 
+def _inside(x: float, y: float, rings: list) -> bool:
+    hit = False
+    for ring in rings:  # even-odd over all rings (islands, enclaves)
+        for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+            if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+                hit = not hit
+    return hit
+
+
+def _edge_dist(x: float, y: float, rings: list) -> float:
+    best = float("inf")
+    for ring in rings:
+        for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+            dx, dy = x2 - x1, y2 - y1
+            t = max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy or 1)))
+            best = min(best, math.hypot(x - x1 - t * dx, y - y1 - t * dy))
+    return best
+
+
+def _inside_spiral(cx: float, cy: float, n: int, rings: list | None) -> tuple[list, float]:
+    """n positions on a sunflower spiral around (cx, cy), earliest in the middle, keeping only points
+    inside the province with a margin from its border; if they don't fit, the spacing shrinks until
+    they do (owner, 2026-12-05: Madrid's 65 nodes spilled into Toledo and Guadalajara)."""
+    spiral = lambda s, i: (cx + s * math.sqrt(i + (0.5 if i else 0)) * math.cos(i * GOLDEN),
+                           cy + s * math.sqrt(i + (0.5 if i else 0)) * math.sin(i * GOLDEN))
+    if not rings:
+        return [spiral(SPACING, i) for i in range(n)], SPACING
+    s = SPACING
+    while True:
+        margin, pts = min(4.0, 0.6 * s), []
+        for i in range(n * 25):
+            x, y = spiral(s, i)
+            if _inside(x, y, rings) and _edge_dist(x, y, rings) >= margin:
+                pts.append((x, y))
+                if len(pts) == n:
+                    return pts, s
+        if s < 1.2:  # a tiny province with many nodes: give up on the margin rather than loop
+            return (pts + [spiral(s, i) for i in range(n)])[:n], s
+        s *= 0.9
+
+
 def backfill_found(con) -> None:
     """`found_at` once per organisation: when its Instagram account was first read (classified), else
     when the organisation was created. History before 2026-11-30 exists only for Instagram."""
@@ -260,12 +301,15 @@ def build(con, log=print) -> dict:
     groups: dict[str, list[dict]] = {}
     for n in nodes.values():
         groups.setdefault(n["p"] if n["p"] in m["centre"] else "", []).append(n)
+    rings = m.pop("_rings", {})
     for prov, members in groups.items():
         cx, cy = m["centre"].get(prov) or NO_PROVINCE
         members.sort(key=lambda n: (n["t"], -n["e"], n["n"].lower()))
-        for i, n in enumerate(members):
-            r, a = SPACING * math.sqrt(i + (0.5 if i else 0)), i * GOLDEN
-            n["x"], n["y"] = round(cx + r * math.cos(a), 1), round(cy + r * math.sin(a), 1)
+        pts, s = _inside_spiral(cx, cy, len(members), rings.get(prov))
+        for n, (x, y) in zip(members, pts):
+            n["x"], n["y"] = round(x, 1), round(y, 1)
+            if s < SPACING:  # a crowded province: smaller nodes (the page scales their radius by this)
+                n["z"] = round(s / SPACING, 2)
     days = sorted({n["t"] for n in nodes.values()})
     if groups.get(""):
         m["noprov"] = [NO_PROVINCE[0], NO_PROVINCE[1] - SPACING * math.sqrt(len(groups[""])) - 10]

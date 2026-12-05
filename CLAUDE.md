@@ -272,6 +272,11 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   listings in the validated categorical slots 1–3 (no 4th hue: conciertos.club and event venues share
   "listings"). `orgs.found_at` is when an org entered: real history exists only for Instagram
   (classification time, from 2026-11-27); everything else was rebuilt on 2026-11-30.
+- **Nodes stay inside their province** (owner, 2026-12-05: crowded ones spilled into neighbours; owner
+  chose packing over clustering, which would have hidden the growth animation): the spiral keeps only
+  points inside the province's polygon (`geo.load()["_rings"]`) at a margin from its border; if they
+  don't fit, the spacing shrinks by 10% until they do, and those nodes get `z` (< 1) to scale their
+  radius in the page. Zoom in to tell them apart. That day: Madrid 0.43, Bizkaia 0.39, Barcelona 0.53.
 - **Log** under the network chart (owner, 2026-12-02: "una bitácora para ver qué organizaciones se añaden
   cada día", retroactive): built in the page from each node's day (`t`, i.e. `orgs.found_at`), newest
   day first and open, each org with kind, province and how it came ("mencionada por X" = its `par`);

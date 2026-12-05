@@ -76,7 +76,8 @@ def load() -> dict:
     x0, y0, pad = min(xs), min(ys), 0.25
     scale = 1000 / (max(xs) - x0 + 2 * pad)
     tr = lambda x, y: ((x - x0 + pad) * scale, (y - y0 + pad) * scale)
-    out = {"w": 1000, "h": round((max(ys) - y0 + 2 * pad) * scale), "provinces": [], "centre": {}}
+    out = {"w": 1000, "h": round((max(ys) - y0 + 2 * pad) * scale), "provinces": [], "centre": {},
+           "_rings": {}}  # map-unit polygons, for placing nodes inside (network.py removes it)
     canary_box = []
     for prov, rings in shapes:
         d, best, best_area = [], None, 0.0
@@ -86,6 +87,7 @@ def load() -> dict:
             if len(kept) < 3:
                 continue
             d.append("M" + "L".join(f"{x:.1f},{y:.1f}" for x, y in kept) + "Z")
+            out["_rings"].setdefault(prov, []).append(kept)
             area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(kept, kept[1:] + kept[:1])) / 2
             if abs(area) > best_area:
                 best_area, best = abs(area), kept
