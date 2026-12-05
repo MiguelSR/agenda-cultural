@@ -7,3 +7,4 @@ __pycache__/
 .env
 site/network.js
 site/e/
+site/sitemap.xml

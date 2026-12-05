@@ -250,9 +250,16 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 - **A page per show** (owner, 2026-12-05: "enlace" copied text too; wanted only the link, with a
   WhatsApp preview): link previews don't run JavaScript, so `build` writes `site/e/<id>.html` for every
   show from 120 days ago on (~3,700 files, ~10 MB, not in git) with og:title/description/image, a
-  schema.org `MusicEvent` and the text; a browser is sent on to `?e=<id>`. "enlace" copies only
-  `…/e/<id>` (GitHub Pages serves it without `.html`). Instagram poster URLs expire after some weeks,
-  so older previews lose their image.
+  schema.org `MusicEvent` and the text. "enlace" copies only `…/e/<id>` (GitHub Pages serves it
+  without `.html`). Instagram poster URLs expire after some weeks, so older previews lose their image.
+- **Show pages are real pages, not redirects** (`agenda/pages.py`; owner, 2026-12-05): an instant
+  redirect to the agenda would have Google index the agenda instead of the show. Each page shows the
+  poster, bill, date, place, price, styles, description and sources, with buttons back to the agenda
+  for that day ("Más conciertos el <día> en <provincia>", "Todos los conciertos del <día>", "Ver en la
+  agenda" = `?e=`) and the province's other shows that day (up to 12, linked: internal links).
+  Past shows get `noindex` and "Este concierto ya pasó". `site/sitemap.xml` lists the home page and
+  upcoming shows (not in git); submit it in Search Console (owner's Google account; robots.txt can't
+  point to it, the domain root isn't this repo). Pages are in Spanish only.
 - No "Hoy" / "Este fin de semana" boxes above the list (owner, 2026-11-30: just noise).
 - **Network page** ("Red" tab, `#red`; owner's idea, 2026-11-30, for people curious about the data):
   the growth of the network on a map of Spain with a day slider. Owner first proposed one graph cloud

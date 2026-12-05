@@ -108,7 +108,8 @@ agenda/
   venues.py     websites: agenda page → event pages → events and organisers
   listings.py   long concert listings of the metal press, read in chunks
   orgs.py       the network: organisations, channels, website lookup, classification by events
-  site.py       writes site/data.js and the per-show pages (site/e/)
+  site.py       writes site/data.js
+  pages.py      static pages per show (site/e/) and site/sitemap.xml
   network.py    writes site/network.js (the network page: nodes, links, map)
   geo.py        map of Spain's provinces (es-atlas, MIT) projected for that page
   budget.py     daily budgets shared by every run
