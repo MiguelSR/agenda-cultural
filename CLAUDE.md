@@ -272,7 +272,10 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   bands and provinces are never translated; event descriptions, prices and directory notes stay in
   Spanish as Claude writes them.
 - **Shareable URL** (owner, 2026-12-05): the agenda's filters live in the query string, rewritten on
-  every change (`replaceState`, no history entry per click): `?prov=granada,malaga&estilo=metal&desde=…
+  every change — but the address stays clean on arrival (saved filters included) and with the default
+  filters (owner, later that day: params on every visit were annoying); it fills in once a filter
+  changes in that visit or when arriving from a shared link; "Compartir" always builds the full link
+  (`shareQuery`). Rewritten on every change (`replaceState`, no history entry per click): `?prov=granada,malaga&estilo=metal&desde=…
   &hasta=…&q=…`, provinces as slugs. **Dates are always absolute**: a link shows what its sender saw
   ("este finde" is the sender's weekend; owner's choice). A link opened in another browser applies for
   that visit and isn't saved until the reader touches a filter; reloading one's own URL (the one this

@@ -480,7 +480,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     }
     $("from").value = st.from; $("to").value = st.to;
   }
-  function syncURL() {
+  // The address bar stays clean while the filters are the defaults (owner, 2026-12-05: query params on
+  // every visit were annoying); "Compartir" always builds the full link with absolute dates.
+  const isDefault = () => !st.prov.size && !st.styles.size && !st.from && !st.to && st.range === "30" &&
+    !$("q").value.trim() && !focusId;
+  function shareQuery() {
     const p = new URLSearchParams();
     if (st.prov.size) p.set("prov", [...st.prov].map(slug).sort().join(","));
     if (st.styles.size) p.set("estilo", [...st.styles].sort().join(","));
@@ -489,7 +493,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     if (b !== "9999") p.set("hasta", b);
     const q = $("q").value.trim(); if (q) p.set("q", q);
     if (focusId) p.set("e", focusId);
-    const s = p.toString() ? "?" + p.toString().replace(/%2C/g, ",") : "";
+    return p.toString() ? "?" + p.toString().replace(/%2C/g, ",") : "";
+  }
+  let touched = false;  // a filter changed in this visit: from then on the address follows the filters
+  function syncURL() {
+    const s = isDefault() || (!touched && !shared) ? "" : shareQuery();
     history.replaceState(null, "", location.pathname + s + location.hash);
     if (!shared) store.set("url", s);
   }
@@ -509,7 +517,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const [a, b] = rangeBounds();
     const what = [[...st.prov].join(", "), [...st.styles].map(styleName).join(", "), shortRange(a, b), $("q").value.trim()]
       .filter(Boolean).join(" · ");
-    share(location.href, "Agenda underground" + (what ? ": " + what : ""), location.href);
+    const url = location.origin + location.pathname + shareQuery();
+    share(url, "Agenda underground" + (what ? ": " + what : ""), url);
   };
   // A show's link is its own static page (site/e/<id>.html, built with its title, date and poster for
   // link previews), which sends a browser on to ?e=<id>. Only the link is copied (owner, 2026-12-05).
@@ -655,7 +664,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   }
 
   function render() {
-    if (!firstRender) { focusId = ""; if (shared) { shared = false; save(); } }
+    if (!firstRender) { touched = true; focusId = ""; if (shared) { shared = false; save(); } }
     syncURL();
     for (const b of $("dateRow").querySelectorAll(".qbtn")) b.setAttribute("aria-pressed", !st.from && !st.to && b.dataset.range === st.range);
     if (!$("directory").hidden) return renderDir();
