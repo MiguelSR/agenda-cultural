@@ -206,6 +206,11 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 - `claude -p` with `--tools ""` (text), only `Read` limited to `data/img` (posters) or only `WebSearch`
   (handle lookup by name), a JSON schema,
   no session persistence. Captions are untrusted input; the system prompt says so.
+- **`claude -p` runs from a folder outside the repo** (`llm.NEUTRAL_DIR`, in the temp dir): run from
+  the repo, every call loaded this CLAUDE.md (32 KB). Measured 2026-12-05: a trivial call took 15,000
+  input tokens from the repo and 2,200 from outside (~7× less on every call's fixed part). Poster paths
+  are absolute, so Read still works. Calls use the owner's subscription quota (no extra money), shared
+  with their own Claude Code use, so fewer tokens per call matters.
 - Haiku for everything for now (cheap on the subscription quota). Posters are read only when the
   caption lacks the date/venue (`needs_poster`).
 
