@@ -107,6 +107,7 @@ def build(con, log=print) -> None:
     for r in con.execute("SELECT * FROM events WHERE date>=? AND COALESCE(fit, 1)>0 ORDER BY date, time", (since,)):
         index[r["key"]] = len(events)
         events.append({
+            "k": r["key"].replace("|", "_"),  # stable id for a show's permalink (?e=)
             "d": r["date"], "t": r["time"], "ti": r["title"], "a": json.loads(r["artists"] or "[]"),
             "v": r["venue"], "c": r["city"], "p": r["province"], "g": json.loads(r["genres"] or "[]"),
             "pr": r["price"], "f": r["fit"], "de": r["description"], "im": r["image_url"],

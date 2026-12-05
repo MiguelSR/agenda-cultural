@@ -64,6 +64,15 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .prov li.on::before { content: "✓"; color: var(--accent); }
 .prov li.none { color: var(--muted); cursor: default; }
 .count { color: var(--muted); font-size: 13px; margin: 14px 0 0; }
+.countrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.countrow .count { margin: 0; }
+.src a.perm { color: var(--muted); }
+.src a.perm:hover { color: var(--accent); }
+.ev.hl { background: color-mix(in srgb, var(--accent) 9%, transparent); box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: 10px; padding-right: 6px; border-radius: 4px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--chip-on);
+  color: var(--chip-on-ink); padding: 8px 16px; border-radius: 999px; font-size: 14px; z-index: 50;
+  max-width: calc(100vw - 32px); box-shadow: 0 4px 16px rgba(0,0,0,.2); }
 .day { margin-top: 18px; }
 .day h2::first-letter { text-transform: uppercase; }
 .day h2 { font-size: 14px; margin: 0 0 8px; padding: 4px 0;
@@ -221,7 +230,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   </section>
 
   <main id="agenda">
-    <p class="count" id="count"></p>
+    <div class="countrow"><p class="count" id="count"></p><button class="qbtn" id="share" data-i18n="share">Compartir</button></div>
     <div class="legend"><span><i style="background:var(--core)"></i><span data-i18n="fit3">escena</span></span><span><i style="background:var(--rel)"></i><span data-i18n="fit2">independiente / nicho</span></span><span><i style="background:var(--gen)"></i><span data-i18n="fit1">generalista</span></span></div>
     <div id="list"></div>
     <div id="moreSentinel" class="empty" hidden data-i18n="loading">Cargando más…</div>
@@ -270,6 +279,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     <div id="srcList"></div>
   </main>
 
+  <div class="toast" id="toast" role="status" hidden></div>
   <footer class="foot"><a href="#fuentes" id="srcLink" data-i18n="sources">fuentes</a> · <a href="api/">API</a></footer>
 </div>
 
@@ -292,7 +302,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       loading: "Cargando más…", promoters: "Promotoras", venues: "Salas", collectives: "Colectivos / CSA",
       festivals: "Festivales", media: "Medios / agendas", back: "← Volver", sources: "fuentes",
       updated: "actualizado", allProv: "Todas las provincias", addProv: "Añadir provincia…", noProv: "Ninguna provincia empieza así",
-      remove: "Quitar",
+      remove: "Quitar", share: "Compartir", evLink: "enlace", evLinkTitle: "Enlace a este concierto",
+      copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
@@ -325,7 +336,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       loading: "Loading more…", promoters: "Promoters", venues: "Venues", collectives: "Collectives / squats",
       festivals: "Festivals", media: "Media / listings", back: "← Back", sources: "sources",
       updated: "updated", allProv: "All provinces", addProv: "Add province…", noProv: "No province starts like that",
-      remove: "Remove",
+      remove: "Remove", share: "Share", evLink: "link", evLinkTitle: "Link to this show",
+      copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
@@ -386,6 +398,69 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     range: store.get("range", "30"), from: "", to: "",
     q: "", kind: "",
   };
+
+  // Shareable URL (owner, 2026-12-05): the filters live in the query string, dates always absolute, so
+  // a link shows what its sender saw ("este finde" means the sender's weekend). ?e=<id> points at one
+  // show. A link opened here applies for that visit and isn't saved until the reader changes a filter;
+  // reloading one's own URL keeps one's own relative range ("30 días" from today).
+  const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const qs = new URLSearchParams(location.search);
+  const ownUrl = !location.search || location.search === store.get("url", null);
+  let focusId = ownUrl ? "" : qs.get("e") || "", shared = !ownUrl, firstRender = true, toastLater = "";
+  if (shared) {
+    const focus = focusId && D.events.find((e) => e.k === focusId);
+    if (focusId && !focus) { focusId = ""; toastLater = T.gone; }
+    if (focus) { st.prov = new Set(); st.styles = new Set(); st.from = st.to = focus.d; }
+    else if (!qs.has("e")) {
+      const bySlug = Object.fromEntries(D.provinces.map((p) => [slug(p), p]));
+      const list = (k) => (qs.get(k) || "").split(",").filter(Boolean);
+      st.prov = new Set(list("prov").map((s) => bySlug[s]).filter(Boolean));
+      st.styles = new Set(list("estilo").filter((s) => s in D.styles));
+      st.from = qs.get("desde") || ""; st.to = qs.get("hasta") || "";
+      if (!st.from && !st.to) st.range = "all";
+      $("q").value = qs.get("q") || ""; st.q = norm($("q").value);
+    }
+    $("from").value = st.from; $("to").value = st.to;
+  }
+  function syncURL() {
+    const p = new URLSearchParams();
+    if (st.prov.size) p.set("prov", [...st.prov].map(slug).sort().join(","));
+    if (st.styles.size) p.set("estilo", [...st.styles].sort().join(","));
+    const [a, b] = rangeBounds();
+    if (a !== "0000") p.set("desde", a);
+    if (b !== "9999") p.set("hasta", b);
+    const q = $("q").value.trim(); if (q) p.set("q", q);
+    if (focusId) p.set("e", focusId);
+    const s = p.toString() ? "?" + p.toString().replace(/%2C/g, ",") : "";
+    history.replaceState(null, "", location.pathname + s + location.hash);
+    if (!shared) store.set("url", s);
+  }
+  let toastT;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
+  async function share(url, text, copy) {  // phones: the system share sheet; elsewhere: the clipboard
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try { await navigator.share({ title: document.title, text, url }); } catch {} return;
+    }
+    try { await navigator.clipboard.writeText(copy); toast(T.copied); } catch { prompt(T.copyThis, url); }
+  }
+  const shortRange = (a, b) => [a, b].filter((d) => d !== "0000" && d !== "9999")
+    .map((d) => parseDay(d).toLocaleDateString(LOC, { day: "numeric", month: "short" })).filter((d, i, l) => l.indexOf(d) === i).join("–");
+  $("share").onclick = () => {
+    const [a, b] = rangeBounds();
+    const what = [[...st.prov].join(", "), [...st.styles].map(styleName).join(", "), shortRange(a, b), $("q").value.trim()]
+      .filter(Boolean).join(" · ");
+    share(location.href, "Agenda underground" + (what ? ": " + what : ""), location.href);
+  };
+  const evUrl = (e) => location.origin + location.pathname + "?e=" + encodeURIComponent(e.k);
+  function shareEvent(k) {
+    const e = D.events.find((x) => x.k === k); if (!e) return;
+    const text = [e.ti, dayFmt.format(parseDay(e.d)) + (e.t ? " " + e.t : ""), [e.v, e.c].filter(Boolean).join(", ")]
+      .filter(Boolean).join(" — ");
+    share(evUrl(e), text, text + "\n" + evUrl(e));  // a pasted link shows no preview of the show: say which
+  }
+  for (const id of ["list", "dirList"]) $(id).addEventListener("click", (ev) => {
+    const a = ev.target.closest("a.perm"); if (!a) return; ev.preventDefault(); shareEvent(a.dataset.e); });
 
   $("built").textContent = D.built ? T.updated + " " + new Date(D.built).toLocaleString(LOC, { dateStyle: "medium", timeStyle: "short" }) : "";
 
@@ -511,15 +586,18 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       .filter(([, l]) => !seenSrc.has(l) && seenSrc.add(l))
       .map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("");
     const img = e.im && /^https:/.test(e.im) ? `<img loading="lazy" decoding="async" width="72" height="72" src="${esc(e.im)}" alt="" onerror="this.remove()">` : "";
-    return `<article class="ev"><div class="time">${esc(e.t || "")}</div><div>
+    return `<article class="ev${e.k === focusId ? " hl" : ""}"><div class="time">${esc(e.t || "")}</div><div>
       <div class="title"><span class="fit" style="background:${FITC[e.f ?? 1]}"></span>${esc(e.ti || artists)}</div>
       ${artists ? `<div class="artists">${esc(artists)}</div>` : ""}
       <div class="meta">${esc(where)}${e.pr ? " · " + esc(e.pr) : ""}</div>
       ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
-      ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}</div></div>${img}</article>`;
+      ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="?e=${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
+        title="${esc(T.evLinkTitle)}">${esc(T.evLink)} ⧉</a></div></div>${img}</article>`;
   }
 
   function render() {
+    if (!firstRender) { focusId = ""; if (shared) { shared = false; save(); } }
+    syncURL();
     for (const b of $("dateRow").querySelectorAll(".qbtn")) b.setAttribute("aria-pressed", !st.from && !st.to && b.dataset.range === st.range);
     if (!$("directory").hidden) return renderDir();
     const [a, b] = rangeBounds();
@@ -867,6 +945,13 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   $("srcLink").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", "#fuentes"); showSources(true); };
   $("srcBack").onclick = () => { history.replaceState(null, "", location.pathname); showSources(false); };
   render();
+  firstRender = false;
+  const hl = focusId && document.querySelector("article.ev.hl");
+  if (hl) {  // just below the filters, which stay on top (on phones they fill half the screen)
+    const f = $("filters"), top = getComputedStyle(f).position === "sticky" ? f.offsetHeight : 0;
+    window.scrollTo({ top: hl.getBoundingClientRect().top + window.scrollY - top - 12 });
+  }
+  if (toastLater) toast(toastLater);
   if (location.hash === "#fuentes") showSources(true);
   else if (location.hash === "#red") tab("net");
 })();

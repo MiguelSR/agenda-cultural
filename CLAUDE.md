@@ -219,6 +219,15 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   in localStorage, reloads the page), default from the browser language. Names of venues, promoters,
   bands and provinces are never translated; event descriptions, prices and directory notes stay in
   Spanish as Claude writes them.
+- **Shareable URL** (owner, 2026-12-05): the agenda's filters live in the query string, rewritten on
+  every change (`replaceState`, no history entry per click): `?prov=granada,malaga&estilo=metal&desde=…
+  &hasta=…&q=…`, provinces as slugs. **Dates are always absolute**: a link shows what its sender saw
+  ("este finde" is the sender's weekend; owner's choice). A link opened in another browser applies for
+  that visit and isn't saved until the reader touches a filter; reloading one's own URL (the one this
+  browser last wrote, `agenda.url`) keeps one's own relative range. "Compartir" uses the phone's share
+  sheet, else copies the link. Each card has "enlace": `?e=<event key with | → _>` (`k` in data.js)
+  opens that day with the show highlighted below the sticky filters; a past show gives a notice. A
+  pasted link has no per-show preview (one static page), so the copied text names the show.
 - No "Hoy" / "Este fin de semana" boxes above the list (owner, 2026-11-30: just noise).
 - **Network page** ("Red" tab, `#red`; owner's idea, 2026-11-30, for people curious about the data):
   the growth of the network on a map of Spain with a day slider. Owner first proposed one graph cloud
