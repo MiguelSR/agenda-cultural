@@ -163,8 +163,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   - **Growth**: `orgs.origin` (instagram | site | organiser | cc | event; guessed from channels for
     older rows) and a `growth` row per day written by `build`. `status` shows new orgs in 7 days by
     origin, the last 8 days and today's budget use.
-  - **Sources page** (footer link) is by organisation: each one's channels (Instagram, website agenda)
-    with last read and upcoming events, then relevant orgs with nothing to read and why.
+  - **No sources page** (removed 2026-12-05, owner: it overlapped with "Red"). What it had that mattered
+    is in each directory entry (`rd`, `orgs._reading`): when its Instagram and website agenda were last
+    read ("agenda sin eventos" if empty), or why the website isn't read (`site_note`: robots.txt, doesn't
+    load, "sin web conocida", "aún sin buscar"). Old `#fuentes` links open the directory.
   - **`merge [--apply]`** joins pairs `by_name` would match today (keeps the Instagram-classified or
     older one); never two different Instagram accounts or websites. Run 2026-11-30: only 4 (rooms of
     Apolo and Movistar Arena, El Zaguán), since the network was rebuilt with the newer rules.

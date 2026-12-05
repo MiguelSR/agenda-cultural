@@ -29,72 +29,6 @@ def _day(ts: float | None) -> str | None:
     return dt.datetime.fromtimestamp(ts).date().isoformat() if ts else None
 
 
-def sources(con, since: str) -> dict:
-    """Per province, what is read, by organisation: each one's channels (Instagram account, website
-    agenda) with when they were last read and how many upcoming events each brought; relevant
-    organisations with nothing to read, and why; plus conciertos.club and radar.squat.net."""
-    from . import orgs as orgs_mod
-    from .cc import base_url
-    ig_count: dict[str, int] = {}
-    web_count: dict[str, int] = {}
-    radar_count: dict[tuple, int] = {}
-    cc_count: dict[str, int] = {}
-    for r in con.execute("SELECT province, sources FROM events WHERE date>=?", (since,)):
-        for s in json.loads(r["sources"]):
-            if s["type"] == "ig" and s.get("account"):
-                ig_count[s["account"]] = ig_count.get(s["account"], 0) + 1
-            elif s["type"] == "web" and s.get("account"):
-                web_count[s["account"]] = web_count.get(s["account"], 0) + 1
-            elif s["type"] == "radar":
-                k = (r["province"], s.get("account") or "?")
-                radar_count[k] = radar_count.get(k, 0) + 1
-            elif s["type"] == "cc" and r["province"]:
-                cc_count[r["province"]] = cc_count.get(r["province"], 0) + 1
-    new = lambda: {"o": [], "radar": [], "cc": None}
-    out: dict[str, dict] = {}
-    orgs: dict[int, dict] = {}
-
-    def entry(oid, name, kind, fit, province):
-        if oid not in orgs:
-            orgs[oid] = {"n": name, "k": kind, "f": fit, "ch": [], "w": None}
-            out.setdefault(province, new())["o"].append(orgs[oid])
-        return orgs[oid]
-
-    for r in con.execute(
-            "SELECT a.username, a.full_name, a.kind, a.fit, a.province, a.last_fetched, a.org_id,"
-            " o.name AS oname, o.kind AS okind, o.fit AS ofit, o.province AS oprov FROM accounts a"
-            " LEFT JOIN orgs o ON o.id=a.org_id WHERE a.status='ok' AND (a.fit>=1 OR a.source='seed')"
-            " AND COALESCE(a.country,'ES')='ES' AND COALESCE(o.province, a.province) IS NOT NULL"):
-        key = r["org_id"] or "ig:" + r["username"]
-        e = entry(key, r["oname"] or orgs_mod.account_name(r["full_name"], r["username"]), r["okind"] or r["kind"],
-                  r["ofit"] if r["org_id"] else r["fit"], r["oprov"] or r["province"])
-        e["ch"].append({"t": "ig", "u": r["username"], "e": ig_count.get(r["username"], 0), "lf": _day(r["last_fetched"])})
-    for r in con.execute(
-            "SELECT s.name, s.province, s.site, s.agenda_url, s.last_crawled, s.empty_runs, s.org_id,"
-            " o.name AS oname, o.kind, o.fit, o.province AS oprov FROM venue_sites s LEFT JOIN orgs o ON o.id=s.org_id"
-            " WHERE COALESCE(o.province, s.province) IS NOT NULL"):
-        e = entry(r["org_id"] or "web:" + r["name"], r["oname"] or r["name"], r["kind"] or "venue", r["fit"],
-                  r["oprov"] or r["province"])
-        e["ch"].append({"t": "web", "u": r["agenda_url"] or r["site"], "e": web_count.get(r["name"], 0),
-                        "lf": _day(r["last_crawled"]), "z": bool(r["last_crawled"] and (r["empty_runs"] or 0) >= 1)})
-    for r in con.execute(  # relevant, but nothing of theirs is read
-            "SELECT id, name, kind, fit, province, site_note FROM orgs o WHERE fit>=2 AND province IS NOT NULL"
-            " AND COALESCE(country,'ES')='ES' AND kind IN ('promoter','venue','collective','festival','media')"
-            " AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.org_id=o.id AND a.status='ok')"
-            " AND NOT EXISTS (SELECT 1 FROM venue_sites s WHERE s.org_id=o.id)"):
-        entry(r["id"], r["name"], r["kind"], r["fit"], r["province"])["w"] = r["site_note"] or "sin web conocida"
-    for (prov, place), n in radar_count.items():
-        if prov:
-            out.setdefault(prov, new())["radar"].append({"n": place, "e": n})
-    for prov in PROVINCES:
-        if prov in cc_count:
-            out.setdefault(prov, new())["cc"] = {"u": base_url(prov)[0], "e": cc_count[prov]}
-    for p in out.values():
-        p["o"].sort(key=lambda x: (not x["ch"], -sum(c["e"] for c in x["ch"]), -(x["f"] or 0), x["n"].lower()))
-        p["radar"].sort(key=lambda x: -x["e"])
-    return out
-
-
 def build(con, log=print) -> None:
     from .db import dedupe_events
     fill_places(con)
@@ -121,8 +55,7 @@ def build(con, log=print) -> None:
     venues = [{"n": r["name"], "p": r["province"], "c": r["city"]} for r in
               con.execute("SELECT * FROM venues ORDER BY province, name")]
     data = {"built": dt.datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"), "styles": STYLES,
-            "provinces": list(PROVINCES), "events": events, "directory": directory, "venues": venues,
-            "sources": sources(con, since)}
+            "provinces": list(PROVINCES), "events": events, "directory": directory, "venues": venues}
     SITE.mkdir(exist_ok=True)
     (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     write_event_pages(con, log)

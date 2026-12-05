@@ -116,6 +116,8 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .acc .links { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
 .acc .links a { font-weight: 400; font-size: 12px; color: var(--ink, inherit); background: var(--chip); border-radius: 999px; padding: 2px 10px; }
 .acc .links a:hover { background: var(--chip-on); color: var(--chip-on-ink); }
+.acc .links > span { display: inline-flex; align-items: center; gap: 5px; }
+.acc .links .k { font-size: 12px; color: var(--muted); }
 .acc .note { font-size: 13px; margin-top: 3px; }
 .acc.open { grid-column: 1 / -1; }
 .accn { all: unset; cursor: pointer; font-weight: 600; color: var(--accent); }
@@ -133,16 +135,6 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .foot { margin-top: 40px; text-align: center; font-size: 12px; }
 .foot a { color: var(--muted); text-decoration: none; opacity: .7; }
 .foot a:hover { opacity: 1; text-decoration: underline; }
-.srcsec { margin-top: 18px; }
-.srcsec h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 6px; }
-.srcrow { display: flex; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-.srcrow .k { color: var(--muted); font-size: 12px; }
-.srcrow .n { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
-.srcrow a { text-decoration: none; font-weight: 600; }
-.srcrow.org > div { min-width: 0; }
-.chs { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; font-size: 13px; }
-.chs a { font-weight: 400; }
-.srcnote { color: var(--muted); font-size: 12px; margin-top: 8px; }
 #about { max-width: 42rem; }
 #about h2 { font-size: 20px; margin: 18px 0 6px; }
 #about h3 { font-size: 15px; margin: 20px 0 4px; }
@@ -302,16 +294,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     <p class="mail"><button class="qbtn" id="mailBtn" data-i18n="showMail">Mostrar correo</button> <span id="mailOut"></span></p>
   </main>
 
-  <main id="sources" hidden>
-    <div class="row" style="margin-top:16px">
-      <button class="chip" id="srcBack" data-i18n="back">← Volver</button>
-      <select id="srcProv" aria-label="Provincia" data-i18n-aria="province"></select>
-    </div>
-    <div id="srcList"></div>
-  </main>
-
   <div class="toast" id="toast" role="status" hidden></div>
-  <footer class="foot"><a href="#fuentes" id="srcLink" data-i18n="sources">fuentes</a> · <a href="#acerca" id="aboutLink" data-i18n="about">acerca de · contacto</a></footer>
+  <footer class="foot"><a href="#acerca" id="aboutLink" data-i18n="about">acerca de · contacto</a></footer>
 </div>
 
 <script src="data.js"></script>
@@ -331,7 +315,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       when: "Cuándo", today: "Hoy", weekendShort: "Este finde", d7: "7 días", d30: "30 días", all: "Todo",
       from: "Desde", to: "Hasta", style: "Estilo", fit3: "escena", fit2: "independiente / nicho", fit1: "generalista",
       loading: "Cargando más…", promoters: "Promotoras", venues: "Salas", collectives: "Colectivos / CSA",
-      festivals: "Festivales", media: "Medios / agendas", back: "← Volver", sources: "fuentes",
+      festivals: "Festivales", media: "Medios / agendas", back: "← Volver",
       updated: "actualizado", allProv: "Todas las provincias", addProv: "Añadir provincia…", noProv: "Ninguna provincia empieza así",
       about: "acerca de · contacto", showMail: "Mostrar correo",
       aboutHtml: `<h2>Agenda underground</h2>
@@ -349,7 +333,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         una descripción breve con sus palabras. Puede equivocarse: confirma siempre en la fuente original, que
         está enlazada en cada evento. Los carteles son de sus autores y se muestran enlazados desde su origen.</p>
         <p>La red de salas y promotoras crece sola: parte de unas pocas semillas y sigue a quien mencionan.
-        Se puede ver en la pestaña <b>Red</b>, y lo que se lee de cada sitio en <a href="#fuentes">fuentes</a>.</p>
+        Se puede ver en la pestaña <b>Red</b>; qué se lee de cada una, y cuándo, está en el <a href="#directorio">Directorio</a>.</p>
         <h3>Contacto</h3>
         <p>¿Organizas algo y quieres que aparezca, o que corrijamos o quitemos algo? ¿Falta un concierto o
         una sala? Escribe y se atiende enseguida.</p>
@@ -361,10 +345,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
       dirEmpty: "Aún no hay nada en el directorio con estos filtros.", webOf: (a) => "web de " + a,
-      noUpcomingShort: "sin eventos próximos", read: "leída", toRead: "por leer", emptyAgenda: "sin eventos en su agenda",
-      readOrgs: "Organizaciones que se leen", noneYet: "Ninguna todavía.", unread: "Relevantes sin nada que leer",
-      general: "Agendas generales",
-      srcNote: "La red crece sola: cuentas mencionadas en Instagram, organizadores nombrados en las webs y salas con conciertos relevantes entran como organizaciones, y se busca su web para leer su agenda.",
+      read: "leída", emptyAgenda: "agenda sin eventos", webPending: "web: aún sin buscar", webWhy: (w) => "web: " + w,
       other: "English", otherShort: "EN",
       net: "Red", growth: "Organizaciones en la red, por día", table: "Ver los datos en tabla",
       netIntro: "Cómo ha ido creciendo la red de salas, promotoras, colectivos y festivales. Unas pocas semillas, elegidas a mano o por Claude; cada una lleva a otras: las que menciona en Instagram (a veces a través de un grupo), las que su web nombra como organizadoras, las salas donde tocan. Mueve la barra para verlo día a día; toca un punto para ver de dónde salió.",
@@ -387,7 +368,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       when: "When", today: "Today", weekendShort: "This weekend", d7: "7 days", d30: "30 days", all: "All",
       from: "From", to: "To", style: "Style", fit3: "scene", fit2: "independent / niche", fit1: "general",
       loading: "Loading more…", promoters: "Promoters", venues: "Venues", collectives: "Collectives / squats",
-      festivals: "Festivals", media: "Media / listings", back: "← Back", sources: "sources",
+      festivals: "Festivals", media: "Media / listings", back: "← Back",
       updated: "updated", allProv: "All provinces", addProv: "Add province…", noProv: "No province starts like that",
       about: "about · contact", showMail: "Show email",
       aboutHtml: `<h2>Agenda underground</h2>
@@ -405,7 +386,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         description in its own words. It can be wrong: always check the original source, linked from every
         event. Posters belong to their authors and are shown linked from where they were published.</p>
         <p>The network of venues and promoters grows by itself: it starts from a few seeds and follows whom
-        they mention. See the <b>Network</b> tab, and what is read from each place under <a href="#fuentes">sources</a>.</p>
+        they mention. See the <b>Network</b> tab; what is read from each one, and when, is in the <a href="#directorio">Directory</a>.</p>
         <h3>Contact</h3>
         <p>Do you organise something and want it listed, corrected or removed? Is a show or a venue missing?
         Write, and it will be dealt with quickly.</p>
@@ -417,10 +398,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
       dirEmpty: "Nothing in the directory with these filters yet.", webOf: (a) => a + " website",
-      noUpcomingShort: "no upcoming events", read: "read", toRead: "not read yet", emptyAgenda: "no events on its agenda",
-      readOrgs: "Organisations we read", noneYet: "None yet.", unread: "Relevant, nothing to read",
-      general: "General listings",
-      srcNote: "The network grows by itself: accounts mentioned on Instagram, organisers named on websites and venues with relevant shows join as organisations, and their website is looked up to read their agenda.",
+      read: "read", emptyAgenda: "agenda with no events", webPending: "website: not looked for yet", webWhy: (w) => "website: " + w,
       other: "Español", otherShort: "ES",
       net: "Network", growth: "Organisations in the network, by day", table: "Show the data as a table",
       netIntro: "How the network of venues, promoters, collectives and festivals has grown. A few seeds, hand-picked or picked by Claude; each leads to others: the ones it mentions on Instagram (sometimes through a band), the ones its website names as organisers, the venues where they play. Move the bar to see it day by day; tap a dot to see where it came from.",
@@ -723,8 +701,13 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         (b.f - a.f) || (b.e || 0) - (a.e || 0) || (b.fo || 0) - (a.fo || 0)).map((x) => {
         const id = x.p + "|" + x.n, open = dirOpen.has(id);
         const evs = (x.ev || []).map((i) => D.events[i]).filter((e) => (e.f ?? 1) > 0);
-        const links = [x.ig ? `<a href="https://www.instagram.com/${esc(x.ig)}/" target="_blank" rel="noopener">@${esc(x.ig)} ↗</a>` : "",
-          x.w ? `<a href="${esc(x.w)}" target="_blank" rel="noopener">${esc(host(x.w))} ↗</a>` : ""].filter(Boolean).join("");
+        // What is read and when, or why the website isn't (this replaced the "fuentes" page)
+        const rd = x.rd || {}, k = (s) => s ? ` <span class="k">${esc(s)}</span>` : "";
+        const read = (d, z) => d ? [`${T.read} ${shortDay(d)}`, z ? T.emptyAgenda : ""].filter(Boolean).join(" · ") : "";
+        const webU = rd.web ? rd.web.u : x.w;
+        const links = [x.ig ? `<span><a href="https://www.instagram.com/${esc(x.ig)}/" target="_blank" rel="noopener">@${esc(x.ig)} ↗</a>${k(read(rd.ig))}</span>` : "",
+          webU ? `<span><a href="${esc(webU)}" target="_blank" rel="noopener">${esc(host(webU))} ↗</a>${k(rd.web ? read(rd.web.lf, rd.web.z) : rd.why && rd.why !== "pending" ? rd.why : "")}</span>` : "",
+          !webU && rd.why ? `<span class="k">${esc(rd.why === "pending" ? T.webPending : T.webWhy(rd.why))}</span>` : ""].filter(Boolean).join("");
         const meta = [KIND[x.k] || x.k, x.c, evs.length ? T.upcoming(evs.length) : "",
           x.fo ? x.fo.toLocaleString(LOC) + " " + T.followers : ""].filter(Boolean).join(" · ");
         const seen = (x.sv || []).length ? `<div class="note">${T.organisesAt} ${x.sv.map(([v, n]) => `${esc(v)} (${n})`).join(", ")}</div>` : "";
@@ -977,62 +960,18 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     c.setAttribute("y", N.chart.y(r.total) - 3); c.setAttribute("height", N.chart.y(0) - N.chart.y(r.total) + 6);
   }
 
-  // Sources: deliberately tucked away behind a small footer link (owner's request).
-  const S = D.sources || {};
-  const srcProvs = Object.keys(S).sort((a, b) => a.localeCompare(b, "es"));
-  $("srcProv").innerHTML = srcProvs.map((p) => `<option>${esc(p)}</option>`).join("");
-  function showSources(on) {
-    for (const el of [$("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
-      el.hidden = on;
-    $("sources").hidden = !on;
-    if (on) {
-      const pref = [...st.prov].find((p) => S[p]) ||
-        srcProvs.slice().sort((a, b) => S[b].o.length - S[a].o.length)[0];
-      if (pref) $("srcProv").value = pref;
-      renderSources(); window.scrollTo(0, 0);
-    } else { tab(false); }
-  }
-  function renderSources() {
-    const p = S[$("srcProv").value] || { o: [], radar: [], cc: null };
-    const n = (e) => e ? T.events(e) : T.noUpcomingShort;
-    const day = (d) => d ? new Date(d + "T12:00").toLocaleDateString(LOC, { day: "numeric", month: "short" }) : "";
-    const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
-    const chan = (c) => {
-      const label = c.t === "ig" ? `<a href="https://www.instagram.com/${esc(c.u)}/" target="_blank" rel="noopener">@${esc(c.u)}</a>`
-        : `<a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(host(c.u))}</a>`;
-      const when = c.lf ? `${T.read} ${day(c.lf)}` : T.toRead;
-      return `<span class="ch">${label} <span class="k">${c.e ? n(c.e) + " · " : ""}${when}${c.z ? " · " + T.emptyAgenda : ""}</span></span>`;
-    };
-    const read = p.o.filter((o) => o.ch.length), unread = p.o.filter((o) => !o.ch.length);
-    const total = (o) => o.ch.reduce((a, c) => a + c.e, 0);
-    const rows = read.map((o) => `<div class="srcrow org"><div><b>${esc(o.n)}</b> <span class="k">${esc(KIND[o.k] || o.k || "")}</span>
-      <div class="chs">${o.ch.map(chan).join("")}</div></div><span class="n">${n(total(o))}</span></div>`).join("");
-    const none = unread.map((o) => `<div class="srcrow"><span>${esc(o.n)}</span><span class="k">${esc(KIND[o.k] || o.k || "")}</span>
-      <span class="n">${esc(o.w || "")}</span></div>`).join("");
-    const radar = p.radar.map((x) => `<div class="srcrow"><span>${esc(x.n)}</span><span class="n">${n(x.e)}</span></div>`).join("");
-    const cc = p.cc ? `<div class="srcrow"><a href="${esc(p.cc.u)}" target="_blank" rel="noopener">conciertos.club</a><span class="n">${n(p.cc.e)}</span></div>` : "";
-    $("srcList").innerHTML =
-      `<section class="srcsec"><h3>${T.readOrgs} · ${read.length}</h3>${rows || `<p class="srcnote">${T.noneYet}</p>`}</section>` +
-      (none ? `<section class="srcsec"><h3>${T.unread} · ${unread.length}</h3>${none}</section>` : "") +
-      (cc ? `<section class="srcsec"><h3>${T.general}</h3>${cc}</section>` : "") +
-      (radar ? `<section class="srcsec"><h3>radar.squat.net</h3>${radar}</section>` : "") +
-      `<p class="srcnote">${T.srcNote}</p>`;
-  }
-  $("srcProv").onchange = renderSources;
-  $("srcLink").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", "#fuentes"); showSources(true); };
-  $("srcBack").onclick = () => { history.replaceState(null, "", location.pathname + location.search); showSources(false); };
   // About / contact (owner, 2026-12-05). The address is in neither the HTML nor the script as text: it is
   // stored reversed and XOR-ed, and only put together when someone presses the button.
   function showAbout(on) {
     for (const el of [$("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
       el.hidden = on;
     $("about").hidden = !on;
-    if (on) { $("aboutText").innerHTML = T.aboutHtml; window.scrollTo(0, 0); }
+    if (on) { $("aboutText").innerHTML = T.aboutHtml; window.scrollTo(0, 0); } else tab(false);
   }
   $("aboutLink").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search + "#acerca"); showAbout(true); };
   $("aboutBack").onclick = () => { history.replaceState(null, "", location.pathname + location.search); showAbout(false); };
   $("aboutText").addEventListener("click", (e) => {
-    if (e.target.closest('a[href="#fuentes"]')) { e.preventDefault(); showAbout(false); history.replaceState(null, "", "#fuentes"); showSources(true); }
+    if (e.target.closest('a[href="#directorio"]')) { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); showAbout(false); tab("dir"); }
   });
   $("mailBtn").onclick = () => {
     const m = MAILX.map((c) => String.fromCharCode(c ^ 0x2a)).reverse().join("");
@@ -1047,8 +986,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     window.scrollTo({ top: hl.getBoundingClientRect().top + window.scrollY - top - 12 });
   }
   if (toastLater) toast(toastLater);
-  if (location.hash === "#fuentes") showSources(true);
-  else if (location.hash === "#acerca") showAbout(true);
+  if (location.hash === "#acerca") showAbout(true);
+  else if (location.hash === "#fuentes") { history.replaceState(null, "", location.pathname + location.search); tab("dir"); }  // old links
   else if (location.hash === "#red") tab("net");
 })();
 </script>

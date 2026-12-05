@@ -445,7 +445,7 @@ def directory(con, since: str) -> list[dict]:
     for o in con.execute("SELECT * FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES' AND kind IN (%s)"
                          " ORDER BY province, kind, name" % ",".join("?" * len(ORG_KINDS)), ORG_KINDS):
         ch = {c["type"]: c["value"] for c in con.execute("SELECT * FROM channels WHERE org_id=?", (o["id"],))}
-        acc = ch.get("instagram") and con.execute("SELECT followers FROM accounts WHERE username=?",
+        acc = ch.get("instagram") and con.execute("SELECT followers, last_fetched FROM accounts WHERE username=?",
                                                   (ch["instagram"],)).fetchone()
         seen: dict[str, int] = {}
         keys: list[str] = []
@@ -459,8 +459,30 @@ def directory(con, since: str) -> list[dict]:
         out.append({"n": o["name"], "k": o["kind"], "p": o["province"], "c": o["city"],
                     "g": json.loads(o["genres"] or "[]"), "f": o["fit"], "no": o["note"],
                     "ig": ch.get("instagram"), "w": ch.get("web"), "fo": acc["followers"] if acc else None,
-                    "e": len(keys), "ek": keys, "sv": sorted(seen.items(), key=lambda x: -x[1])[:4]})
+                    "e": len(keys), "ek": keys, "sv": sorted(seen.items(), key=lambda x: -x[1])[:4],
+                    "rd": _reading(con, o, acc)})
     return out
+
+
+def _reading(con, o, acc) -> dict:
+    """What is read of an organisation and when, or why its website isn't read (shown in the directory;
+    it replaced the separate "fuentes" page, owner 2026-12-05)."""
+    day = lambda ts: dt.datetime.fromtimestamp(ts).date().isoformat() if ts else None
+    rd = {}
+    if acc and acc["last_fetched"]:
+        rd["ig"] = day(acc["last_fetched"])
+    vs = con.execute("SELECT site, agenda_url, last_crawled, empty_runs FROM venue_sites WHERE org_id=?"
+                     " ORDER BY last_crawled DESC", (o["id"],)).fetchone()
+    if vs:
+        rd["web"] = {"u": vs["agenda_url"] or vs["site"], "lf": day(vs["last_crawled"]),
+                     "z": bool(vs["last_crawled"] and (vs["empty_runs"] or 0) >= 1)}
+    elif o["site_checked"] is None:
+        rd["why"] = "pending"
+    else:
+        note = o["site_note"] or ""
+        m = re.match(r"https?://\S+?: (.+)$", note)
+        rd["why"] = m[1] if m else "sin web conocida" if note in ("", "sin web") else None
+    return rd
 
 
 DIRECTORY_SQL = ("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES' AND kind IN"
