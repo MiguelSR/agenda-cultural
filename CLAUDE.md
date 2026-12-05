@@ -24,6 +24,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - Conversation in Spanish; code, comments and docs in English; CLI messages and site UI in Spanish.
 - **No paid services** (owner, 2026-11-27: rejected Apify). Claude calls go through the owner's Claude
   Code subscription (`claude -p`), not the paid API.
+- **What the site is about** (owner, 2026-12-05): finding **non-commercial, independent** shows — small
+  venues, social centres, self-managed spaces, independent promoters — whatever the style (hip hop, jazz,
+  electronic music count too), not "metal/punk/DIY". "DIY" is a kind of space, never a genre. Public copy
+  (titles, descriptions, preview image, about, province pages) says "conciertos independientes y
+  underground"; styles appear only as examples.
 - Not wanted: big commercial pop, "música urbana" (reggaeton/trap), tributes/covers, party promoters.
   Wanted: metal, hardcore punk, DIY, flamenco and any niche genre. This is the `fit` scale (0–3).
 - Owner's seed accounts and venues are in `seeds.txt` (La Trinchera, Planta Baja, CSA Las Vegas,

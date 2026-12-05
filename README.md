@@ -1,7 +1,8 @@
 # Agenda Cultural
 
-A personal, daily-updated agenda of underground cultural events in Spain: metal, hardcore, punk,
-post-punk, DIY spaces and squats (CSA/CSO), flamenco, jazz, experimental and other niche scenes.
+A daily-updated agenda of independent, non-commercial concerts and cultural events in Spain: small
+venues, social centres and squats (CSA/CSO), self-managed spaces and independent promoters, whatever
+the style (metal, punk, hip hop, jazz, electronic, flamenco, experimental…).
 
 **Site:** https://agendaunderground.es/
 
