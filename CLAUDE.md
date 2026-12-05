@@ -225,7 +225,11 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   caption lacks the date/venue (`needs_poster`).
 
 **Scheduling and hosting**
-- Site: GitHub Pages, repo `MiguelSR/agenda-cultural` (public), https://miguelsr.js.org/agenda-cultural/.
+- Site: GitHub Pages, repo `MiguelSR/agenda-cultural` (public), **https://agendaunderground.es/** (owner bought
+  it 2026-12-05; before: https://miguelsr.js.org/agenda-cultural/, which GitHub now redirects here). The
+  custom domain is set in the repo's Pages settings (API `cname`; no CNAME file: the site is deployed by
+  the workflow). DNS at the owner's registrar: the four GitHub Pages A/AAAA records on the apex, `www`
+  CNAME to `miguelsr.github.io`. `pages.SITE_URL` and the template's canonical/og URLs use it.
 - **Instagram refuses GitHub's runners** (probe 2026-11-27: anonymous profile page → login required).
   So the Mac does Instagram + Claude + radar + conciertos.club (`run-daily.sh`, launchd plist in
   `launchd/`), then `publish.sh` uploads `data/agenda.db` to the `data` release and triggers
@@ -286,10 +290,10 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   for that day ("Más conciertos el <día> en <provincia>", "Todos los conciertos del <día>", "Ver en la
   agenda" = `?e=`) and the province's other shows that day (up to 12, linked: internal links).
   Past shows get `noindex` and "Este concierto ya pasó". `site/sitemap.xml` lists the home page and
-  upcoming shows (not in git); submit it in Search Console (owner's Google account; robots.txt can't
-  point to it, the domain root isn't this repo). Search Console: a "URL prefix" property for
-  `https://miguelsr.js.org/agenda-cultural/`, verified by the `google-site-verification` meta tag in
-  index.html (keep it). A "Domain" property can't work: js.org's DNS only takes the CNAME line. Pages are in Spanish only.
+  upcoming shows (not in git); submit it in Search Console (owner's Google account). Search Console:
+  a "Domain" property for agendaunderground.es (DNS TXT at the owner's registrar). The old "URL prefix"
+  property for the js.org address was verified by the `google-site-verification` meta tag in the
+  template (harmless to keep). Pages are in Spanish only.
 - **A page per province** (`site/<slug>/`, `pages.py`; owner, 2026-12-05), for searches like
   "conciertos metal Granada": the province's upcoming shows day by day (up to 250, linked to their
   pages), its directory orgs by kind (linked to their website or Instagram), the other provinces, an

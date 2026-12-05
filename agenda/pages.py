@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 
 from .config import PROVINCES, SITE, STYLES
 
-SITE_URL = "https://miguelsr.js.org/agenda-cultural/"
+SITE_URL = "https://agendaunderground.es/"
 PAGE_DAYS_BACK = 120   # a shared link keeps working (and says the show is over) for a while
 SAME_DAY = 12          # other shows that day in the province, listed under the show
 PROVINCE_SHOWS = 250   # shows listed on a province page (the rest are in the agenda)
