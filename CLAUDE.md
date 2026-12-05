@@ -211,6 +211,16 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   input tokens from the repo and 2,200 from outside (~7× less on every call's fixed part). Poster paths
   are absolute, so Read still works. Calls use the owner's subscription quota (no extra money), shared
   with their own Claude Code use, so fewer tokens per call matters.
+- **Token log** (`data/llm_usage.jsonl`, `llm._log_usage`): every call's task (calling module.function)
+  and tokens; `status` shows today's by task. To decide with data what to move from Claude to code.
+- **Structured data first on websites** (`structured.py`; owner, 2026-12-05: "¿no podríamos tener un
+  scraper en código?"): before Claude picks links and reads pages, `venues.crawl` looks on the agenda
+  page for schema.org Event JSON-LD or a linked iCal feed; if found, dates/times/titles/links are read
+  with code and only new items go to Claude in batches of 40 short items (performers, styles, fit,
+  description, organisers named). 15 of 85 read sites had it (Fundición, El Gran Café, Kuivi,
+  Wurlitzer, El Tren, Lemon Rock…). Some publish dates without times (El Tren): those shows come
+  without time. Instagram, classification and web lookups stay with Claude (free text, judgement,
+  a search engine).
 - Haiku for everything for now (cheap on the subscription quota). Posters are read only when the
   caption lacks the date/venue (`needs_poster`).
 

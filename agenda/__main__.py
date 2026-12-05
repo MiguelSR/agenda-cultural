@@ -69,6 +69,12 @@ def status(con) -> None:
           dict(q("SELECT kind, COUNT(*) FROM accounts WHERE fit>=2 AND country='ES' GROUP BY kind")))
     print("pendientes con ≥2 menciones:", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND mentions>=2")[0][0])
     print("eventos futuros:", q("SELECT COUNT(*) FROM events WHERE date>=date('now')")[0][0])
+    from . import llm
+    use = llm.usage_today()
+    if use:
+        print("tokens de Claude hoy por tarea (llamadas · entrada · salida):")
+        for task, s in sorted(use.items(), key=lambda x: -x[1]["in"]):
+            print(f"  {task}: {s['calls']} · {s['in']:,} · {s['out']:,}")
     cc_total, cc_also = orgs.cc_coverage(con)
     if cc_total:
         print(f"conciertos.club: {cc_also} de {cc_total} conciertos ({100 * cc_also // cc_total}%) llegan también"

@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import tempfile
+import time
 from pathlib import Path
 
 from . import budget
-from .config import IMG, claude_bin
+from .config import DATA, IMG, claude_bin
+
+USAGE_LOG = DATA / "llm_usage.jsonl"  # one line per call: task, tokens (owner, 2026-12-05: where does it go?)
 
 # claude -p runs from a folder outside the repo: from the repo it loads CLAUDE.md (32 KB) into every
 # call. Measured 2026-12-05: 15,000 input tokens for a trivial call from the repo, 2,200 from outside.
@@ -43,9 +47,41 @@ def ask(prompt: str, schema: dict, model: str = "haiku", images: bool = False, w
     if r.returncode != 0:
         raise RuntimeError(f"claude -p failed ({r.returncode}): {r.stderr[-500:] or r.stdout[-500:]}")
     out = json.loads(r.stdout)
+    _log_usage(out, sys._getframe(1))
     if out.get("is_error"):
         raise RuntimeError(f"claude -p error: {str(out.get('result'))[:500]}")
     if out.get("structured_output") is not None:
         return out["structured_output"]
     text = (out.get("result") or "").strip().removeprefix("```json").removeprefix("```").removesuffix("```")
     return json.loads(text)
+
+
+def _log_usage(out: dict, caller) -> None:
+    u = out.get("usage") or {}
+    task = f"{caller.f_globals.get('__name__', '?').removeprefix('agenda.')}.{caller.f_code.co_name}"
+    row = {"t": round(time.time()), "task": task,
+           "in": u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0),
+           "cached": u.get("cache_read_input_tokens", 0), "out": u.get("output_tokens", 0),
+           "ms": out.get("duration_ms")}
+    try:
+        with USAGE_LOG.open("a") as f:
+            f.write(json.dumps(row) + "\n")
+    except OSError:
+        pass
+
+
+def usage_today() -> dict[str, dict]:
+    """Calls and tokens per task since midnight (for `status`)."""
+    import datetime as dt
+    start = dt.datetime.combine(dt.date.today(), dt.time()).timestamp()
+    out: dict[str, dict] = {}
+    try:
+        lines = USAGE_LOG.read_text().splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        r = json.loads(line)
+        if r["t"] >= start:
+            s = out.setdefault(r["task"], {"calls": 0, "in": 0, "out": 0})
+            s["calls"] += 1; s["in"] += r["in"]; s["out"] += r["out"]
+    return out

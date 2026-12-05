@@ -294,6 +294,21 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
             continue
         if v["last_crawled"] is None and not only and not budget.try_take("new_sites"):  # a venue named by hand isn't growth
             continue
+        # Structured data (JSON-LD events, iCal feed) is read with code; Claude only judges (structured.py)
+        try:
+            from . import structured
+            first = fetch(v["agenda_url"] or v["site"])
+            st = first and structured.read(con, v, first[0], v["agenda_url"] or v["site"], today, fetch, log)
+        except budget.Exhausted:
+            raise
+        except Exception as e:
+            log(f"  · {v['name']}: datos estructurados: {type(e).__name__}: {e}")
+            st = None
+        if st is not None:
+            con.execute("UPDATE venue_sites SET last_crawled=?, empty_runs=0 WHERE name=?", (time.time(), v["name"]))
+            con.commit()
+            stats["venues"] += 1; stats["events"] += st[0]; stats["promoters"] += st[1]
+            continue
         try:
             urls = _event_links(v, today, log)
         except budget.Exhausted:
