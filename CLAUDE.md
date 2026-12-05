@@ -146,6 +146,15 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   way (events at other venues, the org itself as organiser). At most 8 first-time sites per day (budget); a
   site with no event links twice is retried after 30 days. Small sites listing events on the agenda
   page itself (no page per event) are read from that page (`events_on_page`).
+- **Replacing conciertos.club with venues' own websites** (owner, 2026-12-05). Their business is a
+  site like this one, so the owner won't ask them and wants to stop depending on them — but needs the
+  generalist shows they bring (fit 1: 858 of the 961 shows that came only from them; none fit 3).
+  Hiding the attribution while still scraping was rejected (it doesn't lower the risk and contradicts
+  the about page). Instead `find_sites` also looks for the website of **any venue with 2+ upcoming
+  shown shows** (`BUSY_VENUE`), whatever its fit, busiest first (`up`), 30 lookups a run; daily budgets
+  raised to 25 first-time sites and 40 WebSearch. `status` shows `cc_coverage`: share of
+  conciertos.club's upcoming shows that also came from another source (22% on 2026-12-05, 348 venues
+  queued). Drop conciertos.club when it reaches ~85%.
 - **Phase 3 (2026-11-30): grow from what events name.** Co-organisers already enter through the
   `promoters` table; now every event venue with relevant shows (2+ events with fit ≥ 2, or one with
   fit 3) becomes a venue org, so phase 2 then finds and reads its site (CSA Las Vegas, La Casa
@@ -156,7 +165,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Institutions are recognised by the full name too ('Teatro Circo Murcia': `cc.norm` drops "teatro").
 - **Phase 4 (2026-11-30): budgets, growth, sources, merging.**
   - **Daily budgets** (`budget.py`, `data/budget.json` with a lock, reset at midnight): 400 Claude
-    calls, 20 WebSearch lookups, 400 Instagram requests, 8 first-time websites per *day*, not per run,
+    calls, 40 WebSearch lookups, 400 Instagram requests, 25 first-time websites per *day* (20 and 8
+    until 2026-12-05), not per run,
     so a manual run plus the launchd run can't spend twice. `AGENDA_BUDGET_<KIND>` overrides. A spent
     budget raises `budget.Exhausted`, which ends that step only; the site build is its own step so it
     always runs.

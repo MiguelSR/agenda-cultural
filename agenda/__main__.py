@@ -69,6 +69,10 @@ def status(con) -> None:
           dict(q("SELECT kind, COUNT(*) FROM accounts WHERE fit>=2 AND country='ES' GROUP BY kind")))
     print("pendientes con ≥2 menciones:", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND mentions>=2")[0][0])
     print("eventos futuros:", q("SELECT COUNT(*) FROM events WHERE date>=date('now')")[0][0])
+    cc_total, cc_also = orgs.cc_coverage(con)
+    if cc_total:
+        print(f"conciertos.club: {cc_also} de {cc_total} conciertos ({100 * cc_also // cc_total}%) llegan también"
+              " por otra fuente (objetivo ~85% para dejar de usarlo)")
     orgs.status(con)
     left = ig.cooldown_left()
     if left:

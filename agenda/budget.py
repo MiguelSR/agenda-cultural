@@ -19,9 +19,10 @@ FILE = DATA / "budget.json"
 # Per day. Override with AGENDA_BUDGET_<KIND>=n (e.g. AGENDA_BUDGET_CLAUDE=800).
 LIMITS = {
     "claude": 400,      # claude -p calls of any kind (Haiku, on the owner's subscription)
-    "websearch": 20,    # of those, the ones with WebSearch (website and handle lookups)
+    "websearch": 40,    # of those, the ones with WebSearch (website and handle lookups); 20 until
+                        # 2026-12-05, raised to find busy venues' websites (replacing conciertos.club)
     "ig": 400,          # Instagram profile requests (also paced, ≥ 90 s apart)
-    "new_sites": 8,     # websites read for the first time (each can mean 30 pages)
+    "new_sites": 25,    # websites read for the first time (each can mean 30 pages); 8 until 2026-12-05
 }
 NAMES = {"claude": "llamadas a Claude", "websearch": "búsquedas web", "ig": "peticiones a Instagram",
          "new_sites": "webs nuevas leídas"}

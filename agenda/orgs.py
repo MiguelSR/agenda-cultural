@@ -608,20 +608,30 @@ def _validate(url: str, name: str, handle: str | None = None) -> tuple[str | Non
     return site_of(got[1]), ""
 
 
-def find_sites(con, max_lookups: int = 10, log=print) -> int:
-    """Relevant organisations (fit ≥ 2) without a website: try the link page in their Instagram bio,
-    then a WebSearch by name; a found site is validated and added to the sites whose agenda is read.
-    Organisations with a site that isn't read yet are added too. Most active ones first."""
+# Venues whose own agenda we want even if they aren't "scene" (owner, 2026-12-05): any venue with
+# BUSY_VENUE+ upcoming shown shows. Their shows came only from conciertos.club, which is to be replaced
+# by the venues' own websites (see `cc_coverage`).
+BUSY_VENUE = 2
+UPCOMING_AT = """(SELECT COUNT(*) FROM org_events oe JOIN events e ON e.key=oe.event_key WHERE oe.org_id=o.id AND oe.role='venue' AND e.date>=date('now') AND COALESCE(e.fit,1)>=1)"""
+
+
+def find_sites(con, max_lookups: int = 30, log=print) -> int:
+    """Organisations without a read website — relevant ones (fit ≥ 2) and any venue with upcoming
+    shown shows — busiest first: try the link page in their Instagram bio, then a WebSearch by name;
+    a found site is validated and added to the sites whose agenda is read. Organisations with a site
+    that isn't read yet are added too."""
     ensure_schema(con)
     added = 0
     # Already known websites that aren't read yet.
     for r in con.execute(
             "SELECT o.*, c.value AS web FROM orgs o JOIN channels c ON c.org_id=o.id AND c.type='web'"
-            " WHERE o.fit>=2 AND o.kind IN ('venue','promoter','collective','festival') AND o.province IS NOT NULL"
+            " WHERE ((o.fit>=2 AND o.kind IN ('venue','promoter','collective','festival'))"
+            f"  OR (o.kind='venue' AND {UPCOMING_AT}>=?)) AND o.province IS NOT NULL"
             " AND NOT EXISTS (SELECT 1 FROM venue_sites s WHERE s.org_id=o.id)"
             # not checked yet, or checked before this website joined the org (Sala Villanos: 'sin web'
             # on 2026-11-30, then its Instagram account brought villanosdeljazz.es and it was never read)
-            " AND (o.site_checked IS NULL OR COALESCE(o.site_note, '') NOT LIKE c.value || '%')").fetchall():
+            " AND (o.site_checked IS NULL OR COALESCE(o.site_note, '') NOT LIKE c.value || '%')",
+            (BUSY_VENUE,)).fetchall():
         ig = con.execute("SELECT value FROM channels WHERE org_id=? AND type='instagram'", (r["id"],)).fetchone()
         site, why = _validate(r["web"], r["name"], ig["value"] if ig else None)  # bio links: shops, forms…
         con.execute("UPDATE orgs SET site_checked=?, site_note=? WHERE id=?",
@@ -630,13 +640,16 @@ def find_sites(con, max_lookups: int = 10, log=print) -> int:
             added += _add_site(con, r, site)
     con.commit()
     rows = con.execute(
-        "SELECT o.*, (SELECT COUNT(*) FROM org_events oe WHERE oe.org_id=o.id) AS n,"
+        f"SELECT o.*, (SELECT COUNT(*) FROM org_events oe WHERE oe.org_id=o.id) AS n, {UPCOMING_AT} AS up,"
         " (SELECT a.external_url FROM channels c JOIN accounts a ON a.username=c.value WHERE c.org_id=o.id"
         "  AND c.type='instagram' LIMIT 1) AS bio_url"
-        " FROM orgs o WHERE o.fit>=2 AND o.kind IN ('venue','promoter','collective','festival')"
+        " FROM orgs o WHERE ((o.fit>=2 AND o.kind IN ('venue','promoter','collective','festival'))"
+        "  OR (o.kind='venue' AND up>=?))"
         " AND o.province IS NOT NULL AND o.site_checked IS NULL"
         " AND NOT EXISTS (SELECT 1 FROM channels c WHERE c.org_id=o.id AND c.type='web')"
-        " ORDER BY o.province IN ('Granada','Málaga','Madrid') DESC, n DESC LIMIT ?", (max_lookups,)).fetchall()
+        " AND NOT EXISTS (SELECT 1 FROM venue_sites s WHERE s.org_id=o.id)"
+        " ORDER BY up DESC, o.province IN ('Granada','Málaga','Madrid') DESC, n DESC LIMIT ?",
+        (BUSY_VENUE, max_lookups)).fetchall()
     for o in rows:
         site, how, why = None, "", ""
         if o["bio_url"] and LINKPAGE.search(o["bio_url"]):
@@ -673,6 +686,18 @@ def find_sites(con, max_lookups: int = 10, log=print) -> int:
 
 KIND_ES_EN = {"venue": "concert venue", "promoter": "concert promoter", "collective": "cultural collective",
               "festival": "music festival"}
+
+
+def cc_coverage(con) -> tuple[int, int]:
+    """Upcoming shown shows listed by conciertos.club, and how many of them also came from another
+    source: the measure for dropping conciertos.club (owner, 2026-12-05: aim for ~85%)."""
+    total = also = 0
+    for r in con.execute("SELECT sources FROM events WHERE date>=date('now') AND COALESCE(fit,1)>=1"):
+        types = {s["type"] for s in json.loads(r["sources"])}
+        if "cc" in types:
+            total += 1
+            also += len(types) > 1
+    return total, also
 
 
 def _add_site(con, o, site: str) -> int:
