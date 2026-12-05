@@ -169,6 +169,13 @@ Uni and Hellpress kept the old room; venue spellings like 'Olímpic Arena' ↔ '
 47 joined on that run. Candlelight series (headliner "Candlelight" everywhere) are conciertos.club-only,
 so the cc rule keeps them apart.
 
+**Tour posts that list only the support acts** (owner, 2026-12-05: "Kids of Rage + Acid Snot" was
+missing a band): @hfmncrew (a booking agency, not a band) posted "2027 Tour Dates" as lines like
+"16/01/2027 || BADALONA @ DOSROMBOS + KIDS OF RAGE + ACID SNOT"; the headliner, Ignite, was only on
+the poster. The 8 dates were saved with the supports alone and didn't join the "Ignite" listings of
+conciertos.club/press (no shared word), so each date was there twice. The extraction rules now say a
+bill starting with "+" lacks its headliner: name it, or send the post to needs_poster. Fixed by hand.
+
 **Claude**
 - `claude -p` with `--tools ""` (text), only `Read` limited to `data/img` (posters) or only `WebSearch`
   (handle lookup by name), a JSON schema,

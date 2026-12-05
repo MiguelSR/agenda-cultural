@@ -58,6 +58,10 @@ RULES = """Rules:
 - price like "10 €", "gratis", "socios", or ''. artists: real performer names, not handles: turn
   "@wearenoviembre" into "Noviembre" when the post makes the name clear; otherwise the handle without @.
 - title: the bill as people would say it ("Liturgy + Simón del Desierto"), not a description.
+- A bill that starts with "+" ("15/01 || MADRID @ Sala Nazca + MALDITA + PIT BEEF") lists only the
+  support acts: the headliner is the act on tour, often named only on the poster (a booking agency
+  announcing "2027 Tour Dates" without the band's name). Put the headliner first in title and artists.
+  If the text doesn't name it, don't output those events: list the post in needs_poster.
 """
 
 IG_PROMPT = """Extract events from these Instagram posts for a Spanish underground cultural agenda.
