@@ -196,6 +196,11 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   when the restored DB had a full refresh in the last 12 h (`runs` table, written by `cc.update`):
   deploys after `publish.sh` or a code change don't re-read it; the 04:17 cron, before the Mac's
   05:30 run, still does (owner asked why every deploy took 6 min, 2026-11-30).
+- **Triggers**: the 04:17 cron; `workflow_dispatch` from `publish.sh` (GitHub shows it as "Manually run
+  by MiguelSR": the script uses the owner's `gh` session); and a push to main touching `agenda/`,
+  `site/`, `requirements.txt` or the workflow (owner, 2026-12-05: until then a code change deployed
+  nothing until the next publish). Docs-only commits don't deploy. `concurrency: pages` cancels an
+  older run when a newer one starts; both build from the same released DB.
 - Moving the non-Instagram sources (webs, radar, network) to GitHub was considered (2026-11-30): it
   needs a subscription token (`claude setup-token`) as a repo secret and two writers of the DB. The
   owner chose to keep it as is: the Mac runs everything, GitHub only refreshes conciertos.club.
