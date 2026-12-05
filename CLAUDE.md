@@ -200,7 +200,9 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   by MiguelSR": the script uses the owner's `gh` session); and a push to main touching `agenda/`,
   `site/`, `requirements.txt` or the workflow (owner, 2026-12-05: until then a code change deployed
   nothing until the next publish). Docs-only commits don't deploy. `concurrency: pages` cancels an
-  older run when a newer one starts; both build from the same released DB.
+  older run when a newer one starts; both build from the same released DB. A push re-reads
+  conciertos.club only when the DB's last full read is over 24 h old (`cloud --fresh-hours 24`; the
+  first push deploy spent 5½ of its 6 min there, the Mac's read being 14 h old).
 - Moving the non-Instagram sources (webs, radar, network) to GitHub was considered (2026-11-30): it
   needs a subscription token (`claude setup-token`) as a repo secret and two writers of the DB. The
   owner chose to keep it as is: the Mac runs everything, GitHub only refreshes conciertos.club.

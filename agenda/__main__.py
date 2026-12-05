@@ -96,7 +96,9 @@ def main(argv=None) -> None:
     dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
     dl.add_argument("--discover", type=int, default=40)
     sub.add_parser("status")
-    sub.add_parser("cloud")  # GitHub Actions: no Instagram, no Claude
+    cl = sub.add_parser("cloud")  # GitHub Actions: no Instagram, no Claude
+    cl.add_argument("--fresh-hours", type=float, default=CC_FRESH_HOURS,
+                    help="re-read conciertos.club only if its last full read is older than this")
     a = ap.parse_args(argv)
     con = db.connect()
     if a.cmd == "seed":
@@ -154,8 +156,10 @@ def main(argv=None) -> None:
         # 52 province pages, 5 s apart (~6 min): skipped when the Mac's database already has a recent
         # refresh (deploys right after publish.sh or after a code change). The 04:17 cron, before the
         # Mac's 05:30 run, still refreshes it, so the site stays current when the Mac is off.
+        # A push only needs a rebuild: it waits a day (owner, 2026-12-05: a code deploy took 6 min,
+        # the Mac's morning read was 14 h old and GitHub's own reads are never uploaded).
         age = cc.hours_since_update(con)
-        if age < CC_FRESH_HOURS:
+        if age < a.fresh_hours:
             print(f"conciertos.club actualizado hace {age:.1f} h: no se vuelve a leer")
         else:
             cc.update(con)

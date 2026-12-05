@@ -37,7 +37,7 @@ jobs:
           mkdir -p data
           if gh release download data -p state.tar.gz -D /tmp 2>/dev/null; then tar xzf /tmp/state.tar.gz; fi
           ls -la data
-      - run: python -m agenda cloud
+      - run: python -m agenda cloud ${{ github.event_name == 'push' && '--fresh-hours 24' || '' }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
   deploy:
