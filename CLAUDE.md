@@ -291,9 +291,15 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   and fit-0 events are not written to data.js at all (−28%).
 - No "Solo escena" / "Incluir comercial" checkboxes (owner, 2026-11-30: useless and redundant with the
   style filter). Fit 0 (mainstream, tributes, party nights) is never shown; colours still mark fit.
+- **Link previews and basic SEO** (owner, 2026-12-05): description, canonical, Open Graph +
+  `twitter:card` with `site/og.png` (1200×630, made once with Pillow, Helvetica Neue, site colours),
+  favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`), a schema.org `WebSite`. Show pages
+  without a poster use `og.png` too. Still to do if wanted: static pages per province/venue + sitemap,
+  Search Console (needs the owner's Google account).
 - **About / contact** (`#acerca`, footer link; owner, 2026-12-05): what the site is, that it's
-  non-profit, where the data comes from, that Claude can be wrong, and the owner's email for
-  additions/corrections/removals. The address is never in the HTML or script as text: stored reversed
+  non-profit, where the data comes from, that Claude can be wrong, the owner's email for
+  additions/corrections/removals (the address the owner chose; never write it in plain text anywhere
+  in this public repo), and a link to Metal Atlas. The address is never in the HTML or script as text: stored reversed
   and XOR-ed (`MAILX`) and assembled into a `mailto:` only when "Mostrar correo" is pressed.
 - **No public API** (removed 2026-12-05, owner: "no la necesito"). There was one from 2026-12-01
   (`site/api/events.json` + `places.json` with Nominatim coordinates per town, a JS client and docs).

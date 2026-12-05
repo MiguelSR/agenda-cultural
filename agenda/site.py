@@ -145,6 +145,8 @@ EVENT_PAGE = """<!doctype html>
 <title>{title} · {when} · Agenda underground</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Agenda underground">
 <meta property="og:locale" content="es_ES">
@@ -191,6 +193,7 @@ def write_event_pages(con, log=print) -> int:
             desc += ". " + r["description"]
         url = f"{SITE_URL}e/{eid}"
         img = r["image_url"] if (r["image_url"] or "").startswith("https://") else ""
+        og_img = img or SITE_URL + "og.png"  # the site's own preview when the show has no poster
         ld = {"@context": "https://schema.org", "@type": "MusicEvent", "name": title, "startDate":
               r["date"] + (f"T{r['time']}" if r["time"] else ""), "url": url,
               "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
@@ -205,8 +208,8 @@ def write_event_pages(con, log=print) -> int:
         e = lambda s: H.escape(s or "", quote=True)
         (out / f"{eid}.html").write_text(EVENT_PAGE.format(
             title=e(title), when=e(when), where=e(place), desc=e(desc[:300]), url=e(url), id=e(eid),
-            body=e(r["description"] or ""), card="summary_large_image" if img else "summary",
-            image=f'<meta property="og:image" content="{e(img)}">\n' if img else "",
+            body=e(r["description"] or ""), card="summary_large_image",
+            image=f'<meta property="og:image" content="{e(og_img)}">\n',
             ld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")))
         n += 1
     log(f"  páginas de concierto: {n}")
