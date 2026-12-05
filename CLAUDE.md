@@ -280,7 +280,10 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   every change — but the address stays clean on arrival (saved filters included) and with the default
   filters (owner, later that day: params on every visit were annoying); it fills in once a filter
   changes in that visit or when arriving from a shared link; "Compartir" always builds the full link
-  (`shareQuery`). Rewritten on every change (`replaceState`, no history entry per click): `?prov=granada,malaga&estilo=metal&desde=…
+  (`shareQuery`). Only our parameters (prov, estilo, desde, hasta, q, e) make a shared link: `?fbclid=`,
+  `?utm_…` from social media are ignored. **The logo resets everything** (filters, saved filters, tab,
+  URL; owner, 2026-12-05: no quick way to reset). An owner's "it redirects to the filtered URL" was the
+  browser's address-bar autocomplete plus saved filters, not the page. Rewritten on every change (`replaceState`, no history entry per click): `?prov=granada,malaga&estilo=metal&desde=…
   &hasta=…&q=…`, provinces as slugs. **Dates are always absolute**: a link shows what its sender saw
   ("este finde" is the sender's weekend; owner's choice). A link opened in another browser applies for
   that visit and isn't saved until the reader touches a filter; reloading one's own URL (the one this
@@ -368,7 +371,9 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`), a schema.org `WebSite`. Show pages
   without a poster use `og.png` too. Still to do if wanted: static pages per province/venue + sitemap,
   Search Console (needs the owner's Google account).
-- **About / contact** (`#acerca`, footer link; owner, 2026-12-05): what the site is, that it's
+- **About / contact** (`#acerca`, footer link and "Acerca de" in the header — the footer is hard to
+  reach under the infinite list; owner, 2026-12-05. It also says why: ad-ridden listings or social
+  media, and that today's AI-assisted tools made an ad-free one cheap to build; owner, 2026-12-05): what the site is, that it's
   non-profit, where the data comes from, that Claude can be wrong, the owner's email for
   additions/corrections/removals (the address the owner chose; never write it in plain text anywhere
   in this public repo), and a link to Metal Atlas. The address is never in the HTML or script as text: stored reversed
