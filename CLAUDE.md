@@ -42,6 +42,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Verification") and disallows most AI crawlers in robots.txt: not a source. Search without accents
   too. La Capsa's site (robots allow us) and @lacapsa added (venues.txt, seeds.txt); its events came
   as city "Barcelona" (venues.txt has only the province), fixed by hand.
+- **The Brian Jonestown Massacre** (owner, 2026-12-05; May–June 2027 at Apolo, La Riviera, Kafe Antzokia,
+  announced 2026-12-02): beyond conciertos.club's ~2 months, not in the metal listings (psych rock;
+  MariskalRock only had a news item), and Apolo and Kafe Antzokia were relevant orgs still waiting in
+  `find_sites`' queue (229 of them, 8 first-time sites/day, Granada/Málaga/Madrid first). Both sites added
+  to venues.txt (their agendas only reach a few months, so not BJM yet); the 3 dates added by hand.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.
@@ -286,15 +291,15 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   and fit-0 events are not written to data.js at all (−28%).
 - No "Solo escena" / "Incluir comercial" checkboxes (owner, 2026-11-30: useless and redundant with the
   style filter). Fit 0 (mainstream, tributes, party nights) is never shown; colours still mark fit.
-- **Public API** (owner, 2026-12-01: "que en otra web podamos sacar los eventos cerca de un lugar en un
-  rango de fechas", with query params). GitHub Pages can't run code per request, so: `site/api/events.json`
-  (upcoming events, fit ≥ 1, with the town's lat/lon) + `places.json` (every town ever located, so quiet towns still work, and province centres for
-  `near=`), a dependency-free client `site/api/agenda.js` that filters (near/lat/lon/km, from/to, province,
-  style, q, fit, limit), and `site/api/index.html`, the docs, which reads those params from its own URL.
-  A server fetching `api/?near=…` gets HTML, not JSON — documented. Coordinates are per town, not per
-  venue (`places.py`): Nominatim, free, 1 req/s, cached, 60 new towns per build, attributed (ODbL);
-  a town found > 160 km from its province's centre is rejected; not found → province centre
-  (`precision: "province"`), retried after 30 days. Footer link "API".
+- **About / contact** (`#acerca`, footer link; owner, 2026-12-05): what the site is, that it's
+  non-profit, where the data comes from, that Claude can be wrong, and the owner's email for
+  additions/corrections/removals. The address is never in the HTML or script as text: stored reversed
+  and XOR-ed (`MAILX`) and assembled into a `mailto:` only when "Mostrar correo" is pressed.
+- **No public API** (removed 2026-12-05, owner: "no la necesito"). There was one from 2026-12-01
+  (`site/api/events.json` + `places.json` with Nominatim coordinates per town, a JS client and docs).
+  Dropped after talking about legal risk: republishing the whole aggregate in bulk, conciertos.club's
+  listings included, is what looks most like extracting their database (EU database right). The
+  `places` table is left in the DB, unused. Don't bring the API back without asking.
 - Directory (owner, 2026-11-30): clicking an organisation's name unfolds its upcoming events (all of
   them, as cards; `ev` = positions in `events`, from `org_events`); Instagram and website are separate
   pill links.

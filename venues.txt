@@ -24,3 +24,6 @@ Madrid | Moby Dick | https://mobydickclub.com/ |
 Madrid | Gruta 77 | https://gruta77.com/ |
 # Owner, 2026-12-05: "La nit més freda de l'any" (yearly extreme-metal night, since 2018) was missing
 Barcelona | La Capsa | https://lacapsa.org/agenda | lacapsa
+# Owner, 2026-12-05: The Brian Jonestown Massacre (May 2027) was missing; both waited in find_sites' queue
+Barcelona | Apolo | https://www.sala-apolo.com/es/ | sala_apolo
+Bizkaia | Kafe Antzokia | https://www.kafeantzokia.eus/ | kafe_antzokia

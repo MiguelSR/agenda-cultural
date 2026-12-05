@@ -125,6 +125,13 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .chs { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; font-size: 13px; }
 .chs a { font-weight: 400; }
 .srcnote { color: var(--muted); font-size: 12px; margin-top: 8px; }
+#about { max-width: 42rem; }
+#about h2 { font-size: 20px; margin: 18px 0 6px; }
+#about h3 { font-size: 15px; margin: 20px 0 4px; }
+#about p, #about li { font-size: 15px; line-height: 1.55; }
+#about ul { padding-left: 20px; }
+#about a { color: var(--accent); }
+#about .mail { margin-top: 6px; }
 /* Network page. Series colours: validated set (light on white, dark on the dark panel). */
 :root { --s-ig: #2a78d6; --s-web: #eb6834; --s-list: #1baf7a; --s-seed: var(--ink); --s-pick: var(--muted); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s-ig: #3987e5; --s-web: #d95926; --s-list: #199e70; } }
@@ -271,6 +278,12 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     <div class="netlog" id="netLog"></div>
   </main>
 
+  <main id="about" hidden>
+    <div class="row" style="margin-top:16px"><button class="chip" id="aboutBack" data-i18n="back">← Volver</button></div>
+    <div id="aboutText"></div>
+    <p class="mail"><button class="qbtn" id="mailBtn" data-i18n="showMail">Mostrar correo</button> <span id="mailOut"></span></p>
+  </main>
+
   <main id="sources" hidden>
     <div class="row" style="margin-top:16px">
       <button class="chip" id="srcBack" data-i18n="back">← Volver</button>
@@ -280,7 +293,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   </main>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <footer class="foot"><a href="#fuentes" id="srcLink" data-i18n="sources">fuentes</a> · <a href="api/">API</a></footer>
+  <footer class="foot"><a href="#fuentes" id="srcLink" data-i18n="sources">fuentes</a> · <a href="#acerca" id="aboutLink" data-i18n="about">acerca de · contacto</a></footer>
 </div>
 
 <script src="data.js"></script>
@@ -302,6 +315,26 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       loading: "Cargando más…", promoters: "Promotoras", venues: "Salas", collectives: "Colectivos / CSA",
       festivals: "Festivales", media: "Medios / agendas", back: "← Volver", sources: "fuentes",
       updated: "actualizado", allProv: "Todas las provincias", addProv: "Añadir provincia…", noProv: "Ninguna provincia empieza así",
+      about: "acerca de · contacto", showMail: "Mostrar correo",
+      aboutHtml: `<h2>Agenda underground</h2>
+        <p>Una agenda de conciertos y eventos de la escena underground en España: metal, hardcore, punk, DIY y
+        centros sociales, flamenco y otras escenas pequeñas. Es un proyecto personal y sin ánimo de lucro: no
+        hay publicidad, no se vende nada y no se recogen datos de quien la visita.</p>
+        <p>Nació porque muchos de estos conciertos solo se anuncian en Instagram o Facebook, y no todo el mundo
+        quiere o puede estar ahí.</p>
+        <h3>De dónde salen los datos</h3>
+        <ul><li>Publicaciones públicas de Instagram de salas, promotoras, colectivos y festivales, leídas sin
+        cuenta y con mucha pausa entre una y otra.</li>
+        <li>Las agendas de las webs de las salas y promotoras, solo si su robots.txt lo permite.</li>
+        <li>conciertos.club, radar.squat.net y las agendas de algunas webs de prensa musical.</li></ul>
+        <p>Una inteligencia artificial (Claude) lee esos anuncios, saca la fecha, la sala y el cartel, y escribe
+        una descripción breve con sus palabras. Puede equivocarse: confirma siempre en la fuente original, que
+        está enlazada en cada evento. Los carteles son de sus autores y se muestran enlazados desde su origen.</p>
+        <p>La red de salas y promotoras crece sola: parte de unas pocas semillas y sigue a quien mencionan.
+        Se puede ver en la pestaña <b>Red</b>, y lo que se lee de cada sitio en <a href="#fuentes">fuentes</a>.</p>
+        <h3>Contacto</h3>
+        <p>¿Organizas algo y quieres que aparezca, o que corrijamos o quitemos algo? ¿Falta un concierto o
+        una sala? Escribe y se atiende enseguida.</p>`,
       remove: "Quitar", share: "Compartir", evLink: "enlace", evLinkTitle: "Enlace a este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
@@ -336,6 +369,26 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       loading: "Loading more…", promoters: "Promoters", venues: "Venues", collectives: "Collectives / squats",
       festivals: "Festivals", media: "Media / listings", back: "← Back", sources: "sources",
       updated: "updated", allProv: "All provinces", addProv: "Add province…", noProv: "No province starts like that",
+      about: "about · contact", showMail: "Show email",
+      aboutHtml: `<h2>Agenda underground</h2>
+        <p>A listing of concerts and events from Spain's underground scenes: metal, hardcore, punk, DIY and
+        social centres, flamenco and other small scenes. It is a personal, non-profit project: no ads, nothing
+        for sale, and no data is collected about visitors.</p>
+        <p>It exists because many of these shows are only announced on Instagram or Facebook, and not
+        everyone wants to or can be there.</p>
+        <h3>Where the data comes from</h3>
+        <ul><li>Public Instagram posts by venues, promoters, collectives and festivals, read without an
+        account and with long pauses between requests.</li>
+        <li>The agenda pages of venues' and promoters' websites, only where their robots.txt allows it.</li>
+        <li>conciertos.club, radar.squat.net and the listings of some music press websites.</li></ul>
+        <p>An AI (Claude) reads those announcements, takes the date, venue and bill, and writes a short
+        description in its own words. It can be wrong: always check the original source, linked from every
+        event. Posters belong to their authors and are shown linked from where they were published.</p>
+        <p>The network of venues and promoters grows by itself: it starts from a few seeds and follows whom
+        they mention. See the <b>Network</b> tab, and what is read from each place under <a href="#fuentes">sources</a>.</p>
+        <h3>Contact</h3>
+        <p>Do you organise something and want it listed, corrected or removed? Is a show or a venue missing?
+        Write, and it will be dealt with quickly.</p>`,
       remove: "Remove", share: "Share", evLink: "link", evLinkTitle: "Link to this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
@@ -403,6 +456,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   // a link shows what its sender saw ("este finde" means the sender's weekend). ?e=<id> points at one
   // show. A link opened here applies for that visit and isn't saved until the reader changes a filter;
   // reloading one's own URL keeps one's own relative range ("30 días" from today).
+  const MAILX = [71, 69, 73, 4, 70, 67, 75, 71, 77, 106, 29, 18, 88, 89, 70, 79, 95, 77, 67, 71];
   const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const qs = new URLSearchParams(location.search);
   const ownUrl = !location.search || location.search === store.get("url", null);
@@ -944,7 +998,25 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   }
   $("srcProv").onchange = renderSources;
   $("srcLink").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", "#fuentes"); showSources(true); };
-  $("srcBack").onclick = () => { history.replaceState(null, "", location.pathname); showSources(false); };
+  $("srcBack").onclick = () => { history.replaceState(null, "", location.pathname + location.search); showSources(false); };
+  // About / contact (owner, 2026-12-05). The address is in neither the HTML nor the script as text: it is
+  // stored reversed and XOR-ed, and only put together when someone presses the button.
+  function showAbout(on) {
+    for (const el of [$("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
+      el.hidden = on;
+    $("about").hidden = !on;
+    if (on) { $("aboutText").innerHTML = T.aboutHtml; window.scrollTo(0, 0); }
+  }
+  $("aboutLink").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search + "#acerca"); showAbout(true); };
+  $("aboutBack").onclick = () => { history.replaceState(null, "", location.pathname + location.search); showAbout(false); };
+  $("aboutText").addEventListener("click", (e) => {
+    if (e.target.closest('a[href="#fuentes"]')) { e.preventDefault(); showAbout(false); history.replaceState(null, "", "#fuentes"); showSources(true); }
+  });
+  $("mailBtn").onclick = () => {
+    const m = MAILX.map((c) => String.fromCharCode(c ^ 0x2a)).reverse().join("");
+    const a = document.createElement("a"); a.href = "mai" + "lto:" + m; a.textContent = m;
+    $("mailOut").replaceChildren(a); $("mailBtn").hidden = true;
+  };
   render();
   firstRender = false;
   const hl = focusId && document.querySelector("article.ev.hl");
@@ -954,6 +1026,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   }
   if (toastLater) toast(toastLater);
   if (location.hash === "#fuentes") showSources(true);
+  else if (location.hash === "#acerca") showAbout(true);
   else if (location.hash === "#red") tab("net");
 })();
 </script>
