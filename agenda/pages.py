@@ -4,7 +4,10 @@
   (a redirect would make Google index the agenda instead of the show): poster, bill, date, place,
   price, styles, description and sources, with links back to the agenda filtered to that day (that
   province, or all of Spain) and the province's other shows that day.
-- site/sitemap.xml: the home page and the upcoming shows' pages.
+- site/<province>/index.html: one page per province with upcoming shows (owner, 2026-12-05): the
+  shows day by day, the province's venues and promoters, a button to the agenda filtered to it. What
+  people search for ("conciertos metal Granada"). site/provincias/: the index of them.
+- site/sitemap.xml: the home page, the province pages and the upcoming shows' pages.
 """
 from __future__ import annotations
 
@@ -15,11 +18,14 @@ import re
 import unicodedata
 from urllib.parse import urlparse
 
-from .config import SITE, STYLES
+from .config import PROVINCES, SITE, STYLES
 
 SITE_URL = "https://miguelsr.js.org/agenda-cultural/"
 PAGE_DAYS_BACK = 120   # a shared link keeps working (and says the show is over) for a while
 SAME_DAY = 12          # other shows that day in the province, listed under the show
+PROVINCE_SHOWS = 250   # shows listed on a province page (the rest are in the agenda)
+ORG_KINDS_ES = {"venue": "Salas", "promoter": "Promotoras", "collective": "Colectivos y centros sociales",
+                "festival": "Festivales", "media": "Medios y agendas"}
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
           "octubre", "noviembre", "diciembre"]
 DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
@@ -92,6 +98,14 @@ grid-template-columns:52px minmax(0,1fr);gap:10px}ul.more .t{color:var(--muted);
 ul.more a{color:var(--ink);font-weight:600;text-decoration:none}ul.more a:hover{text-decoration:underline}
 ul.more .m{display:block;color:var(--muted);font-size:14px;font-weight:400}
 footer{margin:28px 0 12px;font-size:13px;color:var(--muted)}footer a{color:var(--muted)}
+.crumb{font-size:14px;color:var(--muted);margin-left:6px}.crumb a{color:var(--muted);font-weight:400;font-size:14px}
+.lead{color:var(--muted);margin:4px 0 0}h1.big{font-size:30px;margin:18px 0 4px}
+h3.day{font-size:16px;margin:22px 0 2px}
+ul.orgs{list-style:none;padding:0;margin:0;columns:2;column-gap:24px}ul.orgs li{break-inside:avoid;padding:3px 0;font-size:15px}
+ul.orgs a{color:var(--ink)}ul.orgs .m{color:var(--muted);font-size:13px}
+ul.provs{list-style:none;padding:0;margin:0;columns:3;column-gap:20px}ul.provs li{padding:3px 0}
+ul.provs a{color:var(--ink);text-decoration:none}ul.provs a:hover{text-decoration:underline}ul.provs .m{color:var(--muted);font-size:13px}
+@media (max-width:560px){ul.orgs{columns:1}ul.provs{columns:2}h1.big{font-size:24px}}
 @media (max-width:560px){.card{grid-template-columns:1fr}.card img{width:auto;max-width:100%;max-height:240px;order:-1;justify-self:center}h1{font-size:22px}}"""
 
 
@@ -158,7 +172,7 @@ def _show_page(r, others: list, today: str) -> str:
 </head>
 <body>
 <div class="wrap">
-<header><a href="../">Agenda <span>underground</span></a></header>
+<header><a href="../">Agenda <span>underground</span></a>{f'<span class="crumb">› <a href="../{e(slug(prov))}/">{e(prov)}</a></span>' if prov else ""}</header>
 <article class="card"><div>
 {'<p class="past">Este concierto ya pasó.</p>' if past else ""}
 <h1>{e(title)}</h1>
@@ -173,6 +187,7 @@ def _show_page(r, others: list, today: str) -> str:
 {f'<a class="btn main" href="{e(prov_url)}">Más conciertos el {e(day)} en {e(prov)}</a>' if prov_url else ""}
 <a class="btn{"" if prov_url else " main"}" href="{e(day_url)}">Todos los conciertos del {e(day)}</a>
 <a class="btn" href="../?e={e(pid)}">Ver en la agenda</a>
+{f'<a class="btn" href="../{e(slug(prov))}/">Próximos conciertos en {e(prov)}</a>' if prov else ""}
 </nav>
 {f'<h2>Ese día en {e(prov)}</h2><ul class="more">{more}</ul>' if more else ""}
 <footer><a href="../">Agenda underground</a>: conciertos de metal, hardcore, punk, DIY y flamenco en España.
@@ -181,6 +196,106 @@ Comprueba siempre los datos en la fuente original.</footer>
 </body>
 </html>
 """
+
+
+def _head(title: str, desc: str, url: str, extra: str = "") -> str:
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{e(url)}">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Agenda underground">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="{e(url)}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:image" content="{SITE_URL}og.png">
+<meta name="twitter:card" content="summary_large_image">
+{extra}<style>{CSS}</style>
+</head>
+<body>
+<div class="wrap">
+"""
+
+
+FOOT = """<footer><a href="../">Agenda underground</a>: conciertos de metal, hardcore, punk, DIY y flamenco en España ·
+<a href="../provincias/">todas las provincias</a>. Comprueba siempre los datos en la fuente original.</footer>
+</div>
+</body>
+</html>
+"""
+
+
+def _province_page(prov: str, shows: list, orgs: list, counts: dict) -> str:
+    sl = slug(prov)
+    url = f"{SITE_URL}{sl}/"
+    n = len(shows)
+    listed = shows[:PROVINCE_SHOWS]
+    styles = {}
+    for r in shows:
+        for g in json.loads(r["genres"] or "[]"):
+            if g != "otros":
+                styles[g] = styles.get(g, 0) + 1
+    top = [STYLES.get(g, g).split(" / ")[0].lower() for g, _ in sorted(styles.items(), key=lambda x: -x[1])[:4]]
+    desc = (f"{n} conciertos próximos en {prov}" + (f": {', '.join(top)} y más" if top else "") +
+            f". Próximo: {title_of(shows[0])}, {day_short(shows[0]['date'])} en {shows[0]['venue'] or shows[0]['city']}.")
+    days, cur = [], None
+    for r in listed:
+        if r["date"] != cur:
+            cur = r["date"]
+            days.append(f'</ul><h3 class="day">{e(day_short(cur)[0].upper() + day_short(cur)[1:])}</h3><ul class="more">')
+        days.append(f'<li><span class="t">{e(r["time"] or "")}</span><span><a href="../e/{e(page_id(r["key"]))}">'
+                    f'{e(title_of(r))}</a><span class="m">{e(place(r))}{f" · {e(r["price"])}" if r["price"] else ""}</span></span></li>')
+    body = ("".join(days) + "</ul>")[5:]
+    by_kind: dict[str, list] = {}
+    for o in orgs:
+        by_kind.setdefault(o["kind"], []).append(o)
+    org_html = ""
+    for k in ("venue", "promoter", "collective", "festival", "media"):
+        if by_kind.get(k):
+            items = []
+            for o in by_kind[k]:
+                link = o["web"] or (f"https://www.instagram.com/{o['ig']}/" if o["ig"] else "")
+                name = f'<a href="{e(link)}" rel="noopener" target="_blank">{e(o["name"])}</a>' if link else e(o["name"])
+                items.append(f'<li>{name}{f" <span class=m>{e(o["city"])}</span>" if o["city"] and o["city"] != prov else ""}</li>')
+            org_html += f'<h2>{e(ORG_KINDS_ES[k])}</h2><ul class="orgs">{"".join(items)}</ul>'
+    others = "".join(f'<li><a href="../{e(slug(p))}/">{e(p)}</a> <span class="m">{c}</span></li>'
+                     for p, c in sorted(counts.items(), key=lambda x: slug(x[0])) if p != prov)
+    ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"Conciertos en {prov}",
+          "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{SITE_URL}e/{page_id(r['key'])}"}
+                              for i, r in enumerate(listed[:100])]}
+    extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>\n'
+    return (_head(f"Conciertos en {prov}: metal, hardcore, punk y DIY · Agenda underground", desc, url, extra) +
+            f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
+<h1 class="big">Conciertos en {e(prov)}</h1>
+<p class="lead">{n} conciertos próximos de metal, hardcore, punk, DIY, flamenco y escenas pequeñas en {e(prov)}, de salas,
+promotoras y colectivos. Se actualiza cada día.</p>
+<nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a></nav>
+{body}
+{f'<p class="lead">Y {n - len(listed)} más: <a href="../?prov={e(sl)}">verlos en la agenda</a>.</p>' if n > len(listed) else ""}
+{org_html}
+<h2>Otras provincias</h2><ul class="provs">{others}</ul>
+""" + FOOT)
+
+
+def _provinces_index(counts: dict) -> str:
+    url = f"{SITE_URL}provincias/"
+    items = "".join(f'<li><a href="../{e(slug(p))}/">{e(p)}</a> <span class="m">{c}</span></li>'
+                    for p, c in sorted(counts.items(), key=lambda x: slug(x[0])))
+    return (_head("Conciertos por provincia · Agenda underground",
+                  "Conciertos de metal, hardcore, punk, DIY y flamenco en cada provincia de España.", url) +
+            f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› Provincias</span></header>
+<h1 class="big">Conciertos por provincia</h1>
+<p class="lead">Próximos conciertos de metal, hardcore, punk, DIY, flamenco y escenas pequeñas en cada provincia.</p>
+<ul class="provs" style="margin-top:16px">{items}</ul>
+""" + FOOT)
 
 
 def write(con, log=print) -> int:
@@ -201,13 +316,38 @@ def write(con, log=print) -> int:
         others.sort(key=lambda o: (-(o["fit"] or 0), o["time"] or "99"))
         others = sorted(others[:SAME_DAY], key=lambda o: o["time"] or "99")
         (out / f"{page_id(r['key'])}.html").write_text(_show_page(r, others, today))
-    # sitemap: the home page and upcoming shows (past ones are noindex)
-    urls = [f"<url><loc>{SITE_URL}</loc><changefreq>daily</changefreq></url>"] + [
+    # province pages (only provinces with upcoming shows: no empty pages)
+    upcoming = [r for r in rows if r["date"] >= today and r["province"] in PROVINCES]
+    by_prov: dict[str, list] = {}
+    for r in upcoming:
+        by_prov.setdefault(r["province"], []).append(r)
+    counts = {p: len(v) for p, v in by_prov.items()}
+    for p in PROVINCES:  # pages of provinces that no longer have shows go away
+        old = SITE / slug(p) / "index.html"
+        if old.exists() and p not in by_prov:
+            old.unlink()
+    for prov, shows in by_prov.items():
+        orgs = [dict(o) | {"web": next((c["value"] for c in con.execute(
+                    "SELECT value FROM channels WHERE org_id=? AND type='web'", (o["id"],))), None),
+                           "ig": next((c["value"] for c in con.execute(
+                    "SELECT value FROM channels WHERE org_id=? AND type='instagram'", (o["id"],))), None)}
+                for o in con.execute("SELECT id, name, kind, city FROM orgs WHERE province=? AND fit>=2"
+                                     " AND COALESCE(country,'ES')='ES' AND kind IN ('venue','promoter',"
+                                     "'collective','festival','media') ORDER BY name COLLATE NOCASE", (prov,))]
+        d = SITE / slug(prov)
+        d.mkdir(exist_ok=True)
+        (d / "index.html").write_text(_province_page(prov, shows, orgs, counts))
+    (SITE / "provincias").mkdir(exist_ok=True)
+    (SITE / "provincias" / "index.html").write_text(_provinces_index(counts))
+    # sitemap: the home page, province pages and upcoming shows (past ones are noindex)
+    urls = [f"<url><loc>{SITE_URL}</loc><changefreq>daily</changefreq></url>",
+            f"<url><loc>{SITE_URL}provincias/</loc><changefreq>daily</changefreq></url>"] + [
+        f"<url><loc>{SITE_URL}{e(slug(p))}/</loc><changefreq>daily</changefreq></url>" for p in sorted(by_prov)] + [
         f"<url><loc>{SITE_URL}e/{e(page_id(r['key']))}</loc>"
         f"<lastmod>{dt.datetime.fromtimestamp(r['updated_at'] or 0).date().isoformat()}</lastmod></url>"
         for r in rows if r["date"] >= today]
     (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + "\n".join(urls) + "\n</urlset>\n")
-    log(f"  páginas de concierto: {len(rows)}; sitemap: {len(urls)} direcciones")
+    log(f"  páginas de concierto: {len(rows)}; de provincia: {len(by_prov)}; sitemap: {len(urls)} direcciones")
     return len(rows)

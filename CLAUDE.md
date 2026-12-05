@@ -270,6 +270,13 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   Past shows get `noindex` and "Este concierto ya pasó". `site/sitemap.xml` lists the home page and
   upcoming shows (not in git); submit it in Search Console (owner's Google account; robots.txt can't
   point to it, the domain root isn't this repo). Pages are in Spanish only.
+- **A page per province** (`site/<slug>/`, `pages.py`; owner, 2026-12-05), for searches like
+  "conciertos metal Granada": the province's upcoming shows day by day (up to 250, linked to their
+  pages), its directory orgs by kind (linked to their website or Instagram), the other provinces, an
+  `ItemList` of shows, a button to the agenda filtered to it. Only provinces with upcoming shows (no
+  empty pages; stale ones are deleted). `site/provincias/` lists them (footer link "conciertos por
+  provincia"); show pages link to their province (breadcrumb and button). All in the sitemap.
+  Generated, not in git (`site/*/`). Needs Python 3.12+ (nested quotes in f-strings).
 - No "Hoy" / "Este fin de semana" boxes above the list (owner, 2026-11-30: just noise).
 - **Network page** ("Red" tab, `#red`; owner's idea, 2026-11-30, for people curious about the data):
   the growth of the network on a map of Spain with a day slider. Owner first proposed one graph cloud

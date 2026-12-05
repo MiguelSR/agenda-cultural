@@ -8,3 +8,4 @@ __pycache__/
 site/network.js
 site/e/
 site/sitemap.xml
+site/*/
