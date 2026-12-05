@@ -190,7 +190,7 @@ def _show_page(r, others: list, today: str) -> str:
 {f'<a class="btn" href="../{e(slug(prov))}/">Próximos conciertos en {e(prov)}</a>' if prov else ""}
 </nav>
 {f'<h2>Ese día en {e(prov)}</h2><ul class="more">{more}</ul>' if more else ""}
-<footer><a href="../">Agenda underground</a>: conciertos de metal, hardcore, punk, DIY y flamenco en España.
+<footer><a href="../">Agenda underground</a>: conciertos de metal, hardcore, punk y flamenco en España.
 Comprueba siempre los datos en la fuente original.</footer>
 </div>
 </body>
@@ -225,7 +225,7 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 """
 
 
-FOOT = """<footer><a href="../">Agenda underground</a>: conciertos de metal, hardcore, punk, DIY y flamenco en España ·
+FOOT = """<footer><a href="../">Agenda underground</a>: conciertos de metal, hardcore, punk y flamenco en España ·
 <a href="../provincias/">todas las provincias</a>. Comprueba siempre los datos en la fuente original.</footer>
 </div>
 </body>
@@ -272,11 +272,11 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict) -> str:
           "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{SITE_URL}e/{page_id(r['key'])}"}
                               for i, r in enumerate(listed[:100])]}
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>\n'
-    return (_head(f"Conciertos en {prov}: metal, hardcore, punk y DIY · Agenda underground", desc, url, extra) +
+    return (_head(f"Conciertos en {prov}: metal, hardcore, punk y más · Agenda underground", desc, url, extra) +
             f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <h1 class="big">Conciertos en {e(prov)}</h1>
-<p class="lead">{n} conciertos próximos de metal, hardcore, punk, DIY, flamenco y escenas pequeñas en {e(prov)}, de salas,
-promotoras y colectivos. Se actualiza cada día.</p>
+<p class="lead">{n} conciertos próximos de metal, hardcore, punk, flamenco y otras escenas pequeñas en {e(prov)},
+en salas, centros sociales y espacios autogestionados. Se actualiza cada día.</p>
 <nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a></nav>
 {body}
 {f'<p class="lead">Y {n - len(listed)} más: <a href="../?prov={e(sl)}">verlos en la agenda</a>.</p>' if n > len(listed) else ""}
@@ -290,10 +290,10 @@ def _provinces_index(counts: dict) -> str:
     items = "".join(f'<li><a href="../{e(slug(p))}/">{e(p)}</a> <span class="m">{c}</span></li>'
                     for p, c in sorted(counts.items(), key=lambda x: slug(x[0])))
     return (_head("Conciertos por provincia · Agenda underground",
-                  "Conciertos de metal, hardcore, punk, DIY y flamenco en cada provincia de España.", url) +
+                  "Conciertos de metal, hardcore, punk y flamenco en cada provincia de España.", url) +
             f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› Provincias</span></header>
 <h1 class="big">Conciertos por provincia</h1>
-<p class="lead">Próximos conciertos de metal, hardcore, punk, DIY, flamenco y escenas pequeñas en cada provincia.</p>
+<p class="lead">Próximos conciertos de metal, hardcore, punk, flamenco y otras escenas pequeñas en cada provincia.</p>
 <ul class="provs" style="margin-top:16px">{items}</ul>
 """ + FOOT)
 
