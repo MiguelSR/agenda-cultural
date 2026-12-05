@@ -22,3 +22,5 @@ Madrid | Wagon | https://www.wagon.live/ | wagon.live
 Madrid | Clamores | https://salaclamores.es/ |
 Madrid | Moby Dick | https://mobydickclub.com/ |
 Madrid | Gruta 77 | https://gruta77.com/ |
+# Owner, 2026-12-05: "La nit més freda de l'any" (yearly extreme-metal night, since 2018) was missing
+Barcelona | La Capsa | https://lacapsa.org/agenda | lacapsa

@@ -23,3 +23,5 @@ metalmeria               # Metalmería Fest, Almería (owner, 2026-11-28)
 osm_temple               # Order of the Satanis Music, organises Diabolical Mayhem (owner, 2026-12-02)
 # Owner, 2026-12-03: one of Granada's busiest live-music bars, classified fit 0 from bare band names
 lemonrockgranada         # Lemon Rock, Granada (owner, 2026-12-03)
+# Owner, 2026-12-05: hosts "La nit més freda de l'any" (extreme metal, El Prat de Llobregat)
+lacapsa                  # La Capsa, El Prat de Llobregat (owner, 2026-12-05)

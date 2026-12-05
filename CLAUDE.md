@@ -36,6 +36,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   (Order of the Satanis Music, Vitoria) announced it on Instagram with "hermanos" meditmetalmaniacs,
   hellions_hmfc, slowlywepromote and metalmeria. osm_temple became an owner seed; the post was added
   by hand (read in the in-app browser, one visit). Promoters of this scene cross-mention as a family.
+- **La nit més freda de l'any** (owner, 2026-12-05): La Capsa's yearly extreme-metal night (El Prat de
+  Llobregat, municipal) wasn't in the network at all. My first searches used the accented phrase and
+  found nothing; the owner found it on concerts-metal.com, which shows a bot wall ("Human
+  Verification") and disallows most AI crawlers in robots.txt: not a source. Search without accents
+  too. La Capsa's site (robots allow us) and @lacapsa added (venues.txt, seeds.txt); its events came
+  as city "Barcelona" (venues.txt has only the province), fixed by hand.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.
