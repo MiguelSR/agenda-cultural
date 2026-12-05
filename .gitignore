@@ -8,3 +8,4 @@ __pycache__/
 site/network.js
 site/api/events.json
 site/api/places.json
+site/e/

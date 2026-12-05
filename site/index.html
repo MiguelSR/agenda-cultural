@@ -438,9 +438,10 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   let toastT;
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
-  async function share(url, text, copy) {  // phones: the system share sheet; elsewhere: the clipboard
+  async function share(url, text, copy, title) {  // phones: the system share sheet; elsewhere: the clipboard
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      try { await navigator.share({ title: document.title, text, url }); } catch {} return;
+      try { await navigator.share(text ? { title: title || document.title, text, url } : { title: title || document.title, url }); }
+      catch {} return;
     }
     try { await navigator.clipboard.writeText(copy); toast(T.copied); } catch { prompt(T.copyThis, url); }
   }
@@ -452,12 +453,12 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       .filter(Boolean).join(" · ");
     share(location.href, "Agenda underground" + (what ? ": " + what : ""), location.href);
   };
-  const evUrl = (e) => location.origin + location.pathname + "?e=" + encodeURIComponent(e.k);
+  // A show's link is its own static page (site/e/<id>.html, built with its title, date and poster for
+  // link previews), which sends a browser on to ?e=<id>. Only the link is copied (owner, 2026-12-05).
+  const evUrl = (e) => new URL("e/" + encodeURIComponent(e.k), location.origin + location.pathname).href;
   function shareEvent(k) {
     const e = D.events.find((x) => x.k === k); if (!e) return;
-    const text = [e.ti, dayFmt.format(parseDay(e.d)) + (e.t ? " " + e.t : ""), [e.v, e.c].filter(Boolean).join(", ")]
-      .filter(Boolean).join(" — ");
-    share(evUrl(e), text, text + "\n" + evUrl(e));  // a pasted link shows no preview of the show: say which
+    share(evUrl(e), "", evUrl(e), e.ti);
   }
   for (const id of ["list", "dirList"]) $(id).addEventListener("click", (ev) => {
     const a = ev.target.closest("a.perm"); if (!a) return; ev.preventDefault(); shareEvent(a.dataset.e); });
@@ -591,7 +592,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       ${artists ? `<div class="artists">${esc(artists)}</div>` : ""}
       <div class="meta">${esc(where)}${e.pr ? " · " + esc(e.pr) : ""}</div>
       ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
-      ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="?e=${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
+      ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="e/${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
         title="${esc(T.evLinkTitle)}">${esc(T.evLink)} ⧉</a></div></div>${img}</article>`;
   }
 
