@@ -44,6 +44,7 @@ SCHEMA = {
             "id": {"type": "string"}, "skip": {"type": "boolean"},
             "artists": {"type": "array", "items": {"type": "string"}},
             "genres": {"type": "array", "items": {"type": "string", "enum": list(STYLES)}},
+            "subgenres": {"type": "array", "items": {"type": "string"}},
             "fit": {"type": "integer", "minimum": 0, "maximum": 3},
             "description": {"type": "string", "description": "Spanish, max 25 words"}},
             "required": ["id", "skip", "artists", "genres", "fit", "description"]}},
@@ -189,7 +190,7 @@ def read(con, v: dict, page: str, page_url: str, today: str, fetch, log=print) -
                 ev = _clean({"post": it["url"] or page_url, "title": it["title"], "artists": x["artists"],
                              "date": it["date"], "time": it["time"] or "",
                              "venue": v["name"] if is_venue else (it["place"] or ""), "city": "",
-                             "province": v["province"], "genres": x["genres"], "price": it["price"],
+                             "province": v["province"], "genres": x["genres"], "subgenres": x.get("subgenres") or [], "price": it["price"],
                              "fit": x["fit"], "description": x["description"]})
                 if ev:
                     if it["image"].startswith("https://"):

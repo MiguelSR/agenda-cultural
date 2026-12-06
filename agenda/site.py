@@ -46,14 +46,19 @@ def build(con, log=print) -> None:
     since = (dt.date.today() - dt.timedelta(days=1)).isoformat()
     events, index = [], {}
     # fit 0 (mainstream, tributes, party nights) is never shown: not shipped either (28% of the file)
+    from . import subgenres
+    used = set()
     for r in con.execute("SELECT * FROM events WHERE date>=? AND COALESCE(fit, 1)>0 ORDER BY date, time", (since,)):
         index[r["key"]] = len(events)
+        sg = subgenres.of_event(r)
+        used.update(sg)
         events.append({
             "k": r["key"].replace("|", "_"),  # stable id for a show's permalink (?e=)
             "d": r["date"], "t": r["time"], "ti": r["title"], "a": json.loads(r["artists"] or "[]"),
             "v": r["venue"], "c": r["city"], "p": r["province"], "g": json.loads(r["genres"] or "[]"),
             "pr": r["price"], "f": r["fit"], "de": r["description"], "im": r["image_url"],
             "s": [{"t": s["type"], "u": s["url"], "a": s.get("account")} for s in json.loads(r["sources"])],
+            **({"sg": sg} if sg else {}),
         })
     from . import orgs
     directory = orgs.directory(con, since)
@@ -61,7 +66,7 @@ def build(con, log=print) -> None:
     for o in directory:  # the organisation's events, as positions in `events` (shown when it's clicked)
         o["ev"] = [index[k] for k in o.pop("ek") if k in index]
     data = {"built": dt.datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"), "styles": STYLES,
-            "provinces": list(PROVINCES), "directory": directory}
+            "sub": {k: subgenres.label(k) for k in sorted(used)}, "provinces": list(PROVINCES), "directory": directory}
     near_end = (dt.date.today() + dt.timedelta(days=NEAR_DAYS)).isoformat()
     cut = next((i for i, ev in enumerate(events) if ev["d"] > near_end), len(events))  # events are by date
     data["events"] = events[:cut]  # the directory's `ev` positions still index the whole list

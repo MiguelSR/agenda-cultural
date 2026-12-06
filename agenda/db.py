@@ -59,6 +59,11 @@ def connect() -> sqlite3.Connection:
     for col, typ in (("guess", "TEXT"), ("priority", "INTEGER"), ("claimed", "REAL"), ("org_id", "INTEGER")):
         if col not in cols:
             con.execute(f"ALTER TABLE accounts ADD COLUMN {col} {typ}")
+    # tags: subgenres Claude named (see subgenres.py); seo_pages: which generated pages are indexed
+    if "tags" not in {r[1] for r in con.execute("PRAGMA table_info(events)")}:
+        con.execute("ALTER TABLE events ADD COLUMN tags TEXT")
+    con.execute("CREATE TABLE IF NOT EXISTS seo_pages (path TEXT PRIMARY KEY, kind TEXT, indexed INTEGER,"
+                " first REAL, changed REAL)")
     return con
 
 
@@ -160,7 +165,7 @@ def dedupe_events(con) -> int:
             ev = {k: drop[k] for k in ("date", "time", "title", "venue", "city", "province", "price", "fit",
                                        "description", "image_url")}
             ev.update(key=keep["key"], artists=json.loads(drop["artists"] or "[]"),
-                      genres=json.loads(drop["genres"] or "[]"))
+                      genres=json.loads(drop["genres"] or "[]"), subgenres=json.loads(drop["tags"] or "[]"))
             for src in json.loads(drop["sources"]):
                 upsert_event(con, ev, src)
             n += 1
@@ -170,7 +175,7 @@ def dedupe_events(con) -> int:
 
 def upsert_event(con, ev: dict, source: dict) -> None:
     """Insert an event or merge a new source into an existing one with the same key."""
-    row = con.execute("SELECT sources, description, image_url, time, price FROM events WHERE key=?",
+    row = con.execute("SELECT sources, description, image_url, time, price, tags FROM events WHERE key=?",
                       (ev["key"],)).fetchone()
     if row is None and ev.get("venue"):
         # Same date and venue from another source (or with the artists in another order) is the same
@@ -180,7 +185,7 @@ def upsert_event(con, ev: dict, source: dict) -> None:
             if same_show(ev, other) and not (
                     source.get("type") == "cc" and all(s["type"] == "cc" for s in json.loads(other["sources"]))):
                 ev = {**ev, "key": other["key"]}
-                row = con.execute("SELECT sources, description, image_url, time, price FROM events WHERE key=?",
+                row = con.execute("SELECT sources, description, image_url, time, price, tags FROM events WHERE key=?",
                                   (other["key"],)).fetchone()
                 break
     if row is None and ev.get("artists"):
@@ -191,27 +196,30 @@ def upsert_event(con, ev: dict, source: dict) -> None:
             arts = json.loads(other["artists"] or "[]")
             if head and arts and norm(arts[0])[:20] == head and (not ev.get("venue") or not other["venue"]):
                 ev = {**ev, "key": other["key"]}
-                row = con.execute("SELECT sources, description, image_url, time, price FROM events WHERE key=?",
+                row = con.execute("SELECT sources, description, image_url, time, price, tags FROM events WHERE key=?",
                                   (other["key"],)).fetchone()
                 break
     now = time.time()
+    subs = [s.strip().lower() for s in ev.get("subgenres") or [] if s.strip()]
     if row is None:
         con.execute(
             "INSERT INTO events(key,date,time,title,artists,venue,city,province,genres,price,fit,"
-            "description,image_url,sources,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "description,image_url,sources,updated_at,tags) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (ev["key"], ev["date"], ev.get("time"), ev.get("title"), json.dumps(ev.get("artists") or [], ensure_ascii=False),
              ev.get("venue"), ev.get("city"), ev.get("province"), json.dumps(ev.get("genres") or []),
              ev.get("price"), ev.get("fit"), ev.get("description"), ev.get("image_url"),
-             json.dumps([source], ensure_ascii=False), now))
+             json.dumps([source], ensure_ascii=False), now, json.dumps(subs, ensure_ascii=False) if subs else None))
         return
     sources = json.loads(row["sources"])
+    old = json.loads(row["tags"] or "[]")
+    tags = old + [s for s in subs if s not in old]
     if not any(s.get("url") == source.get("url") for s in sources):
         sources.append(source)
     # Instagram text is usually richer than a listing; keep what is missing, prefer IG descriptions.
     con.execute(
         "UPDATE events SET sources=?, updated_at=?, time=COALESCE(time, ?), price=COALESCE(price, ?),"
         " image_url=COALESCE(image_url, ?), description=CASE WHEN ?='ig' AND ? IS NOT NULL THEN ? ELSE"
-        " COALESCE(description, ?) END, fit=MAX(COALESCE(fit,0), COALESCE(?,0)) WHERE key=?",
+        " COALESCE(description, ?) END, fit=MAX(COALESCE(fit,0), COALESCE(?,0)), tags=? WHERE key=?",
         (json.dumps(sources, ensure_ascii=False), now, ev.get("time"), ev.get("price"), ev.get("image_url"),
          source.get("type"), ev.get("description"), ev.get("description"), ev.get("description"),
-         ev.get("fit"), ev["key"]))
+         ev.get("fit"), json.dumps(tags, ensure_ascii=False) if tags else None, ev["key"]))

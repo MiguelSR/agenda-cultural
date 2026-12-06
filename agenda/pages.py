@@ -102,6 +102,8 @@ h1{font-size:26px;line-height:1.2;margin:0 0 6px}
 .artists{font-size:16px;margin:0 0 10px}.meta{color:var(--muted);margin:2px 0}
 .when{font-weight:600;color:var(--ink)}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tag{background:var(--chip);border-radius:999px;padding:2px 10px;font-size:13px}
+a.tag{color:var(--ink);text-decoration:none}a.tag:hover{background:var(--chip-on);color:var(--chip-on-ink)}
+.meta a{color:inherit}
 .desc{margin:10px 0}.src{font-size:14px;color:var(--muted)}.src a{color:var(--accent);text-decoration:none;margin-right:12px}
 .past{background:var(--chip);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:14px}
 .go{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
@@ -124,7 +126,7 @@ ul.provs a{color:var(--ink);text-decoration:none}ul.provs a:hover{text-decoratio
 @media (max-width:560px){.card{grid-template-columns:1fr}.card img{width:auto;max-width:100%;max-height:240px;order:-1;justify-self:center}h1{font-size:22px}}"""
 
 
-def _show_page(r, others: list, today: str) -> str:
+def _show_page(r, others: list, today: str, H=None) -> str:
     pid = page_id(r["key"])
     title = title_of(r)
     artists = json.loads(r["artists"] or "[]")
@@ -136,7 +138,8 @@ def _show_page(r, others: list, today: str) -> str:
     if r["description"]:
         desc += ". " + r["description"]
     past = r["date"] < today
-    styles = [STYLES.get(g, g) for g in json.loads(r["genres"] or "[]") if g != "otros"]
+    tags = H.tag_links(r) if H else [(STYLES.get(g, g), None) for g in json.loads(r["genres"] or "[]") if g != "otros"]
+    venue_url = H.org_url(H.venue_of.get(r["key"])) if H else None
     sources, seen = [], set()
     for s in json.loads(r["sources"] or "[]"):
         label = source_label(s)
@@ -154,6 +157,8 @@ def _show_page(r, others: list, today: str) -> str:
                        "address": {"@type": "PostalAddress", "addressLocality": r["city"] or "",
                                    "addressRegion": prov or "", "addressCountry": "ES"}},
           "performer": [{"@type": "MusicGroup", "name": a} for a in json.loads(r["artists"] or "[]")]}
+    if tags:
+        ld["genre"] = [t for t, _ in tags]
     if r["description"]:
         ld["description"] = r["description"]
     if img:
@@ -194,8 +199,8 @@ def _show_page(r, others: list, today: str) -> str:
 <h1>{e(title)}</h1>
 {f'<p class="artists">{e(", ".join(artists))}</p>' if artists else ""}
 <p class="meta when">{e(when(r)[0].upper() + when(r)[1:])}</p>
-<p class="meta">{e(place(r))}{f" · {e(r['price'])}" if r["price"] else ""}</p>
-{f'<div class="tags">{"".join(f"<span class=tag>{e(s)}</span>" for s in styles)}</div>' if styles else ""}
+<p class="meta">{f'<a href="{e(venue_url)}">{e(r["venue"])}</a>, ' + e(place(r)[len(r["venue"]):].lstrip(", ")) if venue_url and r["venue"] and place(r).startswith(r["venue"]) else e(place(r))}{f" · {e(r['price'])}" if r["price"] else ""}</p>
+{f'<div class="tags">{"".join(f"<a class=tag href={chr(34)}{e(u)}{chr(34)}>{e(t)}</a>" if u else f"<span class=tag>{e(t)}</span>" for t, u in tags)}</div>' if tags else ""}
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
 </div>{f'<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.remove()">' if img else ""}</article>
@@ -242,14 +247,14 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 
 
 FOOT = """<footer><a href="../">Agenda underground</a>: conciertos independientes y underground en España ·
-<a href="../provincias/">todas las provincias</a>. Comprueba siempre los datos en la fuente original.</footer>
+<a href="../provincias/">todas las provincias</a> · <a href="../estilo/">por estilo</a>. Comprueba siempre los datos en la fuente original.</footer>
 </div>
 </body>
 </html>
 """
 
 
-def _province_page(prov: str, shows: list, orgs: list, counts: dict) -> str:
+def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None) -> str:
     sl = slug(prov)
     url = f"{SITE_URL}{sl}/"
     n = len(shows)
@@ -278,8 +283,10 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict) -> str:
         if by_kind.get(k):
             items = []
             for o in by_kind[k]:
+                own = H.org_url(o["id"]) if H else None
                 link = o["web"] or (f"https://www.instagram.com/{o['ig']}/" if o["ig"] else "")
-                name = f'<a href="{e(link)}" rel="noopener" target="_blank">{e(o["name"])}</a>' if link else e(o["name"])
+                name = (f'<a href="{e(own)}">{e(o["name"])}</a>' if own else
+                        f'<a href="{e(link)}" rel="noopener" target="_blank">{e(o["name"])}</a>' if link else e(o["name"]))
                 items.append(f'<li>{name}{f" <span class=m>{e(o["city"])}</span>" if o["city"] and o["city"] != prov else ""}</li>')
             org_html += f'<h2>{e(ORG_KINDS_ES[k])}</h2><ul class="orgs">{"".join(items)}</ul>'
     others = "".join(f'<li><a href="../{e(slug(p))}/">{e(p)}</a> <span class="m">{c}</span></li>'
@@ -292,14 +299,26 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict) -> str:
     return (_head(f"Conciertos independientes en {prov} · Agenda underground", desc, url, extra) +
             f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <h1 class="big">Conciertos en {e(prov)}</h1>
-<p class="lead">{n} conciertos próximos fuera del circuito comercial en {e(prov)}: salas pequeñas, centros sociales,
-espacios autogestionados y promotoras independientes, de metal y punk a hip hop, jazz, electrónica o flamenco.
-Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
+<p class="lead">Conciertos fuera del circuito comercial en {e(prov)}: salas pequeñas, centros sociales,
+espacios autogestionados y promotoras independientes. {e(H.prov_intro(prov, shows)) + " " if H else f"{n} conciertos próximos. "}Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
 <nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a></nav>
+{H.prov_styles(prov) if H else ""}
 {body}
 {f'<p class="lead">Y {n - len(listed)} más: <a href="../?prov={e(sl)}">verlos en la agenda</a>.</p>' if n > len(listed) else ""}
 {org_html}
 <h2>Otras provincias</h2><ul class="provs">{others}</ul>
+""" + FOOT)
+
+
+def _empty_province(prov: str) -> str:
+    """A province that had shows and has none now: the page stays (links keep working), noindex."""
+    url = f"{SITE_URL}{slug(prov)}/"
+    return (_head(f"Conciertos independientes en {prov} · Agenda underground",
+                  f"Conciertos independientes en {prov}.", url, '<meta name="robots" content="noindex">\n') +
+            f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
+<h1 class="big">Conciertos en {e(prov)}</h1>
+<p class="lead">Ahora no hay conciertos próximos en {e(prov)} en la agenda.</p>
+<nav class="go"><a class="btn main" href="../">Ver la agenda</a><a class="btn" href="../provincias/">Otras provincias</a></nav>
 """ + FOOT)
 
 
@@ -376,6 +395,9 @@ def write(con, log=print) -> int:
     since = (dt.date.today() - dt.timedelta(days=PAGE_DAYS_BACK)).isoformat()
     rows = con.execute("SELECT * FROM events WHERE date>=? AND COALESCE(fit, 1)>0 ORDER BY date, time",
                        (since,)).fetchall()
+    from .hubs import Hubs
+    H = Hubs(con, rows, today)
+    H.write(SITE, log)
     by_day: dict[tuple, list] = {}
     for r in rows:
         by_day.setdefault((r["date"], r["province"]), []).append(r)
@@ -383,18 +405,20 @@ def write(con, log=print) -> int:
         others = [o for o in by_day[(r["date"], r["province"])] if o["key"] != r["key"]]
         others.sort(key=lambda o: (-(o["fit"] or 0), o["time"] or "99"))
         others = sorted(others[:SAME_DAY], key=lambda o: o["time"] or "99")
-        (out / f"{page_id(r['key'])}.html").write_text(_show_page(r, others, today))
-    # province pages (only provinces with upcoming shows: no empty pages)
+        (out / f"{page_id(r['key'])}.html").write_text(_show_page(r, others, today, H))
+    # province pages: indexed while they have upcoming shows; one that had a page keeps it (noindex)
     upcoming = [r for r in rows if r["date"] >= today and r["province"] in PROVINCES]
     by_prov: dict[str, list] = {}
     for r in upcoming:
         by_prov.setdefault(r["province"], []).append(r)
     counts = {p: len(v) for p, v in by_prov.items()}
-    for p in PROVINCES:  # pages of provinces that no longer have shows go away
-        old = SITE / slug(p) / "index.html"
-        if old.exists() and p not in by_prov:
-            old.unlink()
+    for p in PROVINCES:
+        if p not in by_prov and H._decide(f"{slug(p)}/", "prov", 0, 1, 1) is not None:
+            d = SITE / slug(p)
+            d.mkdir(exist_ok=True)
+            (d / "index.html").write_text(_empty_province(p))
     for prov, shows in by_prov.items():
+        H._decide(f"{slug(prov)}/", "prov", len(shows), 1, 1)
         orgs = [dict(o) | {"web": next((c["value"] for c in con.execute(
                     "SELECT value FROM channels WHERE org_id=? AND type='web'", (o["id"],))), None),
                            "ig": next((c["value"] for c in con.execute(
@@ -404,13 +428,13 @@ def write(con, log=print) -> int:
                                      "'collective','festival','media') ORDER BY name COLLATE NOCASE", (prov,))]
         d = SITE / slug(prov)
         d.mkdir(exist_ok=True)
-        (d / "index.html").write_text(_province_page(prov, shows, orgs, counts))
+        (d / "index.html").write_text(_province_page(prov, shows, orgs, counts, H))
     (SITE / "provincias").mkdir(exist_ok=True)
     (SITE / "provincias" / "index.html").write_text(_provinces_index(counts))
     # sitemap: the home page, province pages and upcoming shows (past ones are noindex)
     lm = f"<lastmod>{today}</lastmod><changefreq>daily</changefreq>"
-    urls = [f"<url><loc>{SITE_URL}</loc>{lm}</url>", f"<url><loc>{SITE_URL}provincias/</loc>{lm}</url>"] + [
-        f"<url><loc>{SITE_URL}{e(slug(p))}/</loc>{lm}</url>" for p in sorted(by_prov)] + [
+    con.commit()
+    urls = [f"<url><loc>{SITE_URL}</loc>{lm}</url>", f"<url><loc>{SITE_URL}provincias/</loc>{lm}</url>"] + H.sitemap() + [
         f"<url><loc>{SITE_URL}e/{e(page_id(r['key']))}</loc>"
         f"<lastmod>{dt.datetime.fromtimestamp(r['updated_at'] or 0).date().isoformat()}</lastmod></url>"
         for r in rows if r["date"] >= today]
@@ -419,6 +443,6 @@ def write(con, log=print) -> int:
                                       + "\n".join(urls) + "\n</urlset>\n")
     (SITE / "robots.txt").write_text(ROBOTS)
     n_orgs = con.execute("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES'").fetchone()[0]
-    (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today))
+    (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today) + H.llms())
     log(f"  páginas de concierto: {len(rows)}; de provincia: {len(by_prov)}; sitemap: {len(urls)} direcciones")
     return len(rows)

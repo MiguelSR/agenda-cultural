@@ -384,6 +384,23 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   JSON-LD next to the show's `MusicEvent`; the home's `WebSite`) and a visible date ("Datos actualizados
   el …" on show pages from the event's `updated_at`, today on province pages and the home's static
   block); the sitemap has `lastmod` for every URL.
+- **Subgenres** (`subgenres.py`; owner, 2026-12-06): people search "grindcore Madrid", "techno Bilbao";
+  our styles are broad on purpose. Each show gets subgenre tags from a dictionary (regexes over title
+  and description, with band and venue names removed, and never over conciertos.club's "description",
+  which is only its category) plus a free `subgenres` field Claude fills in the extraction prompts
+  (`events.tags`). Only in-scope subgenres (no trap/reggaeton). Shown as outlined tags on cards, found
+  by the agenda's search, `genre` in show pages' schema.org. The filters stay the 13 styles.
+- **Hub pages** (`hubs.py`; owner, 2026-12-06, GEO): a page per directory organisation (`/org/<slug>/`,
+  MusicVenue/Organization), per style × province (`/granada/metal/`) and per subgenre nationwide
+  (`/estilo/grindcore/`, index at `/estilo/`). Index rules (owner's thresholds): style and subgenre
+  pages enter with 5+ shows in the next 90 days and stay while 3+ (the 90 days for niche searches like
+  "punk Almería"); organisations while they have 1+ upcoming or 3+ shows in the last 180 days;
+  provinces while they have shows. `seo_pages` remembers what was indexed (no flapping) and every page
+  that ever existed: it is still written, `noindex`, instead of a 404 (province pages were deleted
+  before). Province pages open with a paragraph naming their styles and subgenres, link their style
+  pages and their organisations' pages. **Nothing of this in the agenda/home** (owner: no SEO-looking
+  link blocks): links only where natural (show → its venue, tags → style/subgenre page, footer
+  "por estilo"). First build: 366 org pages (289 indexed), 106 style × province, 34 subgenres.
 - **Link previews and basic SEO** (owner, 2026-12-05): description, canonical, Open Graph +
   `twitter:card` with `site/og.png` (1200×630, made once with Pillow, Helvetica Neue, site colours),
   favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`), a schema.org `WebSite`. Show pages

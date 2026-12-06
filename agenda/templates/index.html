@@ -125,6 +125,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .ev .desc { font-size: 13px; margin-top: 3px; }
 .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
 .tag { font-size: 11px; background: var(--chip); border-radius: 4px; padding: 1px 6px; }
+.tag.sub { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .src { font-size: 12px; margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; }
 .src a { color: var(--accent); text-decoration: none; }
 .ev img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--chip); }
@@ -695,7 +696,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     if ((e.f ?? 1) === 0) return false;  // mainstream, tributes, party nights: never shown
     if (st.styles.size && !e.g.some((g) => st.styles.has(g))) return false;
     if (st.q) {
-      e._h ??= norm([e.ti, e.a.join(" "), e.v, e.c, e.p, e.de, e.s.map((s) => s.a).join(" ")].join(" "));
+      e._h ??= norm([e.ti, e.a.join(" "), e.v, e.c, e.p, e.de, e.s.map((s) => s.a).join(" "),
+        (e.sg || []).map((s) => D.sub[s] || s).join(" ")].join(" "));
       if (!e._h.includes(st.q)) return false;
     }
     return true;
@@ -707,7 +709,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   function card(e) {
     const where = [e.v, e.c && e.c !== e.v ? e.c : null, e.p && e.p !== e.c ? e.p : null].filter(Boolean).join(" · ");
     const artists = e.a.filter((a) => norm(a) !== norm(e.ti)).join(", ");
-    const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(styleName(g))}</span>`).join("");
+    const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(styleName(g))}</span>`).join("") +
+      (e.sg || []).map((s) => `<span class="tag sub">${esc(D.sub[s] || s)}</span>`).join("");
     const seenSrc = new Set();  // two pages of the same website: one link
     const srcs = e.s.map((s) => [s.u, s.t === "ig" && s.a ? "@" + s.a : s.t === "web" && s.a ? T.webOf(s.a) : SRC[s.t] || s.t])
       .filter(([, l]) => !seenSrc.has(l) && seenSrc.add(l))

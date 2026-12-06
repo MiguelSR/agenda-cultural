@@ -25,6 +25,7 @@ EVENT = {
         "venue": {"type": "string"}, "city": {"type": "string"},
         "province": {"type": "string", "enum": [""] + list(PROVINCES)},
         "genres": {"type": "array", "items": {"type": "string", "enum": list(STYLES)}},
+        "subgenres": {"type": "array", "items": {"type": "string"}},
         "price": {"type": "string"},
         "fit": {"type": "integer", "minimum": 0, "maximum": 3},
         "description": {"type": "string", "description": "Spanish, max 25 words"},
@@ -55,6 +56,9 @@ RULES = """Rules:
   that venue). province must be one of the allowed Spanish provinces.
 - fit: 3 core underground (metal, hardcore, punk, DIY, CSA), 2 independent/niche (incl. flamenco,
   jazz, experimental), 1 generalist, 0 mainstream pop / reggaeton / trap / tribute / nightclub party.
+- subgenres: the specific subgenres the text names or makes plain (grindcore, stoner, crust, black
+  metal, techno, drum and bass, boom bap, free jazz…), lowercase, as people write them; [] if none.
+  Don't guess them from band names you don't know.
 - price like "10 €", "gratis", "socios", or ''. artists: real performer names, not handles: turn
   "@wearenoviembre" into "Noviembre" when the post makes the name clear; otherwise the handle without @.
 - title: the bill as people would say it ("Liturgy + Simón del Desierto"), not a description.
