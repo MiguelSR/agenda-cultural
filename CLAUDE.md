@@ -147,6 +147,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Calderón, 23 Jan 2027, missing): rock/metal agenda of all Spain, ~50 shows a page over 20+ pages
   (`?pag=N`). Listings now read their next pages too (`listings.read_all`, up to 40). Its robots.txt
   disallows the filtered views and `?ical=`: not used.
+  Its legal notice forbids reproducing its own content for commercial ends without permission (owner:
+  "no le robemos las imágenes"): only facts are taken (date, bill, venue, price), never its images or
+  article text; listings never store an image (`listings.py`), so its shows have none unless another
+  source brings one.
 - Listings with countdowns ("⏳ Faltan 12 días", "HOY") have them stripped before chunking, so a chunk
   keeps its hash from one day to the next.
 - **Sitemaps for infinite-scroll agendas** (owner, 2026-12-06: Apolo's agenda loads more shows as you
