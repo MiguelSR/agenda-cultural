@@ -93,6 +93,7 @@ class Hubs:
             self.ch.setdefault(c["org_id"], {}).setdefault(c["type"], c["value"])
         self.org_ev: dict[int, list] = {}   # org id → [(event row, role)]
         self.venue_of: dict[str, int] = {}  # event key → venue org id
+        self.organisers_of: dict[str, list] = {}  # event key → organiser org ids
         by_key = {r["key"]: r for r in rows}
         for oe in con.execute("SELECT org_id, event_key, role FROM org_events"):
             r = by_key.get(oe["event_key"])
@@ -103,6 +104,8 @@ class Hubs:
                 lst.append((r, oe["role"]))
             if oe["role"] == "venue":
                 self.venue_of.setdefault(r["key"], oe["org_id"])
+            elif oe["role"] == "organiser":
+                self.organisers_of.setdefault(r["key"], []).append(oe["org_id"])
         self.indexed: dict[str, bool] = {}  # path → indexed, for every hub page written this build
 
     # --- index decisions -------------------------------------------------------------------------
@@ -121,6 +124,15 @@ class Hubs:
     def org_url(self, org_id) -> str | None:
         p = self.org_path.get(org_id)
         return f"/{p}" if p and p in self.indexed else None
+
+    def organizers(self, key: str) -> list[dict]:
+        """schema.org organizers of a show: the directory organisations that organise it."""
+        from .pages import SITE_URL
+        out = []
+        for oid in dict.fromkeys(self.organisers_of.get(key, [])):
+            o, u = self.orgs[oid], self.org_url(oid)
+            out.append({"@type": "Organization", "name": o["name"], **({"url": SITE_URL + u[1:]} if u else {})})
+        return out
 
     def style_url(self, prov: str, style: str) -> str | None:
         from .pages import slug
@@ -255,7 +267,7 @@ class Hubs:
                 + body + deeper(foot))
 
     def _org_page(self, o: dict, path: str) -> str:
-        from .pages import SITE_URL, e, slug
+        from .pages import SITE_URL, e, event_ld, slug
         oid = o["id"]
         evs = sorted(self.org_ev.get(oid, []), key=lambda x: (x[0]["date"], x[0]["time"] or "99"))
         up = [r for r, _ in evs if r["date"] >= self.today]
@@ -315,9 +327,7 @@ class Hubs:
               ("address" if o["kind"] == "venue" else "areaServed"): (
                   {"@type": "PostalAddress", "addressLocality": o["city"] or "", "addressRegion": o["province"] or "",
                    "addressCountry": "ES"} if o["kind"] == "venue" else (o["province"] or "España")),
-              "event": [{"@type": "MusicEvent", "name": r["title"] or "Concierto",
-                         "startDate": r["date"] + (f"T{r['time']}" if r["time"] else ""),
-                         "url": f"{SITE_URL}e/{r['key'].replace('|', '_')}"} for r in up[:20]]}
+              "event": [event_ld(r, self) for r in up[:20]]}
         if not ld["event"]:
             del ld["event"]
         title = f"{o['name']}{' (' + (o['city'] or o['province']) + ')' if (o['city'] or o['province']) else ''}"

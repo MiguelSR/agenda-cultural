@@ -126,6 +126,69 @@ ul.provs a{color:var(--ink);text-decoration:none}ul.provs a:hover{text-decoratio
 @media (max-width:560px){.card{grid-template-columns:1fr}.card img{width:auto;max-width:100%;max-height:240px;order:-1;justify-self:center}h1{font-size:22px}}"""
 
 
+def _iso(day: str, hm: str | None, plus_h: int = 0) -> str:
+    """A show's date, or date and time with Madrid's UTC offset (Google warns without a time zone)."""
+    if not hm:
+        return day
+    t = dt.datetime.fromisoformat(f"{day}T{hm[:5]}").replace(tzinfo=MADRID) + dt.timedelta(hours=plus_h)
+    return t.isoformat(timespec="minutes")
+
+
+def _offer(r, url: str) -> dict | None:
+    """schema.org Offer from the free-text price ("15 €", "16,50€", "Desde 38,99 €", "gratis")."""
+    p = (r["price"] or "").lower()
+    o = {"@type": "Offer", "url": url, "priceCurrency": "EUR"}
+    if "agotad" in p:
+        o["availability"] = "https://schema.org/SoldOut"
+    m = re.search(r"(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)", p)
+    if m:
+        o["price"] = m.group(1).replace(",", ".")
+    elif re.search(r"gratis|libre|gratuit|free", p):
+        o["price"] = "0"
+    return o if len(o) > 3 else None
+
+
+def event_ld(r, H=None, title: str | None = None) -> dict:
+    """schema.org MusicEvent of a show, for its page and the organisations' pages.
+
+    endDate isn't known: the same day for shows without a time, else 3 h after the start (an estimate;
+    Google asks for it). The organizer is the organisers we know, else the venue (it hosts the show).
+    The image is the poster, else the site's preview image."""
+    url = f"{SITE_URL}e/{page_id(r['key'])}"
+    title = title or title_of(r)
+    prov = r["province"]
+    img = r["image_url"] if (r["image_url"] or "").startswith("https://") else SITE_URL + "og.png"
+    place_ = {"@type": "Place", "name": r["venue"] or r["city"] or prov,
+              "address": {"@type": "PostalAddress", "addressLocality": r["city"] or "",
+                          "addressRegion": prov or "", "addressCountry": "ES"}}
+    ld = {"@type": "MusicEvent", "name": title, "url": url,
+          "startDate": _iso(r["date"], r["time"]), "endDate": _iso(r["date"], r["time"], 3),
+          "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+          "eventStatus": "https://schema.org/EventScheduled", "location": place_, "image": [img]}
+    artists = json.loads(r["artists"] or "[]")
+    if artists:
+        ld["performer"] = [{"@type": "MusicGroup", "name": a} for a in artists]
+    if r["description"]:
+        ld["description"] = r["description"]
+    if H:
+        tags = [t for t, _ in H.tag_links(r)]
+        if tags:
+            ld["genre"] = tags
+    orgs = H.organizers(r["key"]) if H else []
+    if orgs:
+        ld["organizer"] = orgs
+    elif r["venue"]:
+        ld["organizer"] = {"@type": "Organization", "name": r["venue"],
+                           **({"url": SITE_URL + H.org_url(H.venue_of[r["key"]])[1:]}
+                              if H and r["key"] in H.venue_of and H.org_url(H.venue_of[r["key"]]) else {})}
+    offer_url = next((x["url"] for x in json.loads(r["sources"] or "[]")
+                      if x.get("url") and x.get("type") != "cc"), url)
+    off = _offer(r, offer_url)
+    if off:
+        ld["offers"] = off
+    return ld
+
+
 def _show_page(r, others: list, today: str, H=None) -> str:
     pid = page_id(r["key"])
     title = title_of(r)
@@ -149,20 +212,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     prov = r["province"]
     day_url = f"../?desde={r['date']}&hasta={r['date']}"
     prov_url = f"../?prov={slug(prov)}&desde={r['date']}&hasta={r['date']}" if prov else ""
-    ld = {"@context": "https://schema.org", "@type": "MusicEvent", "name": title,
-          "startDate": r["date"] + (f"T{r['time']}" if r["time"] else ""), "url": url,
-          "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-          "eventStatus": "https://schema.org/EventScheduled",
-          "location": {"@type": "Place", "name": r["venue"] or r["city"] or prov,
-                       "address": {"@type": "PostalAddress", "addressLocality": r["city"] or "",
-                                   "addressRegion": prov or "", "addressCountry": "ES"}},
-          "performer": [{"@type": "MusicGroup", "name": a} for a in json.loads(r["artists"] or "[]")]}
-    if tags:
-        ld["genre"] = [t for t, _ in tags]
-    if r["description"]:
-        ld["description"] = r["description"]
-    if img:
-        ld["image"] = img
+    ld = {"@context": "https://schema.org", **event_ld(r, H, title)}
     upd = dt.datetime.fromtimestamp(r["updated_at"] or 0, MADRID)
     more = "".join(
         f'<li><span class="t">{e(o["time"] or "")}</span><span><a href="{e(page_id(o["key"]))}">{e(title_of(o))}</a>'
