@@ -332,6 +332,15 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   older run when a newer one starts; both build from the same released DB. A push re-reads
   conciertos.club only when the DB's last full read is over 24 h old (`cloud --fresh-hours 24`; the
   first push deploy spent 5½ of its 6 min there, the Mac's read being 14 h old).
+- **Backups and a publish check** (owner, 2026-12-07: "si por error te cargases la base de datos…"). The
+  `data` release holds only the latest copy and the daily run publishes by itself, so a broken database
+  would have replaced the only good one. Now `backup.sh` (run by `run-daily.sh` before the run) keeps a
+  dated gzip of the database in `data/backups/` and as an asset of the `backups` release on GitHub, 14
+  days each (the repo is public, but so is the `data` release already). `publish.sh` first runs
+  `agenda check --against` the published copy: SQLite's integrity check and no loss over 10% of events,
+  orgs or accounts (20% of upcoming events); else it uploads nothing. `AGENDA_FORCE_PUBLISH=1` for a
+  deliberate cut. Restore: gunzip a copy over `data/agenda.db`, then `./publish.sh`. No Time Machine
+  on this Mac.
 - Moving the non-Instagram sources (webs, radar, network) to GitHub was considered (2026-11-30): it
   needs a subscription token (`claude setup-token`) as a repo secret and two writers of the DB. The
   owner chose to keep it as is: the Mac runs everything, GitHub only refreshes conciertos.club.

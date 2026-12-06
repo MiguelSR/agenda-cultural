@@ -84,7 +84,19 @@ After a build, open `site/index.html` directly (it reads `site/data.js`, so it w
 | `merge [--apply]` | list (or join) duplicate organisations |
 | `build` | write `site/data.js` (and today's growth snapshot) |
 | `status` | accounts, network size and growth, today's budget use |
+| `guide` | Córdoba Rock's Guía del Rock: associations and venues for the network |
+| `check [--against DB]` | integrity and no large loss against another database (used by `publish.sh`) |
 | `daily` | all of the above in a sensible order |
+
+### Backups
+
+`backup.sh` (run before each daily run) keeps a dated copy in `data/backups/` and in the `backups`
+release on GitHub, 14 days each. `publish.sh` refuses to upload a database that fails `check` against
+the published one (`AGENDA_FORCE_PUBLISH=1` to override). To restore:
+
+```bash
+gunzip -c data/backups/agenda-YYYY-MM-DD.db.gz > data/agenda.db && ./publish.sh
+```
 
 ### Tests
 
