@@ -21,7 +21,8 @@ REREAD_DAYS = 30
 MAX_DIR_PAGES = 10
 SOCIAL = re.compile(r"facebook\.|instagram\.|twitter\.|x\.com|tiktok\.|youtube\.|youtu\.be|spotify\.|ivoox\.|"
                     r"bandcamp\.|soundcloud\.|google\.|goo\.gl|wa\.me|whatsapp|t\.me|gmpg\.org|wordpress\.|"
-                    r"giglon|entradium|dice\.fm|wegow|ticketmaster|eventbrite|linktr\.ee", re.I)
+                    r"giglon|entradium|dice\.fm|wegow|ticketmaster|eventbrite|linktr\.ee|bit\.ly|allmylinks|beacons\.ai|"
+                    r"linkin\.bio|taplink|campsite\.bio", re.I)
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS guide (
@@ -54,8 +55,15 @@ def _field(lines: list[str], *labels: str) -> str:
 
 
 def province(name: str) -> str | None:
+    """'Araba', 'Balears, Illes', 'Coruña, A' (INE's order) → our province names."""
     from .geo import _province
-    return _province({"araba": "Álava", "gipuzkoa": "Gipuzkoa"}.get(name.strip().lower(), name)) if name else None
+    if not name:
+        return None
+    name = name.strip()
+    m = re.fullmatch(r"(.+), (A|Illes|Les|La|Las|Los|El|O)", name)
+    if m:
+        name = f"{m[2]} {m[1]}"
+    return _province({"araba": "Álava"}.get(name.lower(), name))
 
 
 def links(page: str) -> list[str]:

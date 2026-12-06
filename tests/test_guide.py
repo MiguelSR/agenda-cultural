@@ -23,6 +23,7 @@ def test_venue_entry_fields_with_colons():
     e = guide.parse(page, set())
     assert (e["name"], e["city"], e["province"], e["type"]) == ("Anden 56", "Burgos", "Burgos", "Sala de conciertos")
     assert guide.province("Araba") == "Álava" and guide.province("Illes Balears") == "Baleares"
+    assert guide.province("Balears, Illes") == "Baleares" and guide.province("Coruña, A") == "A Coruña"
 
 
 def test_associations_join_the_network_as_scene_organisers(con):
