@@ -266,6 +266,11 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 
 **Site**
 - `data.js` (not JSON) so the page works from `file://`. Filter state in localStorage (try/catch).
+- **Compact filters** (owner, 2026-12-06: the rows of date buttons and style chips were too much at
+  first sight, above all on phones): dates are one `<select>` (Hoy, Este finde, Próximos 7/30 días,
+  Todas las fechas, Elegir fechas…); "Elegir fechas…" shows two date fields prefilled with the range
+  shown until then, and a shared link with dates arrives in that mode. Styles are one dropdown button
+  ("Todos los estilos", "Metal, Punk", "3 estilos") with a checklist that stays open while choosing.
 - Province filter is a type-ahead multi-select (owner, 2026-11-28: scrolling a 52-item list was
   awkward): typing matches the start of any word, accents ignored; chips remove; none = all.
   Each province's count is what selecting it would show (current dates, styles, search; owner,
@@ -374,10 +379,12 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 - **About / contact** (`#acerca`, footer link and "Acerca de" in the header — the footer is hard to
   reach under the infinite list; owner, 2026-12-05. It also says why: ad-ridden listings or social
   media, and that today's AI-assisted tools made an ad-free one cheap to build; owner, 2026-12-05): what the site is, that it's
-  non-profit, where the data comes from, that Claude can be wrong, the owner's email for
-  additions/corrections/removals (the address the owner chose; never write it in plain text anywhere
-  in this public repo), and a link to Metal Atlas. The address is never in the HTML or script as text: stored reversed
-  and XOR-ed (`MAILX`) and assembled into a `mailto:` only when "Mostrar correo" is pressed.
+  non-profit, where the data comes from, that Claude can be wrong, a contact address for
+  additions/corrections/removals (never write it in plain text anywhere in this public repo), and a link
+  to Metal Atlas. The ad-free point is phrased as what the reader gets, never as a jab at sites that live
+  off ads (owner, 2026-12-06). The address is the site's own mailbox (owner, 2026-12-06), stored reversed
+  and XOR-ed (`MAILX`) and put into the text as a `mailto:` link when the about page opens (no "show"
+  button any more), so it is never in the HTML or script as text.
 - **No public API** (removed 2026-12-05, owner: "no la necesito"). There was one from 2026-12-01
   (`site/api/events.json` + `places.json` with Nominatim coordinates per town, a JS client and docs).
   Dropped after talking about legal risk: republishing the whole aggregate in bulk, conciertos.club's

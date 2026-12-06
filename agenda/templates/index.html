@@ -84,6 +84,21 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .prov li[aria-selected="true"] { background: var(--chip); }
 .prov li.on::before { content: "✓"; color: var(--accent); }
 .prov li.none { color: var(--muted); cursor: default; }
+.when { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.when[hidden], #custom[hidden] { display: none; }
+#custom { display: inline-flex; gap: 4px; align-items: center; } #custom .dash { color: var(--muted); }
+.dd { position: relative; }
+.dd > button { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 5px 10px; cursor: pointer; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd > button.set { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+.dd ul { position: absolute; top: calc(100% + 4px); left: 0; z-index: 10; width: min(260px, 86vw); margin: 0;
+  list-style: none; max-height: 55vh; overflow: auto; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.dd li { display: flex; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+.dd li:hover { background: var(--chip); }
+.dd li::before { content: ""; width: 1em; color: var(--accent); }
+.dd li[aria-selected="true"]::before { content: "✓"; }
+.dd li.clear { color: var(--muted); border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; }
 .count { color: var(--muted); font-size: 13px; margin: 14px 0 0; }
 .static h2 { font-size: 18px; margin: 22px 0 4px; } .static h3 { font-size: 15px; margin: 16px 0 2px; }
 .static p { margin: 3px 0; font-size: 15px; } .static a { color: var(--ink); } .static .provs { line-height: 1.9; }
@@ -240,16 +255,23 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       </div>
       <input type="search" id="q" placeholder="Buscar grupo, sala, ciudad…" data-i18n-ph="search">
     </div>
-    <div class="row" id="dateRow">
-      <label class="lbl" data-i18n="when">Cuándo</label>
-      <button class="qbtn" data-range="today" data-i18n="today">Hoy</button>
-      <button class="qbtn" data-range="weekend" data-i18n="weekendShort">Este finde</button>
-      <button class="qbtn" data-range="7" data-i18n="d7">7 días</button>
-      <button class="qbtn" data-range="30" data-i18n="d30">30 días</button>
-      <button class="qbtn" data-range="all" data-i18n="all">Todo</button>
-      <input type="date" id="from" aria-label="Desde" data-i18n-aria="from"> <input type="date" id="to" aria-label="Hasta" data-i18n-aria="to">
+    <div class="row">
+      <span class="when" id="dateRow">
+        <select id="when" aria-label="Cuándo" data-i18n-aria="when">
+          <option value="today" data-i18n="today">Hoy</option>
+          <option value="weekend" data-i18n="weekendShort">Este finde</option>
+          <option value="7" data-i18n="d7">Próximos 7 días</option>
+          <option value="30" data-i18n="d30">Próximos 30 días</option>
+          <option value="all" data-i18n="all">Todas las fechas</option>
+          <option value="custom" data-i18n="custom">Elegir fechas…</option>
+        </select>
+        <span id="custom" hidden><input type="date" id="from" aria-label="Desde" data-i18n-aria="from"><span class="dash">–</span><input type="date" id="to" aria-label="Hasta" data-i18n-aria="to"></span>
+      </span>
+      <div class="dd" id="styleBox">
+        <button type="button" id="styleBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="styleList"></button>
+        <ul id="styleList" role="listbox" aria-multiselectable="true" hidden></ul>
+      </div>
     </div>
-    <div class="row" id="styleRow"><label class="lbl" data-i18n="style">Estilo</label></div>
   </section>
 
   <main id="agenda">
@@ -297,7 +319,6 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   <main id="about" hidden>
     <div class="row" style="margin-top:16px"><button class="chip" id="aboutBack" data-i18n="back">← Volver</button></div>
     <div id="aboutText"></div>
-    <p class="mail"><button class="qbtn" id="mailBtn" data-i18n="showMail">Mostrar correo</button> <span id="mailOut"></span></p>
   </main>
 
   <div class="toast" id="toast" role="status" hidden></div>
@@ -318,13 +339,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const I18N = {
     es: {
       dir: "Directorio", provinces: "Provincias", province: "Provincia", search: "Buscar grupo, sala, ciudad…",
-      when: "Cuándo", today: "Hoy", weekendShort: "Este finde", d7: "7 días", d30: "30 días", all: "Todo",
+      when: "Cuándo", today: "Hoy", weekendShort: "Este finde", d7: "Próximos 7 días", d30: "Próximos 30 días", all: "Todas las fechas", custom: "Elegir fechas…",
+      allStyles: "Todos los estilos", nStyles: (n) => `${n} estilos`, clearStyles: "Quitar todos",
       from: "Desde", to: "Hasta", style: "Estilo", fit3: "escena", fit2: "independiente / nicho", fit1: "generalista",
       loading: "Cargando más…", promoters: "Promotoras", venues: "Salas", collectives: "Colectivos / CSA",
       festivals: "Festivales", media: "Medios / agendas", back: "← Volver",
       updated: "actualizado", allProv: "Todas las provincias", addProv: "Añadir provincia…", noProv: "Ninguna provincia empieza así",
       aboutShort: "Acerca de", homeTitle: "Volver al inicio sin filtros",
-      about: "acerca de · contacto", byProv: "conciertos por provincia", showMail: "Mostrar correo",
+      about: "acerca de · contacto", byProv: "conciertos por provincia",
       aboutHtml: `<h2>Agenda underground</h2>
         <p>Una agenda de conciertos y eventos independientes y no comerciales en España: los de salas
         pequeñas, centros sociales, espacios autogestionados y promotoras independientes, sea cual sea el estilo,
@@ -332,11 +354,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         hay publicidad, no se vende nada y no se recogen datos de quien la visita.</p>
         <p>Nació porque muchos de estos conciertos solo se anuncian en Instagram o Facebook, y no todo el mundo
         quiere o puede estar ahí.</p>
-        <p>Además, casi todas las webs de agenda de conciertos están plagadas de publicidad, y el perjudicado
-        al final es quien las usa: o pasa por el aro de las redes sociales o tiene que buscar en agregadores
-        llenos de anuncios. Esta web está hecha de otra forma: texto sencillo, sin publicidad y pensada para
-        quien la usa. Las herramientas de desarrollo con inteligencia artificial de hoy han permitido hacerla
-        con un coste muy bajo, y así puede ser útil para todo el mundo sin tener que vivir de los anuncios.</p>
+        <p>También quería que fuera cómoda de usar y sin anuncios: texto sencillo, rápida y pensada para quien
+        la consulta. Las herramientas de desarrollo con inteligencia artificial de hoy permiten hacer y mantener
+        algo así con un coste muy bajo, y eso es lo que permite ofrecerla sin publicidad.</p>
         <h3>De dónde salen los datos</h3>
         <ul><li>Publicaciones públicas de Instagram de salas, promotoras, colectivos y festivales, leídas sin
         cuenta y con mucha pausa entre una y otra.</li>
@@ -349,7 +369,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         Se puede ver en la pestaña <b>Red</b>; qué se lee de cada una, y cuándo, está en el <a href="#directorio">Directorio</a>.</p>
         <h3>Contacto</h3>
         <p>¿Organizas algo y quieres que aparezca, o que corrijamos o quitemos algo? ¿Falta un concierto o
-        una sala? Escribe y se atiende enseguida.</p>
+        una sala? Escribe a <span class="mailto"></span> y se atiende enseguida.</p>
         <p>Del mismo autor: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         un mapa interactivo de unas 200.000 bandas de metal, con un juego para adivinar grupos.</p>`,
       remove: "Quitar", share: "Compartir", evLink: "enlace", evLinkTitle: "Enlace a este concierto",
@@ -378,13 +398,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     },
     en: {
       dir: "Directory", provinces: "Provinces", province: "Province", search: "Search band, venue, city…",
-      when: "When", today: "Today", weekendShort: "This weekend", d7: "7 days", d30: "30 days", all: "All",
+      when: "When", today: "Today", weekendShort: "This weekend", d7: "Next 7 days", d30: "Next 30 days", all: "Any date", custom: "Pick dates…",
+      allStyles: "All styles", nStyles: (n) => `${n} styles`, clearStyles: "Clear all",
       from: "From", to: "To", style: "Style", fit3: "scene", fit2: "independent / niche", fit1: "general",
       loading: "Loading more…", promoters: "Promoters", venues: "Venues", collectives: "Collectives / squats",
       festivals: "Festivals", media: "Media / listings", back: "← Back",
       updated: "updated", allProv: "All provinces", addProv: "Add province…", noProv: "No province starts like that",
       aboutShort: "About", homeTitle: "Back to the start, without filters",
-      about: "about · contact", byProv: "shows by province", showMail: "Show email",
+      about: "about · contact", byProv: "shows by province",
       aboutHtml: `<h2>Agenda underground</h2>
         <p>A listing of independent, non-commercial concerts and events in Spain: those of small venues,
         social centres, self-managed (DIY) spaces and independent promoters, whatever the style, from metal and
@@ -392,11 +413,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         for sale, and no data is collected about visitors.</p>
         <p>It exists because many of these shows are only announced on Instagram or Facebook, and not
         everyone wants to or can be there.</p>
-        <p>On top of that, almost every concert listing site is full of advertising, and the one who loses in
-        the end is the person using it: either they go through social media or they search aggregators packed
-        with ads. This site is made differently: plain text, no ads, built for the people who use it. Today's
-        AI-assisted development tools made it possible to build it at a very low cost, so it can be useful to
-        everyone without having to live off advertising.</p>
+        <p>It is also meant to be comfortable to use and free of ads: plain text, quick, made for the people
+        who read it. Today's AI-assisted development tools make building and running something like this very
+        cheap, and that is what lets it go without advertising.</p>
         <h3>Where the data comes from</h3>
         <ul><li>Public Instagram posts by venues, promoters, collectives and festivals, read without an
         account and with long pauses between requests.</li>
@@ -409,7 +428,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         they mention. See the <b>Network</b> tab; what is read from each one, and when, is in the <a href="#directorio">Directory</a>.</p>
         <h3>Contact</h3>
         <p>Do you organise something and want it listed, corrected or removed? Is a show or a venue missing?
-        Write, and it will be dealt with quickly.</p>
+        Write to <span class="mailto"></span> and it will be dealt with quickly.</p>
         <p>By the same author: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         an interactive map of some 200,000 metal bands, with a name-that-band game.</p>`,
       remove: "Remove", share: "Share", evLink: "link", evLinkTitle: "Link to this show",
@@ -477,7 +496,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   // a link shows what its sender saw ("este finde" means the sender's weekend). ?e=<id> points at one
   // show. A link opened here applies for that visit and isn't saved until the reader changes a filter;
   // reloading one's own URL keeps one's own relative range ("30 días" from today).
-  const MAILX = [71, 69, 73, 4, 70, 67, 75, 71, 77, 106, 29, 18, 88, 89, 70, 79, 95, 77, 67, 71];
+  const MAILX = [89, 79, 4, 78, 68, 95, 69, 88, 77, 88, 79, 78, 68, 95, 75, 78, 68, 79, 77, 75, 106, 88, 79, 94, 89, 75, 71, 72, 79, 93];
   const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const qs = new URLSearchParams(location.search);
   // Only our own parameters make a shared link: ?fbclid=, ?utm_source=… from social media don't
@@ -498,7 +517,6 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       if (!st.from && !st.to) st.range = "all";
       $("q").value = qs.get("q") || ""; st.q = norm($("q").value);
     }
-    $("from").value = st.from; $("to").value = st.to;
   }
   // The address bar stays clean while the filters are the defaults (owner, 2026-12-05: query params on
   // every visit were annoying); "Compartir" always builds the full link with absolute dates.
@@ -614,15 +632,29 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   document.addEventListener("click", (e) => { if (!$("provBox").contains(e.target)) { pin.value = ""; openProv(false); } });
   drawProvChips();
 
-  // Styles
-  const styleRow = $("styleRow");
-  for (const [k, label] of Object.entries(D.styles)) {
-    const b = document.createElement("button");
-    b.className = "chip"; b.textContent = styleName(k); b.dataset.style = k;
-    b.setAttribute("aria-pressed", st.styles.has(k));
-    b.onclick = () => { st.styles.has(k) ? st.styles.delete(k) : st.styles.add(k); b.setAttribute("aria-pressed", st.styles.has(k)); save(); render(); };
-    styleRow.appendChild(b);
+  // Styles: one multi-select dropdown (owner, 2026-12-05: a row of chips was too much at first sight)
+  const styleBtn = $("styleBtn"), styleList = $("styleList");
+  function drawStyles() {
+    const on = Object.keys(D.styles).filter((k) => st.styles.has(k));
+    styleBtn.textContent = (!on.length ? T.allStyles : on.length <= 2 ? on.map(styleName).join(", ") : T.nStyles(on.length)) + " ▾";
+    styleBtn.classList.toggle("set", on.length > 0);
+    styleList.innerHTML = (on.length ? `<li role="option" class="clear" data-s="">${esc(T.clearStyles)}</li>` : "") +
+      Object.keys(D.styles).map((k) => `<li role="option" data-s="${esc(k)}" aria-selected="${st.styles.has(k)}">${esc(styleName(k))}</li>`).join("");
   }
+  function openStyles(open) {
+    styleList.hidden = !open; styleBtn.setAttribute("aria-expanded", open);
+  }
+  styleBtn.onclick = () => openStyles(styleList.hidden);
+  styleList.addEventListener("click", (e) => {
+    e.stopPropagation();  // the list is redrawn: keep it open for more choices
+    const li = e.target.closest("li"); if (!li) return;
+    const k = li.dataset.s;
+    if (!k) st.styles = new Set(); else st.styles.has(k) ? st.styles.delete(k) : st.styles.add(k);
+    drawStyles(); save(); render();
+  });
+  document.addEventListener("click", (e) => { if (!styleList.hidden && !e.target.closest("#styleBox")) openStyles(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !styleList.hidden) { openStyles(false); styleBtn.focus(); } });
+  drawStyles();
 
   // Dates
   function rangeBounds() {
@@ -639,11 +671,23 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       default: return [iso(today), "9999"];
     }
   }
-  for (const b of $("dateRow").querySelectorAll(".qbtn")) {
-    b.onclick = () => { st.range = b.dataset.range; st.from = st.to = ""; $("from").value = $("to").value = ""; save(); render(); };
+  // Dates: one select; "Elegir fechas…" shows two date fields, prefilled with the range shown until then
+  function drawWhen() {
+    const custom = !!(st.from || st.to) || $("when").value === "custom";
+    $("when").value = custom ? "custom" : st.range;
+    $("custom").hidden = !custom;
+    $("from").value = st.from; $("to").value = st.to;
   }
+  $("when").onchange = (e) => {
+    if (e.target.value === "custom") {
+      const [a, b] = rangeBounds();
+      st.from = a === "0000" ? iso(today) : a; st.to = b === "9999" ? "" : b;
+    } else { st.range = e.target.value; st.from = st.to = ""; save(); }
+    drawWhen(); render();
+  };
   $("from").onchange = (e) => { st.from = e.target.value; render(); };
   $("to").onchange = (e) => { st.to = e.target.value; render(); };
+  drawWhen();
   let qTimer; $("q").oninput = (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { st.q = norm(e.target.value); render(); }, 150); };
 
   function save() {
@@ -686,7 +730,6 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   function render() {
     if (!firstRender) { touched = true; focusId = ""; if (shared) { shared = false; save(); } }
     syncURL();
-    for (const b of $("dateRow").querySelectorAll(".qbtn")) b.setAttribute("aria-pressed", !st.from && !st.to && b.dataset.range === st.range);
     if (!$("directory").hidden) return renderDir();
     const [a, b] = rangeBounds();
     const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e));
@@ -775,7 +818,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     $("filters").hidden = which === "net";
     $("tabAgenda").setAttribute("aria-pressed", which === "agenda"); $("tabDir").setAttribute("aria-pressed", which === "dir");
     $("tabNet").setAttribute("aria-pressed", which === "net");
-    $("dateRow").style.display = which === "dir" ? "none" : "";
+    $("dateRow").hidden = which === "dir";
     if (which === "net") { history.replaceState(null, "", "#red"); showNet(); }
     else { if (location.hash === "#red") history.replaceState(null, "", location.pathname); netStop(); render(); }
   }
@@ -1010,16 +1053,23 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     for (const el of [$("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
       el.hidden = on;
     $("about").hidden = !on;
-    if (on) { $("aboutText").innerHTML = T.aboutHtml; window.scrollTo(0, 0); } else tab(false);
+    if (on) {
+      $("aboutText").innerHTML = T.aboutHtml;
+      // The address is never in the HTML as text: assembled here, after render, against harvesting bots
+      const m = MAILX.map((c) => String.fromCharCode(c ^ 0x2a)).reverse().join("");
+      for (const slot of $("aboutText").querySelectorAll(".mailto")) {
+        const a = document.createElement("a"); a.href = "mai" + "lto:" + m; a.textContent = m; slot.replaceWith(a);
+      }
+      window.scrollTo(0, 0);
+    } else tab(false);
   }
   $("aboutTop").onclick = () => { history.replaceState(null, "", location.pathname + location.search + "#acerca"); showAbout(true); };
   // The logo: back to the start, every filter cleared (owner, 2026-12-05: no quick way to reset)
   $("home").onclick = (e) => {
     e.preventDefault();
     st.prov = new Set(); st.styles = new Set(); st.range = "30"; st.from = st.to = ""; st.q = ""; st.kind = "";
-    $("from").value = $("to").value = ""; $("q").value = ""; focusId = ""; shared = false;
-    save(); drawProvChips();
-    for (const b of styleRow.querySelectorAll(".chip")) b.setAttribute("aria-pressed", "false");
+    $("q").value = ""; focusId = ""; shared = false; $("when").value = "30";
+    save(); drawProvChips(); drawStyles(); drawWhen();
     for (const b of $("directory").querySelectorAll(".chip[data-kind]")) b.setAttribute("aria-pressed", b.dataset.kind === "");
     history.replaceState(null, "", location.pathname);
     if (!$("about").hidden) showAbout(false); else tab("agenda");
@@ -1030,11 +1080,6 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   $("aboutText").addEventListener("click", (e) => {
     if (e.target.closest('a[href="#directorio"]')) { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); showAbout(false); tab("dir"); }
   });
-  $("mailBtn").onclick = () => {
-    const m = MAILX.map((c) => String.fromCharCode(c ^ 0x2a)).reverse().join("");
-    const a = document.createElement("a"); a.href = "mai" + "lto:" + m; a.textContent = m;
-    $("mailOut").replaceChildren(a); $("mailBtn").hidden = true;
-  };
   function scrollToFocus() {
     const hl = focusId && document.querySelector("article.ev.hl");
     if (hl) {  // just below the filters, which stay on top (on phones they fill half the screen)
@@ -1058,8 +1103,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         if (!focus) { toast(T.gone); }
         else {
           focusId = waitFocus; st.prov = new Set(); st.styles = new Set(); st.from = st.to = focus.d;
-          $("from").value = $("to").value = focus.d; drawProvChips();
-          for (const b of styleRow.querySelectorAll(".chip")) b.setAttribute("aria-pressed", "false");
+          drawProvChips(); drawStyles(); drawWhen();
           firstRender = true; render(); firstRender = false; scrollToFocus(); return;
         }
       }
