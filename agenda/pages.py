@@ -18,10 +18,12 @@ import json
 import re
 import unicodedata
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 from .config import PROVINCES, SITE, STYLES
 
 SITE_URL = "https://agendaunderground.es/"
+MADRID = ZoneInfo("Europe/Madrid")
 PAGE_DAYS_BACK = 120   # a shared link keeps working (and says the show is over) for a while
 SAME_DAY = 12          # other shows that day in the province, listed under the show
 PROVINCE_SHOWS = 250   # shows listed on a province page (the rest are in the agenda)
@@ -32,6 +34,18 @@ MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
 DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 e = lambda s: html.escape(str(s or ""), quote=True)
+
+
+def long_date(d: dt.date) -> str:
+    """6 de diciembre de 2026"""
+    return f"{d.day} de {MONTHS[d.month - 1]} de {d.year}"
+
+
+def _page_ld(url: str, modified: str) -> str:
+    """WebPage with dateModified: freshness for search engines and AI assistants (owner, 2026-12-06)."""
+    ld = {"@context": "https://schema.org", "@type": "WebPage", "url": url, "dateModified": modified,
+          "isPartOf": {"@type": "WebSite", "name": "Agenda underground", "url": SITE_URL}}
+    return f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
 
 
 def slug(s: str) -> str:
@@ -144,6 +158,7 @@ def _show_page(r, others: list, today: str) -> str:
         ld["description"] = r["description"]
     if img:
         ld["image"] = img
+    upd = dt.datetime.fromtimestamp(r["updated_at"] or 0, MADRID)
     more = "".join(
         f'<li><span class="t">{e(o["time"] or "")}</span><span><a href="{e(page_id(o["key"]))}">{e(title_of(o))}</a>'
         f'<span class="m">{e(place(o))}</span></span></li>' for o in others)
@@ -169,7 +184,7 @@ def _show_page(r, others: list, today: str) -> str:
 <meta property="og:image" content="{e(img or SITE_URL + 'og.png')}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>
-<style>{CSS}</style>
+{_page_ld(url, upd.isoformat(timespec="seconds"))}<style>{CSS}</style>
 </head>
 <body>
 <div class="wrap">
@@ -192,7 +207,7 @@ def _show_page(r, others: list, today: str) -> str:
 </nav>
 {f'<h2>Ese día en {e(prov)}</h2><ul class="more">{more}</ul>' if more else ""}
 <footer><a href="../">Agenda underground</a>: conciertos independientes y underground en España.
-Comprueba siempre los datos en la fuente original.</footer>
+Comprueba siempre los datos en la fuente original. Datos actualizados el <time datetime="{upd.date().isoformat()}">{long_date(upd.date())}</time>.</footer>
 </div>
 </body>
 </html>
@@ -273,12 +288,13 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict) -> str:
           "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{SITE_URL}e/{page_id(r['key'])}"}
                               for i, r in enumerate(listed[:100])]}
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>\n'
+    extra += _page_ld(url, dt.date.today().isoformat())
     return (_head(f"Conciertos independientes en {prov} · Agenda underground", desc, url, extra) +
             f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <h1 class="big">Conciertos en {e(prov)}</h1>
 <p class="lead">{n} conciertos próximos fuera del circuito comercial en {e(prov)}: salas pequeñas, centros sociales,
 espacios autogestionados y promotoras independientes, de metal y punk a hip hop, jazz, electrónica o flamenco.
-Se actualiza cada día.</p>
+Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
 <nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a></nav>
 {body}
 {f'<p class="lead">Y {n - len(listed)} más: <a href="../?prov={e(sl)}">verlos en la agenda</a>.</p>' if n > len(listed) else ""}
@@ -292,7 +308,8 @@ def _provinces_index(counts: dict) -> str:
     items = "".join(f'<li><a href="../{e(slug(p))}/">{e(p)}</a> <span class="m">{c}</span></li>'
                     for p, c in sorted(counts.items(), key=lambda x: slug(x[0])))
     return (_head("Conciertos por provincia · Agenda underground",
-                  "Conciertos independientes y underground en cada provincia de España.", url) +
+                  "Conciertos independientes y underground en cada provincia de España.", url,
+                  _page_ld(url, dt.date.today().isoformat())) +
             f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› Provincias</span></header>
 <h1 class="big">Conciertos por provincia</h1>
 <p class="lead">Próximos conciertos independientes y no comerciales en cada provincia.</p>
@@ -391,9 +408,9 @@ def write(con, log=print) -> int:
     (SITE / "provincias").mkdir(exist_ok=True)
     (SITE / "provincias" / "index.html").write_text(_provinces_index(counts))
     # sitemap: the home page, province pages and upcoming shows (past ones are noindex)
-    urls = [f"<url><loc>{SITE_URL}</loc><changefreq>daily</changefreq></url>",
-            f"<url><loc>{SITE_URL}provincias/</loc><changefreq>daily</changefreq></url>"] + [
-        f"<url><loc>{SITE_URL}{e(slug(p))}/</loc><changefreq>daily</changefreq></url>" for p in sorted(by_prov)] + [
+    lm = f"<lastmod>{today}</lastmod><changefreq>daily</changefreq>"
+    urls = [f"<url><loc>{SITE_URL}</loc>{lm}</url>", f"<url><loc>{SITE_URL}provincias/</loc>{lm}</url>"] + [
+        f"<url><loc>{SITE_URL}{e(slug(p))}/</loc>{lm}</url>" for p in sorted(by_prov)] + [
         f"<url><loc>{SITE_URL}e/{e(page_id(r['key']))}</loc>"
         f"<lastmod>{dt.datetime.fromtimestamp(r['updated_at'] or 0).date().isoformat()}</lastmod></url>"
         for r in rows if r["date"] >= today]

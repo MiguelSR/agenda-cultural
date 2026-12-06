@@ -380,6 +380,10 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   allows everything, names the AI search/assistant bots explicitly and points to the sitemap.
   `llms.txt` (llmstxt.org) says in Markdown what the site is, how the data is made, the URL filters,
   and links every province page with its count of upcoming shows. No email in it (see About).
+- **Freshness** (owner, 2026-12-06, GEO): every generated page carries `dateModified` (a `WebPage`
+  JSON-LD next to the show's `MusicEvent`; the home's `WebSite`) and a visible date ("Datos actualizados
+  el …" on show pages from the event's `updated_at`, today on province pages and the home's static
+  block); the sitemap has `lastmod` for every URL.
 - **Link previews and basic SEO** (owner, 2026-12-05): description, canonical, Open Graph +
   `twitter:card` with `site/og.png` (1200×630, made once with Pillow, Helvetica Neue, site colours),
   favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`), a schema.org `WebSite`. Show pages

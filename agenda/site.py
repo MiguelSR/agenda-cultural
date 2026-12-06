@@ -71,7 +71,8 @@ def build(con, log=print) -> None:
         (SITE / "data-more.js").write_text("window.AGENDA_MORE=" + json.dumps(more, ensure_ascii=False, separators=(",", ":")) + ";\n")
     SITE.mkdir(exist_ok=True)
     (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
-    (SITE / "index.html").write_text(TEMPLATE.read_text().replace("<!--STATIC-->", static_block(events)))
+    (SITE / "index.html").write_text(TEMPLATE.read_text().replace("<!--STATIC-->", static_block(events)).replace(
+        '"@type": "WebSite", ', f'"@type": "WebSite", "dateModified": "{dt.date.today().isoformat()}", ', 1))
     from . import pages
     pages.write(con, log)
     from . import network
@@ -88,7 +89,9 @@ def static_block(events: list[dict]) -> str:
     today = dt.date.today().isoformat()
     end = (dt.date.today() + dt.timedelta(days=STATIC_DAYS)).isoformat()
     picks = [ev for ev in events if today <= ev["d"] <= end and (ev["f"] or 0) >= 2][:STATIC_MAX]
-    out, cur = ['<div class="static"><h2>Próximos conciertos de la escena</h2>'], None
+    from .pages import long_date
+    out, cur = ['<div class="static"><h2>Próximos conciertos de la escena</h2>',
+                f'<p>Actualizado el <time datetime="{today}">{long_date(dt.date.today())}</time>.</p>'], None
     for ev in picks:
         if ev["d"] != cur:
             cur = ev["d"]
