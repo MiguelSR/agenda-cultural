@@ -233,6 +233,14 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
     older one); never two different Instagram accounts or websites. Run 2026-11-30: only 4 (rooms of
     Apolo and Movistar Arena, El Zaguán), since the network was rebuilt with the newer rules.
 
+**Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
+123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code
+(no Claude) every 30 days: name, type, town, province, Instagram, website. `sync` step 6 makes them
+orgs (origin `guide`, drawn as listings); associations get fit 2 (`class_src='guide'`) until their
+Instagram or events classify them; venues are classified like any other. Their Instagram handles go
+to pending accounts at priority 3. Its podcasts/radio directory (`/medios/`) isn't read: they don't
+announce concerts. Facts only (see its legal notice above).
+
 **Events: one show, several sources** (`db.same_show`, 2026-11-30, owner spotted 'Mea Culpa + Lluvia'
 twice): same date, same venue once the city/province is removed ('Rocknrolla' ↔ 'Rocknrollagranada')
 or one name starting the other, and the title/artists share a word that isn't the venue's name

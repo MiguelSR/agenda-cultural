@@ -282,6 +282,19 @@ def sync(con, log=print) -> None:
         if (e["good"] or 0) >= 2 or e["top"] == 3 or (e["up"] or 0) >= BUSY_VENUE:
             if usable_venue(name, e["province"]):
                 upsert(con, name, e["province"], "venue", origin="event")
+    # 6. Córdoba Rock's Guía del Rock (guide.py): its rock/metal associations are scene organisers by
+    #    definition (fit 2 until Instagram or their events say otherwise); its venues are classified
+    #    like any other, from their events or Instagram.
+    from . import guide
+    guide.ensure_schema(con)
+    for g in con.execute("SELECT * FROM guide WHERE name<>'' AND province IS NOT NULL").fetchall():
+        oid = upsert(con, g["name"], g["province"], g["kind"],
+                     [("instagram", g["instagram"]), ("web", site_of(g["web"]))], "guide")
+        con.execute("UPDATE orgs SET city=COALESCE(city, ?) WHERE id=?", (g["city"] or None, oid))
+        if g["kind"] == "collective":
+            con.execute("UPDATE orgs SET fit=2, class_src='guide', classified_at=?, note=? WHERE id=?"
+                        " AND class_src IS NULL", (time.time(), f"{g['type'] or 'Asociación'} de rock y metal"
+                        f" ({g['city'] or g['province']}), en la Guía del Rock de Córdoba Rock.", oid))
     con.commit()
     _infer_origins(con)
 

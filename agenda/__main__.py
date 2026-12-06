@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, events, ig, listings, orgs, site, venues
+from . import budget, cc, classify, db, discover, events, guide, ig, listings, orgs, site, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -97,6 +97,7 @@ def main(argv=None) -> None:
     v = sub.add_parser("venues"); v.add_argument("--force", action="store_true"); v.add_argument("--only")
     li = sub.add_parser("listings"); li.add_argument("--force", action="store_true")
     sub.add_parser("promoters")
+    sub.add_parser("guide")
     sub.add_parser("orgs")
     mg = sub.add_parser("merge"); mg.add_argument("--apply", action="store_true")
     fs = sub.add_parser("sites"); fs.add_argument("--max", type=int, default=10)
@@ -137,6 +138,8 @@ def main(argv=None) -> None:
         events.update_radar(con)
     elif a.cmd == "extract":
         events.extract_ig(con)
+    elif a.cmd == "guide":
+        print(guide.crawl(con))
     elif a.cmd == "build":
         site.build(con)
     elif a.cmd == "refresh":
@@ -150,6 +153,7 @@ def main(argv=None) -> None:
                  ("red", lambda: (orgs.sync(con), orgs.classify(con), orgs.find_sites(con))),
                  ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
                  ("agendas de prensa", lambda: print(listings.crawl(con))),
+                 ("guía del rock", lambda: print(guide.crawl(con))),
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
                  ("web", lambda: (orgs.sync(con), explored(con), site.build(con)))]  # apart: a spent budget must not stop it
         for name, fn in steps:  # one failing source (or a spent daily budget) must not stop the rest
