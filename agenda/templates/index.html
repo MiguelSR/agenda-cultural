@@ -275,7 +275,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   </section>
 
   <main id="agenda">
-    <div class="countrow"><p class="count" id="count"></p><button class="qbtn" id="share" data-i18n="share">Compartir</button></div>
+    <div class="countrow"><p class="count" id="count"></p></div>
     <div class="legend"><span><i style="background:var(--core)"></i><span data-i18n="fit3">escena</span></span><span><i style="background:var(--rel)"></i><span data-i18n="fit2">independiente / nicho</span></span><span><i style="background:var(--gen)"></i><span data-i18n="fit1">generalista</span></span></div>
     <div id="list"><!--STATIC--></div>
     <div id="moreSentinel" class="empty" hidden data-i18n="loading">Cargando más…</div>
@@ -374,7 +374,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         una sala? Escribe a <span class="mailto"></span> y se atiende enseguida.</p>
         <p>Del mismo autor: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         un mapa interactivo de unas 200.000 bandas de metal, con un juego para adivinar grupos.</p>`,
-      remove: "Quitar", share: "Compartir", evLink: "enlace", evLinkTitle: "Enlace a este concierto",
+      remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
@@ -435,7 +435,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         Write to <span class="mailto"></span> and it will be dealt with quickly.</p>
         <p>By the same author: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         an interactive map of some 200,000 metal bands, with a name-that-band game.</p>`,
-      remove: "Remove", share: "Share", evLink: "link", evLinkTitle: "Link to this show",
+      remove: "Remove", evLink: "link", evLinkTitle: "Link to this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
@@ -523,7 +523,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     }
   }
   // The address bar stays clean while the filters are the defaults (owner, 2026-12-05: query params on
-  // every visit were annoying); "Compartir" always builds the full link with absolute dates.
+  // every visit were annoying).
   const isDefault = () => !st.prov.size && !st.styles.size && !st.from && !st.to && st.range === "30" &&
     !$("q").value.trim() && !focusId;
   function shareQuery() {
@@ -553,15 +553,6 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     }
     try { await navigator.clipboard.writeText(copy); toast(T.copied); } catch { prompt(T.copyThis, url); }
   }
-  const shortRange = (a, b) => [a, b].filter((d) => d !== "0000" && d !== "9999")
-    .map((d) => parseDay(d).toLocaleDateString(LOC, { day: "numeric", month: "short" })).filter((d, i, l) => l.indexOf(d) === i).join("–");
-  $("share").onclick = () => {
-    const [a, b] = rangeBounds();
-    const what = [[...st.prov].join(", "), [...st.styles].map(styleName).join(", "), shortRange(a, b), $("q").value.trim()]
-      .filter(Boolean).join(" · ");
-    const url = location.origin + location.pathname + shareQuery();
-    share(url, "Agenda underground" + (what ? ": " + what : ""), url);
-  };
   // A show's link is its own static page (site/e/<id>.html, built with its title, date and poster for
   // link previews), which sends a browser on to ?e=<id>. Only the link is copied (owner, 2026-12-05).
   const evUrl = (e) => new URL("e/" + encodeURIComponent(e.k), location.origin + location.pathname).href;

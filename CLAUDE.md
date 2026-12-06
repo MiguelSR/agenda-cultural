@@ -284,16 +284,16 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 - **Shareable URL** (owner, 2026-12-05): the agenda's filters live in the query string, rewritten on
   every change — but the address stays clean on arrival (saved filters included) and with the default
   filters (owner, later that day: params on every visit were annoying); it fills in once a filter
-  changes in that visit or when arriving from a shared link; "Compartir" always builds the full link
-  (`shareQuery`). Only our parameters (prov, estilo, desde, hasta, q, e) make a shared link: `?fbclid=`,
+  changes in that visit or when arriving from a shared link. No general "Compartir" button (removed
+  2026-12-06, owner: counter-intuitive, the address bar already is the link); only each show's "enlace". Only our parameters (prov, estilo, desde, hasta, q, e) make a shared link: `?fbclid=`,
   `?utm_…` from social media are ignored. **The logo resets everything** (filters, saved filters, tab,
   URL; owner, 2026-12-05: no quick way to reset). An owner's "it redirects to the filtered URL" was the
   browser's address-bar autocomplete plus saved filters, not the page. Rewritten on every change (`replaceState`, no history entry per click): `?prov=granada,malaga&estilo=metal&desde=…
   &hasta=…&q=…`, provinces as slugs. **Dates are always absolute**: a link shows what its sender saw
   ("este finde" is the sender's weekend; owner's choice). A link opened in another browser applies for
   that visit and isn't saved until the reader touches a filter; reloading one's own URL (the one this
-  browser last wrote, `agenda.url`) keeps one's own relative range. "Compartir" uses the phone's share
-  sheet, else copies the link. Each card has "enlace": `?e=<event key with | → _>` (`k` in data.js)
+  browser last wrote, `agenda.url`) keeps one's own relative range. "enlace" uses the phone's share
+  sheet, else copies the link. Each card has it: `?e=<event key with | → _>` (`k` in data.js)
   opens that day with the show highlighted below the sticky filters; a past show gives a notice.
 - **A page per show** (owner, 2026-12-05: "enlace" copied text too; wanted only the link, with a
   WhatsApp preview): link previews don't run JavaScript, so `build` writes `site/e/<id>.html` for every
