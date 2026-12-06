@@ -21,9 +21,12 @@ from . import llm
 from .config import ROOT
 from .db import upsert_event
 from .events import EVENT, RULES, _clean
-from .venues import ensure_schema, fetch
+import urllib.parse
+
+from .venues import PAGED, ensure_schema, fetch
 
 RECRAWL_HOURS = 20
+MAX_PAGES = 40            # pages of a paginated listing (Córdoba Rock: ?pag=2 … ?pag=26)
 CHUNK_MIN, CHUNK_MAX = 5000, 9000   # characters of listing text per Claude call
 
 PROMPT = """This is part of the concert listing of the Spanish music website "{name}" ({url}).
@@ -80,6 +83,40 @@ def chunks(text: str) -> list[str]:
     return out
 
 
+def next_page(page: str, url: str) -> str | None:
+    """The link to the next page of a paginated listing ('?pag=3' on '?pag=2'), if any."""
+    m = PAGED.search(url)
+    want = int(m[1]) + 1 if m else 2
+    base = urllib.parse.urlsplit(url)
+    for href in re.findall(r'<a\s[^>]*?href=["\']([^"\'#]+)', page, re.I):
+        u = urllib.parse.urljoin(url, html.unescape(href.strip()))
+        p = urllib.parse.urlsplit(u)
+        n = PAGED.search(u)
+        if n and int(n[1]) == want and p.netloc == base.netloc and p.path.rstrip("/").startswith(
+                base.path.rstrip("/").split("/page")[0]):
+            return u
+    return None
+
+
+def read_all(url: str, first: str, log=print) -> str:
+    """The listing's text across its pages (owner, 2026-12-06: Córdoba Rock lists ~50 shows a page)."""
+    texts, page, cur = [listing_text(first)], first, url
+    for _ in range(MAX_PAGES - 1):
+        nxt = next_page(page, cur)
+        if not nxt:
+            break
+        try:
+            got = fetch(nxt)
+        except Exception as e:
+            log(f"    ✗ {nxt}: {type(e).__name__}: {e}")
+            break
+        if not got:
+            break
+        page, cur = got[0], nxt
+        texts.append(listing_text(page))
+    return "\n".join(texts)
+
+
 def crawl(con, log=print, force: bool = False) -> dict:
     ensure_schema(con)
     today = dt.date.today().isoformat()
@@ -96,7 +133,7 @@ def crawl(con, log=print, force: bool = False) -> dict:
         if got is None:
             log(f"  · {s['name']}: robots.txt no permite {s['url']}")
             continue
-        parts = chunks(listing_text(got[0]))
+        parts = chunks(read_all(s["url"], got[0], log))
         new = n_ev = 0
         for part in parts:
             key = f"{s['url']}#{hashlib.sha1(part.encode()).hexdigest()[:16]}"

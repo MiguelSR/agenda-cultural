@@ -7,3 +7,5 @@ MariskalRock | https://mariskalrock.com/guia-de-conciertos/
 WebMetalExtremo | https://www.webmetalextremo.com/conciertos/
 # Málaga rock/metal directory, read for Málaga's scene (owner, 2026-12-06); robots.txt allows us.
 Costa del Rock | https://directorio.costadelrock.es/concierto/
+# Owner, 2026-12-06: rock/metal agenda of all Spain, paginated (?pag=N); robots.txt allows us (not its ?ical=)
+Córdoba Rock | https://cordobarock.es/conciertos/

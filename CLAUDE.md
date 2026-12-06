@@ -143,6 +143,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   daily, cut into content-defined chunks (a cut after a line whose hash ends in 0, 5–9 k chars), only
   unseen chunks go to Claude (stored in `venue_pages` as `url#hash`). The Metal Circus is excluded
   (robots.txt disallows ClaudeBot); Hellpress/TodoHeavyMetal/MariskalRock/WebMetalExtremo allow it.
+- **Córdoba Rock** (cordobarock.es, owner, 2026-12-06, who found Los Barones + Caín at Motril's Teatro
+  Calderón, 23 Jan 2027, missing): rock/metal agenda of all Spain, ~50 shows a page over 20+ pages
+  (`?pag=N`). Listings now read their next pages too (`listings.read_all`, up to 40). Its robots.txt
+  disallows the filtered views and `?ical=`: not used.
 - Listings with countdowns ("⏳ Faltan 12 días", "HOY") have them stripped before chunking, so a chunk
   keeps its hash from one day to the next.
 - **Sitemaps for infinite-scroll agendas** (owner, 2026-12-06: Apolo's agenda loads more shows as you

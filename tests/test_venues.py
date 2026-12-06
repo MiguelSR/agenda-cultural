@@ -92,3 +92,14 @@ def test_pagination_parameters():
         assert venues.PAGED.search(u), u
     for u in ("https://s.test/evento/2026-12-09/", "https://s.test/?id=7", "https://s.test/top-10-pages/"):
         assert not venues.PAGED.search(u), u
+
+
+def test_listing_follows_its_next_pages(monkeypatch):
+    # owner, 2026-12-06: Córdoba Rock's agenda goes on in ?pag=2, ?pag=3…
+    from agenda import listings
+    pages = {"https://cr.test/conciertos/?pag=2": '<p>Los Barones + Caín, Motril</p><a href="/conciertos/?pag=3">3</a>',
+             "https://cr.test/conciertos/?pag=3": '<p>Zhötal, Burjassot</p><a href="/conciertos/?pag=2">2</a>'}
+    monkeypatch.setattr(listings, "fetch", lambda u: (pages[u], u) if u in pages else None)
+    first = '<p>Avulsed, Granada</p><a href="/conciertos/?mes=2027-01">enero</a><a href="/conciertos/?pag=2">2</a>'
+    text = listings.read_all("https://cr.test/conciertos/", first)
+    assert "Avulsed" in text and "Los Barones" in text and "Zhötal" in text
