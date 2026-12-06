@@ -120,6 +120,19 @@ def mentions(text: str) -> list[str]:
     return out
 
 
+def authors(node: dict, username: str) -> list[str]:
+    """Other authors of a post shown on this profile (owner, 2026-12-07: Cavernal Producciones' collab
+    posts appeared on VOUL's and Casa Juglar's profiles, "Photo by CAVERNAL PRODUCCIONES", while the
+    caption only said "Organiza Cavernal Producciones" with no @mention): the post's owner when it isn't
+    this profile, and its co-authors. They count as mentions for discovery."""
+    out = []
+    for u in [node.get("user") or node.get("owner") or {}, *(node.get("coauthor_producers") or [])]:
+        name = (u.get("username") or "").lower() if isinstance(u, dict) else ""
+        if name and name != username.lower() and name not in out:
+            out.append(name)
+    return out
+
+
 def fetch(username: str) -> Profile:
     """One request: profile page data with bio and the latest 12 posts."""
     budget.take("ig")
@@ -162,6 +175,7 @@ def fetch(username: str) -> Profile:
         prof.posts.append({
             "shortcode": n.get("code"), "taken_at": post_time(n["pk"]) if n.get("pk") else None,
             "caption": cap, "alt": n.get("accessibility_caption") or "",
-            "image_url": n.get("display_uri"), "mentions": mentions(cap),
+            "image_url": n.get("display_uri"), "mentions": authors(n, username) + [
+                m for m in mentions(cap) if m not in authors(n, username)],
         })
     return prof

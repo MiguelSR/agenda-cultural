@@ -98,3 +98,11 @@ def test_instagram_post_time_and_mentions():
     # post time = (pk >> 23) + 1314220021721 ms
     assert ig.post_time(1 << 23) == (1 + 1314220021721) / 1000
     assert ig.mentions("con @Hellions_hmfc y @slowlywepromote. y @hellions_hmfc") == ["hellions_hmfc", "slowlywepromote"]
+
+
+def test_collab_post_authors_count_as_mentions():
+    # owner, 2026-12-07: Cavernal Producciones' collab posts on VOUL's profile had no @mention
+    node = {"user": {"username": "CavernalProducciones"}, "coauthor_producers": [{"username": "voul_official"},
+                                                                                {"username": "casajuglar"}]}
+    assert ig.authors(node, "voul_official") == ["cavernalproducciones", "casajuglar"]
+    assert ig.authors({"user": {"username": "voul_official"}}, "voul_official") == []

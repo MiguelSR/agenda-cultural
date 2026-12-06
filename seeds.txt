@@ -35,3 +35,4 @@ louielouierockestepona   # Louie Louie, Estepona (owner, 2026-12-06)
 # Owner, 2026-12-06: organisations to have on the radar
 letsgorockbar            # Let's Go Live Rock Bar, Parla (Madrid) (owner, 2026-12-06)
 colectivo.sonido.roto    # Colectivo Sonido Roto (owner, 2026-12-06)
+cavernalproducciones     # Cavernal Producciones, Madrid: organises Linguss, VOUL… (owner, 2026-12-07)

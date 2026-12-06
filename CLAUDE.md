@@ -95,6 +95,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   salaplantabaja, fetched fine the day before, were reported 'Private'). Instagram sends public profiles
   to its login page when wary of anonymous traffic; `ig.LoginWall` leaves the account as it was (retried
   later), and 3 in a row count as a block (cooldown). Only `is_private` in the page data means private.
+- **Collab posts** (owner, 2026-12-07: Cavernal Producciones, organiser of shows we had, wasn't in the
+  network): its posts appeared on VOUL's and Casa Juglar's profiles as collab posts ("Photo by CAVERNAL
+  PRODUCCIONES"), the caption saying only "Organiza Cavernal Producciones", no @mention. `ig.authors`:
+  a post's owner (when not the profile) and co-authors count as mentions. Field names (`user`,
+  `coauthor_producers`) are Instagram's usual ones, not yet seen in our page data: check after a run.
+  Organisers named in plain text are still missed. Cavernal became an owner seed.
 - Discovery only expands from seeds and accounts classified `fit ≥ 2` in Spain, to stay in the scene.
 - **Triage before fetching** (`triage.py`): mentions are mostly bands, poster designers and brands;
   ordering by mention count wasted the first hours on them (owner: "¿por qué no has añadido más
