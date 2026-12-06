@@ -101,8 +101,10 @@ def source_label(s: dict) -> str:
 
 CSS = """:root{--bg:#f1f1ec;--panel:#fafaf7;--ink:#1c2b6e;--muted:#5b6491;--line:#cfd2e3;--pink:#ff4aa5;--on-pink:#1c2b6e;
 --chip:#e2e4ee;--chip-on:#1c2b6e;--chip-on-ink:#f1f1ec;--cond:"Archivo",system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#101639;--panel:#161e4a;--ink:#eef0ff;--muted:#a5acd8;--line:#2a346c;
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101639;--panel:#161e4a;--ink:#eef0ff;--muted:#a5acd8;--line:#2a346c;
 --pink:#ff5cb0;--on-pink:#101639;--chip:#222b60;--chip-on:#eef0ff;--chip-on-ink:#101639}}
+:root[data-theme=dark]{--bg:#101639;--panel:#161e4a;--ink:#eef0ff;--muted:#a5acd8;--line:#2a346c;
+--pink:#ff5cb0;--on-pink:#101639;--chip:#222b60;--chip-on:#eef0ff;--chip-on-ink:#101639}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font:16px/1.55 "Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 ::selection{background:var(--pink);color:var(--on-pink)}:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
@@ -150,6 +152,9 @@ ul.provs a{color:var(--ink);text-decoration:none;font-weight:700}ul.provs a:hove
 
 # Archivo (variable width) is the site's type: condensed heavy for titles and dates. One stylesheet, one
 # woff2 for Latin; text shows in the system font until it arrives.
+# The night/day choice made on the home page (agenda.theme), applied before the CSS.
+THEME = ('<script>try{const t=JSON.parse(localStorage.getItem("agenda.theme"));'
+         'if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>')
 FONTS = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">')
 
@@ -288,7 +293,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <meta property="og:image" content="{e(img or SITE_URL + 'og.png')}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>
-{_page_ld(url, upd.isoformat(timespec="seconds"))}{crumbs}{FONTS}<style>{CSS}</style>
+{_page_ld(url, upd.isoformat(timespec="seconds"))}{crumbs}{THEME}{FONTS}<style>{CSS}</style>
 </head>
 <body>
 <div class="wrap">
@@ -345,7 +350,7 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{SITE_URL}og.png">
 <meta name="twitter:card" content="summary_large_image">
-{extra}{FONTS}<style>{CSS}</style>
+{extra}{THEME}{FONTS}<style>{CSS}</style>
 </head>
 <body>
 <div class="wrap">

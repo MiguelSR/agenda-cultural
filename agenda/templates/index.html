@@ -26,6 +26,7 @@
 <meta property="og:image:alt" content="Agenda underground: conciertos independientes y underground en españa">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Agenda underground", "url": "https://agendaunderground.es/", "inLanguage": ["es", "en"], "description": "Agenda diaria de conciertos independientes y no comerciales en España: salas pequeñas, centros sociales, espacios autogestionados y promotoras independientes. De metal y punk a hip hop, jazz, electrónica o flamenco. Filtra por provincia, estilo y fechas."}</script>
+<script>try { const t = JSON.parse(localStorage.getItem("agenda.theme")); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
 /* Look (2026-12-06): a two-ink risograph print. All text in riso blue on cool paper; fluorescent pink is
    the second ink (the logo's box, giant day numbers, active tab, underlines). Posters are pink/blue duotones, in colour on hover.
@@ -75,6 +76,8 @@ nav.tabs button { font: 800 21px/1 var(--cond); font-stretch: 70%; border: 0; cu
 nav.tabs button:hover { background: var(--chip); }
 nav.tabs button[aria-pressed="true"] { background: var(--pink); color: var(--on-pink); }
 nav.tabs .lang { font: 600 13px/1 "Archivo", system-ui, sans-serif; color: var(--muted); padding: 8px 6px; white-space: nowrap; }
+nav.tabs .theme { display: inline-flex; align-items: center; padding: 6px; }
+nav.tabs .theme svg { width: 16px; height: 16px; }
 nav.tabs .lang:hover { color: var(--ink); background: none; text-decoration: underline; text-decoration-color: var(--pink); text-decoration-thickness: 2px; }
 .chip, .qbtn { font: inherit; border: 0; cursor: pointer; border-radius: 2px; background: var(--chip); color: var(--ink);
   padding: 5px 12px; font-size: 13px; font-weight: 600; }
@@ -167,6 +170,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .pic::after { content: ""; position: absolute; inset: 0; background: var(--duo); mix-blend-mode: lighten; pointer-events: none; }
 .ev:hover .pic img, .ev:focus-within .pic img { filter: none; mix-blend-mode: normal; }
 .ev:hover .pic::after, .ev:focus-within .pic::after { opacity: 0; }
+@media (max-width: 380px) { nav.tabs button { font-size: 19px; } nav.tabs .lang { font-size: 12px; } }
 @media (prefers-reduced-motion: no-preference) { .pic img, .pic::after { transition: filter .25s, opacity .25s; } }
 
 /* Directory */
@@ -307,6 +311,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
 @media (max-width: 560px) {
   h1 { font-size: 30px; }
   header { row-gap: 14px; }  /* the logo's pink box and the active tab's: apart */
+  nav.tabs { flex-wrap: nowrap; }
+  nav.tabs button { padding-left: 7px; padding-right: 7px; }
+  nav.tabs .lang { padding-left: 5px; padding-right: 5px; }
   nav.tabs { justify-content: flex-start; margin-left: -10px; width: calc(100% + 10px); }
   .ev { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; }
   .ev .time { font-size: 18px; }
@@ -326,6 +333,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <button id="tabNet" aria-pressed="false" data-i18n="net">Red</button>
       <button id="aboutTop" class="lang" data-i18n="aboutShort">Acerca de</button>
       <button id="lang" class="lang" title="English"></button>
+      <button id="theme" class="lang theme" type="button"></button>
     </nav>
   </header>
 
@@ -469,7 +477,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
       dirEmpty: "Aún no hay nada en el directorio con estos filtros.", webOf: (a) => "web de " + a,
       read: "leída", emptyAgenda: "agenda sin eventos", webPending: "web: aún sin buscar", webWhy: (w) => "web: " + w,
-      other: "English", otherShort: "EN",
+      other: "English", otherShort: "EN", darkMode: "Modo noche", lightMode: "Modo día",
       net: "Red", growth: "Organizaciones en la red, por día", table: "Ver los datos en tabla",
       netIntro: "Cómo ha ido creciendo la red de salas, promotoras, colectivos y festivales. Unas pocas semillas, elegidas a mano o por Claude; cada una lleva a otras: las que menciona en Instagram (a veces a través de un grupo), las que su web nombra como organizadoras, las salas donde tocan. Mueve la barra para verlo día a día; toca un punto para ver de dónde salió.",
       play: "▶ Reproducir", pause: "❚❚ Pausa", netStat: (n, k) => `${n} organizaciones${k ? ` · ${k} nuevas ese día` : ""}`,
@@ -530,7 +538,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
       dirEmpty: "Nothing in the directory with these filters yet.", webOf: (a) => a + " website",
       read: "read", emptyAgenda: "agenda with no events", webPending: "website: not looked for yet", webWhy: (w) => "website: " + w,
-      other: "Español", otherShort: "ES",
+      other: "Español", otherShort: "ES", darkMode: "Dark mode", lightMode: "Light mode",
       net: "Network", growth: "Organisations in the network, by day", table: "Show the data as a table",
       netIntro: "How the network of venues, promoters, collectives and festivals has grown. A few seeds, hand-picked or picked by Claude; each leads to others: the ones it mentions on Instagram (sometimes through a band), the ones its website names as organisers, the venues where they play. Move the bar to see it day by day; tap a dot to see where it came from.",
       play: "▶ Play", pause: "❚❚ Pause", netStat: (n, k) => `${n} organisations${k ? ` · ${k} new that day` : ""}`,
@@ -566,6 +574,24 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   $("lang").textContent = T.otherShort; $("lang").title = T.other; $("lang").setAttribute("aria-label", T.other);
   $("lang").onclick = () => { try { localStorage.setItem("agenda.lang", JSON.stringify(LANG === "en" ? "es" : "en")); } catch {}
     location.reload(); };
+  // Night / day (owner, 2026-12-06): follows the system until chosen here; the choice is kept in
+  // agenda.theme and read before the CSS (head script) here and on the static pages.
+  const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => (document.documentElement.dataset.theme || (darkMQ.matches ? "dark" : "light")) === "dark";
+  const MOON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z" fill="currentColor"/></svg>';
+  const SUN = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><path d="M8 1v1.8M8 13.2V15M1 8h1.8M13.2 8H15M3.05 3.05l1.27 1.27M11.68 11.68l1.27 1.27M3.05 12.95l1.27-1.27M11.68 4.32l1.27-1.27" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  function drawTheme() {
+    const d = isDark(), label = d ? T.lightMode : T.darkMode;
+    $("theme").innerHTML = d ? SUN : MOON; $("theme").title = label; $("theme").setAttribute("aria-label", label);
+  }
+  $("theme").onclick = () => {
+    const t = isDark() ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("agenda.theme", JSON.stringify(t)); } catch {}
+    drawTheme();
+  };
+  darkMQ.addEventListener?.("change", drawTheme);
+  drawTheme();
   const FITC = ["var(--gen)", "var(--gen)", "var(--rel)", "var(--core)"];
   const store = {
     get(k, d) { try { const v = localStorage.getItem("agenda." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },

@@ -298,7 +298,9 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 - **Look** (owner, 2026-12-06, redesign with the frontend-design skill): a two-ink risograph print. Text in riso
   blue `#1c2b6e` on cool paper `#f1f1ec`; fluorescent pink `#ff4aa5` is the second ink (the logo's box, giant day
   numbers, active tab, link underlines, hard offset shadows), never text on paper. Dark mode: the same on navy
-  `#101639`. Type: Archivo from Google Fonts (one variable-width file), condensed heavy for logo, days, times,
+  `#101639`; it follows the system until the moon/sun button next to the language one is used (owner,
+  2026-12-06): the choice is `agenda.theme` in localStorage, set as `data-theme` by a head script before the
+  CSS on the home and every static page (`pages.THEME`); only the home page has the button. Type: Archivo from Google Fonts (one variable-width file), condensed heavy for logo, days, times,
   titles. Desktop (≥1000 px): filters in a sticky sidebar, each day's number sticks in a gutter beside its shows;
   phones: filters scroll away, the day becomes a thin sticky bar. Posters are pink/blue duotones, colour on hover
   (owner liked it); full colour on show pages. Owner's corrections: logo boxed and small (a full-width wordmark
