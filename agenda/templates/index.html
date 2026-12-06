@@ -158,6 +158,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .src a:hover { background: var(--pink); color: var(--on-pink); }
 .src a.perm { color: var(--muted); text-decoration: none; }
 .src a.perm:hover { color: var(--on-pink); }
+.src a.perm .ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
 .ev.hl { background: color-mix(in srgb, var(--pink) 16%, transparent); box-shadow: -10px 0 0 color-mix(in srgb, var(--pink) 16%, transparent), inset 4px 0 0 var(--pink);
   padding-left: 12px; padding-right: 8px; }
 /* Posters as a two-ink print: grey image multiplied on pink, its shadows lifted to blue; colour on hover. */
@@ -305,6 +306,7 @@ details.nettable td, details.nettable th { padding: 3px 10px; border-bottom: 1px
 details.nettable th:first-child, details.nettable td:first-child { text-align: left; }
 @media (max-width: 560px) {
   h1 { font-size: 30px; }
+  header { row-gap: 14px; }  /* the logo's pink box and the active tab's: apart */
   nav.tabs { justify-content: flex-start; margin-left: -10px; width: calc(100% + 10px); }
   .ev { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; }
   .ev .time { font-size: 18px; }
@@ -460,7 +462,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         una sala? Escribe a <span class="mailto"></span> y se atiende enseguida.</p>
         <p>Del mismo autor: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         un mapa interactivo de unas 200.000 bandas de metal, con un juego para adivinar grupos.</p>`,
-      remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto",
+      remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
@@ -521,7 +523,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         Write to <span class="mailto"></span> and it will be dealt with quickly.</p>
         <p>By the same author: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         an interactive map of some 200,000 metal bands, with a name-that-band game.</p>`,
-      remove: "Remove", evLink: "link", evLinkTitle: "Link to this show",
+      remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
@@ -632,8 +634,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   let toastT;
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
+  // Phones get the system share sheet, so a show's link button says "compartir" with the platform's own
+  // share icon (owner, 2026-12-06); elsewhere it copies, and stays "enlace ⧉".
+  const SHEET = !!navigator.share && matchMedia("(pointer: coarse)").matches;
+  const SHARE_ICON = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+    ? '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.5M5 4.5 8 1.5l3 3M5.5 7H4v7.5h8V7h-1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="12" cy="3.5" r="2" fill="currentColor"/><circle cx="4" cy="8" r="2" fill="currentColor"/><circle cx="12" cy="12.5" r="2" fill="currentColor"/><path d="M12 3.5 4 8l8 4.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
   async function share(url, text, copy, title) {  // phones: the system share sheet; elsewhere: the clipboard
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    if (SHEET) {
       try { await navigator.share(text ? { title: title || document.title, text, url } : { title: title || document.title, url }); }
       catch {} return;
     }
@@ -835,7 +843,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <div class="meta">${esc(where)}${e.pr ? " · " + esc(e.pr) : ""}</div>
       ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
       ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="e/${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
-        title="${esc(T.evLinkTitle)}">${esc(T.evLink)} ⧉</a></div></div>${img}</article>`;
+        title="${esc(SHEET ? T.evShareTitle : T.evLinkTitle)}">${SHEET ? SHARE_ICON + esc(T.evShare) : esc(T.evLink) + " ⧉"}</a></div></div>${img}</article>`;
   }
 
   function render() {

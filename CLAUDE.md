@@ -334,7 +334,8 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   ("este finde" is the sender's weekend; owner's choice). A link opened in another browser applies for
   that visit and isn't saved until the reader touches a filter; reloading one's own URL (the one this
   browser last wrote, `agenda.url`) keeps one's own relative range. "enlace" uses the phone's share
-  sheet, else copies the link. Each card has it: `?e=<event key with | → _>` (`k` in data.js)
+  sheet, else copies the link; where the sheet opens (touch + `navigator.share`) it reads "compartir" with
+  the platform's share icon (Apple's box-and-arrow, else the three dots; owner, 2026-12-06). Each card has it: `?e=<event key with | → _>` (`k` in data.js)
   opens that day with the show highlighted below the sticky filters; a past show gives a notice.
 - **A page per show** (owner, 2026-12-05: "enlace" copied text too; wanted only the link, with a
   WhatsApp preview): link previews don't run JavaScript, so `build` writes `site/e/<id>.html` for every
