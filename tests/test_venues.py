@@ -50,3 +50,18 @@ def test_sitemap_only_in_the_agendas_event_folder(monkeypatch):
     assert venues._parent(apolo) == "sala-apolo.com/es/evento/"
     assert venues._parent("https://sala.test/evento/jam/2026-12-09/") == "sala.test/evento/"
     assert venues.DATE_IN_URL.search(apolo).groups() == ("2026", "12", "12")
+
+
+def test_paginated_agenda_gives_the_next_pages_event_links(monkeypatch):
+    # owner, 2026-12-06: Clamores' /livemusic lists 20 shows, then '?7638fa97_page=2'
+    p2 = ('<a href="/eventos/tricoderma-punk">Tricoderma</a><a href="/contacto">c</a>'
+          '<a href="/livemusic?7638fa97_page=3">3</a>')
+    p3 = '<a href="/eventos/verbena-animal">Verbena Animal</a>'
+    fetched = fake_site(monkeypatch, {"https://sala.test/livemusic?7638fa97_page=2": p2,
+                                      "https://sala.test/livemusic?7638fa97_page=3": p3})
+    first = '<a href="/eventos/degala">Degala</a><a href="?7638fa97_page=2">Siguiente</a>'
+    v = {}
+    got = venues._more_pages(v, first, "https://sala.test/livemusic", ["https://sala.test/eventos/degala"])
+    assert got == ["https://sala.test/eventos/tricoderma-punk", "https://sala.test/eventos/verbena-animal"]
+    assert v["listing"]["https://sala.test/eventos/tricoderma-punk"] == "Tricoderma"
+    assert len(fetched) == 2

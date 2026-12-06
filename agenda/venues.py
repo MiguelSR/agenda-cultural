@@ -284,11 +284,45 @@ def _event_links(v, today: str, log) -> list[str]:
         nxt = res["agenda_url"] if res["agenda_url"] in known and res["agenda_url"] != final else ""
         if not evs and res.get("events_on_page"):
             v["inline_page"] = {"url": final, "text": page_text(page, 6000)}
-        if evs or not nxt:
+        if evs:
+            return evs + _more_pages(v, page, final, evs)
+        if not nxt:
             return evs
         url = nxt
         v["agenda_url"] = nxt
     return []
+
+
+PAGED = re.compile(r"(?:[?&][\w-]*page=|/page/)(\d+)/?$", re.I)
+MORE_PAGES = 4            # further pages of a paginated agenda
+
+
+def _more_pages(v, page: str, url: str, evs: list[str]) -> list[str]:
+    """Event links on the agenda's next pages (owner, 2026-12-06: Clamores' /livemusic shows 20 shows
+    and '?7638fa97_page=2'): links in the same folder as the event links Claude picked on the first."""
+    folders = {_parent(u) for u in evs}
+    host = urllib.parse.urlsplit(url).netloc.removeprefix("www.")
+    out, seen, todo = [], {url}, [page]
+    while todo and len(seen) <= MORE_PAGES:
+        cur = todo.pop(0)
+        for href in re.findall(r'<a\s[^>]*?href=["\']([^"\'#]+)', cur, re.I):
+            u = urllib.parse.urljoin(url, html.unescape(href.strip()))
+            m = PAGED.search(u)
+            if m and int(m[1]) >= 2 and u not in seen and len(seen) <= MORE_PAGES \
+                    and urllib.parse.urlsplit(u).netloc.removeprefix("www.") == host:
+                seen.add(u)
+                try:
+                    got = fetch(u)
+                except Exception:
+                    continue
+                if not got:
+                    continue
+                todo.append(got[0])
+                for x in links(got[0], got[1]):
+                    if _parent(x["url"]) in folders and x["url"] not in evs and x["url"] not in out:
+                        out.append(x["url"])
+                        v.setdefault("listing", {})[x["url"]] = x["text"]
+    return out
 
 
 SITEMAP_HINT = re.compile(r"event|evento|tribe|concert|agenda|show|espectacul|actividad|programa", re.I)
