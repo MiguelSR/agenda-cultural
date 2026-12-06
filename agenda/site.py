@@ -38,11 +38,14 @@ def _day(ts: float | None) -> str | None:
 
 
 def build(con, log=print) -> None:
-    from .db import dedupe_events
+    from .db import dedupe_events, fix_images
     fill_places(con)
     n = dedupe_events(con)
     if n:
         log(f"  {n} eventos duplicados juntados")
+    n = fix_images(con)
+    if n:
+        log(f"  {n} carteles cambiados por el de un post sobre ese concierto")
     since = (dt.date.today() - dt.timedelta(days=1)).isoformat()
     events, index = [], {}
     # fit 0 (mainstream, tributes, party nights) is never shown: not shipped either (28% of the file)

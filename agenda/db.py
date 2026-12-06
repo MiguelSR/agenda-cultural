@@ -160,6 +160,39 @@ def _compatible(a, b) -> bool:
     return ta is None or tb is None or abs(ta - tb) <= 90
 
 
+def _plain(s: str) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFD", (s or "").lower())
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
+def fix_images(con) -> int:
+    """Give each upcoming show the poster of a post about it (owner, 2026-12-06: Avulsed showed an afro
+    party's poster). The first Instagram image a show gets is kept, and it may come from a monthly agenda
+    post or from a post joined by mistake; if that post's text names none of the show's words and another
+    of its Instagram posts does, that post's image is used instead."""
+    import re
+    posts = {r["shortcode"]: r for r in con.execute("SELECT shortcode, caption, alt, image_url FROM posts")}
+    pic = lambda u: (m.group(1) if (m := re.search(r"/(\d+_\d+_\d+)_n\.", u or "")) else None)
+    n = 0
+    for r in con.execute("SELECT key, title, artists, image_url, sources FROM events WHERE date>=date('now')"
+                         " AND image_url LIKE '%cdninstagram%'").fetchall():
+        words = {w for a in json.loads(r["artists"] or "[]") + [r["title"] or ""]
+                 for w in re.findall(r"[a-z0-9]{4,}", _plain(a))}
+        ig = [posts[m.group(1)] for s in json.loads(r["sources"] or "[]")
+              if s.get("type") == "ig" and (m := re.search(r"/p/([^/]+)/", s.get("url") or "")) and m.group(1) in posts]
+        about = lambda p: any(w in _plain(f"{p['caption'] or ''} {p['alt'] or ''}") for w in words)
+        cur = next((p for p in ig if pic(p["image_url"]) and pic(p["image_url"]) == pic(r["image_url"])), None)
+        if cur is not None and about(cur):
+            continue  # (no `cur`: the image's post is no longer one of the show's sources)
+        better = next((p for p in ig if p["image_url"] and about(p)), None)
+        if better:
+            con.execute("UPDATE events SET image_url=? WHERE key=?", (better["image_url"], r["key"]))
+            n += 1
+    con.commit()
+    return n
+
+
 def dedupe_events(con) -> int:
     """Join upcoming events that `upsert_event` would join today (rules improve; order of arrival
     matters): the one with more non-conciertos.club sources is kept, the other's sources move to it."""

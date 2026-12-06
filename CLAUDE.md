@@ -205,7 +205,11 @@ El Tren showed "Fiesta techno y acid…"): an Instagram post of a techno night t
 only "SSF" as title (no usable words), matched Saratoga on the venue alone, and its Instagram
 description replaced Saratoga's. `same_show` still joins name-less events on the venue, but not when
 both have styles that don't overlap or times more than 90 min apart. Fixed by hand (source moved to
-"SSF: Circus Family v3"); a scan found no other such merge.
+"SSF: Circus Family v3"); a scan found no other such merge. Another one surfaced the same day (owner: Avulsed at El Tren showed
+an afro party's poster): @salatren's "The Train Is Back" post had joined Avulsed before the rule; moved
+to "Afrobeatz Party" by hand. **`db.fix_images`** (run by `build`): a show's image whose post doesn't
+name the show (a monthly agenda post, a post joined by mistake) gives way to the image of one of its
+Instagram posts that does; 30 changed on the first run.
 
 **Tour posts that list only the support acts** (owner, 2026-12-05: "Kids of Rage + Acid Snot" was
 missing a band): @hfmncrew (a booking agency, not a band) posted "2027 Tour Dates" as lines like
