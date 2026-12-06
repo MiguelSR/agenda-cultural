@@ -25,3 +25,10 @@ osm_temple               # Order of the Satanis Music, organises Diabolical Mayh
 lemonrockgranada         # Lemon Rock, Granada (owner, 2026-12-03)
 # Owner, 2026-12-05: hosts "La nit més freda de l'any" (extreme metal, El Prat de Llobregat)
 lacapsa                  # La Capsa, El Prat de Llobregat (owner, 2026-12-05)
+# Owner, 2026-12-06: Medicina's tour (Algeciras psych/noise trio); the band and the venues of its dates,
+# none of them reached by discovery (Campo de Gibraltar, Badajoz, Huelva's sierra, Costa del Sol)
+medicalnoise             # Medicina, Algeciras (owner, 2026-12-06)
+antesala.algeciras       # Antesala, Algeciras (owner, 2026-12-06)
+chatnoirbadajoz          # Chat Noir, Badajoz (owner, 2026-12-06)
+anunnakisclubaracena     # Anunnaki's Club, Aracena (owner, 2026-12-06)
+louielouierockestepona   # Louie Louie, Estepona (owner, 2026-12-06)
