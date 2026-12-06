@@ -147,6 +147,16 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .ev { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 14px; padding: 14px 0 15px;
   border-bottom: 1.5px dotted var(--line); }
 .ev:last-child { border-bottom: 0; }
+.ev { cursor: pointer; }
+.ev:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+/* Opened show: a printed card in place, with the poster large and in full colour. */
+.ev.open { cursor: default; margin: 8px -14px; padding: 16px 14px; background: var(--panel); border: 1.5px solid var(--ink);
+  border-radius: 2px; box-shadow: 6px 6px 0 var(--pink); }
+.ev.open + .ev { border-top: 0; }
+.ev.open .pic { width: 300px; height: auto; background: none; overflow: visible; cursor: zoom-out; }
+.ev.open .pic img { height: auto; max-height: 520px; object-fit: contain; filter: none; mix-blend-mode: normal; }
+.ev.open .pic::after { opacity: 0; }
+.ev.open .desc { max-width: none; }
 .ev .time { font: 800 20px/1.05 var(--cond); font-stretch: 66%; font-variant-numeric: tabular-nums; color: var(--ink); padding-top: 1px; }
 .ev .title { font-weight: 800; font-size: 18px; line-height: 1.2; letter-spacing: -.01em; text-wrap: pretty; }
 .ev .title .fit { display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: 2px; }
@@ -319,6 +329,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   .ev .time { font-size: 18px; }
   .ev .title { font-size: 16.5px; }
   .pic { width: 64px; height: 64px; }
+  .ev.open { grid-template-columns: 44px minmax(0, 1fr); margin: 8px -10px; padding: 14px 10px; }
+  .ev.open .pic { grid-column: 1 / -1; width: 100%; }
+  .ev.open .pic img { max-height: none; }
   #about h2 { font-size: 42px; }
 }
 </style>
@@ -680,6 +693,19 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const e = D.events.find((x) => x.k === k); if (!e) return;
     share(evUrl(e), "", evUrl(e), e.ti);
   }
+  // A click on a show opens it in place: poster large and in colour (owner, 2026-12-06: the thumbnail was
+  // too small to see); another click closes it. Links inside keep working; selecting text doesn't toggle.
+  function toggleCard(c) { const o = c.classList.toggle("open"); c.setAttribute("aria-expanded", o); }
+  for (const id of ["list", "dirList"]) {
+    $(id).addEventListener("click", (ev) => {
+      if (ev.target.closest("a, button")) return;
+      const c = ev.target.closest("article.ev");
+      if (c && !String(getSelection())) toggleCard(c);
+    });
+    $(id).addEventListener("keydown", (ev) => {
+      if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches("article.ev")) { ev.preventDefault(); toggleCard(ev.target); }
+    });
+  }
   for (const id of ["list", "dirList"]) $(id).addEventListener("click", (ev) => {
     const a = ev.target.closest("a.perm"); if (!a) return; ev.preventDefault(); shareEvent(a.dataset.e); });
 
@@ -863,7 +889,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       .filter(([, l]) => !seenSrc.has(l) && seenSrc.add(l))
       .map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("");
     const img = e.im && /^https:/.test(e.im) ? `<span class="pic"><img loading="lazy" decoding="async" width="92" height="92" src="${esc(e.im)}" alt="" onerror="this.parentNode.remove()"></span>` : "";
-    return `<article class="ev${e.k === focusId ? " hl" : ""}"><div class="time">${esc(e.t || "")}</div><div>
+    return `<article class="ev${e.k === focusId ? " hl" : ""}" tabindex="0" aria-expanded="false"><div class="time">${esc(e.t || "")}</div><div>
       <div class="title"><span class="fit" style="background:${FITC[e.f ?? 1]}" title="${esc(T["fit" + Math.max(1, e.f ?? 1)])}"></span>${esc(e.ti || artists)}</div>
       ${artists ? `<div class="artists">${esc(artists)}</div>` : ""}
       <div class="meta">${esc(where)}${e.pr ? " · " + esc(e.pr) : ""}</div>
