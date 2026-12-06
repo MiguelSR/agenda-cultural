@@ -291,6 +291,78 @@ def _event_links(v, today: str, log) -> list[str]:
     return []
 
 
+SITEMAP_HINT = re.compile(r"event|evento|tribe|concert|agenda|show|espectacul|actividad|programa", re.I)
+DATE_IN_URL = re.compile(r"(?<!\d)(20\d\d)[-/_]?(0[1-9]|1[0-2])[-/_]?(0[1-9]|[12]\d|3[01])(?!\d)")
+UNDATED_DAYS = 180        # sitemap pages without a date in the URL: only if changed this recently
+
+
+def sitemap_urls(site: str) -> list[tuple[str, str]]:
+    """(url, lastmod) from the site's sitemaps: robots.txt's 'Sitemap:' lines, else /sitemap.xml.
+    An index is followed one level, only into sitemaps named like events ('tribe_events-sitemap1.xml',
+    not posts, pages or products)."""
+    allowed(site)  # loads robots.txt
+    p = urllib.parse.urlsplit(site)
+    rp = _robots.get(f"{p.scheme}://{p.netloc}")
+    todo = list((rp and rp.site_maps()) or [f"{p.scheme}://{p.netloc}/sitemap.xml"])[:3]
+    out, seen = [], set()
+    while todo and len(seen) < 8:
+        sm = todo.pop(0)
+        if sm in seen:
+            continue
+        seen.add(sm)
+        try:
+            got = fetch(sm)
+        except Exception:
+            continue
+        if not got:
+            continue
+        xml = got[0]
+        if "<sitemapindex" in xml:
+            todo += [html.unescape(u) for u in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", xml)
+                     if SITEMAP_HINT.search(u.rsplit("/", 1)[-1])]
+            continue
+        for block in re.findall(r"<url>(.*?)</url>", xml, re.S):
+            loc = re.search(r"<loc>\s*([^<\s]+)\s*</loc>", block)
+            mod = re.search(r"<lastmod>\s*([^<\s]+)", block)
+            if loc:
+                out.append((html.unescape(loc[1]), mod[1][:10] if mod else ""))
+    return out
+
+
+def _parent(url: str) -> str:
+    """'…/es/evento/brighton-64-20261212-7248' → '…/es/evento/'; '…/evento/jam-4/2026-12-09/' → '…/evento/'."""
+    p = urllib.parse.urlsplit(url)
+    segs = [s for s in p.path.split("/") if s]
+    if segs and DATE_IN_URL.fullmatch(segs[-1]):
+        segs = segs[:-1]
+    return p.netloc.removeprefix("www.") + "/" + "/".join(segs[:-1]) + ("/" if segs[:-1] else "")
+
+
+def sitemap_events(site: str, found: list[str], today: str) -> list[str]:
+    """More event pages like those the agenda links to, from the sitemap (owner, 2026-12-06): agendas
+    with infinite scroll or "load more" show only the next few shows, and the endpoint behind the
+    scroll may be off limits (Apolo's robots.txt disallows /load-events; its sitemap lists all 142).
+    Same folder as the agenda's event links ('/es/evento/'); a date in the URL keeps upcoming ones,
+    soonest first; undated ones only if changed in the last UNDATED_DAYS, newest first."""
+    folders = {_parent(u) for u in found}
+    if not folders:
+        return []
+    since = (dt.date.fromisoformat(today) - dt.timedelta(days=UNDATED_DAYS)).isoformat()
+    dated, undated, known = [], [], set(found)
+    for u, mod in sitemap_urls(site):
+        if u in known or _parent(u) not in folders:
+            continue
+        known.add(u)
+        m = DATE_IN_URL.search(urllib.parse.urlsplit(u).path)
+        if m:
+            d = "-".join(m.groups())
+            if d >= today:
+                dated.append((d, u))
+        elif mod >= since:
+            undated.append((mod, u))
+    return [u for _, u in sorted(dated)] + [u for _, u in sorted(undated, reverse=True)]
+
+
 def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
     """Read venue agendas that are due (all with force; one venue by name with only)."""
     load(con)
@@ -322,13 +394,18 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
             continue
         try:
             urls = _event_links(v, today, log)
+            urls += sitemap_events(v["agenda_url"] or v["site"], urls, today)
         except budget.Exhausted:
             raise
         except Exception as e:
             log(f"  ✗ {v['name']}: {type(e).__name__}: {e}")
             continue
-        new = [u for u in dict.fromkeys(urls)
-               if not con.execute("SELECT 1 FROM venue_pages WHERE url=?", (u,)).fetchone()][:MAX_PAGES]
+        # a series with a page per date (Clasijazz's weekly "intercambio de idiomas") that gave no
+        # show once isn't read again for its other dates
+        dull = {DATE_IN_URL.sub("", r["url"]) for r in con.execute(
+            "SELECT url FROM venue_pages WHERE venue=? AND events=0", (v["name"],))}
+        new = [u for u in dict.fromkeys(urls) if DATE_IN_URL.sub("", u) not in dull
+               and not con.execute("SELECT 1 FROM venue_pages WHERE url=?", (u,)).fetchone()][:MAX_PAGES]
         found = bool(urls or v.get("inline_page"))
         con.execute("UPDATE venue_sites SET agenda_url=?, last_crawled=?, empty_runs=? WHERE name=?",
                     (v["agenda_url"], time.time(), 0 if found else (v["empty_runs"] or 0) + 1, v["name"]))

@@ -141,6 +141,15 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   (robots.txt disallows ClaudeBot); Hellpress/TodoHeavyMetal/MariskalRock/WebMetalExtremo allow it.
 - Listings with countdowns ("⏳ Faltan 12 días", "HOY") have them stripped before chunking, so a chunk
   keeps its hash from one day to the next.
+- **Sitemaps for infinite-scroll agendas** (owner, 2026-12-06: Apolo's agenda loads more shows as you
+  scroll; the owner found its `/es/load-events` API, but robots.txt disallows `/load-events`, so not that).
+  `venues.sitemap_events`: the site's sitemap (robots.txt `Sitemap:` or `/sitemap.xml`; an index is
+  followed only into sitemaps named like events) gives more pages in the same folder as the agenda's own
+  event links; a date in the URL keeps upcoming ones (soonest first), undated ones only if changed in
+  180 days. Apolo's lists 142, Clasijazz's (The Events Calendar) 253 with a page per date of recurring
+  series, so a series whose page gave no show isn't read again for its other dates. Still 30 new pages
+  per venue and run. That day: 26% of conciertos.club's upcoming shows also came from elsewhere; 53
+  venues whose site we read still had 223 shows only from conciertos.club.
 - **A website that joins an org after its site check** (Sala Villanos: 'sin web' on 2026-11-30, then
   its Instagram bio brought villanosdeljazz.es) is checked again: `find_sites` re-checks any web
   channel the note doesn't name.
