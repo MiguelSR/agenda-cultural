@@ -307,7 +307,7 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   phones: filters scroll away, the day becomes a thin sticky bar. Posters are pink/blue duotones, colour on hover
   (owner liked it); full colour on show pages. A click (or Enter) on a show opens it in place as a card with the
   poster large and in colour, beside the text on desktop, full width below it on phones; another click closes it
-  (owner, 2026-12-06: the thumbnail was too small and "enlace" only copies). Links inside don't toggle. Owner's corrections: logo boxed and small (a full-width wordmark
+  (owner, 2026-12-06: the thumbnail was too small and "enlace" only copies). One open at a time: opening one closes the other, keeping the clicked one in place. Links inside don't toggle. Owner's corrections: logo boxed and small (a full-width wordmark
   was too big); no fit legend (the colour square's `title` says it); count under the filters; "actualizado" in
   the footer (JS-written and `data-nosnippet`: no SEO value); the date filter is a custom dropdown like the
   styles one, mirroring a hidden `<select id="when">` that still drives the logic. Static pages share the tokens

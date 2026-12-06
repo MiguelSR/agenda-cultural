@@ -703,7 +703,15 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   }
   // A click on a show opens it in place: poster large and in colour (owner, 2026-12-06: the thumbnail was
   // too small to see); another click closes it. Links inside keep working; selecting text doesn't toggle.
-  function toggleCard(c) { const o = c.classList.toggle("open"); c.setAttribute("aria-expanded", o); }
+  // One show open at a time (owner, 2026-12-06): opening one closes the other, and the page scrolls by
+  // what the closed one gave back above, so the clicked show stays where it was.
+  function toggleCard(c) {
+    const top = c.getBoundingClientRect().top;
+    for (const o of document.querySelectorAll("article.ev.open")) if (o !== c) { o.classList.remove("open"); o.setAttribute("aria-expanded", false); }
+    const open = c.classList.toggle("open"); c.setAttribute("aria-expanded", open);
+    const moved = c.getBoundingClientRect().top - top;
+    if (moved) window.scrollBy(0, moved);
+  }
   for (const id of ["list", "dirList"]) {
     $(id).addEventListener("click", (ev) => {
       if (ev.target.closest("a, button")) return;
