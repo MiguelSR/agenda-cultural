@@ -474,9 +474,11 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   Show pages link their bands ("Más fechas de …"). Every generated page carries a schema.org
   `BreadcrumbList` (Agenda › provincia › página). Past shows stay `noindex` (QConciertos keeps them).
 - **Link previews and basic SEO** (owner, 2026-12-05): description, canonical, Open Graph +
-  `twitter:card` with `site/og.png` (1200×630, made once with Pillow, Helvetica Neue, site colours),
-  favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`), a schema.org `WebSite`. Show pages
-  without a poster use `og.png` too. Still to do if wanted: static pages per province/venue + sitemap,
+  `twitter:card` with `site/og-riso.png` (1200×630, the riso logo; drawn in a canvas with Archivo on
+  2026-12-06), favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, same look), a schema.org
+  `WebSite`. Show pages without a poster use it too. **A new preview image gets a new file name**: WhatsApp
+  and Facebook cache previews by URL (owner kept seeing the old dark one); `og.png` stays as a copy for old
+  references. A link already shared keeps its old preview in WhatsApp; a new one (or `?v=2`) gets the new. Still to do if wanted: static pages per province/venue + sitemap,
   Search Console (needs the owner's Google account).
 - **About / contact** (`#acerca`, footer link and "Acerca de" in the header — the footer is hard to
   reach under the infinite list; owner, 2026-12-05. It also says why: ad-ridden listings or social

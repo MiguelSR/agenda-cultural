@@ -190,7 +190,7 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     url = f"{SITE_URL}e/{page_id(r['key'])}"
     title = title or title_of(r)
     prov = r["province"]
-    img = r["image_url"] if (r["image_url"] or "").startswith("https://") else SITE_URL + "og.png"
+    img = r["image_url"] if (r["image_url"] or "").startswith("https://") else SITE_URL + "og-riso.png"
     place_ = {"@type": "Place", "name": r["venue"] or r["city"] or prov,
               "address": {"@type": "PostalAddress", "addressLocality": r["city"] or "",
                           "addressRegion": prov or "", "addressCountry": "ES"}}
@@ -290,7 +290,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <meta property="og:url" content="{e(url)}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc[:300])}">
-<meta property="og:image" content="{e(img or SITE_URL + 'og.png')}">
+<meta property="og:image" content="{e(img or SITE_URL + 'og-riso.png')}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>
 {_page_ld(url, upd.isoformat(timespec="seconds"))}{crumbs}{THEME}{FONTS}<style>{CSS}</style>
@@ -348,7 +348,7 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 <meta property="og:url" content="{e(url)}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
-<meta property="og:image" content="{SITE_URL}og.png">
+<meta property="og:image" content="{SITE_URL}og-riso.png">
 <meta name="twitter:card" content="summary_large_image">
 {extra}{THEME}{FONTS}<style>{CSS}</style>
 </head>
