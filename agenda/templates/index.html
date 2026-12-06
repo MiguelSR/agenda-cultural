@@ -633,7 +633,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const qs = new URLSearchParams(location.search);
   // Only our own parameters make a shared link: ?fbclid=, ?utm_source=… from social media don't
-  const ours = ["prov", "estilo", "desde", "hasta", "q", "e"].some((k) => qs.has(k));
+  const ours = ["prov", "estilo", "desde", "hasta", "q", "e", "tipo"].some((k) => qs.has(k));
+  // The directory's kind in the address (?tipo=salas), with #directorio (owner, 2026-12-06: no permalink)
+  const KIND_SLUG = { promoter: "promotoras", venue: "salas", collective: "colectivos", festival: "festivales", media: "medios" };
   const ownUrl = !ours || location.search === store.get("url", null);
   let focusId = ownUrl ? "" : qs.get("e") || "", shared = !ownUrl, firstRender = true, toastLater = "", waitFocus = "";
   if (shared) {
@@ -649,21 +651,25 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       st.from = qs.get("desde") || ""; st.to = qs.get("hasta") || "";
       if (!st.from && !st.to) st.range = "all";
       $("q").value = qs.get("q") || ""; st.q = norm($("q").value);
+      st.kind = Object.keys(KIND_SLUG).find((k) => KIND_SLUG[k] === qs.get("tipo")) || "";
     }
   }
   // The address bar stays clean while the filters are the defaults (owner, 2026-12-05: query params on
   // every visit were annoying).
-  const isDefault = () => !st.prov.size && !st.styles.size && !st.from && !st.to && st.range === "30" &&
-    !$("q").value.trim() && !focusId;
+  const isDefault = () => !st.prov.size && !st.styles.size &&
+    (!$("directory").hidden || !st.from && !st.to && st.range === "30") &&
+    !$("q").value.trim() && !focusId && !dirKind();
+  const dirKind = () => !$("directory").hidden && st.kind;
   function shareQuery() {
     const p = new URLSearchParams();
     if (st.prov.size) p.set("prov", [...st.prov].map(slug).sort().join(","));
     if (st.styles.size) p.set("estilo", [...st.styles].sort().join(","));
-    const [a, b] = rangeBounds();
-    if (a !== "0000") p.set("desde", a);
-    if (b !== "9999") p.set("hasta", b);
+    const [a, b] = rangeBounds(), dir = !$("directory").hidden;  // the directory has no dates
+    if (a !== "0000" && !dir) p.set("desde", a);
+    if (b !== "9999" && !dir) p.set("hasta", b);
     const q = $("q").value.trim(); if (q) p.set("q", q);
     if (focusId) p.set("e", focusId);
+    if (dirKind()) p.set("tipo", KIND_SLUG[st.kind]);
     return p.toString() ? "?" + p.toString().replace(/%2C/g, ",") : "";
   }
   let touched = false;  // a filter changed in this visit: from then on the address follows the filters
@@ -982,9 +988,12 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   }
 
   for (const b of $("directory").querySelectorAll(".chip[data-kind]")) {
-    b.onclick = () => { st.kind = b.dataset.kind;
-      for (const o of $("directory").querySelectorAll(".chip[data-kind]")) o.setAttribute("aria-pressed", o === b); renderDir(); };
+    b.onclick = () => { st.kind = b.dataset.kind; drawKind(); render(); };
   }
+  function drawKind() {
+    for (const o of $("directory").querySelectorAll(".chip[data-kind]")) o.setAttribute("aria-pressed", o.dataset.kind === st.kind);
+  }
+  drawKind();
   function tab(which) {  // false/"agenda", true/"dir", "net"
     which = which === true ? "dir" : which || "agenda";
     $("agenda").hidden = which !== "agenda"; $("directory").hidden = which !== "dir"; $("network").hidden = which !== "net";
@@ -992,8 +1001,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     $("tabAgenda").setAttribute("aria-pressed", which === "agenda"); $("tabDir").setAttribute("aria-pressed", which === "dir");
     $("tabNet").setAttribute("aria-pressed", which === "net");
     $("dateRow").hidden = which === "dir";
-    if (which === "net") { history.replaceState(null, "", "#red"); showNet(); }
-    else { if (location.hash === "#red") history.replaceState(null, "", location.pathname); netStop(); render(); }
+    if (which === "net") { history.replaceState(null, "", location.pathname + "#red"); showNet(); }
+    else {
+      history.replaceState(null, "", location.pathname + location.search + (which === "dir" ? "#directorio" : ""));
+      netStop(); render();
+    }
   }
   $("tabAgenda").onclick = () => tab("agenda");
   $("tabDir").onclick = () => tab("dir");
@@ -1288,6 +1300,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   if (location.hash === "#acerca") showAbout(true);
   else if (location.hash === "#fuentes") { history.replaceState(null, "", location.pathname + location.search); tab("dir"); }  // old links
   else if (location.hash === "#red") tab("net");
+  else if (location.hash === "#directorio") { firstRender = true; tab("dir"); firstRender = false; }  // arriving isn't a change
 })();
 </script>
 </body>

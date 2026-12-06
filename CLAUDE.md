@@ -332,7 +332,7 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   every change — but the address stays clean on arrival (saved filters included) and with the default
   filters (owner, later that day: params on every visit were annoying); it fills in once a filter
   changes in that visit or when arriving from a shared link. No general "Compartir" button (removed
-  2026-12-06, owner: counter-intuitive, the address bar already is the link); only each show's "enlace". Only our parameters (prov, estilo, desde, hasta, q, e) make a shared link: `?fbclid=`,
+  2026-12-06, owner: counter-intuitive, the address bar already is the link); only each show's "enlace". The tabs have anchors: `#directorio` (owner, 2026-12-06: the directory had no permalink), `#red`, `#acerca`; the directory adds its kind (`?tipo=salas|promotoras|colectivos|festivales|medios`) and leaves out dates, which don't apply there. Only our parameters (prov, estilo, desde, hasta, q, e, tipo) make a shared link: `?fbclid=`,
   `?utm_…` from social media are ignored. **The logo resets everything** (filters, saved filters, tab,
   URL; owner, 2026-12-05: no quick way to reset). An owner's "it redirects to the filtered URL" was the
   browser's address-bar autocomplete plus saved filters, not the page. Rewritten on every change (`replaceState`, no history entry per click): `?prov=granada,malaga&estilo=metal&desde=…
