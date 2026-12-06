@@ -104,7 +104,7 @@ def main(argv=None) -> None:
     sub.add_parser("build")
     r = sub.add_parser("refresh"); r.add_argument("--max", type=int, default=150)
     dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
-    dl.add_argument("--discover", type=int, default=40)
+    dl.add_argument("--discover", type=int, default=150)
     sub.add_parser("status")
     cl = sub.add_parser("cloud")  # GitHub Actions: no Instagram, no Claude
     cl.add_argument("--fresh-hours", type=float, default=CC_FRESH_HOURS,

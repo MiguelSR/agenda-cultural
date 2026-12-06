@@ -89,6 +89,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **Pending accounts are claimed before fetching** (`accounts.claimed`, committed at once, expires
   after 2 h): on 2026-11-28 a manual discover and the daily run worked at the same time and both fetched
   every account, wasting half the paced requests.
+- **Discovery: 150 new accounts a day** (`daily --discover`; owner, 2026-12-06, was 40): the daily run
+  ended by ~7:15 with most of the 400 Instagram requests unused and no login walls; the queue of likely
+  promoters/venues (~370) took 9 days. Same pacing, just a longer run. Parallel requests or other IPs
+  (Cloudflare Workers were asked about) were refused: datacenter IPs get the login wall, and spreading
+  requests to go faster is evading Instagram's limits.
 - **Adaptive refresh** (`refresh` in `__main__.py`): ~1.75 min per account, so tracked accounts are
   re-fetched daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly.
   Bands are never refreshed (discovery only).
