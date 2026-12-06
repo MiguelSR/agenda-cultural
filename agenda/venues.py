@@ -168,6 +168,17 @@ def ascii_url(url: str) -> str:
                                     q(p.query, "/?:@!$&'()*+,;="), q(p.fragment, "/?:@")))
 
 
+def share_image(page: str, url: str) -> str | None:
+    """The image an event page publishes for link previews (og:image): the venue's or promoter's own
+    picture of the show (owner, 2026-12-06: instead of conciertos.club's). Logos are left out."""
+    m = (re.search(r'<meta[^>]+property=["\']og:image(?::secure_url)?["\'][^>]+content=["\']([^"\']+)', page, re.I)
+         or re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', page, re.I))
+    if not m:
+        return None
+    img = urllib.parse.urljoin(url, html.unescape(m[1]).strip())
+    return img if img.startswith("https://") and not re.search(r"logo|favicon|default", img, re.I) else None
+
+
 def fetch(url: str) -> tuple[str, str] | None:
     """(html, final url), or None if robots.txt forbids it."""
     if not allowed(url):
@@ -330,7 +341,8 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
                 log(f"    ✗ {u}: {e}")
                 continue
             if got:
-                pages.append({"url": u, "listing": v.get("listing", {}).get(u, ""), "text": page_text(got[0])})
+                pages.append({"url": u, "listing": v.get("listing", {}).get(u, ""), "text": page_text(got[0]),
+                              "image": share_image(got[0], u)})
         if v.get("inline_page"):  # re-read on every crawl: its content changes
             pages.append(v["inline_page"])
         n_ev = n_pr = 0
@@ -350,8 +362,9 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
     else:
         what = f'the {KIND_EN.get(v["kind"], "organisation")} "{v["name"]}" (based in {v["province"]})'
         rule = "venue, city and province: where the show takes place, from the page."
+    data = [{k: x for k, x in p.items() if k != "image"} for p in pages]  # the image is for us, not Claude
     res = llm.ask(PAGES_PROMPT.format(what=what, venue_rule=rule, venue=v["name"], today=today,
-                                      data=json.dumps(pages, ensure_ascii=False, indent=1)), PAGES_SCHEMA)
+                                      data=json.dumps(data, ensure_ascii=False, indent=1)), PAGES_SCHEMA)
     by_url = {p["url"]: p for p in res["pages"]}
     n_ev = n_pr = n_acc = 0
     venue_keys = {norm(v["name"]), norm(v["ig"] or "")}
@@ -362,6 +375,8 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
             ev = _clean(raw)
             if ev:
                 ev["province"] = ev["province"] or v["province"]
+                if page.get("image") and len(out["events"]) == 1:  # a page per show: its own image
+                    ev["image_url"] = page["image"]
                 upsert_event(con, ev, src)
                 n_ev += 1
         names = []

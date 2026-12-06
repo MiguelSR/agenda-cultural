@@ -87,7 +87,7 @@ def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]
             "key": event_key(date, venue, (performers or [title])[0]), "date": date, "time": hour[:5] or None,
             "title": title, "artists": performers or [title], "venue": venue, "city": city,
             "province": province, "genres": genres, "price": f"{price} €" if price else (price_text or None), "fit": fit,
-            "description": style, "image_url": _meta(li, "image"), "url": url,
+            "description": style, "url": url,  # no image: theirs isn't ours to show (owner, 2026-12-06)
         })
         if venue and loc:
             venues[venue] = {"name": venue, "city": city, "cc_slug": loc.group(1).rsplit("/", 1)[-1]}

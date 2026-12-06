@@ -264,6 +264,12 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   needs a subscription token (`claude setup-token`) as a repo secret and two writers of the DB. The
   owner chose to keep it as is: the Mac runs everything, GitHub only refreshes conciertos.club.
 - The owner approved creating the public repo (2026-11-27). The launchd job is installed by the owner.
+- **No conciertos.club images** (owner, 2026-12-06): their photos are copyrighted content hosted on
+  their server, the part of their listings most like "reproducing their content". `cc.py` no longer
+  takes them; the stored ones were dropped (207 replaced by the Instagram poster of the same show).
+  A conciertos.club image would now always give way to another source's (`upsert_event`). Venue event
+  pages keep their `og:image` (`venues.share_image`, a page with a single show, no logos). Shows that
+  come only from conciertos.club have no picture until their venue's site is read.
 - conciertos.club's Sevilla sister site uses the old template (`<li itemscope itemtype=MusicEvent>`,
   windows-1252); the parser handles both.
 

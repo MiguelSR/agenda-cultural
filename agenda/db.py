@@ -234,8 +234,11 @@ def upsert_event(con, ev: dict, source: dict) -> None:
     # Instagram text is usually richer than a listing; keep what is missing, prefer IG descriptions.
     con.execute(
         "UPDATE events SET sources=?, updated_at=?, time=COALESCE(time, ?), price=COALESCE(price, ?),"
-        " image_url=COALESCE(image_url, ?), description=CASE WHEN ?='ig' AND ? IS NOT NULL THEN ? ELSE"
+        " image_url=CASE WHEN ? IS NOT NULL AND (image_url IS NULL OR image_url LIKE '%conciertos.club/%'"
+        " OR image_url LIKE '%escenaensevilla.es/%' OR image_url LIKE '%conciertosengranada.es/%') THEN ?"
+        " ELSE image_url END, description=CASE WHEN ?='ig' AND ? IS NOT NULL THEN ? ELSE"
         " COALESCE(description, ?) END, fit=MAX(COALESCE(fit,0), COALESCE(?,0)), tags=? WHERE key=?",
         (json.dumps(sources, ensure_ascii=False), now, ev.get("time"), ev.get("price"), ev.get("image_url"),
+         ev.get("image_url"),
          source.get("type"), ev.get("description"), ev.get("description"), ev.get("description"),
          ev.get("fit"), json.dumps(tags, ensure_ascii=False) if tags else None, ev["key"]))
