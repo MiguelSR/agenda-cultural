@@ -107,10 +107,8 @@ def _context(browser, mobile: bool):
                                   device_scale_factor=2, locale="es-ES")
     else:
         ctx = browser.new_context(viewport={"width": 1280, "height": 900}, locale="es-ES")
-    # posters and fonts: no outside requests during tests
+    # posters are served here; the web font (Google Fonts) loads as for a reader: the layout depends on it
     ctx.route("https://img.test/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
-    ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(body="", content_type="text/css"))
-    ctx.route("https://fonts.gstatic.com/**", lambda r: r.abort())
     return ctx
 
 

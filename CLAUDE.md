@@ -260,7 +260,7 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 `config.py`), never the real one. Every behaviour the owner asks for or reports as a bug gets a test
 in the same change (`test_web.py` for the page, on desktop and phone). Run them before pushing; in
 `daily.yml` a push deploys only if they pass (the scheduled/dispatched data runs don't wait for them).
-First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, their tests fail.
+First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, their tests fail. Tests load the real web font (layout depends on it); one checks the phone header without it: on GitHub's Linux runner the wider fallback font made the logo and language button cover the theme button (now the tabs wrap instead).
 
 **Scheduling and hosting**
 - Site: GitHub Pages, repo `MiguelSR/agenda-cultural` (public), **https://agendaunderground.es/** (owner bought

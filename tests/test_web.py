@@ -12,6 +12,7 @@ LATER, AVULSED, MEACULPA = F.eid(F.LATER), F.eid(F.AVULSED), F.eid(F.MEACULPA)
 def home(p, base, path=""):
     p.goto(base + path)
     p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
+    p.evaluate("document.fonts.ready.then(() => 1)")
     return p
 
 
@@ -338,11 +339,11 @@ def test_first_paint_has_the_final_layout(site, browser, width):
     pos = []
     for js in (False, True):
         ctx = browser.new_context(viewport={"width": width, "height": 900}, java_script_enabled=js, locale="es-ES")
-        ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(body="", content_type="text/css"))
         p = ctx.new_page()
         p.goto(site[0])
         if js:
             p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
+        p.evaluate("document.fonts.ready.then(() => 1)")
         pos.append(p.evaluate(POS))
         ctx.close()
     static, final = pos
@@ -367,3 +368,22 @@ def test_infinite_scroll_adds_days(site, page):
         p.mouse.wheel(0, 20000)
         p.wait_for_timeout(150)
     assert p.locator("#list article.ev").count() > before
+
+
+@pytest.mark.parametrize("width", [360, 375])
+def test_header_never_overlaps_without_the_web_font(site, browser, width):
+    # CI, 2026-12-06: with a wider fallback font (no Google Fonts) the logo and the language button
+    # covered the night/day button on phones. The tabs may wrap then, never overlap.
+    ctx = browser.new_context(viewport={"width": width, "height": 800}, is_mobile=True, has_touch=True)
+    ctx.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+    p = ctx.new_page()
+    p.goto(site[0])
+    p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
+    boxes = p.eval_on_selector_all("header h1 span, nav.tabs > *", """els => els.map(e => {
+        const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; })""")
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            assert a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1, (a, b)
+    p.click("#theme", timeout=3000)
+    assert p.evaluate("!!document.documentElement.dataset.theme")
+    ctx.close()

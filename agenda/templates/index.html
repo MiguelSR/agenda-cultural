@@ -323,7 +323,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
 @media (max-width: 560px) {
   h1 { font-size: 30px; }
   header { row-gap: 14px; }  /* the logo's pink box and the active tab's: apart */
-  nav.tabs { flex-wrap: nowrap; }
+  nav.tabs { flex-wrap: wrap; row-gap: 6px; }  /* one line with Archivo; a wider fallback font wraps, never overlaps */
   nav.tabs button { padding-left: 7px; padding-right: 7px; }
   nav.tabs .lang { padding-left: 5px; padding-right: 5px; }
   nav.tabs { justify-content: flex-start; margin-left: -10px; width: calc(100% + 10px); }
