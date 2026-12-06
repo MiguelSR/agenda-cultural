@@ -426,6 +426,12 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   pages and their organisations' pages. **Nothing of this in the agenda/home** (owner: no SEO-looking
   link blocks): links only where natural (show → its venue, tags → style/subgenre page, footer
   "por estilo"). First build: 366 org pages (289 indexed), 106 style × province, 34 subgenres.
+- **Band pages and breadcrumbs** (owner, 2026-12-06, after comparing with QConciertos, whose ~7,800
+  artist pages are its strongest SEO): `/grupo/<slug>/` (`hubs.py`, MusicGroup with its events) for
+  bands with 1+ upcoming show and 2+ counting the last 120 days (817 on the first build); spellings join
+  by slug; `ART_STOP` drops non-bands ("varios", "DJ…", "tributo…") and Candlelight/Jazz Room series.
+  Show pages link their bands ("Más fechas de …"). Every generated page carries a schema.org
+  `BreadcrumbList` (Agenda › provincia › página). Past shows stay `noindex` (QConciertos keeps them).
 - **Link previews and basic SEO** (owner, 2026-12-05): description, canonical, Open Graph +
   `twitter:card` with `site/og.png` (1200×630, made once with Pillow, Helvetica Neue, site colours),
   favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`), a schema.org `WebSite`. Show pages

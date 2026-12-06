@@ -6,11 +6,14 @@
 - site/<province>/<style>/: "Conciertos de metal en Granada", where there are enough shows.
 - site/estilo/<subgenre>/: "Conciertos de grindcore en España" (subgenres.py), nationwide; and
   site/estilo/: the index of styles and subgenres.
+- site/grupo/<slug>/: a band's dates ("Avulsed Granada", "gira Ignite 2027": band + town is what people
+  search most); schema.org MusicGroup with its events.
 
 Which pages are indexed (in the sitemap, no `noindex`) is decided here, with memory in `seo_pages`
 so a page doesn't flap in and out of the index (owner's thresholds, 2026-12-06):
 - style × province and subgenre: 5+ shows in the next 90 days to enter, indexed while 3+;
 - organisation: 1+ upcoming show, or 3+ in the last 180 days;
+- band: 1+ upcoming show and 2+ counting the recent ones (a single date is the show's own page);
 - province: while it has upcoming shows.
 A page that existed once is still written later (noindex, "no hay conciertos próximos") instead of
 disappearing: links shared or already indexed keep working.
@@ -45,6 +48,11 @@ STYLE_SHORT = {"metal": "metal", "hardcore": "hardcore", "punk": "punk", "postpu
 KIND_ES = {"venue": "Sala", "promoter": "Promotora", "collective": "Colectivo / centro social",
            "festival": "Festival", "media": "Medio / agenda"}
 ORG_KINDS = ("promoter", "venue", "collective", "festival", "media")
+# names in `artists` that aren't a band, or series of tribute/classical nights with no page of their own
+ART_STOP = {"candlelight", "the-jazz-room", "varios", "varios-artistas", "invitados", "invitado-sorpresa",
+            "artista-invitado", "artistas-invitados", "sorpresa", "tba", "por-confirmar", "dj", "djs", "dj-set",
+            "dj-residente", "djs-residentes", "residentes", "jam-session", "jam", "open-mic", "micro-abierto",
+            "musicos-invitados", "banda-invitada", "y-mas", "mas"}
 
 
 def deeper(s: str) -> str:
@@ -107,6 +115,18 @@ class Hubs:
             elif oe["role"] == "organiser":
                 self.organisers_of.setdefault(r["key"], []).append(oe["org_id"])
         self.indexed: dict[str, bool] = {}  # path → indexed, for every hub page written this build
+        # bands: every spelling of a name (slug) together, the commonest spelling shown
+        self.art: dict[str, list] = {}
+        spell: dict[str, dict] = {}
+        for r in rows:
+            for a in dict.fromkeys(json.loads(r["artists"] or "[]")):
+                k = slug(a)
+                if len(k) < 3 or k in ART_STOP or k.startswith("tributo") or k.startswith("dj-"):
+                    continue
+                if all(x["key"] != r["key"] for x in self.art.get(k, [])):
+                    self.art.setdefault(k, []).append(r)
+                spell.setdefault(k, {})[a] = spell.get(k, {}).get(a, 0) + 1
+        self.art_name = {k: max(v, key=lambda a: (v[a], a != a.upper())) for k, v in spell.items()}
 
     # --- index decisions -------------------------------------------------------------------------
     def _decide(self, path: str, kind: str, n: int, enter: int, stay: int) -> bool | None:
@@ -133,6 +153,11 @@ class Hubs:
             o, u = self.orgs[oid], self.org_url(oid)
             out.append({"@type": "Organization", "name": o["name"], **({"url": SITE_URL + u[1:]} if u else {})})
         return out
+
+    def artist_url(self, name: str) -> str | None:
+        from .pages import slug
+        p = f"grupo/{slug(name)}/"
+        return f"/{p}" if self.indexed.get(p) else None
 
     def style_url(self, prov: str, style: str) -> str | None:
         from .pages import slug
@@ -189,7 +214,33 @@ class Hubs:
             shows = by_sub.get(k, [])
             if (shows or path in known) and self._decide(path, "sub", len(shows), ENTER, STAY) is not None:
                 sub_pages.append((k, path, shows))
+        # bands
+        art_pages = []
+        for k, shows in self.art.items():
+            up = sum(1 for r in shows if r["date"] >= self.today)
+            ok = up >= 1 and len(shows) >= 2
+            path = f"grupo/{k}/"
+            old = self.state.get(path)
+            if not ok and old is None:
+                continue
+            if old is None or bool(old["indexed"]) != ok:
+                con.execute("INSERT OR REPLACE INTO seo_pages VALUES (?,?,?,?,?)",
+                            (path, "art", int(ok), old["first"] if old else self.now, self.now))
+            self.indexed[path] = ok
+            art_pages.append((k, path))
+        for path, st in self.state.items():  # a band no longer in any show: its page stays, noindex
+            if st["kind"] == "art" and path not in self.indexed:
+                if st["indexed"]:
+                    con.execute("UPDATE seo_pages SET indexed=0, changed=? WHERE path=?", (self.now, path))
+                self.indexed[path] = False
+                art_pages.append((path[6:-1], path))
         con.commit()
+        n_art = 0
+        for k, path in art_pages:
+            d = site / path
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "index.html").write_text(self._artist_page(k, path))
+            n_art += 1
         for oid, o in self.orgs.items():
             path = self.org_path[oid]
             if path in self.indexed:
@@ -210,7 +261,7 @@ class Hubs:
         (site / "estilo").mkdir(exist_ok=True)
         (site / "estilo" / "index.html").write_text(self._styles_index(by_ps, by_sub))
         self.indexed["estilo/"] = True
-        log(f"  fichas: {n_org} organizaciones, {n_sty} estilo×provincia, {n_sub} subgéneros"
+        log(f"  fichas: {n_org} organizaciones, {n_art} grupos, {n_sty} estilo×provincia, {n_sub} subgéneros"
             f" ({sum(self.indexed.values())} indexables)")
 
     # --- pieces ----------------------------------------------------------------------------------
@@ -254,10 +305,13 @@ class Hubs:
     def _ld(self, ld: dict) -> str:
         return f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>\n'
 
-    def _page(self, title: str, desc: str, path: str, ld: dict | None, body: str, crumb: str) -> str:
-        from .pages import FOOT, SITE_URL, _head, _page_ld
+    def _page(self, title: str, desc: str, path: str, ld: dict | None, body: str, crumb: str,
+              bc: list[tuple[str, str]] = ()) -> str:
+        """`bc`: breadcrumb trail below the home page, (name, path), the page itself last."""
+        from .pages import FOOT, SITE_URL, _head, _page_ld, crumb_ld
         url = SITE_URL + path
         extra = (self._ld(ld) if ld else "") + _page_ld(url, self.today)
+        extra += crumb_ld([("Agenda underground", SITE_URL)] + [(n, SITE_URL + p) for n, p in bc])
         if not self.indexed.get(path):
             extra += '<meta name="robots" content="noindex">\n'
         foot = FOOT
@@ -334,7 +388,54 @@ class Hubs:
         desc = f"{lead} {' '.join(facts)}"[:300]
         crumb = (f'› <a href="../../{e(slug(o["province"]))}/">{e(o["province"])}</a> › {e(o["name"])}'
                  if o["province"] else f"› {e(o['name'])}")
-        return self._page(f"{title}: conciertos · Agenda underground", desc, path, ld, body, crumb)
+        bc = ([(o["province"], slug(o["province"]) + "/")] if o["province"] else []) + [(o["name"], path)]
+        return self._page(f"{title}: conciertos · Agenda underground", desc, path, ld, body, crumb, bc)
+
+    def _artist_page(self, k: str, path: str) -> str:
+        from .pages import SITE_URL, e, event_ld, slug
+        shows = sorted(self.art.get(k, []), key=lambda r: (r["date"], r["time"] or "99"))
+        name = self.art_name.get(k) or k.replace("-", " ").title()
+        up = [r for r in shows if r["date"] >= self.today]
+        past = [r for r in shows if r["date"] < self.today][::-1][:12]
+        towns = list(dict.fromkeys(r["city"] or r["province"] for r in up if r["city"] or r["province"]))
+        styles: dict[str, int] = {}
+        subs: dict[str, int] = {}
+        for r in shows:
+            for g in json.loads(r["genres"] or "[]"):
+                if g in STYLE_TITLE:
+                    styles[g] = styles.get(g, 0) + 1
+            for s in self.sub[r["key"]]:
+                subs[s] = subs.get(s, 0) + 1
+        st = [STYLE_SHORT[g] for g, _ in sorted(styles.items(), key=lambda x: -x[1])][:3]
+        sg = [subgenres.label(s) for s, _ in sorted(subs.items(), key=lambda x: -x[1])][:4]
+        if up:
+            n = len(up)
+            lead = (f"{n} concierto{'s' if n != 1 else ''} próximo{'s' if n != 1 else ''} de {name} en España"
+                    + (f": {_list(towns[:8])}" + (" y más" if len(towns) > 8 else "") if towns else "") + ".")
+        else:
+            lead = f"Ahora no hay conciertos próximos de {name} en la agenda."
+        if st or sg:
+            lead += f" {_list(sg or st).capitalize()}."
+        body = (f'<h1 class="big">{e(name)}: conciertos</h1><p class="lead">{e(lead)}</p>'
+                f'<nav class="go"><a class="btn main" href="../../?q={e(name)}">Ver en la agenda</a></nav>')
+        if up:
+            body += f"<h2>Próximos conciertos</h2>{self._show_list(up, with_prov=True)}"
+        if past:
+            body += f"<h2>Conciertos recientes</h2>{self._show_list(past[::-1], with_prov=True)}"
+        venues = []
+        for r in up:
+            oid = self.venue_of.get(r["key"])
+            if oid and (u := self.org_url(oid)) and (u, self.orgs[oid]["name"]) not in venues:
+                venues.append((u, self.orgs[oid]["name"]))
+        if venues:
+            body += ('<h2>Salas</h2><ul class="orgs">'
+                     + "".join(f'<li><a href="{e(u)}">{e(n)}</a></li>' for u, n in venues[:20]) + "</ul>")
+        ld = {"@context": "https://schema.org", "@type": "MusicGroup", "name": name, "url": SITE_URL + path,
+              **({"genre": sg or st} if (sg or st) else {}),
+              **({"event": [event_ld(r, self) for r in up[:20]]} if up else {})}
+        desc = lead[:300]
+        title = f"{name}: conciertos{' en ' + _list(towns[:3]) if towns and len(towns) <= 3 else ''} · Agenda underground"
+        return self._page(title, desc, path, ld, body, f"› {e(name)}", [(name, path)])
 
     def _style_page(self, prov: str, g: str, path: str, shows: list) -> str:
         from .pages import SITE_URL, e, page_id, slug
@@ -370,7 +471,8 @@ class Hubs:
               "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{SITE_URL}e/{page_id(r['key'])}"}
                                   for i, r in enumerate(shows[:100])]}
         return self._page(f"Conciertos de {name} en {prov} · Agenda underground", lead[:300], path, ld, body,
-                          f'› <a href="../">{e(prov)}</a> › {e(name.capitalize())}')
+                          f'› <a href="../">{e(prov)}</a> › {e(name.capitalize())}',
+                          [(prov, slug(prov) + "/"), (name.capitalize(), path)])
 
     def _sub_page(self, k: str, path: str, shows: list) -> str:
         from .pages import SITE_URL, e, page_id, slug
@@ -397,10 +499,10 @@ class Hubs:
               "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{SITE_URL}e/{page_id(r['key'])}"}
                                   for i, r in enumerate(shows[:100])]}
         return self._page(f"Conciertos de {name} en España · Agenda underground", lead[:300], path, ld, body,
-                          f'› <a href="../">Estilos</a> › {e(name)}')
+                          f'› <a href="../">Estilos</a> › {e(name)}', [("Estilos", "estilo/"), (name, path)])
 
     def _styles_index(self, by_ps: dict, by_sub: dict) -> str:
-        from .pages import FOOT, SITE_URL, _head, _page_ld, e
+        from .pages import FOOT, SITE_URL, _head, _page_ld, crumb_ld, e
         url = SITE_URL + "estilo/"
         subs = sorted((k for k in subgenres.SUB if self.indexed.get(f"estilo/{k}/")),
                       key=lambda k: subgenres.label(k).lower())
@@ -417,7 +519,9 @@ class Hubs:
                 + (f'<h2>Estilos por provincia</h2><ul class="orgs">{style_html}</ul>' if style_html else ""))
         return (_head("Conciertos por estilo · Agenda underground",
                       "Conciertos independientes en España por estilo y subgénero: grindcore, stoner, techno, "
-                      "free jazz… y por estilo en cada provincia.", url, _page_ld(url, self.today)) + body + FOOT)
+                      "free jazz… y por estilo en cada provincia.", url,
+                      _page_ld(url, self.today) + crumb_ld([("Agenda underground", SITE_URL), ("Estilos", url)]))
+                + body + FOOT)
 
     # --- for the rest of the site ------------------------------------------------------------------
     def prov_intro(self, prov: str, shows: list) -> str:
@@ -465,7 +569,10 @@ class Hubs:
         out = [f"\n## Por estilo\n\n- [Conciertos por estilo]({SITE_URL}estilo/): subgéneros y estilos por provincia."]
         out += [f"- [Conciertos de {subgenres.label(k)} en España]({SITE_URL}estilo/{k}/)" for k in subs]
         n_org = sum(1 for p, ok in self.indexed.items() if ok and p.startswith("org/"))
+        n_art = sum(1 for p, ok in self.indexed.items() if ok and p.startswith("grupo/"))
         out.append(f"\n## Salas y promotoras\n\nCada una de las {n_org} salas, promotoras, colectivos y festivales "
                    f"activos tiene su ficha en `{SITE_URL}org/<nombre>/` (qué es, dónde, estilos, enlaces y "
                    "próximos conciertos); están enlazadas desde la página de su provincia.")
+        out.append(f"\n## Grupos\n\n{n_art} grupos con varias fechas tienen página con su gira: "
+                   f"`{SITE_URL}grupo/<nombre>/`, enlazada desde cada uno de sus conciertos.")
         return "\n".join(out) + "\n"

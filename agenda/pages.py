@@ -48,6 +48,18 @@ def _page_ld(url: str, modified: str) -> str:
     return f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
 
 
+def _and(xs: list[str]) -> str:
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1]
+
+
+def crumb_ld(items: list[tuple[str, str]]) -> str:
+    """schema.org BreadcrumbList (name, absolute url): Google shows it in results as "Agenda › Granada › …"."""
+    ld = {"@context": "https://schema.org", "@type": "BreadcrumbList",
+          "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u}
+                              for i, (n, u) in enumerate(items)]}
+    return f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>\n'
+
+
 def slug(s: str) -> str:
     """Same as the page's slug(): province names in the agenda's URL (?prov=a-coruna)."""
     s = unicodedata.normalize("NFD", (s or "").lower())
@@ -213,6 +225,13 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     day_url = f"../?desde={r['date']}&hasta={r['date']}"
     prov_url = f"../?prov={slug(prov)}&desde={r['date']}&hasta={r['date']}" if prov else ""
     ld = {"@context": "https://schema.org", **event_ld(r, H, title)}
+    crumbs = crumb_ld([("Agenda underground", SITE_URL)] + ([(prov, f"{SITE_URL}{slug(prov)}/")] if prov else [])
+                      + [(title, url)])
+    linked = [(a, H.artist_url(a)) for a in json.loads(r["artists"] or "[]")] if H else []
+    linked = [(a, u) for a, u in linked if u]
+    art_html = ", ".join(f'<a href="{e(u)}">{e(a)}</a>' if (u := dict(linked).get(a)) else e(a) for a in artists)
+    more_dates = ("" if artists or not linked else
+                  '<p class="meta">Más fechas de ' + _and([f'<a href="{e(u)}">{e(a)}</a>' for a, u in linked]) + "</p>")
     upd = dt.datetime.fromtimestamp(r["updated_at"] or 0, MADRID)
     more = "".join(
         f'<li><span class="t">{e(o["time"] or "")}</span><span><a href="{e(page_id(o["key"]))}">{e(title_of(o))}</a>'
@@ -239,7 +258,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <meta property="og:image" content="{e(img or SITE_URL + 'og.png')}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>
-{_page_ld(url, upd.isoformat(timespec="seconds"))}<style>{CSS}</style>
+{_page_ld(url, upd.isoformat(timespec="seconds"))}{crumbs}<style>{CSS}</style>
 </head>
 <body>
 <div class="wrap">
@@ -247,11 +266,12 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <article class="card"><div>
 {'<p class="past">Este concierto ya pasó.</p>' if past else ""}
 <h1>{e(title)}</h1>
-{f'<p class="artists">{e(", ".join(artists))}</p>' if artists else ""}
+{f'<p class="artists">{art_html}</p>' if artists else ""}
 <p class="meta when">{e(when(r)[0].upper() + when(r)[1:])}</p>
 <p class="meta">{f'<a href="{e(venue_url)}">{e(r["venue"])}</a>, ' + e(place(r)[len(r["venue"]):].lstrip(", ")) if venue_url and r["venue"] and place(r).startswith(r["venue"]) else e(place(r))}{f" · {e(r['price'])}" if r["price"] else ""}</p>
 {f'<div class="tags">{"".join(f"<a class=tag href={chr(34)}{e(u)}{chr(34)}>{e(t)}</a>" if u else f"<span class=tag>{e(t)}</span>" for t, u in tags)}</div>' if tags else ""}
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
+{more_dates}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
 </div>{f'<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.remove()">' if img else ""}</article>
 <nav class="go" aria-label="Más conciertos">
@@ -346,6 +366,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None) -> 
                               for i, r in enumerate(listed[:100])]}
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>\n'
     extra += _page_ld(url, dt.date.today().isoformat())
+    extra += crumb_ld([("Agenda underground", SITE_URL), (prov, url)])
     return (_head(f"Conciertos independientes en {prov} · Agenda underground", desc, url, extra) +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <h1 class="big">Conciertos en {e(prov)}</h1>
@@ -378,7 +399,8 @@ def _provinces_index(counts: dict) -> str:
                     for p, c in sorted(counts.items(), key=lambda x: slug(x[0])))
     return (_head("Conciertos por provincia · Agenda underground",
                   "Conciertos independientes y underground en cada provincia de España.", url,
-                  _page_ld(url, dt.date.today().isoformat())) +
+                  _page_ld(url, dt.date.today().isoformat()) +
+                  crumb_ld([("Agenda underground", SITE_URL), ("Provincias", url)])) +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› Provincias</span></header>
 <h1 class="big">Conciertos por provincia</h1>
 <p class="lead">Próximos conciertos independientes y no comerciales en cada provincia.</p>
