@@ -313,6 +313,10 @@ def link_events(con) -> None:
     venue_orgs = {}
     for r in con.execute("SELECT id, key, province FROM orgs WHERE kind='venue' OR kind IS NULL"):
         venue_orgs.setdefault((r["key"], r["province"]), r["id"])
+    # another name of an org is the place's name, whatever its kind ('CSA Las Vegas' = Sopa Jervía, a collective)
+    for r in con.execute("SELECT c.value, o.id, o.province FROM channels c JOIN orgs o ON o.id=c.org_id"
+                         " WHERE c.type='name'"):
+        venue_orgs.setdefault((r["value"], r["province"]), r["id"])
     ig_orgs = {r["value"]: r["org_id"] for r in con.execute("SELECT * FROM channels WHERE type='instagram'")}
     page_orgs: dict[str, list[int]] = {}
     for pg in con.execute("SELECT p.url, p.promoters, s.province, s.kind, s.org_id FROM venue_pages p"

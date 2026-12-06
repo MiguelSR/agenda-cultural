@@ -57,7 +57,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   90 days) but 34 of the scene vs 50, metal 2 vs 16. The network there had 10 Instagram accounts and no
   promoter (Granada's came from the owner's seeds), and La Trinchera's rock nights are mostly tributes
   (hidden). Done: CSA Las Vegas joined to Sopa Jervía (same place; owner), with the other name kept as a
-  `name` channel so `orgs.by_name` keeps matching it; 6 pending Málaga accounts raised to priority 4;
+  `name` channel so `orgs.by_name` keeps matching it (and `link_events` takes it as a venue name, whatever
+  the org's kind: a venue org 'CSA Las Vegas' made from its events had appeared twice in the directory,
+  merged by hand); 6 pending Málaga accounts raised to priority 4;
   Costa del Rock (Málaga's rock/metal directory) added to listings.txt. MyRockShows blocks ClaudeBot.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
