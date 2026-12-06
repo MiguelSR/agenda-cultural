@@ -65,3 +65,19 @@ def test_paginated_agenda_gives_the_next_pages_event_links(monkeypatch):
     assert got == ["https://sala.test/eventos/tricoderma-punk", "https://sala.test/eventos/verbena-animal"]
     assert v["listing"]["https://sala.test/eventos/tricoderma-punk"] == "Tricoderma"
     assert len(fetched) == 2
+
+
+def test_home_with_featured_shows_still_leads_to_the_agenda(monkeypatch):
+    # owner, 2026-12-06: Baluarte, Berlín, JJ Taberna were read from the few shows on their home page
+    fake_site(monkeypatch, {
+        "https://sala.test/": '<a href="/evento/destacado">Destacado</a><a href="/agenda">Agenda</a>',
+        "https://sala.test/agenda": '<a href="/evento/destacado">D</a><a href="/evento/otro">Otro</a>'})
+    answers = iter([{"event_urls": ["https://sala.test/evento/destacado"], "agenda_url": "https://sala.test/agenda",
+                     "events_on_page": False},
+                    {"event_urls": ["https://sala.test/evento/destacado", "https://sala.test/evento/otro"],
+                     "agenda_url": "", "events_on_page": False}])
+    monkeypatch.setattr(venues.llm, "ask", lambda *a, **k: next(answers))
+    v = {"name": "Sala", "province": "Granada", "kind": "venue", "site": "https://sala.test/", "agenda_url": None}
+    assert venues._event_links(v, "2026-12-06", print) == ["https://sala.test/evento/destacado",
+                                                           "https://sala.test/evento/otro"]
+    assert v["agenda_url"] == "https://sala.test/agenda"      # learnt: next time straight there

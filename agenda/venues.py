@@ -265,13 +265,16 @@ def load(con) -> None:
 
 def _event_links(v, today: str, log) -> list[str]:
     """Event page URLs from the venue's agenda page; learns the agenda URL from the home page once.
-    Sites that list their events on the agenda page itself get that page in v["inline_page"]."""
+    A home page that shows a few featured shows still leads to the agenda (owner, 2026-12-06:
+    Baluarte, Berlín, JJ Taberna were read from their home page only). Sites that list their events
+    on the agenda page itself get that page in v["inline_page"]."""
     url = v["agenda_url"] or v["site"]
+    found: list[str] = []
     for _ in range(2):  # home page → agenda page at most once
         got = fetch(url)
         if got is None:
             log(f"  · {v['name']}: robots.txt no permite {url}")
-            return []
+            return found
         page, final = got
         ls = links(page, final)
         res = llm.ask(LINKS_PROMPT.format(kind=KIND_EN.get(v["kind"] or "venue", "music organisation"),
@@ -280,17 +283,16 @@ def _event_links(v, today: str, log) -> list[str]:
                                           links=json.dumps(ls, ensure_ascii=False)), LINKS_SCHEMA)
         known = {x["url"] for x in ls}
         v.setdefault("listing", {}).update({x["url"]: x["text"] for x in ls})
-        evs = [u for u in res["event_urls"] if u in known]
+        evs = [u for u in res["event_urls"] if u in known and u not in found]
+        found += evs
         nxt = res["agenda_url"] if res["agenda_url"] in known and res["agenda_url"] != final else ""
-        if not evs and res.get("events_on_page"):
-            v["inline_page"] = {"url": final, "text": page_text(page, 6000)}
-        if evs:
-            return evs + _more_pages(v, page, final, evs)
-        if not nxt:
-            return evs
+        if not nxt or v["agenda_url"]:
+            if not found and res.get("events_on_page"):
+                v["inline_page"] = {"url": final, "text": page_text(page, 6000)}
+            return found + (_more_pages(v, page, final, found) if evs else [])
         url = nxt
         v["agenda_url"] = nxt
-    return []
+    return found
 
 
 PAGED = re.compile(r"(?:[?&][\w-]*page=|/page/)(\d+)/?$", re.I)
@@ -425,10 +427,17 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
             con.execute("UPDATE venue_sites SET last_crawled=?, empty_runs=0 WHERE name=?", (time.time(), v["name"]))
             con.commit()
             stats["venues"] += 1; stats["events"] += st[0]; stats["promoters"] += st[1]
-            continue
+            # structured data often covers only the next few shows (Clasijazz: 5 of 251 in its sitemap)
+            try:
+                urls = sitemap_events(v["agenda_url"] or v["site"], v.get("structured_urls") or [], today)
+            except Exception:
+                urls = []
+            if not urls:
+                continue
         try:
-            urls = _event_links(v, today, log)
-            urls += sitemap_events(v["agenda_url"] or v["site"], urls, today)
+            if st is None:
+                urls = _event_links(v, today, log)
+                urls += sitemap_events(v["agenda_url"] or v["site"], urls, today)
         except budget.Exhausted:
             raise
         except Exception as e:

@@ -170,6 +170,7 @@ def read(con, v: dict, page: str, page_url: str, today: str, fetch, log=print) -
     """Save the venue's upcoming structured events; None when the page has no structured data."""
     from .venues import KIND_EN, TICKETING, _record, norm
     items = [it for it in collect(page, page_url, fetch) if it["date"] >= today]
+    v["structured_urls"] = [it["url"] for it in items if it["url"]]  # venues.crawl looks for more in the sitemap
     if not items:
         return None
     key = lambda it: f"{page_url}#ev:{it['id']}"
