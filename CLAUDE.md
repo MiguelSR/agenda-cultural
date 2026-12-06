@@ -381,8 +381,8 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   media, and that today's AI-assisted tools made an ad-free one cheap to build; owner, 2026-12-05): what the site is, that it's
   non-profit, where the data comes from, that Claude can be wrong, a contact address for
   additions/corrections/removals (never write it in plain text anywhere in this public repo), and a link
-  to Metal Atlas. The ad-free point is phrased as what the reader gets, never as a jab at sites that live
-  off ads (owner, 2026-12-06). The address is the site's own mailbox (owner, 2026-12-06), stored reversed
+  to Metal Atlas. The AI point is that it makes such a site cheap to build, so readers can have an
+  ad-free option (owner, 2026-12-06) — not that AI is what makes a site ad-free. The address is the site's own mailbox (owner, 2026-12-06), stored reversed
   and XOR-ed (`MAILX`) and put into the text as a `mailto:` link when the about page opens (no "show"
   button any more), so it is never in the HTML or script as text.
 - **No public API** (removed 2026-12-05, owner: "no la necesito"). There was one from 2026-12-01
