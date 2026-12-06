@@ -200,6 +200,13 @@ Uni and Hellpress kept the old room; venue spellings like 'Olímpic Arena' ↔ '
 47 joined on that run. Candlelight series (headliner "Candlelight" everywhere) are conciertos.club-only,
 so the cc rule keeps them apart.
 
+**A show without names joins another only if styles and times agree** (owner, 2026-12-06: Saratoga at
+El Tren showed "Fiesta techno y acid…"): an Instagram post of a techno night the same day, extracted with
+only "SSF" as title (no usable words), matched Saratoga on the venue alone, and its Instagram
+description replaced Saratoga's. `same_show` still joins name-less events on the venue, but not when
+both have styles that don't overlap or times more than 90 min apart. Fixed by hand (source moved to
+"SSF: Circus Family v3"); a scan found no other such merge.
+
 **Tour posts that list only the support acts** (owner, 2026-12-05: "Kids of Rage + Acid Snot" was
 missing a band): @hfmncrew (a booking agency, not a band) posted "2027 Tour Dates" as lines like
 "16/01/2027 || BADALONA @ DOSROMBOS + KIDS OF RAGE + ACID SNOT"; the headliner, Ignite, was only on
