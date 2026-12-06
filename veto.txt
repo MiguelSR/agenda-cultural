@@ -2,4 +2,4 @@
 # One case-insensitive regular expression per line, matched against the title and the performers.
 candlelight     # Candlelight series: candle-lit tribute/classical concerts (owner, 2026-12-06)
 the jazz room   # The Jazz Room: a franchise of tribute nights like Candlelight (owner, 2026-12-07)
-\btribut|\btribute\b|\bcover band\b|\bversiones\b   # tributes and cover bands, from any source (owner, 2026-12-07; conciertos.club's slipped past the extraction rule)
+(?<![a-záéíóúñ])tribut|\bcover band\b|\bversiones\b   # tributes and cover bands, from any source (owner, 2026-12-07; conciertos.club's slipped past the extraction rule)

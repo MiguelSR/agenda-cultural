@@ -110,7 +110,7 @@ def test_vetoed_events_are_never_shown(con):
     assert not db.vetoed("Avulsed + Carnation", '["Avulsed", "Carnation"]')
     # owner, 2026-12-07: The Jazz Room and tributes, whatever the source
     assert db.vetoed("Un viaje al corazón de CubaThe Jazz Room", [])
-    assert db.vetoed("Red Zeppelin. Tributo a Led Zeppelin", []) and db.vetoed("Bublé Christmas Tribute", [])
+    assert db.vetoed("Red Zeppelin. Tributo a Led Zeppelin", []) and db.vetoed("Bublé Christmas Tribute", []) and db.vetoed("Porn_tributo_korn", [])
     assert db.vetoed("LLAS BAND (versiones)", []) and not db.vetoed("Contribución sonora", ["Atributos"])
     db.upsert_event(con, ev(title="Candlelight: Coldplay", venue="Iglesia", fit=1), {"type": "cc", "url": "u1"})
     assert con.execute("SELECT fit FROM events").fetchone()["fit"] == 0
