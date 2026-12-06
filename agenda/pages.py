@@ -201,6 +201,20 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     return ld
 
 
+def page_title(r, title: str) -> str:
+    """'Avulsed + Carnation en El Tren, Granada · 6 dic 2026': band, venue, town and
+    year, as people search ("Avulsed El Tren", "concierto Avulsed Granada 2026"; owner, 2026-12-06)."""
+    d = dt.date.fromisoformat(r["date"])
+    town = r["city"] or r["province"] or ""
+    venue = r["venue"] or ""
+    if venue and slug(venue) in slug(title):  # 'Malmö 040 en Movistar Arena'
+        venue = ""
+    if town and (slug(town) in slug(venue) or slug(town) in slug(title)):
+        town = "" if not venue else town if slug(town) not in slug(venue) else ""
+    where = ", ".join(x for x in (venue, town) if x)
+    return f"{title}{' en ' + where if where else ''} · {d.day} {MONTHS[d.month - 1][:3]} {d.year}"
+
+
 def _show_page(r, others: list, today: str, H=None) -> str:
     pid = page_id(r["key"])
     title = title_of(r)
@@ -242,7 +256,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(title)} · {e(day)}{f" · {e(r['city'] or prov)}" if (r['city'] or prov) else ""} · Agenda underground</title>
+<title>{e(page_title(r, title))}</title>
 <meta name="description" content="{e(desc[:300])}">
 {'<meta name="robots" content="noindex">' if past else ""}
 <link rel="canonical" href="{e(url)}">

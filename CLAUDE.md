@@ -330,6 +330,10 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   show from 120 days ago on (~3,700 files, ~10 MB, not in git) with og:title/description/image, a
   schema.org `MusicEvent` and the text. "enlace" copies only `…/e/<id>` (GitHub Pages serves it
   without `.html`). Instagram poster URLs expire after some weeks, so older previews lose their image.
+- **Show page titles** (`pages.page_title`; owner, 2026-12-06, after comparing with conciertos.club):
+  "Avulsed + Carnation + Fleshcrawl en El Tren, Granada · 6 dic 2026" — bill, venue, town and year, as
+  people search; venue/town left out when the title already has them; no " · Agenda underground" suffix
+  (Google shows the site name; median length 59).
 - **Show pages are real pages, not redirects** (`agenda/pages.py`; owner, 2026-12-05): an instant
   redirect to the agenda would have Google index the agenda instead of the show. Each page shows the
   poster, bill, date, place, price, styles, description and sources, with buttons back to the agenda
