@@ -330,6 +330,10 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   show from 120 days ago on (~3,700 files, ~10 MB, not in git) with og:title/description/image, a
   schema.org `MusicEvent` and the text. "enlace" copies only `…/e/<id>` (GitHub Pages serves it
   without `.html`). Instagram poster URLs expire after some weeks, so older previews lose their image.
+- **Lengths for search results** (owner, 2026-12-06, an SEO checker's advice): home title "Agenda
+  underground: conciertos independientes en España" (56), meta descriptions cut at a word to ≤158
+  characters with "…" (`pages.short`; og:description keeps the long text), the home's static block heading
+  says "Próximos conciertos independientes y underground". The visible h1 stays the logo.
 - **Show page titles** (`pages.page_title`; owner, 2026-12-06, after comparing with conciertos.club):
   "Avulsed + Carnation + Fleshcrawl en El Tren, Granada · 6 dic 2026" — bill, venue, town and year, as
   people search; venue/town left out when the title already has them; no " · Agenda underground" suffix

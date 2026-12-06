@@ -98,7 +98,7 @@ def static_block(events: list[dict]) -> str:
     end = (dt.date.today() + dt.timedelta(days=STATIC_DAYS)).isoformat()
     picks = [ev for ev in events if today <= ev["d"] <= end and (ev["f"] or 0) >= 2][:STATIC_MAX]
     from .pages import long_date
-    out, cur = ['<div class="static"><h2>Próximos conciertos de la escena</h2>',
+    out, cur = ['<div class="static"><h2>Próximos conciertos independientes y underground</h2>',
                 f'<p>Actualizado el <time datetime="{today}">{long_date(dt.date.today())}</time>.</p>'], None
     for ev in picks:
         if ev["d"] != cur:

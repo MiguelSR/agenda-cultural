@@ -257,7 +257,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(page_title(r, title))}</title>
-<meta name="description" content="{e(desc[:300])}">
+<meta name="description" content="{e(short(desc))}">
 {'<meta name="robots" content="noindex">' if past else ""}
 <link rel="canonical" href="{e(url)}">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -303,6 +303,12 @@ Comprueba siempre los datos en la fuente original. Datos actualizados el <time d
 """
 
 
+def short(s: str, n: int = 158) -> str:
+    """A meta description Google shows whole (~160 characters): cut at a word, with "…"."""
+    s = " ".join((s or "").split())
+    return s if len(s) <= n else s[:n - 1].rsplit(" ", 1)[0].rstrip(" ,.;:·—-") + "…"
+
+
 def _head(title: str, desc: str, url: str, extra: str = "") -> str:
     return f"""<!doctype html>
 <html lang="es">
@@ -310,7 +316,7 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
-<meta name="description" content="{e(desc)}">
+<meta name="description" content="{e(short(desc))}">
 <link rel="canonical" href="{e(url)}">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
