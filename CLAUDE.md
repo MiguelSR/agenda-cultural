@@ -53,6 +53,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   MariskalRock only had a news item), and Apolo and Kafe Antzokia were relevant orgs still waiting in
   `find_sites`' queue (229 of them, 8 first-time sites/day, Granada/Málaga/Madrid first). Both sites added
   to venues.txt (their agendas only reach a few months, so not BJM yet); the 3 dates added by hand.
+- **Málaga** (owner, 2026-12-06: few metal/punk/hardcore shows): as many shows as Granada (122 vs 120 in
+  90 days) but 34 of the scene vs 50, metal 2 vs 16. The network there had 10 Instagram accounts and no
+  promoter (Granada's came from the owner's seeds), and La Trinchera's rock nights are mostly tributes
+  (hidden). Done: CSA Las Vegas joined to Sopa Jervía (same place; owner), with the other name kept as a
+  `name` channel so `orgs.by_name` keeps matching it; 6 pending Málaga accounts raised to priority 4;
+  Costa del Rock (Málaga's rock/metal directory) added to listings.txt. MyRockShows blocks ClaudeBot.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.
@@ -120,6 +126,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   daily, cut into content-defined chunks (a cut after a line whose hash ends in 0, 5–9 k chars), only
   unseen chunks go to Claude (stored in `venue_pages` as `url#hash`). The Metal Circus is excluded
   (robots.txt disallows ClaudeBot); Hellpress/TodoHeavyMetal/MariskalRock/WebMetalExtremo allow it.
+- Listings with countdowns ("⏳ Faltan 12 días", "HOY") have them stripped before chunking, so a chunk
+  keeps its hash from one day to the next.
 - **A website that joins an org after its site check** (Sala Villanos: 'sin web' on 2026-11-30, then
   its Instagram bio brought villanosdeljazz.es) is checked again: `find_sites` re-checks any web
   channel the note doesn't name.

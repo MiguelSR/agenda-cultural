@@ -137,11 +137,14 @@ def by_name(con, key: str, province: str | None, exclude: int | None = None, nam
     fuzzy_ok = not institution(key, name)  # 'Auditorio de Adra' ≠ 'Auditorio de Vera'
     rows = con.execute("SELECT o.id, o.key, o.name, o.province, c.value AS handle FROM orgs o LEFT JOIN channels c"
                        " ON c.org_id=o.id AND c.type='instagram'").fetchall()
+    aka: dict[int, set] = {}  # other names of an organisation (channel 'name'): 'CSA Las Vegas' = Sopa Jervía
+    for c in con.execute("SELECT org_id, value FROM channels WHERE type='name'"):
+        aka.setdefault(c["org_id"], set()).add(c["value"])
     for exact in (True, False):
         for r in rows:
             if r["id"] == exclude or (province and r["province"] and province != r["province"]):
                 continue
-            cands = {r["key"], norm(r["handle"]) if r["handle"] else ""}
+            cands = {r["key"], norm(r["handle"]) if r["handle"] else ""} | aka.get(r["id"], set())
             if exact and key in cands:
                 return r["id"]
             if not exact and province:  # 'Wagon Madrid' ↔ 'Sala Lab Wagon'

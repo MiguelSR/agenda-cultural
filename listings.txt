@@ -5,3 +5,5 @@ TodoHeavyMetal | https://www.todoheavymetal.com/index.php/agenda
 Hellpress | https://www.hellpress.com/agenda-conciertos/
 MariskalRock | https://mariskalrock.com/guia-de-conciertos/
 WebMetalExtremo | https://www.webmetalextremo.com/conciertos/
+# Málaga rock/metal directory, read for Málaga's scene (owner, 2026-12-06); robots.txt allows us.
+Costa del Rock | https://directorio.costadelrock.es/concierto/

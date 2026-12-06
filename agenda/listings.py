@@ -60,6 +60,8 @@ def listing_text(page: str) -> str:
     t = re.sub(r"(?i)<(br|p|/p|div|/div|li|/li|h\d|/h\d|tr|/tr|article|/article)\b[^>]*>", "\n", t)
     t = html.unescape(re.sub(r"<[^>]+>", " ", t))
     t = re.sub(r"[ \t\xa0]+", " ", t)
+    # countdowns ("⏳ Faltan 12 días", "HOY") change every day: without them a chunk keeps its hash
+    t = re.sub(r"(?im)^\s*(⏳\s*)?(faltan?\s+\d+\s+d[ií]as?|hoy|ma[ñn]ana)\s*$", "", t)
     return re.sub(r"\s*\n\s*", "\n", t).strip()
 
 
