@@ -31,7 +31,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   underground"; styles appear only as examples.
 - **Veto** (`veto.txt`, owner, 2026-12-06: "no los quiero en mi plataforma"): kinds of event never shown,
   whatever their source and fit: regexes over title and performers, fit set to 0 on insert and again by
-  `build` (`db.apply_veto`; a merge could raise it). First: Candlelight (332 upcoming, 98 were shown).
+  `build` (`db.apply_veto`; a merge could raise it). First: Candlelight (332 upcoming, 98 were shown). Then (2026-12-07) The Jazz Room (Fever's tribute
+  franchise, 24) and tributes/cover bands from any source: conciertos.club's took their fit from the
+  category and skipped the extraction rule (31 of 33 shown tributes). A mixed bill with a tribute
+  ('Gato Ventura + Tributo a Extremoduro') is hidden whole.
   A change to veto.txt deploys on push.
 - Not wanted: big commercial pop, "música urbana" (reggaeton/trap), tributes/covers, party promoters.
   Wanted: metal, hardcore punk, DIY, flamenco and any niche genre. This is the `fit` scale (0–3).
