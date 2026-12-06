@@ -11,6 +11,7 @@ EVENTS = """<?xml version="1.0"?><urlset>
 <url><loc>https://sala.test/evento/jam/2026-12-01/</loc><lastmod>2025-08-23</lastmod></url>
 <url><loc>https://sala.test/evento/jam/2026-12-20/</loc><lastmod>2025-08-23</lastmod></url>
 <url><loc>https://sala.test/evento/love-of-lesbian/2026-12-28/</loc></url>
+<url><loc>https://sala.test/evento/jam/2027-05-20/</loc></url>
 <url><loc>https://sala.test/evento/brighton-64/2026-12-12/</loc></url>
 <url><loc>https://sala.test/evento/sin-fecha/</loc><lastmod>2026-11-30</lastmod></url>
 <url><loc>https://sala.test/evento/viejo-sin-fecha/</loc><lastmod>2024-01-01</lastmod></url>
@@ -39,7 +40,8 @@ def test_sitemap_gives_upcoming_event_pages_soonest_first(monkeypatch):
     assert got == ["https://sala.test/evento/brighton-64/2026-12-12/",
                    "https://sala.test/evento/jam/2026-12-20/",
                    "https://sala.test/evento/love-of-lesbian/2026-12-28/",
-                   "https://sala.test/evento/sin-fecha/"]          # past, old undated and news left out
+                   "https://sala.test/evento/sin-fecha/",          # past, old undated and news left out
+                   "https://sala.test/evento/jam/2027-05-20/"]     # after the undated: beyond SOON_DAYS
     assert "https://sala.test/post-sitemap1.xml" not in fetched     # only sitemaps named like events
 
 

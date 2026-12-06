@@ -329,6 +329,7 @@ def _more_pages(v, page: str, url: str, evs: list[str]) -> list[str]:
 
 SITEMAP_HINT = re.compile(r"event|evento|tribe|concert|agenda|show|espectacul|actividad|programa", re.I)
 DATE_IN_URL = re.compile(r"(?<!\d)(20\d\d)[-/_]?(0[1-9]|1[0-2])[-/_]?(0[1-9]|[12]\d|3[01])(?!\d)")
+SOON_DAYS = 45           # sitemap pages dated in these days come before the undated
 UNDATED_DAYS = 180        # sitemap pages without a date in the URL: only if changed this recently
 
 
@@ -379,7 +380,8 @@ def sitemap_events(site: str, found: list[str], today: str) -> list[str]:
     with infinite scroll or "load more" show only the next few shows, and the endpoint behind the
     scroll may be off limits (Apolo's robots.txt disallows /load-events; its sitemap lists all 142).
     Same folder as the agenda's event links ('/es/evento/'); a date in the URL keeps upcoming ones,
-    soonest first; undated ones only if changed in the last UNDATED_DAYS, newest first."""
+    soonest first; undated ones only if changed in the last UNDATED_DAYS, newest first, after the next
+    SOON_DAYS."""
     folders = {_parent(u) for u in found}
     if not folders:
         return []
@@ -396,7 +398,12 @@ def sitemap_events(site: str, found: list[str], today: str) -> list[str]:
                 dated.append((d, u))
         elif mod >= since:
             undated.append((mod, u))
-    return [u for _, u in sorted(dated)] + [u for _, u in sorted(undated, reverse=True)]
+    soon = (dt.date.fromisoformat(today) + dt.timedelta(days=SOON_DAYS)).isoformat()
+    dated.sort()
+    # one-off shows often have undated URLs while a weekly jam has a page per date (Clasijazz: 170
+    # dated pages, mostly series): the next weeks first, then the undated, then the rest
+    return ([u for d, u in dated if d <= soon] + [u for _, u in sorted(undated, reverse=True)]
+            + [u for d, u in dated if d > soon])
 
 
 def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
