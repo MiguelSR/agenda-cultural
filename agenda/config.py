@@ -6,11 +6,12 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
+# AGENDA_DATA / AGENDA_SITE: the tests build a fixture database into a temporary site
+DATA = Path(os.environ.get("AGENDA_DATA") or ROOT / "data")
 DB_PATH = DATA / "agenda.db"
 RAW = DATA / "raw"
 IMG = DATA / "img"
-SITE = ROOT / "site"
+SITE = Path(os.environ.get("AGENDA_SITE") or ROOT / "site")
 PACE_FILE = DATA / "ig_pace.json"
 
 USER_AGENT_CC = "AgendaCultural/0.1 (personal, non-commercial event digest)"

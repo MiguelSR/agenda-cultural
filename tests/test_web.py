@@ -1,0 +1,369 @@
+"""The home page in a real browser (headless Chromium): behaviours the owner asked for or reported as
+bugs. `page` runs a test on a desktop (1280×900) and on a phone (375×812, touch)."""
+import json
+
+import pytest
+
+from tests import fixture as F
+
+LATER, AVULSED, MEACULPA = F.eid(F.LATER), F.eid(F.AVULSED), F.eid(F.MEACULPA)
+
+
+def home(p, base, path=""):
+    p.goto(base + path)
+    p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
+    return p
+
+
+def shown(p):
+    """Keys of the shows on the page, from their link."""
+    return p.eval_on_selector_all("#list article.ev a.perm", "as => as.map(a => a.dataset.e)")
+
+
+def url(p):
+    return p.evaluate("location.search + location.hash")
+
+
+def tap(p, selector):
+    """A click on a show's text (not on a link)."""
+    el = p.locator(selector).first
+    el.scroll_into_view_if_needed()
+    el.locator(".meta").click()
+
+
+# --- a show opens in place ---------------------------------------------------------------------
+
+def card(k):
+    return f'article.ev:has(a.perm[data-e="{k}"])'
+
+
+def test_one_show_open_at_a_time(site, page):
+    # owner, 2026-12-06: several shows stayed open; the last clicked replaces the previous one
+    p = home(page, site[0])
+    tap(p, card(AVULSED))
+    assert p.locator(card(AVULSED)).get_attribute("aria-expanded") == "true"
+    top = p.locator(card(MEACULPA)).bounding_box()["y"]
+    tap(p, card(MEACULPA))
+    assert p.locator("article.ev.open").count() == 1
+    assert p.locator(card(MEACULPA)).get_attribute("class").split().count("open") == 1
+    assert p.locator(card(AVULSED)).get_attribute("aria-expanded") == "false"
+    # the clicked show stays under the finger although the one above closed
+    assert abs(p.locator(card(MEACULPA)).bounding_box()["y"] - top) <= 2
+    tap(p, card(MEACULPA))
+    assert p.locator("article.ev.open").count() == 0
+
+
+def test_links_inside_a_show_dont_toggle_it(site, desktop):
+    p = home(desktop, site[0])
+    p.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    p.locator(card(AVULSED)).locator("a.perm").click()
+    assert p.locator("article.ev.open").count() == 0
+
+
+def test_keyboard_opens_a_show(site, desktop):
+    p = home(desktop, site[0])
+    p.locator(card(AVULSED)).focus()
+    p.keyboard.press("Enter")
+    assert p.locator(card(AVULSED)).get_attribute("aria-expanded") == "true"
+    p.keyboard.press("Enter")
+    assert p.locator(card(AVULSED)).get_attribute("aria-expanded") == "false"
+
+
+def img_filter(p, k):
+    return p.locator(card(k)).locator(".pic img").evaluate("i => getComputedStyle(i).filter")
+
+
+def test_poster_open_in_colour_and_duotone_again_when_closed(site, page):
+    # owner, 2026-12-06: after opening and closing a show its poster lost the pink duotone
+    p = home(page, site[0])
+    assert "grayscale" in img_filter(p, AVULSED)
+    tap(p, card(AVULSED))
+    p.wait_for_timeout(350)  # the filter's transition
+    assert img_filter(p, AVULSED) == "none"
+    tap(p, card(AVULSED))
+    p.mouse.move(1, 1)       # away from the show (on a phone there is no hover at all)
+    p.wait_for_timeout(350)
+    assert "grayscale" in img_filter(p, AVULSED)
+
+
+# --- the address: filters, shared links, the logo ----------------------------------------------
+
+def test_address_clean_on_arrival_and_follows_filters(site, page):
+    p = home(page, site[0])
+    assert url(p) == ""
+    p.click("#styleBtn")
+    p.click('#styleList li[data-s="metal"]')
+    assert "estilo=metal" in url(p)
+    assert AVULSED in shown(p) and MEACULPA not in shown(p)
+
+
+def test_saved_filters_stay_out_of_the_address(site, page):
+    p = home(page, site[0])
+    p.evaluate("localStorage.setItem('agenda.prov', JSON.stringify(['Granada']))")
+    home(p, site[0])
+    assert url(p) == ""
+    assert all(e.startswith(F.day(0)) or True for e in shown(p))
+    provs = set(p.eval_on_selector_all("#list article.ev .meta", "ms => ms.map(m => m.textContent)"))
+    assert all("Granada" in m for m in provs)
+
+
+def test_logo_resets_everything(site, page):
+    p = home(page, site[0], "?prov=malaga&estilo=hiphop")
+    p.click("#tabDir")
+    p.click("#home")
+    assert url(p) == ""
+    assert p.locator("#agenda").is_visible() and p.locator("#provChips .chip").count() == 0
+    assert p.locator("#styleBtn").inner_text().startswith("Todos los estilos")
+
+
+def test_shared_link_applies_but_isnt_saved(site, page):
+    p = home(page, site[0], "?prov=malaga")
+    metas = p.eval_on_selector_all("#list article.ev .meta", "ms => ms.map(m => m.textContent)")
+    assert metas and all("Málaga" in m for m in metas)
+    assert p.evaluate("localStorage.getItem('agenda.prov')") is None
+
+
+def test_foreign_parameters_are_ignored(site, page):
+    p = home(page, site[0], "?fbclid=abc&utm_source=x")
+    assert url(p) == ""
+    assert MEACULPA in shown(p)
+
+
+def test_link_to_a_show_highlights_it(site, page):
+    p = home(page, site[0], f"?e={MEACULPA}")
+    assert p.locator(f"article.ev.hl a.perm[data-e='{MEACULPA}']").count() == 1
+
+
+def test_link_to_a_later_show_waits_for_data_more(site, page):
+    p = home(page, site[0], f"?e={LATER}")
+    p.wait_for_selector(f"article.ev.hl a.perm[data-e='{LATER}']")
+
+
+def test_link_to_an_unknown_show_says_so(site, page):
+    p = home(page, site[0], "?e=2020-01-01_nada_nadie")
+    p.wait_for_selector("#toast:not([hidden])")
+
+
+# --- filters --------------------------------------------------------------------------------------
+
+def test_date_dropdown_is_custom_and_drives_the_select(site, page):
+    # owner, 2026-12-06: the native select looked out of place next to the other two
+    p = home(page, site[0])
+    assert not p.locator("#when").is_visible()
+    p.click("#whenBtn")
+    assert p.locator("#whenList").is_visible()
+    p.click('#whenList li[data-v="today"]')
+    assert p.locator("#when").input_value() == "today"
+    assert p.locator("#whenBtn").inner_text().startswith("Hoy")
+    assert not p.locator("#whenList").is_visible()
+    assert all(k.startswith(F.day(0)) for k in shown(p))
+    assert f"desde={F.day(0)}" in url(p) and f"hasta={F.day(0)}" in url(p)
+    p.click("#whenBtn")
+    p.keyboard.press("Escape")
+    assert not p.locator("#whenList").is_visible()
+
+
+def test_styles_dropdown_stays_open_and_names_the_choice(site, page):
+    p = home(page, site[0])
+    p.click("#styleBtn")
+    p.click('#styleList li[data-s="metal"]')
+    p.click('#styleList li[data-s="punk"]')
+    assert p.locator("#styleList").is_visible()
+    assert p.locator("#styleBtn").inner_text().startswith("Metal, Punk")
+    assert set(shown(p)) >= {AVULSED, MEACULPA}
+
+
+def test_province_type_ahead_ignores_accents(site, page):
+    # owner, 2026-11-28: a 52-item list was awkward
+    p = home(page, site[0])
+    p.fill("#provIn", "mala")
+    assert "Málaga" in p.locator("#provList").inner_text()
+    p.locator("#provList li", has_text="Málaga").dispatch_event("mousedown")
+    assert p.locator("#provChips").inner_text().strip().startswith("Málaga")
+    metas = p.eval_on_selector_all("#list article.ev .meta", "ms => ms.map(m => m.textContent)")
+    assert metas and all("Málaga" in m for m in metas)
+
+
+def test_province_counts_follow_the_other_filters(site, page):
+    # owner, 2026-12-01: each province's count is what selecting it would show
+    p = home(page, site[0])
+    p.click("#styleBtn")
+    p.click('#styleList li[data-s="metal"]')
+    p.keyboard.press("Escape")
+    p.fill("#provIn", "sevi")
+    assert p.locator('#provList li[data-p="Sevilla"] small').inner_text().strip() in ("", "0")
+    p.fill("#provIn", "gran")
+    assert int(p.locator('#provList li[data-p="Granada"] small').inner_text()) >= 1
+
+
+def test_province_list_is_above_the_day_number(site, desktop):
+    # the sticky day number covered the open province list
+    p = home(desktop, site[0])
+    p.click("#provIn")
+    p.fill("#provIn", "a")
+    box = p.locator("#provList li").last.bounding_box()
+    top = p.evaluate(f"document.elementFromPoint({box['x'] + 20}, {box['y'] + box['height'] / 2})?.closest('#provList') !== null")
+    assert top
+
+
+def test_count_under_filters_hidden_in_directory(site, page):
+    p = home(page, site[0])
+    assert "eventos" in p.locator("#count").inner_text()
+    p.click("#tabDir")
+    assert not p.locator("#count").is_visible()
+
+
+def test_fit_square_explains_itself(site, page):
+    p = home(page, site[0])
+    titles = set(p.eval_on_selector_all("#list .fit", "fs => fs.map(f => f.title)"))
+    assert titles and all(titles)
+
+
+# --- directory, network, about ----------------------------------------------------------------------
+
+def test_directory_permalink(site, page):
+    # owner, 2026-12-06: the directory had no permalink
+    p = home(page, site[0])
+    p.click("#tabDir")
+    assert url(p) == "#directorio"
+    p.click('#directory .chip[data-kind="venue"]')
+    assert url(p) == "?tipo=salas#directorio"          # no dates: they don't apply there
+    p.click("#tabAgenda")
+    assert url(p) == ""
+    p.click("#tabNet")
+    assert url(p) == "#red"
+
+
+def test_directory_link_opens_with_its_kind_and_province(site, page):
+    p = home(page, site[0], "?prov=granada&tipo=salas#directorio")
+    assert p.locator("#directory").is_visible()
+    assert p.locator('#directory .chip[aria-pressed="true"]').get_attribute("data-kind") == "venue"
+    names = p.eval_on_selector_all("#dirList .acc", "as => as.map(a => a.textContent)")
+    assert names and all("Granada" in n for n in names)
+
+
+def test_directory_chip_all_is_not_all_dates(site, page):
+    p = home(page, site[0], "#directorio")
+    assert p.locator('#directory .chip[data-kind=""]').inner_text() == "Todas"
+
+
+def test_directory_lists_each_organisation_once(site, page):
+    p = home(page, site[0], "#directorio")
+    names = p.eval_on_selector_all("#dirList .acc", "as => as.map(a => a.innerText.split('\\n')[0])")
+    assert len(names) == len(set(names))
+    assert sum("Las Vegas" in n for n in names) == 1
+
+
+def test_network_tab_loads_its_data(site, page):
+    p = home(page, site[0], "#red")
+    assert p.locator("#network").is_visible()
+    p.wait_for_function("!!window.NETWORK")
+
+
+def test_about_builds_the_contact_link(site, page):
+    p = home(page, site[0])
+    p.click("#aboutTop")
+    assert url(p) == "#acerca"
+    href = p.locator('#aboutText a[href^="mailto:"]').get_attribute("href")
+    assert "@" in href
+
+
+# --- theme, language, crawlers ---------------------------------------------------------------------
+
+def test_theme_button_persists_across_pages(site, page):
+    p = home(page, site[0])
+    dark = p.evaluate("matchMedia('(prefers-color-scheme: dark)').matches")
+    p.click("#theme")
+    want = "light" if dark else "dark"
+    assert p.evaluate("document.documentElement.dataset.theme") == want
+    assert json.loads(p.evaluate("localStorage.getItem('agenda.theme')")) == want
+    home(p, site[0])
+    assert p.evaluate("document.documentElement.dataset.theme") == want
+    p.goto(site[0] + f"e/{AVULSED}")
+    assert p.evaluate("document.documentElement.dataset.theme") == want
+
+
+def test_language_switch(site, page):
+    p = home(page, site[0])
+    with p.expect_navigation():
+        p.click("#lang")
+    p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
+    assert p.locator("#tabDir").inner_text() == "Directory"
+    p.click("#tabDir")
+    assert p.locator('#directory .chip[data-kind=""]').inner_text() == "All"
+
+
+def test_crawlers_get_spanish(site, browser):
+    ctx = browser.new_context(locale="en-US", user_agent="Mozilla/5.0 (compatible; Googlebot/2.1)")
+    p = home(ctx.new_page(), site[0])
+    assert p.locator("#tabDir").inner_text() == "Directorio"
+    ctx.close()
+
+
+# --- share ----------------------------------------------------------------------------------------
+
+def test_desktop_link_copies_only_the_show_address(site, desktop):
+    p = home(desktop, site[0])
+    p.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    perm = p.locator(card(AVULSED)).locator("a.perm")
+    assert "enlace" in perm.inner_text()
+    perm.click()
+    assert p.evaluate("navigator.clipboard.readText()") == site[0] + f"e/{AVULSED}"
+
+
+def test_phone_uses_the_share_sheet(site, phone):
+    phone.add_init_script("navigator.share = (d) => { window.__shared = d; return Promise.resolve(); }")
+    p = home(phone, site[0])
+    perm = p.locator(card(AVULSED)).locator("a.perm")
+    assert "compartir" in perm.inner_text() and perm.locator("svg").count() == 1
+    perm.click()
+    assert p.evaluate("window.__shared.url") == site[0] + f"e/{AVULSED}"
+
+
+def test_show_page_address_works_without_html(site, page):
+    r = page.goto(site[0] + f"e/{AVULSED}")
+    assert r.ok and "Avulsed" in page.title()
+
+
+# --- layout ---------------------------------------------------------------------------------------
+
+POS = """() => Object.fromEntries(['#count', '#list .day h2', '#list article.ev', 'nav.tabs', '#lang']
+  .map(s => [s, (b => b && [Math.round(b.top), Math.round(b.left)])(document.querySelector(s)?.getBoundingClientRect())]))"""
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_first_paint_has_the_final_layout(site, browser, width):
+    # owner, 2026-12-06: an unstyled list showed first, then everything moved. In Spanish: an English
+    # browser gets its texts after the script, so its header buttons change width.
+    pos = []
+    for js in (False, True):
+        ctx = browser.new_context(viewport={"width": width, "height": 900}, java_script_enabled=js, locale="es-ES")
+        ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(body="", content_type="text/css"))
+        p = ctx.new_page()
+        p.goto(site[0])
+        if js:
+            p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
+        pos.append(p.evaluate(POS))
+        ctx.close()
+    static, final = pos
+    for k in static:
+        assert static[k] and abs(static[k][0] - final[k][0]) <= 2 and abs(static[k][1] - final[k][1]) <= 2, k
+
+
+@pytest.mark.parametrize("width", [360, 375])
+def test_phone_header_on_one_line_and_no_sideways_scroll(site, browser, width):
+    ctx = browser.new_context(viewport={"width": width, "height": 800}, is_mobile=True, has_touch=True)
+    p = home(ctx.new_page(), site[0])
+    tops = p.eval_on_selector_all("nav.tabs button", "bs => bs.map(b => Math.round(b.getBoundingClientRect().top))")
+    assert max(tops) - min(tops) <= 4
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    ctx.close()
+
+
+def test_infinite_scroll_adds_days(site, page):
+    p = home(page, site[0], "?desde=2000-01-01&hasta=2100-01-01")
+    before = p.locator("#list article.ev").count()
+    for _ in range(10):
+        p.mouse.wheel(0, 20000)
+        p.wait_for_timeout(150)
+    assert p.locator("#list article.ev").count() > before

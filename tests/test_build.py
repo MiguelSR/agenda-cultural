@@ -1,0 +1,140 @@
+"""The built site, read as files: what crawlers, link previews and the page get."""
+import json
+import re
+
+import pytest
+
+from tests import fixture as F
+
+
+def read(out, path):
+    return (out / path).read_text()
+
+
+def data(out, name="data.js"):
+    text = read(out, name)
+    return json.loads(re.sub(r"^window\.AGENDA(_MORE)?=|;\s*$", "", text))
+
+
+def ld(html):
+    return [json.loads(m) for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+
+
+def test_fit0_never_shipped(site):
+    _, out, _ = site
+    keys = {e["k"] for e in data(out)["events"]} | {e["k"] for e in data(out, "data-more.js")}
+    assert F.eid(F.TRIBUTE) not in keys
+    assert F.eid(F.AVULSED) in keys
+
+
+def test_near_days_in_data_js_the_rest_in_data_more(site):
+    _, out, _ = site
+    near = {e["k"] for e in data(out)["events"]}
+    assert F.eid(F.LATER) not in near
+    assert F.eid(F.LATER) in {e["k"] for e in data(out, "data-more.js")}
+    assert data(out)["more"].startswith("data-more.js?v=")
+
+
+def test_directory_has_each_org_once_with_the_right_place(site):
+    _, out, _ = site
+    d = data(out)["directory"]
+    names = [o["n"] for o in d]
+    assert len(names) == len(set(names))
+    assert sum("Las Vegas" in n for n in names) == 1        # CSA Las Vegas = Sopa Jervía (owner, 2026-12-06)
+    by = {o["n"]: o for o in d}
+    assert by["Sala Holländer"]["p"] == "Sevilla"
+    assert (by["Order of the Satanis Music"]["p"], by["Order of the Satanis Music"]["c"]) == ("Álava", "Vitoria-Gasteiz")
+    lv = by["CSA Las Vegas (Sopa Jervía)"]
+    assert lv["e"] == 2                                       # its shows link to it
+
+
+def test_home_seo(site):
+    _, out, _ = site
+    h = read(out, "index.html")
+    assert "<title>Agenda underground: conciertos independientes en España</title>" in h
+    assert '<link rel="canonical" href="https://agendaunderground.es/">' in h
+    assert 'og:image" content="https://agendaunderground.es/og-riso.png"' in h
+    assert 'name="google-site-verification"' in h
+    assert ld(h)[0]["@type"] == "WebSite" and ld(h)[0]["dateModified"]
+    for tag in ("<header", "<footer"):  # Google's snippet must not be the header, filters or footer
+        assert re.search(tag + r'[^>]*data-nosnippet', h)
+    assert re.search(r'class="filters[^"]*"[^>]*data-nosnippet|data-nosnippet[^>]*class="filters', h)
+    # the static block: shows of the next days linked to their pages, provinces, the owner's heading
+    assert f'href="e/{F.eid(F.AVULSED)}"' in h
+    assert "Próximos conciertos independientes y underground" in h
+    assert 'href="granada/"' in h
+
+
+def test_contact_address_never_in_plain_text(site):
+    _, out, _ = site
+    h = read(out, "index.html")
+    codes = [int(x) for x in re.search(r"const MAILX = \[([\d, ]+)\]", h)[1].split(",")]
+    mail = "".join(chr(c ^ 0x2A) for c in codes)[::-1]
+    assert "@" in mail
+    for f in out.rglob("*"):
+        if f.is_file() and f.suffix in (".html", ".js", ".txt", ".xml"):
+            assert mail not in f.read_text(errors="ignore"), f
+
+
+def test_show_page(site):
+    _, out, _ = site
+    h = read(out, f"e/{F.eid(F.AVULSED)}.html")
+    assert "<title>Avulsed + Carnation en Sala El Tren, Granada · " in h
+    assert f'<link rel="canonical" href="https://agendaunderground.es/e/{F.eid(F.AVULSED)}">' in h
+    assert 'og:image" content="https://img.test/avulsed.jpg"' in h
+    assert 'name="robots"' not in h
+    kinds = [x.get("@type") for x in ld(h)]
+    assert "MusicEvent" in kinds and "WebPage" in kinds and "BreadcrumbList" in kinds
+    ev = next(x for x in ld(h) if x["@type"] == "MusicEvent")
+    assert ev["offers"]["price"] == "15" and ev["organizer"]["url"].endswith("/org/sala-el-tren-granada/")
+    assert "Datos actualizados el" in h
+    assert 'data-theme' in h and "agenda.theme" in h          # the theme applies on every page
+    assert 'href="../granada/"' in h                          # breadcrumb/button to its province
+
+
+def test_show_without_poster_uses_the_preview_image(site):
+    _, out, _ = site
+    h = read(out, f"e/{F.eid(F.JAZZ)}.html")
+    assert 'og:image" content="https://agendaunderground.es/og-riso.png"' in h
+    ev = next(x for x in ld(h) if x["@type"] == "MusicEvent")
+    assert ev["offers"]["availability"] == "https://schema.org/SoldOut"
+
+
+def test_past_show_is_noindex_and_not_in_sitemap(site):
+    _, out, _ = site
+    h = read(out, f"e/{F.eid(F.PAST)}.html")
+    assert '<meta name="robots" content="noindex">' in h and "Este concierto ya pasó" in h
+    sm = read(out, "sitemap.xml")
+    assert F.eid(F.PAST) not in sm and F.eid(F.AVULSED) in sm
+    assert sm.count("<url>") == sm.count("<lastmod>")
+
+
+def test_province_pages_only_with_shows(site):
+    _, out, _ = site
+    assert (out / "granada" / "index.html").exists()
+    assert not (out / "almeria").exists()
+    p = read(out, "granada/index.html")
+    assert "ItemList" in p and f'e/{F.eid(F.AVULSED)}' in p
+    assert "granada/" in read(out, "provincias/index.html")
+
+
+def test_org_pages_have_a_stable_path_with_the_province(site):
+    _, out, con = site
+    assert (out / "org" / "sala-hollander-sevilla" / "index.html").exists()
+    paths = {r["path"]: r["kind"] for r in con.execute("SELECT path, kind FROM seo_pages WHERE kind LIKE 'org:%'")}
+    assert "org/sala-hollander-sevilla/" in paths
+    assert not any("madrid" in p and "hollander" in p for p in paths)
+
+
+def test_robots_and_llms(site):
+    _, out, _ = site
+    r = read(out, "robots.txt")
+    assert "Sitemap: https://agendaunderground.es/sitemap.xml" in r and "ClaudeBot" in r
+    llms = read(out, "llms.txt")
+    assert llms.startswith("# Agenda underground") and "granada/" in llms
+
+
+@pytest.mark.parametrize("asset", ["og-riso.png", "og.png", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"])
+def test_preview_images_and_icons_exist(site, asset):
+    _, out, _ = site
+    assert (out / asset).stat().st_size > 0

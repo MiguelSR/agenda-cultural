@@ -10,7 +10,7 @@ on:
   workflow_dispatch:      # publish.sh (the Mac's daily run) and manual runs
   push:                   # code changes deploy by themselves (owner, 2026-12-05)
     branches: [main]
-    paths: ["agenda/**", "site/**", "requirements.txt", ".github/workflows/daily.yml"]
+    paths: ["agenda/**", "site/**", "tests/**", "requirements*.txt", ".github/workflows/daily.yml"]
 
 permissions:
   contents: read
@@ -40,8 +40,22 @@ jobs:
       - run: python -m agenda cloud ${{ github.event_name == 'push' && '--fresh-hours 24' || '' }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
+  # Tests (tests/, a fixture database, headless Chromium; owner, 2026-12-06): a code push that breaks one
+  # doesn't deploy. The scheduled and dispatched runs (new data, same code) don't wait for them.
+  test:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -q
   deploy:
-    needs: build
+    needs: [build, test]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.test.result != 'failure' }}
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:

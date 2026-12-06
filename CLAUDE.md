@@ -255,6 +255,13 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 - Haiku for everything for now (cheap on the subscription quota). Posters are read only when the
   caption lacks the date/venue (`needs_poster`).
 
+**Tests** (owner, 2026-12-06: "la web ya va teniendo cierta complejidad"): `tests/`, pytest + Playwright
+(headless Chromium, free). A fixture database in a temporary folder (`AGENDA_DATA`, `AGENDA_SITE` in
+`config.py`), never the real one. Every behaviour the owner asks for or reports as a bug gets a test
+in the same change (`test_web.py` for the page, on desktop and phone). Run them before pushing; in
+`daily.yml` a push deploys only if they pass (the scheduled/dispatched data runs don't wait for them).
+First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, their tests fail.
+
 **Scheduling and hosting**
 - Site: GitHub Pages, repo `MiguelSR/agenda-cultural` (public), **https://agendaunderground.es/** (owner bought
   it 2026-12-05; before: https://miguelsr.js.org/agenda-cultural/, which GitHub now redirects here). The

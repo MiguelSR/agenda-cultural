@@ -86,6 +86,20 @@ After a build, open `site/index.html` directly (it reads `site/data.js`, so it w
 | `status` | accounts, network size and growth, today's budget use |
 | `daily` | all of the above in a sensible order |
 
+### Tests
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m playwright install chromium
+.venv/bin/python -m pytest -q
+```
+
+`tests/fixture.py` builds a small database (shows around today) into a temporary site
+(`AGENDA_DATA`/`AGENDA_SITE`), never touching `data/` or `site/`. `test_shows.py`, `test_orgs.py` and
+`test_pages.py` cover the rules (duplicate shows, organisations, schema.org, listings);
+`test_build.py` the generated files (SEO, sitemap, contact address); `test_web.py` the page in
+headless Chromium on a desktop and a phone (filters, shared links, open shows, theme, language,
+first paint). A code push deploys only if they pass.
+
 ## Scheduling and hosting
 
 Instagram refuses datacenter IPs, so the daily run happens on a Mac (`run-daily.sh`, started by

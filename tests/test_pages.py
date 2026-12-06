@@ -1,0 +1,100 @@
+"""Pure helpers: search-result lengths, show page titles, schema.org, listings, subgenres, Instagram."""
+import datetime as dt
+
+from agenda import ig, listings, pages, site, subgenres
+
+
+def row(**kw):
+    r = dict(key="2026-12-06|eltren|avulsed", date="2026-12-06", time="21:00", title="Avulsed + Carnation",
+             artists='["Avulsed", "Carnation"]', venue="El Tren", city="Granada", province="Granada", price=None,
+             description=None, image_url=None, sources="[]")
+    r.update(kw)
+    return r
+
+
+def test_meta_description_is_cut_at_a_word():
+    s = "palabra " * 40
+    out = pages.short(s)
+    assert len(out) <= 158 and out.endswith("…") and not out.endswith(" …")
+    assert pages.short("corto") == "corto"
+
+
+def test_show_page_title_has_bill_venue_town_and_date():
+    # owner, 2026-12-06
+    assert pages.page_title(row(), "Avulsed + Carnation + Fleshcrawl") == \
+        "Avulsed + Carnation + Fleshcrawl en El Tren, Granada · 6 dic 2026"
+    # the venue already in the title is not repeated
+    assert pages.page_title(row(venue="Movistar Arena", city="Madrid", province="Madrid"),
+                            "Malmö 040 en Movistar Arena") == "Malmö 040 en Movistar Arena en Madrid · 6 dic 2026"
+
+
+def test_offers_parse_only_what_the_price_says():
+    off = lambda p: pages._offer(row(price=p), "https://x")
+    assert off("15 €")["price"] == "15"
+    assert off("16,50€")["price"] == "16.50"
+    assert off("Desde 38,99 €")["price"] == "38.99"
+    assert off("Gratis")["price"] == "0"
+    assert off("Entradas agotadas")["availability"] == "https://schema.org/SoldOut"
+    assert off(None) is None and off("taquilla") is None  # never invented
+
+
+def test_event_ld_times_end_and_fallback_image():
+    ld = pages.event_ld(row())
+    assert ld["startDate"] == "2026-12-06T21:00+01:00"   # Madrid's offset
+    assert ld["endDate"] == "2026-12-07T00:00+01:00"     # estimate: start + 3 h
+    assert ld["image"] == ["https://agendaunderground.es/og-riso.png"]
+    assert ld["organizer"]["name"] == "El Tren"          # no organisers known: the venue hosts it
+    assert [p["name"] for p in ld["performer"]] == ["Avulsed", "Carnation"]
+    no_time = pages.event_ld(row(time=None))
+    assert no_time["startDate"] == no_time["endDate"] == "2026-12-06"
+    summer = pages.event_ld(row(date="2026-07-01", key="2026-07-01|x|y"))
+    assert summer["startDate"].endswith("+02:00")
+
+
+def test_offer_url_is_never_conciertos_club():
+    ld = pages.event_ld(row(price="10 €", sources='[{"type": "cc", "url": "https://conciertos.club/x"},'
+                                                   ' {"type": "web", "url": "https://sala.es/e"}]'))
+    assert ld["offers"]["url"] == "https://sala.es/e"
+
+
+def test_static_block_uses_the_lists_markup():
+    today = dt.date.today().isoformat()
+    evs = [{"k": f"{today}_sala_banda", "d": today, "t": "21:00", "ti": "Banda <b>", "a": [], "v": "Sala",
+            "c": "Granada", "p": "Granada", "f": 2}]
+    html = site.static_block(evs)
+    assert '<section class="day">' in html and '<article class="ev">' in html
+    assert f'href="e/{today}_sala_banda"' in html and "Banda &lt;b&gt;" in html   # escaped
+    assert "Próximos conciertos independientes y underground" in html               # owner's heading
+    assert html.index('<section class="day">') < html.index("Próximos conciertos")   # after the days
+    assert 'href="granada/"' in html
+
+
+def test_listing_countdowns_dont_change_chunks():
+    page = "<div>{}</div>" + "".join(f"<p>Concierto {i} en Sala {i}</p>" for i in range(800))
+    a = listings.chunks(listings.listing_text(page.format("⏳ Faltan 12 días")))
+    b = listings.chunks(listings.listing_text(page.format("⏳ Faltan 11 días")))
+    assert a == b and len(a) > 1
+
+
+def test_listing_new_show_changes_one_chunk():
+    lines = [f"<p>Concierto {i} en Sala {i}</p>" for i in range(1500)]
+    a = listings.chunks(listings.listing_text("".join(lines)))
+    lines.insert(700, "<p>Concierto nuevo</p>")
+    b = listings.chunks(listings.listing_text("".join(lines)))
+    assert len(set(b) - set(a)) <= 2
+
+
+def test_subgenres_from_text_not_from_names():
+    assert "grindcore" in subgenres.find("Noche de grindcore y crust")
+    r = {"title": "Doom", "artists": '["Doom"]', "description": "", "tags": None, "venue": "Sala", "sources": "[]"}
+    assert "doom" not in " ".join(subgenres.of_event(r))   # a band called Doom isn't the subgenre
+    cc = {"title": "X", "artists": "[]", "description": "Jazz/Swing", "tags": None, "venue": "",
+          "sources": '[{"type": "cc", "url": "u"}]'}
+    assert subgenres.of_event(cc) == []                      # conciertos.club's description is its category
+    assert not any(k in ("trap", "reggaeton") for k in subgenres.find("trap y reggaeton"))
+
+
+def test_instagram_post_time_and_mentions():
+    # post time = (pk >> 23) + 1314220021721 ms
+    assert ig.post_time(1 << 23) == (1 + 1314220021721) / 1000
+    assert ig.mentions("con @Hellions_hmfc y @slowlywepromote. y @hellions_hmfc") == ["hellions_hmfc", "slowlywepromote"]
