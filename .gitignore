@@ -11,3 +11,5 @@ site/sitemap.xml
 site/*/
 site/index.html
 site/data-more.js
+site/robots.txt
+site/llms.txt

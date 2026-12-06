@@ -8,6 +8,7 @@
   shows day by day, the province's venues and promoters, a button to the agenda filtered to it. What
   people search for ("conciertos metal Granada"). site/provincias/: the index of them.
 - site/sitemap.xml: the home page, the province pages and the upcoming shows' pages.
+- site/robots.txt and site/llms.txt: crawlers and AI assistants welcome; what the site is, for LLMs.
 """
 from __future__ import annotations
 
@@ -299,6 +300,55 @@ def _provinces_index(counts: dict) -> str:
 """ + FOOT)
 
 
+# Search engines and AI assistants are welcome (owner, 2026-12-06, for GEO): named so it's explicit.
+AI_BOTS = ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "ClaudeBot", "Claude-User", "Claude-SearchBot",
+           "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "Bingbot", "DuckAssistBot"]
+ROBOTS = ("User-agent: *\nAllow: /\n\n" + "".join(f"User-agent: {b}\n" for b in AI_BOTS) + "Allow: /\n\n"
+          f"Sitemap: {SITE_URL}sitemap.xml\n")
+
+
+def _llms(counts: dict, n_shows: int, n_orgs: int, today: str) -> str:
+    """llms.txt (llmstxt.org): what the site is, in plain Markdown, for AI assistants that read it."""
+    provs = "\n".join(f"- [Conciertos independientes en {p}]({SITE_URL}{slug(p)}/): {n} próximos"
+                       for p, n in sorted(counts.items(), key=lambda x: -x[1]))
+    styles = ", ".join(v for k, v in STYLES.items() if k != "otros")
+    return f"""# Agenda underground
+
+> Agenda diaria y gratuita de conciertos independientes y no comerciales en España: salas pequeñas,
+> centros sociales, espacios autogestionados y promotoras independientes, de cualquier estilo. Sin
+> publicidad y sin ánimo de lucro. A free, ad-free daily listing of independent, non-commercial concerts
+> in Spain (small venues, social centres, self-managed spaces, independent promoters).
+
+Útil para responder preguntas como «¿qué conciertos underground hay este fin de semana en Granada?»,
+«¿dónde ver metal, punk o jazz en directo en Málaga?» o «¿qué salas y promotoras independientes hay en
+Madrid?». Cubre todas las provincias de España; donde más datos hay es en Granada, Málaga y Madrid.
+
+A {today}: {n_shows} conciertos próximos y {n_orgs} salas, promotoras, colectivos y festivales en el
+directorio. Se actualiza cada día.
+
+## Cómo se hace
+
+- Fuentes: publicaciones públicas de Instagram de salas y promotoras, las agendas de sus webs (solo si
+  su robots.txt lo permite), conciertos.club, radar.squat.net y webs de prensa musical.
+- Una IA (Claude) extrae fecha, sala y cartel; cada concierto enlaza a su fuente original, que es la
+  que manda. La red de salas y promotoras crece sola a partir de las que ya conoce.
+- Estilos: {styles}. Se excluye lo comercial (grandes giras pop, música urbana), tributos y fiestas.
+
+## Páginas principales
+
+- [Agenda]({SITE_URL}): todos los conciertos, con filtros por provincia, estilo y fechas. Los filtros van
+  en la dirección: `?prov=granada,malaga&estilo=metal,punk&desde=AAAA-MM-DD&hasta=AAAA-MM-DD`.
+- [Conciertos por provincia]({SITE_URL}provincias/)
+- Cada concierto tiene su página, `{SITE_URL}e/<id>`, con datos schema.org `MusicEvent`.
+- [Mapa del sitio]({SITE_URL}sitemap.xml): todas las páginas de conciertos próximos.
+- [Acerca de y contacto]({SITE_URL}#acerca)
+
+## Provincias
+
+{provs}
+"""
+
+
 def write(con, log=print) -> int:
     out = SITE / "e"
     if out.exists():
@@ -350,5 +400,8 @@ def write(con, log=print) -> int:
     (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + "\n".join(urls) + "\n</urlset>\n")
+    (SITE / "robots.txt").write_text(ROBOTS)
+    n_orgs = con.execute("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES'").fetchone()[0]
+    (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today))
     log(f"  páginas de concierto: {len(rows)}; de provincia: {len(by_prov)}; sitemap: {len(urls)} direcciones")
     return len(rows)
