@@ -243,7 +243,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 </head>
 <body>
 <div class="wrap">
-<header><a href="../">Agenda <span>underground</span></a>{f'<span class="crumb">› <a href="../{e(slug(prov))}/">{e(prov)}</a></span>' if prov else ""}</header>
+<header data-nosnippet><a href="../">Agenda <span>underground</span></a>{f'<span class="crumb">› <a href="../{e(slug(prov))}/">{e(prov)}</a></span>' if prov else ""}</header>
 <article class="card"><div>
 {'<p class="past">Este concierto ya pasó.</p>' if past else ""}
 <h1>{e(title)}</h1>
@@ -261,7 +261,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {f'<a class="btn" href="../{e(slug(prov))}/">Próximos conciertos en {e(prov)}</a>' if prov else ""}
 </nav>
 {f'<h2>Ese día en {e(prov)}</h2><ul class="more">{more}</ul>' if more else ""}
-<footer><a href="../">Agenda underground</a>: conciertos independientes y underground en España.
+<footer data-nosnippet><a href="../">Agenda underground</a>: conciertos independientes y underground en España.
 Comprueba siempre los datos en la fuente original. Datos actualizados el <time datetime="{upd.date().isoformat()}">{long_date(upd.date())}</time>.</footer>
 </div>
 </body>
@@ -296,7 +296,7 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 """
 
 
-FOOT = """<footer><a href="../">Agenda underground</a>: conciertos independientes y underground en España ·
+FOOT = """<footer data-nosnippet><a href="../">Agenda underground</a>: conciertos independientes y underground en España ·
 <a href="../provincias/">todas las provincias</a> · <a href="../estilo/">por estilo</a>. Comprueba siempre los datos en la fuente original.</footer>
 </div>
 </body>
@@ -347,7 +347,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None) -> 
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>\n'
     extra += _page_ld(url, dt.date.today().isoformat())
     return (_head(f"Conciertos independientes en {prov} · Agenda underground", desc, url, extra) +
-            f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
+            f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <h1 class="big">Conciertos en {e(prov)}</h1>
 <p class="lead">Conciertos fuera del circuito comercial en {e(prov)}: salas pequeñas, centros sociales,
 espacios autogestionados y promotoras independientes. {e(H.prov_intro(prov, shows)) + " " if H else f"{n} conciertos próximos. "}Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
@@ -365,7 +365,7 @@ def _empty_province(prov: str) -> str:
     url = f"{SITE_URL}{slug(prov)}/"
     return (_head(f"Conciertos independientes en {prov} · Agenda underground",
                   f"Conciertos independientes en {prov}.", url, '<meta name="robots" content="noindex">\n') +
-            f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
+            f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <h1 class="big">Conciertos en {e(prov)}</h1>
 <p class="lead">Ahora no hay conciertos próximos en {e(prov)} en la agenda.</p>
 <nav class="go"><a class="btn main" href="../">Ver la agenda</a><a class="btn" href="../provincias/">Otras provincias</a></nav>
@@ -379,7 +379,7 @@ def _provinces_index(counts: dict) -> str:
     return (_head("Conciertos por provincia · Agenda underground",
                   "Conciertos independientes y underground en cada provincia de España.", url,
                   _page_ld(url, dt.date.today().isoformat())) +
-            f"""<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› Provincias</span></header>
+            f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› Provincias</span></header>
 <h1 class="big">Conciertos por provincia</h1>
 <p class="lead">Próximos conciertos independientes y no comerciales en cada provincia.</p>
 <ul class="provs" style="margin-top:16px">{items}</ul>

@@ -234,7 +234,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
 </head>
 <body>
 <div class="wrap">
-  <header>
+  <header data-nosnippet>
     <h1><a href="./" id="home" data-i18n-title="homeTitle" title="Volver al inicio sin filtros">Agenda <span>underground</span></a></h1>
     <span class="built" id="built"></span>
     <nav class="tabs">
@@ -246,7 +246,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     </nav>
   </header>
 
-  <section class="filters" id="filters">
+  <section class="filters" id="filters" data-nosnippet>
     <div class="row">
       <div class="prov" id="provBox">
         <span id="provChips"></span>
@@ -323,7 +323,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   </main>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <footer class="foot"><a href="provincias/" data-i18n="byProv">conciertos por provincia</a> · <a href="#acerca" id="aboutLink" data-i18n="about">acerca de · contacto</a></footer>
+  <footer class="foot" data-nosnippet><a href="provincias/" data-i18n="byProv">conciertos por provincia</a> · <a href="#acerca" id="aboutLink" data-i18n="about">acerca de · contacto</a></footer>
 </div>
 
 <script src="data.js"></script>
@@ -334,7 +334,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   // Interface language. Names of venues, promoters, bands and places are never translated; event
   // descriptions and directory notes are written in Spanish when the data is built.
   const store0 = (k, d) => { try { const v = localStorage.getItem("agenda." + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
-  const LANG = store0("lang", /^en\b/i.test(navigator.language || "") ? "en" : "es");
+  const BOT = /bot|crawl|spider|slurp|google-|bingpreview/i.test(navigator.userAgent || "");  // crawlers get the Spanish page (Googlebot renders as en-US)
+  const LANG = BOT ? "es" : store0("lang", /^en\b/i.test(navigator.language || "") ? "en" : "es");
   const LOC = LANG === "en" ? "en-GB" : "es-ES";
   const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const I18N = {

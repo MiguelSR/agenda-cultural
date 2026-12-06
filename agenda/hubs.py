@@ -263,7 +263,7 @@ class Hubs:
         foot = FOOT
         # links in `crumb` and `body` are already written for two levels deep
         return (deeper(_head(title, desc, url, extra)) +
-                f'<header><a href="../../">Agenda <span>underground</span></a><span class="crumb">{crumb}</span></header>\n'
+                f'<header data-nosnippet><a href="../../">Agenda <span>underground</span></a><span class="crumb">{crumb}</span></header>\n'
                 + body + deeper(foot))
 
     def _org_page(self, o: dict, path: str) -> str:
@@ -409,7 +409,7 @@ class Hubs:
         ps = sorted(((p, g) for (p, g) in by_ps if self.style_url(p, g)), key=lambda x: (STYLE_TITLE[x[1]], x[0]))
         style_html = "".join(f'<li><a href="{e(self.style_url(p, g))}">{e(STYLE_TITLE[g].capitalize())} en {e(p)}</a>'
                              f' <span class="m">{len(by_ps[(p, g)])}</span></li>' for p, g in ps)
-        body = ('<header><a href="../">Agenda <span>underground</span></a><span class="crumb">› Estilos</span></header>'
+        body = ('<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› Estilos</span></header>'
                 '<h1 class="big">Conciertos por estilo</h1>'
                 f'<p class="lead">Conciertos independientes de los próximos {HORIZON} días, por subgénero y por '
                 'estilo en cada provincia.</p>'
