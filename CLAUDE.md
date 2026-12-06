@@ -371,6 +371,11 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
   and fit-0 events are not written to data.js at all (−28%).
 - No "Solo escena" / "Incluir comercial" checkboxes (owner, 2026-11-30: useless and redundant with the
   style filter). Fit 0 (mainstream, tributes, party nights) is never shown; colours still mark fit.
+- **IndexNow** (`agenda/indexnow.py`; owner, 2026-12-06, for GEO: ChatGPT, Copilot and others search
+  Bing's index; the owner imported the site into Bing Webmaster Tools from Search Console). Free, no
+  account: after each scheduled/dispatched deploy (not pushes, to avoid resending the same URLs) the
+  deploy job reads the live sitemap and posts the home page, province pages and shows changed in the
+  last day. The key is public by design (`site/<key>.txt`, committed). The step never fails the deploy.
 - **Link previews and basic SEO** (owner, 2026-12-05): description, canonical, Open Graph +
   `twitter:card` with `site/og.png` (1200×630, made once with Pillow, Helvetica Neue, site colours),
   favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`), a schema.org `WebSite`. Show pages

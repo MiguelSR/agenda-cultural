@@ -47,3 +47,11 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+      # Tell Bing & co. which pages changed (IndexNow; owner, 2026-12-06): on the daily runs, not on
+      # code pushes, so the same URLs aren't sent many times a day. Never fails the deploy.
+      - if: github.event_name != 'push'
+        uses: actions/checkout@v4
+        with: { sparse-checkout: agenda/indexnow.py, sparse-checkout-cone-mode: false }
+      - if: github.event_name != 'push'
+        continue-on-error: true
+        run: sleep 30 && python3 agenda/indexnow.py
