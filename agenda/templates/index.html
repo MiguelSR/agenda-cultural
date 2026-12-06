@@ -130,11 +130,11 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .empty { color: var(--muted); padding: 32px 0; text-align: center; }
 
 /* Before data.js: the static block crawlers read */
-.static h2 { font: 900 30px/1 var(--cond); font-stretch: 62%; margin: 24px 0 6px; }
-.static h3 { font: 800 22px/1.1 var(--cond); font-stretch: 66%; margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 2px solid var(--ink); }
-.static p { margin: 4px 0; font-size: 15px; }
-.static a { color: var(--ink); font-weight: 700; text-decoration-color: var(--pink); text-decoration-thickness: 2px; text-underline-offset: 2px; }
-.static .provs { line-height: 1.9; } .static .provs a { font-weight: 600; }
+.static .title a { color: inherit; text-decoration: none; }
+.static h2.sh { font: 900 30px/1 var(--cond); font-stretch: 62%; margin: 32px 0 6px; }
+.static > p { margin: 4px 0; font-size: 15px; }
+.static > p a { color: var(--ink); font-weight: 600; text-decoration-color: var(--pink); text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.static .provs { line-height: 1.9; }
 
 /* A day: the date in a gutter, its number huge in pink, staying in view while its shows scroll by. */
 .day { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 20px; margin-top: 28px; padding-top: 10px; border-top: 3px solid var(--ink); }
@@ -246,7 +246,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
   main { grid-column: 2; min-width: 0; }
   .wrap:has(#filters[hidden]) main { grid-column: 1 / -1; }
   .filters .count { margin-top: 2px; }
-  #agenda > #list > .day:first-child, #agenda > #list > .static { margin-top: 22px; }
+  #agenda > #list > .day:first-child, #agenda > #list > .static > .day:first-child { margin-top: 22px; }
 }
 /* Phones and tablets: filters on top (not sticky: they'd fill half the screen); the day becomes a thin bar that sticks. */
 @media (max-width: 999px) {
@@ -347,8 +347,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <button id="tabDir" aria-pressed="false" data-i18n="dir">Directorio</button>
       <button id="tabNet" aria-pressed="false" data-i18n="net">Red</button>
       <button id="aboutTop" class="lang" data-i18n="aboutShort">Acerca de</button>
-      <button id="lang" class="lang" title="English"></button>
-      <button id="theme" class="lang theme" type="button"></button>
+      <button id="lang" class="lang" title="English">EN</button>
+      <button id="theme" class="lang theme" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z" fill="currentColor"/></svg></button>
     </nav>
   </header>
 
@@ -365,7 +365,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     <div class="row">
       <span class="when" id="dateRow">
         <div class="dd" id="whenBox">
-          <button type="button" id="whenBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="whenList"></button>
+          <button type="button" id="whenBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="whenList">Próximos 30 días ▾</button>
           <ul id="whenList" role="listbox" hidden></ul>
         </div>
         <select id="when" aria-label="Cuándo" data-i18n-aria="when" hidden>
@@ -379,11 +379,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         <span id="custom" hidden><input type="date" id="from" aria-label="Desde" data-i18n-aria="from"><span class="dash">–</span><input type="date" id="to" aria-label="Hasta" data-i18n-aria="to"></span>
       </span>
       <div class="dd" id="styleBox">
-        <button type="button" id="styleBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="styleList"></button>
+        <button type="button" id="styleBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="styleList">Todos los estilos ▾</button>
         <ul id="styleList" role="listbox" aria-multiselectable="true" hidden></ul>
       </div>
     </div>
-    <p class="count" id="count"></p>
+    <p class="count" id="count">&nbsp;</p>
   </section>
 
   <main id="agenda">

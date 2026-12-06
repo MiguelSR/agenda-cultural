@@ -415,7 +415,7 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 - **Home page: static block and data in two parts** (owner, 2026-12-05). `build` writes `site/index.html`
   from `agenda/templates/index.html`, putting into `<!--STATIC-->` (inside the list) the scene shows
   (fit ≥ 2) of the next 7 days, linked to their pages, and the provinces: what crawlers and previews
-  that don't run JavaScript see, and the first paint; the first render replaces it. `data.js` holds the
+  that don't run JavaScript see, and the first paint; the first render replaces it. It uses the list's own markup (day sections, event rows; headings and date after the days) and the filter buttons, count and header buttons carry default text, so that paint has the final layout (owner, 2026-12-06, saw an unstyled list first; measured same positions at 390 and 1280 px). Chrome waits for the blocking data.js before painting (CLS ~0); Safari paints earlier. `data.js` holds the
   next 21 days (`NEAR_DAYS`), `data-more.js` the rest (`window.AGENDA_MORE`), loaded after the first
   render and appended without rebuilding the shown days (`extend()`; the split is at a day boundary,
   and the directory's `ev` positions index the whole list). A shared link to a later show waits for

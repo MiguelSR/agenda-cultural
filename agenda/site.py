@@ -98,19 +98,30 @@ def static_block(events: list[dict]) -> str:
     end = (dt.date.today() + dt.timedelta(days=STATIC_DAYS)).isoformat()
     picks = [ev for ev in events if today <= ev["d"] <= end and (ev["f"] or 0) >= 2][:STATIC_MAX]
     from .pages import long_date
-    out, cur = ['<div class="static"><h2>Próximos conciertos independientes y underground</h2>',
-                f'<p>Actualizado el <time datetime="{today}">{long_date(dt.date.today())}</time>.</p>'], None
+    # Same markup as the page's own list (day sections, event rows), so the first paint looks like what
+    # replaces it (owner, 2026-12-06: it showed as an unstyled list first). The heading and the date go
+    # after the days, below the first screen.
+    out, cur = ['<div class="static">'], None
     for ev in picks:
         if ev["d"] != cur:
+            if cur:
+                out.append('</div></section>')
             cur = ev["d"]
             day = day_short(cur)
-            out.append(f'<h3>{e(day[0].upper() + day[1:])}</h3>')
-        where = ", ".join(x for x in (ev["v"], ev["c"]) if x)
-        out.append(f'<p><a href="e/{e(ev["k"])}">{e(ev["ti"] or ", ".join(ev["a"]))}</a> · {e(where)}</p>')
+            out.append(f'<section class="day"><h2><span class="dn" aria-hidden="true">{int(cur[8:])}</span>'
+                       f'<span class="dt">{e(day[0].upper() + day[1:])}</span></h2><div class="evs">')
+        where = " · ".join(x for x in (ev["v"], ev["c"] if ev["c"] != ev["v"] else None) if x)
+        out.append(f'<article class="ev"><div class="time">{e(ev.get("t"))}</div><div><div class="title">'
+                   f'<a href="e/{e(ev["k"])}">{e(ev["ti"] or ", ".join(ev["a"]))}</a></div>'
+                   f'<div class="meta">{e(where)}</div></div></article>')
+    if cur:
+        out.append('</div></section>')
+    out += ['<h2 class="sh">Próximos conciertos independientes y underground</h2>',
+            f'<p>Actualizado el <time datetime="{today}">{long_date(dt.date.today())}</time>.</p>']
     counts: dict[str, int] = {}
     for ev in events:
         if ev["d"] >= today and ev["p"]:
             counts[ev["p"]] = counts.get(ev["p"], 0) + 1
-    out.append('<h2>Conciertos por provincia</h2><p class="provs">' + " · ".join(
+    out.append('<h2 class="sh">Conciertos por provincia</h2><p class="provs">' + " · ".join(
         f'<a href="{e(slug(p))}/">{e(p)}</a> ({n})' for p, n in sorted(counts.items(), key=lambda x: slug(x[0]))) + "</p></div>")
     return "\n".join(out)
