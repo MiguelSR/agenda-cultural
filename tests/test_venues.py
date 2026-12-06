@@ -83,3 +83,12 @@ def test_home_with_featured_shows_still_leads_to_the_agenda(monkeypatch):
     assert venues._event_links(v, "2026-12-06", print) == ["https://sala.test/evento/destacado",
                                                            "https://sala.test/evento/otro"]
     assert v["agenda_url"] == "https://sala.test/agenda"      # learnt: next time straight there
+
+
+def test_pagination_parameters():
+    # owner, 2026-12-06: Kafe Antzokia pages its agenda with '?pno=5'
+    for u in ("https://s.test/agenda/?pno=5", "https://s.test/livemusic?7638fa97_page=2", "https://s.test/eventos/page/2/",
+              "https://s.test/agenda?page=3&lang=es", "https://s.test/agenda/?paged=2", "https://s.test/pagina/2"):
+        assert venues.PAGED.search(u), u
+    for u in ("https://s.test/evento/2026-12-09/", "https://s.test/?id=7", "https://s.test/top-10-pages/"):
+        assert not venues.PAGED.search(u), u

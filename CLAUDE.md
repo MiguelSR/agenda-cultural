@@ -29,6 +29,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   electronic music count too), not "metal/punk/DIY". "DIY" is a kind of space, never a genre. Public copy
   (titles, descriptions, preview image, about, province pages) says "conciertos independientes y
   underground"; styles appear only as examples.
+- **Veto** (`veto.txt`, owner, 2026-12-06: "no los quiero en mi plataforma"): kinds of event never shown,
+  whatever their source and fit: regexes over title and performers, fit set to 0 on insert and again by
+  `build` (`db.apply_veto`; a merge could raise it). First: Candlelight (332 upcoming, 98 were shown).
+  A change to veto.txt deploys on push.
 - Not wanted: big commercial pop, "música urbana" (reggaeton/trap), tributes/covers, party promoters.
   Wanted: metal, hardcore punk, DIY, flamenco and any niche genre. This is the `fit` scale (0–3).
 - Owner's seed accounts and venues are in `seeds.txt` (La Trinchera, Planta Baja, CSA Las Vegas,
@@ -148,7 +152,7 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   event links; a date in the URL keeps upcoming ones (soonest first), undated ones only if changed in
   180 days. Apolo's lists 142, Clasijazz's (The Events Calendar) 253 with a page per date of recurring
   series, so a series whose page gave no show isn't read again for its other dates. Still 30 new pages
-  per venue and run. Paginated agendas (Clamores' `/livemusic?…_page=2`, WordPress `/page/2/`): up to 4
+  per venue and run. Paginated agendas (Clamores' `/livemusic?…_page=2`, Kafe Antzokia's `?pno=5`, WordPress `/page/2/`): up to 4
   next pages are read and their links in the same folder kept (`_more_pages`); Clamores' agenda URL was
   given by the owner. That day: 26% of conciertos.club's upcoming shows also came from elsewhere; 53
   venues whose site we read still had 223 shows only from conciertos.club.

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:      # publish.sh (the Mac's daily run) and manual runs
   push:                   # code changes deploy by themselves (owner, 2026-12-05)
     branches: [main]
-    paths: ["agenda/**", "site/**", "tests/**", "requirements*.txt", ".github/workflows/daily.yml"]
+    paths: ["agenda/**", "site/**", "tests/**", "veto.txt", "requirements*.txt", ".github/workflows/daily.yml"]
 
 permissions:
   contents: read

@@ -102,3 +102,15 @@ def test_dedupe_joins_what_arrived_apart(con):
                  '[{"type": "cc", "url": "u2"}]'))
     assert db.dedupe_events(con) == 1
     assert con.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 1
+
+
+def test_vetoed_events_are_never_shown(con):
+    # owner, 2026-12-06: no Candlelight concerts on the site (veto.txt)
+    assert db.vetoed("Tributo a Queen", ["Candlelight"]) and db.vetoed("Candlelight: Vivaldi", [])
+    assert not db.vetoed("Avulsed + Carnation", '["Avulsed", "Carnation"]')
+    db.upsert_event(con, ev(title="Candlelight: Coldplay", venue="Iglesia", fit=1), {"type": "cc", "url": "u1"})
+    assert con.execute("SELECT fit FROM events").fetchone()["fit"] == 0
+    con.execute("INSERT INTO events(key, date, title, artists, fit, sources) VALUES"
+                " ('k2', '2026-12-07', 'Clásicos de Navidad', '[\"Candlelight\"]', 2, '[]')")
+    assert db.apply_veto(con) == 1
+    assert con.execute("SELECT fit FROM events WHERE key='k2'").fetchone()["fit"] == 0

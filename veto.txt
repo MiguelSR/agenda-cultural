@@ -1,0 +1,3 @@
+# Events the owner doesn't want on the site, whatever their source: their fit becomes 0 (never shown).
+# One case-insensitive regular expression per line, matched against the title and the performers.
+candlelight     # Candlelight series: candle-lit tribute/classical concerts (owner, 2026-12-06)

@@ -38,8 +38,11 @@ def _day(ts: float | None) -> str | None:
 
 
 def build(con, log=print) -> None:
-    from .db import dedupe_events, fix_images
+    from .db import apply_veto, dedupe_events, fix_images
     fill_places(con)
+    n = apply_veto(con)
+    if n:
+        log(f"  {n} eventos vetados (veto.txt)")
     n = dedupe_events(con)
     if n:
         log(f"  {n} eventos duplicados juntados")

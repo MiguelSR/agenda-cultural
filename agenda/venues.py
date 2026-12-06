@@ -295,7 +295,8 @@ def _event_links(v, today: str, log) -> list[str]:
     return found
 
 
-PAGED = re.compile(r"(?:[?&][\w-]*page=|/page/)(\d+)/?$", re.I)
+# '?page=2', '?7638fa97_page=2' (Webflow), '?pno=2' (Kafe Antzokia), '?pg=2', '?paged=2', '/page/2/', '/pagina/2'
+PAGED = re.compile(r"(?:[?&](?:[\w-]*page|paged|pno|pg|pag|pagina|p)=|/(?:page|pagina)/)(\d+)/?(?:&|$)", re.I)
 MORE_PAGES = 4            # further pages of a paginated agenda
 
 

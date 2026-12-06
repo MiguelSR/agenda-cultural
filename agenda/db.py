@@ -5,7 +5,7 @@ import json
 import sqlite3
 import time
 
-from .config import DATA, DB_PATH
+from .config import DATA, DB_PATH, ROOT
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts (
@@ -222,8 +222,34 @@ def dedupe_events(con) -> int:
     return n
 
 
+_VETO = None
+
+
+def vetoed(title: str | None, artists) -> bool:
+    """The owner's veto (veto.txt): kinds of event never shown, e.g. Candlelight (owner, 2026-12-06)."""
+    global _VETO
+    if _VETO is None:
+        import re
+        pats = [l.split("#", 1)[0].strip() for l in (ROOT / "veto.txt").read_text().splitlines()]
+        _VETO = re.compile("|".join(f"(?:{p})" for p in pats if p) or r"(?!)", re.I)
+    if isinstance(artists, str):
+        artists = json.loads(artists or "[]")
+    return bool(_VETO.search(" | ".join([title or "", *(artists or [])])))
+
+
+def apply_veto(con) -> int:
+    """fit 0 for vetoed events (run by build: a merge could raise a vetoed show's fit again)."""
+    keys = [r["key"] for r in con.execute("SELECT key, title, artists FROM events WHERE COALESCE(fit, 1)>0")
+            if vetoed(r["title"], r["artists"])]
+    con.executemany("UPDATE events SET fit=0 WHERE key=?", [(k,) for k in keys])
+    con.commit()
+    return len(keys)
+
+
 def upsert_event(con, ev: dict, source: dict) -> None:
     """Insert an event or merge a new source into an existing one with the same key."""
+    if vetoed(ev.get("title"), ev.get("artists")):
+        ev = {**ev, "fit": 0}
     row = con.execute("SELECT sources, description, image_url, time, price, tags FROM events WHERE key=?",
                       (ev["key"],)).fetchone()
     if row is None and ev.get("venue"):
