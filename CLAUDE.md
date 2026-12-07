@@ -98,8 +98,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **Collab posts** (owner, 2026-12-07: Cavernal Producciones, organiser of shows we had, wasn't in the
   network): its posts appeared on VOUL's and Casa Juglar's profiles as collab posts ("Photo by CAVERNAL
   PRODUCCIONES"), the caption saying only "Organiza Cavernal Producciones", no @mention. `ig.authors`:
-  a post's owner (when not the profile) and co-authors count as mentions. Field names (`user`,
-  `coauthor_producers`) are Instagram's usual ones, not yet seen in our page data: check after a run.
+  a post's owner (when not the profile) and co-authors count as mentions. Checked 2026-12-07: each
+  timeline node has `user.username` (La Trinchera's grid: Lucas Britez, Lugares Llenos, CLAN ROCK…);
+  only posts stored from then on carry it (older rows keep their mentions).
   Organisers named in plain text are still missed. Cavernal became an owner seed.
 - Discovery only expands from seeds and accounts classified `fit ≥ 2` in Spain, to stay in the scene.
 - **Triage before fetching** (`triage.py`): mentions are mostly bands, poster designers and brands;
