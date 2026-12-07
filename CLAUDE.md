@@ -500,7 +500,12 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   organisers of the show, else the venue (it hosts it); `image` the poster, else `og.png`; `offers` only
   when the free-text price parses (number with €, or gratis/libre → 0; "agotadas" → SoldOut), its url a
   non-conciertos.club source. Never invented: ~half the shows have no price and keep that warning, ~3%
-  no performers. Organisation pages list their next 20 shows with the same data.
+  no performers. Search Console's second report (2026-12-07): `location` and
+  `eventStatus` "missing" came from pages crawled before; every built page has them (a test checks).
+  Now a show without a description gets the plain facts ("Concierto: X en Sala, Ciudad, el …") and
+  organizers' `url` falls back to their website or Instagram (`Hubs.org_link`). `availability` and
+  `validFrom` stay out: we don't know them. "Página con redirección" is http→https, www→apex and
+  `/granada` → `/granada/`: GitHub Pages, expected; no internal link redirects. Organisation pages list their next 20 shows with the same data.
 - **Snippets** (owner, 2026-12-06, first Google results): the home's snippet was the header and filters
   in English ("updated 5 Dec… When Today This weekend"): Googlebot renders as en-US, so the page picked
   English. Crawlers (user agent with bot/crawl/spider/google-) now always get Spanish, and headers,

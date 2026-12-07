@@ -45,6 +45,8 @@ def test_event_ld_times_end_and_fallback_image():
     assert ld["image"] == ["https://agendaunderground.es/og-riso.png"]
     assert ld["organizer"]["name"] == "El Tren"          # no organisers known: the venue hosts it
     assert [p["name"] for p in ld["performer"]] == ["Avulsed", "Carnation"]
+    assert ld["description"].startswith("Concierto: Avulsed + Carnation en El Tren")   # Search Console, 2026-12-07
+    assert pages.event_ld(row(description="Death metal."))["description"] == "Death metal."
     no_time = pages.event_ld(row(time=None))
     assert no_time["startDate"] == no_time["endDate"] == "2026-12-06"
     summer = pages.event_ld(row(date="2026-07-01", key="2026-07-01|x|y"))

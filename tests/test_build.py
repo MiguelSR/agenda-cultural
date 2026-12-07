@@ -87,6 +87,11 @@ def test_show_page(site):
     assert "MusicEvent" in kinds and "WebPage" in kinds and "BreadcrumbList" in kinds
     ev = next(x for x in ld(h) if x["@type"] == "MusicEvent")
     assert ev["offers"]["price"] == "15" and ev["organizer"]["url"].endswith("/org/sala-el-tren-granada/")
+    # every show page's MusicEvent has a location, a description and organizers with a url when known
+    for f in (out / "e").glob("*.html"):
+        for x in ld(f.read_text()):
+            if x.get("@type") == "MusicEvent":
+                assert x["location"]["name"] and x["description"] and x["eventStatus"], f
     assert "Datos de este concierto actualizados el" in h       # not the site's update date (owner, 2026-12-07)
     assert 'data-theme' in h and "agenda.theme" in h          # the theme applies on every page
     assert 'href="../granada/"' in h                          # breadcrumb/button to its province

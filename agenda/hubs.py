@@ -145,13 +145,26 @@ class Hubs:
         p = self.org_path.get(org_id)
         return f"/{p}" if p and p in self.indexed else None
 
+    def org_link(self, org_id) -> str | None:
+        """Where an organisation is: its page here, else its website, else its Instagram (Search
+        Console, 2026-12-07: organizer without url)."""
+        from .pages import SITE_URL
+        u = self.org_url(org_id)
+        if u:
+            return SITE_URL + u[1:]
+        ch = {r["type"]: r["value"] for r in self.con.execute(
+            "SELECT type, value FROM channels WHERE org_id=? AND type IN ('web', 'instagram')"
+            " ORDER BY type DESC", (org_id,))}
+        if ch.get("web"):
+            return ch["web"]
+        return f"https://www.instagram.com/{ch['instagram']}/" if ch.get("instagram") else None
+
     def organizers(self, key: str) -> list[dict]:
         """schema.org organizers of a show: the directory organisations that organise it."""
-        from .pages import SITE_URL
         out = []
         for oid in dict.fromkeys(self.organisers_of.get(key, [])):
-            o, u = self.orgs[oid], self.org_url(oid)
-            out.append({"@type": "Organization", "name": o["name"], **({"url": SITE_URL + u[1:]} if u else {})})
+            u = self.org_link(oid)
+            out.append({"@type": "Organization", "name": self.orgs[oid]["name"], **({"url": u} if u else {})})
         return out
 
     def artist_url(self, name: str) -> str | None:

@@ -36,6 +36,9 @@ next such date on or after today. A tour or festival is one item per date and pl
 venue/city/province: from the listing (never guess a venue that isn't written).
 A festival or named night keeps its name first in the title, then the bill:
 "Mediterranean Metal Maniacs Fest VI: Vulture + Witchtower + Alien Force" (people search by it).
+Styles come from what the listing says or what you know of the band, never from the website being a
+metal one: a metal site lists darkwave, punk or rock too (She Past Away, Turkish darkwave, came out as
+"metal extremo"; owner, 2026-12-07). A band you don't know: no style claim in the description.
 
 """ + RULES + """
 Listing text:

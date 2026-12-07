@@ -201,8 +201,9 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     artists = json.loads(r["artists"] or "[]")
     if artists:
         ld["performer"] = [{"@type": "MusicGroup", "name": a} for a in artists]
-    if r["description"]:
-        ld["description"] = r["description"]
+    # a show without a description gets the plain facts (Search Console, 2026-12-07: missing description)
+    ld["description"] = r["description"] or f"Concierto: {title}" + (f" en {place(r)}" if place(r) else "") + \
+        f", {when(r)}."
     if H:
         tags = [t for t, _ in H.tag_links(r)]
         if tags:
@@ -211,9 +212,8 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     if orgs:
         ld["organizer"] = orgs
     elif r["venue"]:
-        ld["organizer"] = {"@type": "Organization", "name": r["venue"],
-                           **({"url": SITE_URL + H.org_url(H.venue_of[r["key"]])[1:]}
-                              if H and r["key"] in H.venue_of and H.org_url(H.venue_of[r["key"]]) else {})}
+        u = H.org_link(H.venue_of[r["key"]]) if H and r["key"] in H.venue_of else None
+        ld["organizer"] = {"@type": "Organization", "name": r["venue"], **({"url": u} if u else {})}
     offer_url = next((x["url"] for x in json.loads(r["sources"] or "[]")
                       if x.get("url") and x.get("type") != "cc"), url)
     off = _offer(r, offer_url)
