@@ -98,6 +98,12 @@ the published one (`AGENDA_FORCE_PUBLISH=1` to override). To restore:
 gunzip -c data/backups/agenda-YYYY-MM-DD.db.gz > data/agenda.db && ./publish.sh
 ```
 
+### Posters
+
+`python -m agenda posters fetch` downloads our copies of the shows' posters into `data/posters/` (the
+daily run does it). `publish.sh` uploads the new ones to the `posters` release; the deploy restores
+them all. See `agenda/posters.py`.
+
 ### Tests
 
 ```bash

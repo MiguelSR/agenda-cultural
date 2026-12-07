@@ -238,29 +238,60 @@ def _plain(s: str) -> str:
     return "".join(c for c in s if not unicodedata.combining(c))
 
 
+POSTERISH = re.compile(r"poster|text|cartel|texto|illustration|ilustraci|graphic|gráfico", re.I)
+DAY_IN_TEXT = re.compile(r"\b\d{1,2}[/.-]\d{1,2}\b|\b\d{1,2} de (?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)", re.I)
+
+
+def ig_pic(url: str | None) -> str | None:
+    """The id of an Instagram picture, the same whatever the signed URL that serves it."""
+    m = re.search(r"/(\d+_\d+_\d+)_n\.", url or "")
+    return m.group(1) if m else None
+
+
 def fix_images(con) -> int:
-    """Give each upcoming show the poster of a post about it (owner, 2026-12-06: Avulsed showed an afro
-    party's poster). The first Instagram image a show gets is kept, and it may come from a monthly agenda
-    post or from a post joined by mistake; if that post's text names none of the show's words and another
-    of its Instagram posts does, that post's image is used instead."""
-    import re
+    """Each upcoming show gets the best poster among its Instagram posts (owner, 2026-12-06: Avulsed
+    showed an afro party's poster; 2026-12-07: Estado Metal Fest showed a photo of a band playing, Nurcry
+    a venue's monthly agenda). Best: a post that isn't the month's agenda; then one Instagram describes as a poster
+    or text, not a photo or a video's frame; then the one about fewest dates. Never a month's agenda (a
+    show only in one gets no image). A venue's own page image (not Instagram) is kept."""
     posts = {r["shortcode"]: r for r in con.execute("SELECT shortcode, caption, alt, image_url FROM posts")}
-    pic = lambda u: (m.group(1) if (m := re.search(r"/(\d+_\d+_\d+)_n\.", u or "")) else None)
     n = 0
     for r in con.execute("SELECT key, title, artists, image_url, sources FROM events WHERE date>=date('now')"
-                         " AND image_url LIKE '%cdninstagram%'").fetchall():
+                         " AND (image_url IS NULL OR image_url LIKE '%cdninstagram%')"
+                         " AND sources LIKE '%instagram.com/p/%'").fetchall():
         words = {w for a in json.loads(r["artists"] or "[]") + [r["title"] or ""]
-                 for w in re.findall(r"[a-z0-9]{4,}", _plain(a))}
+                 for w in re.findall(r"[a-z0-9]{4,}", _plain(a))} - COMMON
         ig = [posts[m.group(1)] for s in json.loads(r["sources"] or "[]")
               if s.get("type") == "ig" and (m := re.search(r"/p/([^/]+)/", s.get("url") or "")) and m.group(1) in posts]
-        about = lambda p: any(w in _plain(f"{p['caption'] or ''} {p['alt'] or ''}") for w in words)
-        cur = next((p for p in ig if pic(p["image_url"]) and pic(p["image_url"]) == pic(r["image_url"])), None)
-        if cur is not None and about(cur):
-            continue  # (no `cur`: the image's post is no longer one of the show's sources)
-        better = next((p for p in ig if p["image_url"] and about(p)), None)
-        if better:
-            con.execute("UPDATE events SET image_url=? WHERE key=?", (better["image_url"], r["key"]))
-            n += 1
+        ig = [p for p in ig if p["image_url"]]
+        if not ig:
+            continue
+        text = lambda p: _plain(f"{p['caption'] or ''} {p['alt'] or ''}")
+        days = lambda p: len(set(DAY_IN_TEXT.findall(p["caption"] or "")))
+        # a venue's agenda of the week or month (a tour poster with many dates is still this show's poster)
+        agenda = lambda p: "calendar" in (p["alt"] or "") or bool(re.search(
+            r"\bagenda (?:completa|semanal|mensual|de (?:la semana|este mes|enero|febrero|marzo|abril|mayo|junio|"
+            r"julio|agosto|septiembre|octubre|noviembre|diciembre))|programaci[oó]n (?:de|del mes)",
+            p["caption"] or "", re.I))
+        score = lambda p: (not agenda(p),                                # the month's agenda: never
+                           not (p["alt"] or "").startswith("Video by"),  # a video's frame: rarely a poster
+                           bool(POSTERISH.search(p["alt"] or "")),
+                           any(w in text(p) for w in words),
+                           -days(p))
+        good = [p for p in ig if not agenda(p)]
+        best = max(good, key=score) if good else None
+        cur = next((p for p in ig if ig_pic(p["image_url"]) and ig_pic(p["image_url"]) == ig_pic(r["image_url"])), None)
+        if best is None:
+            if cur is not None:  # only the month's agenda: no image rather than the wrong one
+                con.execute("UPDATE events SET image_url=NULL WHERE key=?", (r["key"],))
+                n += 1
+            continue
+        if cur is not None and score(cur) >= score(best):
+            if cur["image_url"] != r["image_url"]:  # the same picture, from a fresher (unexpired) URL
+                con.execute("UPDATE events SET image_url=? WHERE key=?", (cur["image_url"], r["key"]))
+            continue
+        con.execute("UPDATE events SET image_url=? WHERE key=?", (best["image_url"], r["key"]))
+        n += 1
     con.commit()
     return n
 

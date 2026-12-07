@@ -37,6 +37,13 @@ jobs:
           mkdir -p data
           if gh release download data -p state.tar.gz -D /tmp 2>/dev/null; then tar xzf /tmp/state.tar.gz; fi
           ls -la data
+      - name: Restore our copies of the posters (agenda/posters.py)
+        run: |
+          mkdir -p data/posters
+          if gh release download posters -p '*.tar' -D /tmp/posters 2>/dev/null; then
+            for t in /tmp/posters/*.tar; do tar xf "$t" -C data/posters; done
+          fi
+          ls data/posters | wc -l
       - run: python -m agenda cloud ${{ github.event_name == 'push' && '--fresh-hours 24' || '' }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

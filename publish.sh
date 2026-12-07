@@ -25,5 +25,23 @@ for i in 1 2 3 4; do
   gh release upload data "$TMP/state.tar.gz" -R MiguelSR/agenda-cultural --clobber && break
   sleep $((i * 30))
 done
+# Our copies of the posters (agenda/posters.py): only the ones not uploaded yet, as one tar in the
+# `posters` release; tars older than 130 days go, their posters still in use first into the new tar.
+R=MiguelSR/agenda-cultural
+gh release view posters -R $R >/dev/null 2>&1 ||
+  gh release create posters -R $R --latest=false --title "Posters" --notes "Our copies of the shows' posters, uploaded by the owner's Mac (agenda/posters.py)."
+OLD=($(gh release view posters -R $R --json assets -q ".assets[] | select(.createdAt < \"$(date -v-130d +%Y-%m-%d)\") | .name"))
+[[ ${#OLD[@]} -gt 0 ]] && ./.venv/bin/python -m agenda posters repack "${OLD[@]}" >/dev/null
+PT="$TMP/posters-$(date +%Y%m%d-%H%M%S).tar"
+UP=1
+if [[ "$(./.venv/bin/python -m agenda posters pack "$PT")" != "0" ]]; then
+  UP=0
+  for i in 1 2 3; do
+    if gh release upload posters "$PT" -R $R; then ./.venv/bin/python -m agenda posters mark "$PT"; UP=1; break; fi
+    sleep $((i * 30))
+  done
+fi
+# old tars only once their posters still in use are safely in the new one
+[[ $UP == 1 ]] && for a in "${OLD[@]}"; do gh release delete-asset posters "$a" -R $R -y >/dev/null; done
 gh workflow run daily.yml -R MiguelSR/agenda-cultural
 echo "publicado $(date '+%F %T')"

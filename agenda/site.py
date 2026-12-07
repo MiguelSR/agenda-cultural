@@ -52,7 +52,12 @@ def build(con, log=print) -> None:
     since = (dt.date.today() - dt.timedelta(days=1)).isoformat()
     events, index = [], {}
     # fit 0 (mainstream, tributes, party nights) is never shown: not shipped either (28% of the file)
-    from . import subgenres
+    from . import subgenres, posters
+    from .pages import poster, PAGE_DAYS_BACK
+    from . import pages as _pages
+    _pages._PUBLIC = None  # the posters on disk now
+    n = posters.to_site(con, PAGE_DAYS_BACK)
+    log(f"  carteles propios en la web: {n}")
     used = set()
     for r in con.execute("SELECT * FROM events WHERE date>=? AND COALESCE(fit, 1)>0 ORDER BY date, time", (since,)):
         index[r["key"]] = len(events)
@@ -62,7 +67,7 @@ def build(con, log=print) -> None:
             "k": r["key"].replace("|", "_"),  # stable id for a show's permalink (?e=)
             "d": r["date"], "t": r["time"], "ti": r["title"], "a": json.loads(r["artists"] or "[]"),
             "v": r["venue"], "c": r["city"], "p": r["province"], "g": json.loads(r["genres"] or "[]"),
-            "pr": r["price"], "f": r["fit"], "de": r["description"], "im": r["image_url"],
+            "pr": r["price"], "f": r["fit"], "de": r["description"], "im": poster(r["image_url"]),
             "s": [{"t": s["type"], "u": s["url"], "a": s.get("account")} for s in json.loads(r["sources"])],
             **({"sg": sg} if sg else {}),
         })

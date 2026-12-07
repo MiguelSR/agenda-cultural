@@ -386,6 +386,26 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   no-image. `venues.page_images` (daily step, `agenda images`, no Claude) reads again the page of each
   upcoming show without image whose page had one show, and takes its og:image unless 3+ shows share it
   (the site's own picture).
+- **Our own copies of the posters** (`posters.py`; owner, 2026-12-07, "venga hagámoslo así"). The real
+  cause of most missing images: Instagram's image URLs are signed (`oe=`, hex Unix time) and expire within
+  days; 509 of 1,301 upcoming shows' posters were dead, the other 792 within a week, and the page hides a
+  broken image (Porco Bravo, Gruesome Stuff Relish). Now every poster we show (Instagram's and venues' or
+  promoters' page images; never conciertos.club's or press listings') is downloaded once by the Mac, made a
+  640 px WebP (~40 KB) and served as `/p/<file>.webp` (`pages.poster`, `site.py`); one file per picture
+  (Instagram's picture id, whatever URL signs it). An expired Instagram link without a copy shows nothing;
+  a copy can also come from a fresher URL of the same post or from data/img (posters Claude read).
+  Kept as long as the show's page (`PAGE_DAYS_BACK`, 120 days; owner: no point in a 7-day TTL at this
+  size). Legal: hosting a copy is a reproduction (CJEU Renckhoff), unlike linking; low risk (posters made
+  to circulate, small, credited by the sources link, removed on request), the owner's choice.
+  Upload: no S3-like bucket on GitHub; `publish.sh` uploads only the posters not uploaded yet as one tar to
+  the `posters` release, the deploy downloads every tar into data/posters. Tars older than 130 days are
+  deleted after their posters still in use went into the new tar (`repack`: a show announced months ahead).
+  GitHub Pages serves them from Fastly like the rest (cache 10 min, fixed by GitHub).
+- **Which poster** (`db.fix_images`; owner, 2026-12-07: Estado Metal Fest showed a video's frame of a band,
+  Nurcry Sala Riff's December agenda): among a show's Instagram posts, never a week's/month's agenda
+  ("calendar" in Instagram's alt text, "agenda completa/de diciembre…"; a show only in one gets no image),
+  then not a video, then alt text saying poster/text, then a post naming the show, then fewest dates. Runs
+  before downloading (daily step "carteles") and in `build`.
 - conciertos.club's Sevilla sister site uses the old template (`<li itemscope itemtype=MusicEvent>`,
   windows-1252); the parser handles both.
 

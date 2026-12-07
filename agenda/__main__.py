@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, events, guide, ig, listings, orgs, site, venues
+from . import budget, cc, classify, db, discover, events, guide, ig, listings, orgs, posters, site, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -99,6 +99,8 @@ def main(argv=None) -> None:
     sub.add_parser("promoters")
     sub.add_parser("guide")
     sub.add_parser("images")
+    po = sub.add_parser("posters"); po.add_argument("action", choices=["fetch", "pack", "mark", "repack"])
+    po.add_argument("tar", nargs="*")
     ck = sub.add_parser("check"); ck.add_argument("--against")  # publish.sh: the published database
     sub.add_parser("orgs")
     mg = sub.add_parser("merge"); mg.add_argument("--apply", action="store_true")
@@ -146,6 +148,16 @@ def main(argv=None) -> None:
         for b in bad:
             print(f"  ✗ {b}")
         sys.exit(1 if bad else 0)
+    elif a.cmd == "posters":
+        from pathlib import Path
+        if a.action == "fetch":
+            db.fix_images(con); posters.fetch(con); posters.prune(con)
+        elif a.action == "pack":
+            print(posters.pack(con, Path(a.tar[0])))
+        elif a.action == "mark":
+            posters.mark(con, Path(a.tar[0]))
+        else:
+            print(posters.repack(con, a.tar))
     elif a.cmd == "images":
         venues.page_images(con, limit=2000)
     elif a.cmd == "guide":
@@ -163,6 +175,7 @@ def main(argv=None) -> None:
                  ("red", lambda: (orgs.sync(con), orgs.classify(con), orgs.find_sites(con))),
                  ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
                  ("imágenes de webs", lambda: venues.page_images(con)),
+                 ("carteles", lambda: (db.fix_images(con), posters.fetch(con), posters.prune(con))),
                  ("agendas de prensa", lambda: print(listings.crawl(con))),
                  ("guía del rock", lambda: print(guide.crawl(con))),
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),

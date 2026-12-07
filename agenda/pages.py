@@ -181,6 +181,18 @@ def _offer(r, url: str) -> dict | None:
     return o if len(o) > 3 else None
 
 
+_PUBLIC = None
+
+
+def poster(url: str | None) -> str | None:
+    """The poster's public URL: our own copy (posters.py), else the original if it still works."""
+    global _PUBLIC
+    if _PUBLIC is None:
+        from .posters import Public
+        _PUBLIC = Public(SITE_URL)
+    return _PUBLIC(url)
+
+
 def event_ld(r, H=None, title: str | None = None) -> dict:
     """schema.org MusicEvent of a show, for its page and the organisations' pages.
 
@@ -190,7 +202,7 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     url = f"{SITE_URL}e/{page_id(r['key'])}"
     title = title or title_of(r)
     prov = r["province"]
-    img = r["image_url"] if (r["image_url"] or "").startswith("https://") else SITE_URL + "og-riso.png"
+    img = poster(r["image_url"]) or SITE_URL + "og-riso.png"
     place_ = {"@type": "Place", "name": r["venue"] or r["city"] or prov,
               "address": {"@type": "PostalAddress", "addressLocality": r["city"] or "",
                           "addressRegion": prov or "", "addressCountry": "ES"}}
@@ -243,7 +255,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     if all(slug(a) in slug(title) for a in artists):  # the title already names them all
         artists = []
     url = f"{SITE_URL}e/{pid}"
-    img = r["image_url"] if (r["image_url"] or "").startswith("https://") else ""
+    img = poster(r["image_url"]) or ""
     desc = " · ".join(x for x in (when(r)[0].upper() + when(r)[1:], place(r), r["price"]) if x)
     if r["description"]:
         desc += ". " + r["description"]
