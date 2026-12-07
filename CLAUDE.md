@@ -62,8 +62,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   to venues.txt (their agendas only reach a few months, so not BJM yet); the 3 dates added by hand.
 - **More Málaga** (owner, 2026-12-07): seeds danzadmalditossociety, malagahardcore (Málaga HXC; handle
   from FullyAliveFest's list of collaborators) and bardelasmotos (Benalmádena; classified fit 0 from its
-  cover bands). Asociación Metalheads Malagueños and Headbanger Journey Producciones: no handle found by web
-  search. **Velvet Club is Sala Core** (same room, renamed January 2025): velvetclub.es still served old
+  cover bands). metalheadsmalaguenos and aheadbangerjourney (Headbanger Journey Producciones):
+  web searches found neither, the owner gave both. **Velvet Club is Sala Core** (same room, renamed January 2025): velvetclub.es still served old
   event pages without a year, read as 2027 shows (6, deleted); the site is out of venues.txt, the org
   joined into Sala Core with 'Velvet Club' as a `name` channel.
 - **Málaga** (owner, 2026-12-06: few metal/punk/hardcore shows): as many shows as Granada (122 vs 120 in
