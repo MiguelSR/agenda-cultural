@@ -69,4 +69,42 @@ def test_poster_not_a_band_photo_nor_a_month_agenda(con):
     db.fix_images(con)
     img = dict(con.execute("SELECT key, image_url FROM events").fetchall())
     assert img["k1"] == poster
-    assert img["k2"] is None  # only the month's agenda: no image rather than the wrong one
+    assert img["k2"] == month  # only the month's agenda: better than nothing (owner, 2026-12-07)
+
+
+def test_poster_not_a_tour_and_expired_ideal_is_fetched_again(con):
+    # owner, 2026-12-07: Estado Metal Fest showed Los Cuervos' European tour (23 dates)
+    tour, fest = ig("4_4_4", 5), ig("5_5_5", -1)
+    _post(con, "T", "Photo by Eshtadur. May be an image of text.", "Los Cuervos gira europea con Eshtadur "
+          + " ".join(f"{d}/12" for d in range(1, 24)), tour)
+    _post(con, "F", "Photo by Rainbow. May be an image of poster and text.", "", fest)
+    con.execute("UPDATE posts SET username='rainbow_metal_pub' WHERE shortcode='F'")
+    src = lambda sc: {"type": "ig", "url": f"https://www.instagram.com/p/{sc}/"}
+    _show(con, "k3", None, [src("T"), src("F")])
+    db.fix_images(con)
+    # the festival's own poster is the ideal one, but its link expired: the tour's meanwhile, and
+    # Rainbow's account is read again first
+    assert con.execute("SELECT image_url FROM events WHERE key='k3'").fetchone()[0] == tour
+    assert con.execute("SELECT username FROM poster_refetch").fetchall()[0][0] == "rainbow_metal_pub"
+    con.execute("UPDATE posts SET image_url=? WHERE shortcode='F'", (ig("5_5_5", 5),))  # fetched again
+    db.fix_images(con)
+    assert db.ig_pic(con.execute("SELECT image_url FROM events WHERE key='k3'").fetchone()[0]) == "5_5_5"
+
+
+def test_poster_found_in_a_stored_post(con):
+    # owner, 2026-12-07: Saratoga at El Tren came only from listings; @salatren had posted its poster
+    d = dt.date.today() + dt.timedelta(days=5)
+    mes = db.MONTHS[d.month - 1]
+    con.execute("INSERT INTO events(key, date, title, artists, venue, province, fit, sources) VALUES"
+                " ('s', ?, 'Saratoga', '[\"Saratoga\"]', 'El Tren', 'Granada', 2, '[]')", (d.isoformat(),))
+    con.execute("INSERT INTO accounts(username, status, province) VALUES ('salatren', 'ok', 'Granada'),"
+                " ('otra', 'ok', 'Valencia')")
+    poster = ig("9_9_9", 5)
+    con.execute("INSERT INTO posts(shortcode, username, caption, alt, image_url, taken_at) VALUES"
+                " ('S', 'salatren', ?, 'Photo. May be an image of poster and text.', ?, ?),"
+                " ('X', 'otra', ?, 'poster', ?, ?)",
+                (f"SARATOGA EN GRANADA el sábado {d.day} de {mes}", poster, time.time(),
+                 f"Saratoga {d.day} de {mes} en Valencia", ig("8_8_8", 5), time.time()))
+    assert db.posters_from_posts(con, log=lambda *a: None) == 1
+    r = con.execute("SELECT image_url, sources FROM events").fetchone()
+    assert r[0] == poster and "instagram.com/p/S/" in r[1]

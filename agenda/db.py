@@ -251,10 +251,15 @@ def ig_pic(url: str | None) -> str | None:
 def fix_images(con) -> int:
     """Each upcoming show gets the best poster among its Instagram posts (owner, 2026-12-06: Avulsed
     showed an afro party's poster; 2026-12-07: Estado Metal Fest showed a photo of a band playing, Nurcry
-    a venue's monthly agenda). Best: a post that isn't the month's agenda; then one Instagram describes as a poster
-    or text, not a photo or a video's frame; then the one about fewest dates. Never a month's agenda (a
-    show only in one gets no image). A venue's own page image (not Instagram) is kept."""
-    posts = {r["shortcode"]: r for r in con.execute("SELECT shortcode, caption, alt, image_url FROM posts")}
+    a venue's monthly agenda; then Los Cuervos' tour poster). Best: one we can show (our copy, or a link
+    not expired); then not a week's or month's agenda (still better than nothing); not a video's frame;
+    alt text saying poster or text; about 1–2 dates (not a tour); naming the show; fewest dates. When the
+    ideal one's link expired before we kept a copy, its account is read again first by the next refresh
+    (`poster_refetch`): new links for its latest 12 posts. A venue's own page image (not Instagram) is kept."""
+    from . import posters
+    have = {p.name for p in posters.POSTERS.glob("*.webp")} if posters.POSTERS.exists() else set()
+    con.execute("CREATE TABLE IF NOT EXISTS poster_refetch (username TEXT PRIMARY KEY, at REAL)")
+    posts = {r["shortcode"]: r for r in con.execute("SELECT shortcode, username, caption, alt, image_url FROM posts")}
     n = 0
     for r in con.execute("SELECT key, title, artists, image_url, sources FROM events WHERE date>=date('now')"
                          " AND (image_url IS NULL OR image_url LIKE '%cdninstagram%')"
@@ -268,31 +273,76 @@ def fix_images(con) -> int:
             continue
         text = lambda p: _plain(f"{p['caption'] or ''} {p['alt'] or ''}")
         days = lambda p: len(set(DAY_IN_TEXT.findall(p["caption"] or "")))
-        # a venue's agenda of the week or month (a tour poster with many dates is still this show's poster)
+        # a venue's agenda of the week or month: better than nothing (owner, 2026-12-07), never first
         agenda = lambda p: "calendar" in (p["alt"] or "") or bool(re.search(
             r"\bagenda (?:completa|semanal|mensual|de (?:la semana|este mes|enero|febrero|marzo|abril|mayo|junio|"
             r"julio|agosto|septiembre|octubre|noviembre|diciembre))|programaci[oó]n (?:de|del mes)",
             p["caption"] or "", re.I))
-        score = lambda p: (not agenda(p),                                # the month's agenda: never
-                           not (p["alt"] or "").startswith("Video by"),  # a video's frame: rarely a poster
-                           bool(POSTERISH.search(p["alt"] or "")),
-                           any(w in text(p) for w in words),
-                           -days(p))
-        good = [p for p in ig if not agenda(p)]
-        best = max(good, key=score) if good else None
+        quality = lambda p: (not agenda(p),
+                             not (p["alt"] or "").startswith("Video by"),  # a video's frame: rarely a poster
+                             bool(POSTERISH.search(p["alt"] or "")),
+                             days(p) <= 2,                                 # a tour's poster: another show's
+                             any(w in text(p) for w in words),
+                             -days(p))
+        usable = lambda p: posters.file_for(p["image_url"]) in have or not posters.expired(p["image_url"])
+        ideal = max(ig, key=quality)
+        if not usable(ideal):  # its link expired before we kept a copy: read that account again
+            con.execute("INSERT OR REPLACE INTO poster_refetch(username, at) VALUES (?, ?)",
+                        (ideal["username"], time.time()))
+        best = max(ig, key=lambda p: (usable(p), quality(p)))
         cur = next((p for p in ig if ig_pic(p["image_url"]) and ig_pic(p["image_url"]) == ig_pic(r["image_url"])), None)
-        if best is None:
-            if cur is not None:  # only the month's agenda: no image rather than the wrong one
-                con.execute("UPDATE events SET image_url=NULL WHERE key=?", (r["key"],))
-                n += 1
-            continue
-        if cur is not None and score(cur) >= score(best):
+        if cur is not None and (usable(cur), quality(cur)) >= (usable(best), quality(best)):
             if cur["image_url"] != r["image_url"]:  # the same picture, from a fresher (unexpired) URL
                 con.execute("UPDATE events SET image_url=? WHERE key=?", (cur["image_url"], r["key"]))
             continue
         con.execute("UPDATE events SET image_url=? WHERE key=?", (best["image_url"], r["key"]))
         n += 1
     con.commit()
+    return n
+
+
+MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+          "noviembre", "diciembre"]
+
+
+def posters_from_posts(con, log=print) -> int:
+    """A poster for shows without one (conciertos.club's or a press listing's: their images are never
+    taken) from the Instagram posts we already keep, no new request (owner, 2026-12-07: "¿no puedes
+    buscarlo en la web o Instagram de la promotora?"). A post of the last 120 days before the show that
+    names its headliner and its date (12/12, 12 de diciembre, 12 dic…), by an account of the show's
+    province or of none known (the venue, the promoter, the band); the best by `fix_images`' rules. The post becomes one of the show's sources."""
+    import datetime as dt
+    posts = con.execute("SELECT p.shortcode, p.username, p.caption, p.alt, p.image_url, p.taken_at, a.province"
+                        " FROM posts p LEFT JOIN accounts a ON a.username=p.username"
+                        " WHERE p.image_url IS NOT NULL AND p.taken_at > ?", (time.time() - 240 * 86400,)).fetchall()
+    text = [(p, _plain(f"{p['caption'] or ''} {p['alt'] or ''}")) for p in posts]
+    n = 0
+    for r in con.execute("SELECT key, date, title, artists, sources, province FROM events WHERE date>=date('now')"
+                         " AND image_url IS NULL AND COALESCE(fit, 1)>=1").fetchall():
+        arts = json.loads(r["artists"] or "[]") or [r["title"] or ""]
+        head = _plain(arts[0]).strip()
+        if len(_key(head)) < 5 or _key(head) in STOP_PERF:
+            continue
+        d = dt.date.fromisoformat(r["date"])
+        mon = MONTHS[d.month - 1]
+        dates = re.compile(rf"(?<!\d)0?{d.day}\s*[/.-]\s*0?{d.month}(?!\d)|(?<!\d)0?{d.day}\s+(?:de\s+)?{mon[:3]}", re.I)
+        name = re.compile(rf"(?<![a-z0-9]){re.escape(head)}(?![a-z0-9])")
+        since = time.mktime(d.timetuple()) - 120 * 86400
+        hits = [p for p, t in text if (p["taken_at"] or 0) > since and name.search(t) and dates.search(t)
+                and (not p["province"] or not r["province"] or p["province"] == r["province"])]  # same place
+        if not hits:
+            continue
+        p = max(hits, key=lambda p: ("calendar" not in (p["alt"] or ""), not (p["alt"] or "").startswith("Video by"),
+                                     bool(POSTERISH.search(p["alt"] or "")), p["taken_at"] or 0))
+        sources = json.loads(r["sources"] or "[]")
+        url = f"https://www.instagram.com/p/{p['shortcode']}/"
+        if not any(s.get("url") == url for s in sources):
+            sources.append({"type": "ig", "url": url, "account": p["username"]})
+        con.execute("UPDATE events SET image_url=?, sources=? WHERE key=?",
+                    (p["image_url"], json.dumps(sources, ensure_ascii=False), r["key"]))
+        n += 1
+    con.commit()
+    log(f"  carteles encontrados en posts guardados: {n}")
     return n
 
 

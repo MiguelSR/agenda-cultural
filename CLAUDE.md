@@ -402,10 +402,18 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   deleted after their posters still in use went into the new tar (`repack`: a show announced months ahead).
   GitHub Pages serves them from Fastly like the rest (cache 10 min, fixed by GitHub).
 - **Which poster** (`db.fix_images`; owner, 2026-12-07: Estado Metal Fest showed a video's frame of a band,
-  Nurcry Sala Riff's December agenda): among a show's Instagram posts, never a week's/month's agenda
-  ("calendar" in Instagram's alt text, "agenda completa/de diciembre…"; a show only in one gets no image),
-  then not a video, then alt text saying poster/text, then a post naming the show, then fewest dates. Runs
-  before downloading (daily step "carteles") and in `build`.
+  then Los Cuervos' European tour poster; Nurcry Sala Riff's December agenda). Among a show's Instagram
+  posts: first one we can show (our copy, or a link not expired); then not a week's/month's agenda
+  ("calendar" in Instagram's alt text, "agenda completa/de diciembre…"; still better than no image, owner);
+  not a video's frame; alt text saying poster/text; about 1–2 dates (a tour's poster is another show's);
+  naming the show; fewest dates. When the ideal post's link expired before we kept a copy, its account is
+  read first by the next refresh (`poster_refetch`, 30 a day): new links for its latest 12 posts.
+- **Posters for listing-only shows** (`db.posters_from_posts`; owner, 2026-12-07: "aunque sea de
+  conciertos.club, ¿no puedes buscarlo en el Instagram de la promotora?"): from the ~6,400 posts we already
+  keep (no new request), one of the last 120 days before the show that names its headliner and its date
+  (12/12, 12 de diciembre…), by an account of the show's province or unknown; the post becomes a source
+  (credit). First run: 53 found, Saratoga at El Tren among them (@salatren). Searching the web for posters
+  of the rest: not done (no free image search; images of unknown rights).
 - conciertos.club's Sevilla sister site uses the old template (`<li itemscope itemtype=MusicEvent>`,
   windows-1252); the parser handles both.
 

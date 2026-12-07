@@ -46,7 +46,16 @@ def refresh(con, max_fetch: int) -> None:
         if overdue >= 0:
             due.append((-overdue, r["username"]))
     due.sort()
-    print(f"cuentas seguidas: {len(rows)}; toca revisar {len(due)}; se revisan {min(len(due), max_fetch)}")
+    # accounts whose post has the poster a show should show, but its link expired before we kept a copy
+    # (db.fix_images): first, at most 30 a day; a new fetch brings new links for its latest 12 posts
+    con.execute("CREATE TABLE IF NOT EXISTS poster_refetch (username TEXT PRIMARY KEY, at REAL)")
+    want = [r[0] for r in con.execute("SELECT p.username FROM poster_refetch p JOIN accounts a ON"
+                                      " a.username=p.username WHERE a.status='ok' AND COALESCE(a.last_fetched, 0)"
+                                      " < p.at ORDER BY p.at LIMIT 30")]
+    due = [(0, u) for u in want] + [d for d in due if d[1] not in want]
+    con.execute("DELETE FROM poster_refetch")
+    print(f"cuentas seguidas: {len(rows)}; toca revisar {len(due)} ({len(want)} por carteles caducados);"
+          f" se revisan {min(len(due), max_fetch)}")
     for _, u in due[:max_fetch]:
         try:
             discover.store_profile(con, ig.fetch(u))
@@ -151,7 +160,7 @@ def main(argv=None) -> None:
     elif a.cmd == "posters":
         from pathlib import Path
         if a.action == "fetch":
-            db.fix_images(con); posters.fetch(con); posters.prune(con)
+            db.posters_from_posts(con); db.fix_images(con); posters.fetch(con); posters.prune(con)
         elif a.action == "pack":
             print(posters.pack(con, Path(a.tar[0])))
         elif a.action == "mark":
@@ -175,7 +184,8 @@ def main(argv=None) -> None:
                  ("red", lambda: (orgs.sync(con), orgs.classify(con), orgs.find_sites(con))),
                  ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
                  ("imágenes de webs", lambda: venues.page_images(con)),
-                 ("carteles", lambda: (db.fix_images(con), posters.fetch(con), posters.prune(con))),
+                 ("carteles", lambda: (db.posters_from_posts(con), db.fix_images(con), posters.fetch(con),
+                                       posters.prune(con))),
                  ("agendas de prensa", lambda: print(listings.crawl(con))),
                  ("guía del rock", lambda: print(guide.crawl(con))),
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
