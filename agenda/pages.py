@@ -317,7 +317,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 </nav>
 {f'<h2>Ese día en {e(prov)}</h2><ul class="more">{more}</ul>' if more else ""}
 <footer data-nosnippet><a href="../">Agenda underground</a>: conciertos independientes y underground en España.
-Comprueba siempre los datos en la fuente original. Datos actualizados el <time datetime="{upd.date().isoformat()}">{long_date(upd.date())}</time>.</footer>
+Comprueba siempre los datos en la fuente original. Datos de este concierto actualizados el <time datetime="{upd.date().isoformat()}">{long_date(upd.date())}</time>.</footer>
 </div>
 </body>
 </html>

@@ -511,8 +511,9 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   `llms.txt` (llmstxt.org) says in Markdown what the site is, how the data is made, the URL filters,
   and links every province page with its count of upcoming shows. No email in it (see About).
 - **Freshness** (owner, 2026-12-06, GEO): every generated page carries `dateModified` (a `WebPage`
-  JSON-LD next to the show's `MusicEvent`; the home's `WebSite`) and a visible date ("Datos actualizados
-  el …" on show pages from the event's `updated_at`, today on province pages and the home's static
+  JSON-LD next to the show's `MusicEvent`; the home's `WebSite`) and a visible date ("Datos de este
+  concierto actualizados el …" on show pages from the event's `updated_at`; owner, 2026-12-07, read the
+  shorter "Datos actualizados" as the site's date, today on province pages and the home's static
   block); the sitemap has `lastmod` for every URL.
 - **Subgenres** (`subgenres.py`; owner, 2026-12-06): people search "grindcore Madrid", "techno Bilbao";
   our styles are broad on purpose. Each show gets subgenre tags from a dictionary (regexes over title
