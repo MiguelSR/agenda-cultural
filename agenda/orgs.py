@@ -635,6 +635,10 @@ def _validate(url: str, name: str, handle: str | None = None) -> tuple[str | Non
 # BUSY_VENUE+ upcoming shown shows. Their shows came only from conciertos.club, which is to be replaced
 # by the venues' own websites (see `cc_coverage`).
 BUSY_VENUE = 2
+# find_sites looks up the website of any venue (already an org) with an upcoming shown show, busiest
+# first (owner, 2026-12-07: Cadillac Solitario, organizer of a show page, had no url in its schema.org
+# data: one upcoming show, so its website, cadillacsolitario.com, was never looked for).
+SITE_LOOKUP_UP = 1
 UPCOMING_AT = """(SELECT COUNT(*) FROM org_events oe JOIN events e ON e.key=oe.event_key WHERE oe.org_id=o.id AND oe.role='venue' AND e.date>=date('now') AND COALESCE(e.fit,1)>=1)"""
 
 
@@ -654,7 +658,7 @@ def find_sites(con, max_lookups: int = 30, log=print) -> int:
             # not checked yet, or checked before this website joined the org (Sala Villanos: 'sin web'
             # on 2026-11-30, then its Instagram account brought villanosdeljazz.es and it was never read)
             " AND (o.site_checked IS NULL OR COALESCE(o.site_note, '') NOT LIKE c.value || '%')",
-            (BUSY_VENUE,)).fetchall():
+            (SITE_LOOKUP_UP,)).fetchall():
         ig = con.execute("SELECT value FROM channels WHERE org_id=? AND type='instagram'", (r["id"],)).fetchone()
         site, why = _validate(r["web"], r["name"], ig["value"] if ig else None)  # bio links: shops, forms…
         con.execute("UPDATE orgs SET site_checked=?, site_note=? WHERE id=?",
@@ -672,7 +676,7 @@ def find_sites(con, max_lookups: int = 30, log=print) -> int:
         " AND NOT EXISTS (SELECT 1 FROM channels c WHERE c.org_id=o.id AND c.type='web')"
         " AND NOT EXISTS (SELECT 1 FROM venue_sites s WHERE s.org_id=o.id)"
         " ORDER BY up DESC, o.province IN ('Granada','Málaga','Madrid') DESC, n DESC LIMIT ?",
-        (BUSY_VENUE, max_lookups)).fetchall()
+        (SITE_LOOKUP_UP, max_lookups)).fetchall()
     for o in rows:
         site, how, why = None, "", ""
         if o["bio_url"] and LINKPAGE.search(o["bio_url"]):

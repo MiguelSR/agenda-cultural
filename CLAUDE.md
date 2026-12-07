@@ -60,6 +60,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   MariskalRock only had a news item), and Apolo and Kafe Antzokia were relevant orgs still waiting in
   `find_sites`' queue (229 of them, 8 first-time sites/day, Granada/Málaga/Madrid first). Both sites added
   to venues.txt (their agendas only reach a few months, so not BJM yet); the 3 dates added by hand.
+- **More Málaga** (owner, 2026-12-07): seeds danzadmalditossociety, malagahardcore (Málaga HXC; handle
+  from FullyAliveFest's list of collaborators) and bardelasmotos (Benalmádena; classified fit 0 from its
+  cover bands). Asociación Metalheads Malagueños and Headbanger Journey Producciones: no handle found by web
+  search. **Velvet Club is Sala Core** (same room, renamed January 2025): velvetclub.es still served old
+  event pages without a year, read as 2027 shows (6, deleted); the site is out of venues.txt, the org
+  joined into Sala Core with 'Velvet Club' as a `name` channel.
 - **Málaga** (owner, 2026-12-06: few metal/punk/hardcore shows): as many shows as Granada (122 vs 120 in
   90 days) but 34 of the scene vs 50, metal 2 vs 16. The network there had 10 Instagram accounts and no
   promoter (Granada's came from the owner's seeds), and La Trinchera's rock nights are mostly tributes
@@ -206,6 +212,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   way (events at other venues, the org itself as organiser). At most 8 first-time sites per day (budget); a
   site with no event links twice is retried after 30 days. Small sites listing events on the agenda
   page itself (no page per event) are read from that page (`events_on_page`).
+- **Website lookup for any venue with one upcoming show** (`orgs.SITE_LOOKUP_UP`; owner, 2026-12-07:
+  Cadillac Solitario, Madrid, the organizer of a show page, had no `url` in its schema.org data: it had
+  one upcoming show, under `BUSY_VENUE`, so its website was never looked for; only conciertos.club knew it,
+  and we never link there). Also: schema.org organizers and the venue-as-organizer were linked only for
+  directory orgs (fit ≥ 2); now any org gets its website or Instagram (`Hubs.names`). Orgs are still made from event venues at 2+ shows; ~200 more venues in the
+  queue, after the busier ones. cadillacsolitario.com added to venues.txt.
 - **Replacing conciertos.club with venues' own websites** (owner, 2026-12-05). Their business is a
   site like this one, so the owner won't ask them and wants to stop depending on them — but needs the
   generalist shows they bring (fit 1: 858 of the 961 shows that came only from them; none fit 3).
@@ -261,6 +273,21 @@ owner, 2026-12-02, saw 'Bloodhunter + Death & Legacy' twice: the show moved from
 Uni and Hellpress kept the old room; venue spellings like 'Olímpic Arena' ↔ 'Pabellón Olímpico' too).
 47 joined on that run. Candlelight series (headliner "Candlelight" everywhere) are conciertos.club-only,
 so the cc rule keeps them apart.
+
+**Same bill, same festival** (owner, 2026-12-07: "lo que más me preocupa… la calidad de los datos, veo
+mucho duplicado"; Estado Metal Fest in Granada shown 3 times: the festival's name at Sala Riff from
+conciertos.club, 'Eshtadur + King Band' with the festival as venue, 'Los Cuervos + Fabulae Dramatis' with no
+venue, and the full bill at Sala Riff). `db.same_lineup`: same day and province, a performer in common
+(spaces, accents, æ ignored; 'Potato' ↔ 'Potatobanda') — one is enough when a venue is missing, is a
+festival's name or is the same; two at different named venues (a listing with the wrong room or town); one
+band alone at two named places stays two shows. `db.same_festival`: one festival name starts the other once
+years/'fest'/'vol.' go ('Bad Enemies Part II' ↔ 'Bad Enemies Fest 2027', 'Z! Live 2027' ↔ 'Z! Live Rock
+Fest 2027 (K-ØS)'). A festival listed only by its name is name-less (joins its venue's show if styles and
+times agree). Candlelight/The Jazz Room are never a shared performer. A joined show keeps every band either
+side named (handles like 'muyfragilxd' only when no name; spellings 'Cuelgue'/'Quelgue' once; the venue's
+name never), the festival's name as prefix, and a venue if it had none (`_fuller_bill`). `dedupe_events`
+repeats its pass while something joins and now includes shows without a venue. First run: 78 joined of
+3,845 upcoming shown shows.
 
 **A show without names joins another only if styles and times agree** (owner, 2026-12-06: Saratoga at
 El Tren showed "Fiesta techno y acid…"): an Instagram post of a techno night the same day, extracted with

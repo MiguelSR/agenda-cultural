@@ -37,3 +37,8 @@ letsgorockbar            # Let's Go Live Rock Bar, Parla (Madrid) (owner, 2026-1
 colectivo.sonido.roto    # Colectivo Sonido Roto (owner, 2026-12-06)
 cavernalproducciones     # Cavernal Producciones, Madrid: organises Linguss, VOUL… (owner, 2026-12-07)
 bs_sesiones              # Bordados Sister: musician-run improvisation sessions, live recordings (owner, 2026-12-07)
+# Owner, 2026-12-07: more Málaga organisations (Asociación Metalheads Malagueños and Headbanger Journey
+# Producciones still without a known handle: web searches found nothing)
+danzadmalditossociety    # Danza de Malditos Society, Málaga (owner, 2026-12-07)
+malagahardcore           # Málaga HXC: hardcore shows (owner, 2026-12-07; handle from FullyAliveFest's collaborators)
+bardelasmotos            # El Bar de las Motos, Benalmádena (owner, 2026-12-07)

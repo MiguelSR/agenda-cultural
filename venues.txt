@@ -11,7 +11,6 @@ Málaga | La Trinchera | https://salatrinchera.com/category/proximos-eventos/ | 
 Málaga | ZZ Pub | https://zzpub.es/ | zzpub
 Málaga | Sala Paris 15 | https://paris15.es/ |
 Málaga | La Cochera Cabaret | https://lacocheracabaret.com/ |
-Málaga | Velvet Club | https://velvetclub.es/ |
 Madrid | Wurlitzer Ballroom | https://wurlitzerballroom.com/ | wurlitzerballroom
 Madrid | Sala Copérnico | https://conciertoscopernico.com/ | sala_copernico_conciertos
 Madrid | Sala Nazca | https://www.salanazcaconciertos.com/ | sala_nazca
@@ -22,6 +21,7 @@ Madrid | Wagon | https://www.wagon.live/ | wagon.live
 Madrid | Clamores | https://salaclamores.es/ |
 Madrid | Moby Dick | https://mobydickclub.com/ |
 Madrid | Gruta 77 | https://gruta77.com/ |
+Madrid | Cadillac Solitario | https://cadillacsolitario.com/ |   # organizer of its own shows (owner, 2026-12-07)
 # Owner, 2026-12-05: "La nit més freda de l'any" (yearly extreme-metal night, since 2018) was missing
 Barcelona | La Capsa | https://lacapsa.org/agenda | lacapsa
 # Owner, 2026-12-05: The Brian Jonestown Massacre (May 2027) was missing; both waited in find_sites' queue

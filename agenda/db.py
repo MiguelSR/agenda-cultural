@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import time
 
@@ -98,7 +99,12 @@ def same_venue(a, b) -> bool:
 COMMON = {"sala", "live", "club", "band", "banda", "trio", "quartet", "cuarteto", "quinteto", "presenta",
           "concierto", "conciertos", "tributo", "tribute", "gira", "tour", "fest", "festival", "friends",
           "noche", "night", "session", "sesion", "musica", "special", "guest", "guests", "invitados", "plays",
-          "entrada", "gratis", "ciclo", "jazz", "rock", "punk", "metal"}
+          "entrada", "gratis", "ciclo", "jazz", "rock", "punk", "metal", "concert", "fiesta", "party"}
+FEST = re.compile(r"(?<!mani)fest\b|festival", re.I)  # 'Estado Metal Fest', 'Alhambra Deathfest Vol I'
+NO_PLACE = {"variaslocalidades", "variasubicaciones", "online", "porconfirmar", "tba"}
+STOP_PERF = {"varios", "variosartistas", "invitados", "invitadosorpresa", "artistasinvitados", "sorpresa",
+             "porconfirmar", "djset", "djsresidentes", "residentes", "jamsession", "openmic", "microabierto",
+             "candlelight", "thejazzroom"}  # series under one name at many places
 
 
 def _words(r) -> set[str]:
@@ -108,8 +114,74 @@ def _words(r) -> set[str]:
     arts = " ".join(json.loads(arts) if isinstance(arts, str) else (arts or []))
     t = unicodedata.normalize("NFKD", f"{g('title') or ''} {arts}".lower())
     t = "".join(c for c in t if not unicodedata.combining(c))
-    import re
+    # A festival listed by its name only ('Estado Metal Fest', artists = the name): no band names to
+    # compare, so it is name-less (it joins the bill at its venue if styles and times agree).
+    names = json.loads(g("artists")) if isinstance(g("artists"), str) else (g("artists") or [])
+    if FEST.search(g("title") or "") and all(_key(a) == _key((g("title") or "").split(":")[0]) for a in names):
+        return set()
     return {w for w in re.findall(r"[a-z0-9]{4,}", t)} - COMMON
+
+
+def _key(s: str | None) -> str:
+    return re.sub(r"[^a-z0-9]", "", _plain((s or "").replace("æ", "ae").replace("Æ", "AE").replace("ø", "o")))
+
+
+def _performers(r) -> set[str]:
+    g = lambda k: r[k] if k in r.keys() else None
+    arts = json.loads(g("artists")) if isinstance(g("artists"), str) else (g("artists") or [])
+    return {k for a in arts if len(k := _key(a)) >= 4 and k not in COMMON and k not in STOP_PERF}
+
+
+def _shared(pa: set[str], pb: set[str]) -> int:
+    """Performers in common: same name once spaces, accents and signs go ('De La Cueva' = 'Delacueva',
+    'Fabulæ Dramatis' = 'Fabulae Dramatis'), or one starting the other ('Potato' ↔ 'Potatobanda')."""
+    return sum(any(x == y or (min(len(x), len(y)) >= 5 and (x.startswith(y) or y.startswith(x))) for y in pb)
+               for x in pa)
+
+
+def _no_place(r) -> bool:
+    """No usable venue: none, 'Varias localidades', or a festival's name given as its venue."""
+    g = lambda k: r[k] if k in r.keys() else None
+    v = _key(g("venue"))
+    return not v or v in NO_PLACE or bool(FEST.search(g("venue") or "")) or v in _key(g("title"))
+
+
+def _fest_name(r) -> str:
+    g = lambda k: r[k] if k in r.keys() else None
+    head = re.split(r"[:(·|]", g("title") or "")[0]
+    return re.sub(r"\d+|festival|fest|edicion|vol[a-z]*|parte?|part", "", _key(head))
+
+
+def same_festival(a, b) -> bool:
+    """The same festival the same day under two names ('Bad Enemies Fest 2027' with no venue, 'Bad Enemies
+    Part II' at Sala Riff; 'Z! Live 2027', 'Z! Live Rock Fest 2027 (K-ØS)'): one name starts the other once
+    years, 'fest', 'vol.' go, one of them is a festival, and a venue is missing or the same."""
+    g = lambda r, k: r[k] if k in r.keys() else None
+    pa, pb = g(a, "province"), g(b, "province")
+    if (pa and pb and pa != pb) or (not pa and not pb and _key(g(a, "city")) != _key(g(b, "city"))):
+        return False
+    if not any(FEST.search(f"{g(r, 'title') or ''} {g(r, 'venue') or ''}") for r in (a, b)):
+        return False
+    x, y = _fest_name(a), _fest_name(b)
+    if min(len(x), len(y)) < 5 or not (x.startswith(y) or y.startswith(x)):
+        return False
+    return _no_place(a) or _no_place(b) or same_venue(a, b)
+
+
+def same_lineup(a, b) -> bool:
+    """Performers in common, same day, same province (owner, 2026-12-07: Estado Metal Fest three times:
+    'Estado Metal Fest: Eshtadur + King Band' with the festival as venue, 'Los Cuervos + Fabulae Dramatis'
+    with no venue, and 'Eshtadur + King + Fabulæ Dramatis + Aeon Cult' at Sala Riff). One band in common
+    is enough when a venue is missing or is the same; two at different venues (a listing with the wrong
+    room or town); one band alone in two named places can be two shows."""
+    g = lambda r, k: r[k] if k in r.keys() else None
+    pa, pb = g(a, "province"), g(b, "province")
+    if (pa and pb and pa != pb) or (not pa and not pb and _key(g(a, "city")) != _key(g(b, "city"))):
+        return False
+    n = _shared(_performers(a), _performers(b))
+    if not n:
+        return False
+    return n >= 2 or _no_place(a) or _no_place(b) or same_venue(a, b)
 
 
 def same_bill_in_town(a, b) -> bool:
@@ -132,7 +204,7 @@ def same_show(a, b) -> bool:
     """Same venue (see same_venue) and the title/artists share a word that isn't the venue's own name:
     'Mea Culpa + Lluvia' ↔ 'Meaculpa + Lluvia', not 'Fuet!' ↔ 'HERDOIL + Chulería Joder!' at one venue.
     An event without usable words (a poster with no names) matches on the venue alone."""
-    if same_bill_in_town(a, b):
+    if same_bill_in_town(a, b) or same_lineup(a, b) or same_festival(a, b):
         return True
     if not same_venue(a, b):
         return False
@@ -195,9 +267,19 @@ def fix_images(con) -> int:
 
 def dedupe_events(con) -> int:
     """Join upcoming events that `upsert_event` would join today (rules improve; order of arrival
-    matters): the one with more non-conciertos.club sources is kept, the other's sources move to it."""
-    rows = con.execute("SELECT * FROM events WHERE date>=date('now','-1 day') AND venue IS NOT NULL"
-                       " ORDER BY date").fetchall()
+    matters): the one with more non-conciertos.club sources is kept, the other's sources move to it.
+    Passes repeat while something joins: a joined show has a fuller bill that may match a third one."""
+    total = 0
+    for _ in range(5):
+        n = _dedupe_pass(con)
+        total += n
+        if not n:
+            break
+    return total
+
+
+def _dedupe_pass(con) -> int:
+    rows = con.execute("SELECT * FROM events WHERE date>=date('now','-1 day') ORDER BY date").fetchall()
     rich = lambda r: sum(s["type"] != "cc" for s in json.loads(r["sources"]))
     gone, n = set(), 0
     for i, a in enumerate(rows):
@@ -209,7 +291,7 @@ def dedupe_events(con) -> int:
             if rich(a) == 0 and rich(b) == 0:  # two conciertos.club listings: tablaos, pubs
                 continue
             keep, drop = (a, b) if rich(a) >= rich(b) else (b, a)
-            gone.add(drop["key"])
+            gone.update((keep["key"], drop["key"]))  # keep's row is stale now: next pass
             con.execute("DELETE FROM events WHERE key=?", (drop["key"],))
             ev = {k: drop[k] for k in ("date", "time", "title", "venue", "city", "province", "price", "fit",
                                        "description", "image_url")}
@@ -252,7 +334,7 @@ def upsert_event(con, ev: dict, source: dict) -> None:
         ev = {**ev, "fit": 0}
     row = con.execute("SELECT sources, description, image_url, time, price, tags FROM events WHERE key=?",
                       (ev["key"],)).fetchone()
-    if row is None and ev.get("venue"):
+    if row is None and (ev.get("venue") or ev.get("artists")):
         # Same date and venue from another source (or with the artists in another order) is the same
         # event. Two listings from conciertos.club at one venue on one day stay separate (tablaos, pubs).
         for other in con.execute("SELECT key, venue, city, province, title, artists, sources, genres, time FROM events"
@@ -301,3 +383,39 @@ def upsert_event(con, ev: dict, source: dict) -> None:
          ev.get("image_url"),
          source.get("type"), ev.get("description"), ev.get("description"), ev.get("description"),
          ev.get("fit"), json.dumps(tags, ensure_ascii=False) if tags else None, ev["key"]))
+    _fuller_bill(con, ev)
+
+
+def _fuller_bill(con, ev: dict) -> None:
+    """A joined show keeps every performer either side named, and a venue if it had none (owner,
+    2026-12-07: Estado Metal Fest came as the festival's name at Sala Riff, two bands with the festival
+    as venue, and two bands with no venue; now one show, 'Estado Metal Fest: Eshtadur + King + Fabulæ
+    Dramatis + Aeon Cult + Los Cuervos' at Sala Riff)."""
+    row = con.execute("SELECT title, artists, venue, city FROM events WHERE key=?", (ev["key"],)).fetchone()
+    if _no_place(row) and ev.get("venue") and not _no_place(ev):
+        con.execute("UPDATE events SET venue=?, city=COALESCE(?, city) WHERE key=?",
+                    (ev["venue"], ev.get("city"), ev["key"]))
+    named = lambda arts: [a for a in arts if a and not FEST.search(a) and _key(a)]
+    have = named(json.loads(row["artists"] or "[]"))
+    new = named(ev.get("artists") or [])
+    from difflib import SequenceMatcher
+    like = lambda x, y: x == y or (min(len(x), len(y)) >= 4 and (x.startswith(y) or y.startswith(x))) or (
+        min(len(x), len(y)) >= 5 and SequenceMatcher(None, x, y).ratio() >= 0.8)  # 'Cuelgue' ↔ 'Quelgue'
+    place = _key(row["venue"] or ev.get("venue"))
+    # Instagram handles ('bensterling_dj', 'muyfragilxd') only when there is no name for that band
+    handle = lambda a: bool(re.search(r"[._@]", a)) or (a == a.lower() and " " not in a and len(a) > 8)
+    names = lambda arts: sum(not handle(a) for a in arts)
+    base, extra = (new, have) if (names(new), len(new)) > (names(have), len(have)) else (have, new)
+    union = base + [a for a in extra if not handle(a) and _key(a) not in place  # 'Riff' at Sala Riff
+                    and not any(like(_key(a), _key(b)) for b in base)]
+    # the festival's name, if only the other side had it
+    fest = (not FEST.search(row["title"] or "") and ev.get("title") and FEST.search(ev["title"].split(":")[0])
+            and ev["title"].split(":")[0].strip())
+    if not union or (len(union) <= len(have) and not fest):
+        return
+    prefix = fest or next((t.split(":")[0].strip() for t in (row["title"], ev.get("title"))
+                   if t and ":" in t and not any(like(_key(t.split(":")[0]), _key(x)) for x in union)), None)
+    prefix = prefix or next((t for t in (row["title"], ev.get("title")) if t and FEST.search(t)), None)
+    title = f"{prefix}: {' + '.join(union)}" if prefix else " + ".join(union)
+    con.execute("UPDATE events SET title=?, artists=? WHERE key=?",
+                (title, json.dumps(union, ensure_ascii=False), ev["key"]))

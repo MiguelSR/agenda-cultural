@@ -103,13 +103,18 @@ class Hubs:
         self.venue_of: dict[str, int] = {}  # event key → venue org id
         self.organisers_of: dict[str, list] = {}  # event key → organiser org ids
         by_key = {r["key"]: r for r in rows}
+        # every organisation's name: a show's venue and organisers are named in its schema.org data,
+        # with their website or Instagram, even outside the directory (owner, 2026-12-07: Cadillac
+        # Solitario, fit 1, organizer without url)
+        self.names = {o["id"]: o["name"] for o in con.execute("SELECT id, name FROM orgs")}
         for oe in con.execute("SELECT org_id, event_key, role FROM org_events"):
             r = by_key.get(oe["event_key"])
-            if r is None or oe["org_id"] not in self.orgs:
+            if r is None or oe["org_id"] not in self.names:
                 continue
-            lst = self.org_ev.setdefault(oe["org_id"], [])
-            if all(x[0]["key"] != r["key"] for x in lst):
-                lst.append((r, oe["role"]))
+            if oe["org_id"] in self.orgs:
+                lst = self.org_ev.setdefault(oe["org_id"], [])
+                if all(x[0]["key"] != r["key"] for x in lst):
+                    lst.append((r, oe["role"]))
             if oe["role"] == "venue":
                 self.venue_of.setdefault(r["key"], oe["org_id"])
             elif oe["role"] == "organiser":
@@ -160,11 +165,11 @@ class Hubs:
         return f"https://www.instagram.com/{ch['instagram']}/" if ch.get("instagram") else None
 
     def organizers(self, key: str) -> list[dict]:
-        """schema.org organizers of a show: the directory organisations that organise it."""
+        """schema.org organizers of a show: the organisations that organise it, in the directory or not."""
         out = []
         for oid in dict.fromkeys(self.organisers_of.get(key, [])):
             u = self.org_link(oid)
-            out.append({"@type": "Organization", "name": self.orgs[oid]["name"], **({"url": u} if u else {})})
+            out.append({"@type": "Organization", "name": self.names[oid], **({"url": u} if u else {})})
         return out
 
     def artist_url(self, name: str) -> str | None:

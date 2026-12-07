@@ -118,3 +118,61 @@ def test_vetoed_events_are_never_shown(con):
                 " ('k2', '2026-12-07', 'Clásicos de Navidad', '[\"Candlelight\"]', 2, '[]')")
     assert db.apply_veto(con) == 1
     assert con.execute("SELECT fit FROM events WHERE key='k2'").fetchone()["fit"] == 0
+
+
+def test_estado_metal_fest_three_times_is_one_show(con):
+    # owner, 2026-12-07: Estado Metal Fest (Sala Riff) shown three times
+    import datetime as dt
+    d = (dt.date.today() + dt.timedelta(days=5)).isoformat()
+    rows = [
+        ("Estado Metal Fest", ["Estado Metal Fest"], "Sala Riff", "Armilla", "20:30", "cc"),
+        ("Estado Metal Fest: Eshtadur + King Band", ["Eshtadur", "King Band"], "Estado Metal Fest", "Granada", None, "ig"),
+        ("Los Cuervos + Fabulae Dramatis", ["Los Cuervos", "Fabulae Dramatis"], None, "Granada", None, "ig"),
+        ("Eshtadur + King + Fabulæ Dramatis + Aeon Cult", ["Eshtadur", "King", "Fabulæ Dramatis", "Aeon Cult"],
+         "Sala Riff", "Armilla", "20:30", "ig"),
+    ]
+    for n, (t, arts, venue, city, hour, kind) in enumerate(rows):
+        con.execute("INSERT INTO events(key, date, time, title, artists, venue, city, province, genres, fit, sources)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (f"{d}|{n}", d, hour, t, json.dumps(arts), venue, city, "Granada", '["metal"]', 3,
+                     json.dumps([{"type": kind, "url": f"u{n}"}])))
+    db.dedupe_events(con)
+    left = con.execute("SELECT title, venue FROM events").fetchall()
+    assert len(left) == 1
+    assert left[0]["venue"] == "Sala Riff" and left[0]["title"].startswith("Estado Metal Fest: Eshtadur")
+
+
+def test_same_lineup_spellings_and_places():
+    a = ev(title="De La Cueva", artists=["De La Cueva"], venue="Sala López", province="Zaragoza")
+    b = ev(title="Delacueva", artists=["Delacueva"], venue="Sala López", province="Zaragoza")
+    assert db.same_show(a, b)
+    # no venue on one side: one band in common is enough
+    riff = ev(title="Nurcry + Descent to Hell + Arghost", artists=["Nurcry", "Descent to Hell", "Arghost"],
+              venue="Sala Riff", city="Armilla", province="Granada")
+    assert db.same_show(riff, ev(title="Arghost", artists=["ARGHOST"], city="Granada", province="Granada"))
+    # one band at two named places the same day can be two shows
+    x = ev(title="Son de Camagüey", artists=["Son de Camagüey"], venue="A Reixa", city="Santiago",
+           province="A Coruña")
+    y = ev(title="Son de Camagüey", artists=["Son de Camagüey"], venue="Riquela Club", city="A Coruña",
+           province="A Coruña")
+    assert not db.same_show(x, y)
+    # two in common at different places: the same bill with a wrong room
+    assert db.same_show(ev(title="Avulsed + Fleshcrawl", artists=["Avulsed", "Fleshcrawl"], venue="Revi Live",
+                           province="Madrid"),
+                        ev(title="Fleshcrawl + Avulsed", artists=["Fleshcrawl", "Avulsed"], venue="Barracudas",
+                           province="Madrid"))
+    # a series under one name is not a performer
+    assert not db.same_show(ev(title="Tributo a Queen", artists=["Candlelight"], venue="Iglesia", province="Madrid"),
+                            ev(title="Vivaldi", artists=["Candlelight"], venue="Ateneo", province="Madrid"))
+
+
+def test_same_festival_under_two_names():
+    a = ev(title="Bad Enemies Part II", artists=["Bad Enemies"], venue="Sala Riff", province="Granada")
+    b = ev(title="Bad Enemies Fest 2027", city="Granada", province="Granada")
+    assert db.same_show(a, b)
+    # a festival day with a band named is not name-less
+    doc = ev(title="12 Festival Andalucía Über Alles: Doctrina", artists=["Doctrina"], venue="Sala Hollander",
+             province="Sevilla", time="20:00")
+    assert db._words(doc)
+    assert not db.same_show(doc, ev(title="Orsini", artists=["ORSINI"], venue="Sala Hollander", province="Sevilla",
+                                    time="21:00"))

@@ -108,3 +108,20 @@ def test_collab_post_authors_count_as_mentions():
                                                                                 {"username": "casajuglar"}]}
     assert ig.authors(node, "voul_official") == ["cavernalproducciones", "casajuglar"]
     assert ig.authors({"user": {"username": "voul_official"}}, "voul_official") == []
+
+
+def test_organizer_outside_the_directory_has_its_website(con):
+    # owner, 2026-12-07: Cadillac Solitario (fit 1, not in the directory) organizer without url
+    from agenda import hubs
+    today = dt.date.today().isoformat()
+    con.execute("INSERT INTO events(key, date, title, artists, venue, city, province, fit, sources) VALUES"
+                " ('k', ?, 'Hijos del Invierno', '[\"Hijos del Invierno\"]', 'Cadillac Solitario', 'Madrid',"
+                " 'Madrid', 1, '[]')", (today,))
+    con.execute("INSERT INTO orgs(id, name, key, kind, province, fit) VALUES"
+                " (7, 'Cadillac Solitario', 'cadillacsolitario', 'venue', 'Madrid', 1)")
+    con.execute("INSERT INTO channels(org_id, type, value) VALUES (7, 'web', 'https://cadillacsolitario.com')")
+    con.execute("INSERT INTO org_events(org_id, event_key, role) VALUES (7, 'k', 'venue'), (7, 'k', 'organiser')")
+    rows = con.execute("SELECT * FROM events").fetchall()
+    H = hubs.Hubs(con, rows, today)
+    assert H.organizers("k") == [{"@type": "Organization", "name": "Cadillac Solitario",
+                                  "url": "https://cadillacsolitario.com"}]
