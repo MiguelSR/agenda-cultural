@@ -103,3 +103,12 @@ def test_listing_follows_its_next_pages(monkeypatch):
     first = '<p>Avulsed, Granada</p><a href="/conciertos/?mes=2027-01">enero</a><a href="/conciertos/?pag=2">2</a>'
     text = listings.read_all("https://cr.test/conciertos/", first)
     assert "Avulsed" in text and "Los Barones" in text and "Zhötal" in text
+
+
+def test_share_image_keeps_posters_with_default_in_the_path():
+    # owner, 2026-12-07: many shows without image; Apolo's posters were dropped as logos
+    page = lambda u: f'<meta property="og:image" content="{u}">'
+    apolo = "https://www.sala-apolo.com/uploads/media/default/0001/12/thumb_11761_default_card.jpeg"
+    assert venues.share_image(page(apolo), apolo) == apolo
+    for bad in ("https://a.es/img/logo.png", "https://a.es/default.jpg", "https://a.es/u/no-image.png"):
+        assert venues.share_image(page(bad), bad) is None

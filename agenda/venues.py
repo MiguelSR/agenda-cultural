@@ -176,7 +176,42 @@ def share_image(page: str, url: str) -> str | None:
     if not m:
         return None
     img = urllib.parse.urljoin(url, html.unescape(m[1]).strip())
-    return img if img.startswith("https://") and not re.search(r"logo|favicon|default", img, re.I) else None
+    # logos and placeholders, by file name: not 'thumb_11761_default_card.jpeg' (Apolo's poster; owner,
+    # 2026-12-07, asked why so many shows had no image: 'default' anywhere in the URL dropped them all)
+    name = urllib.parse.urlsplit(img).path.rsplit("/", 1)[-1]
+    bad = re.search(r"logo|favicon|placeholder|^default[._-]|^no[-_]?image", name, re.I)
+    return img if img.startswith("https://") and not bad else None
+
+
+def page_images(con, limit: int = 200, log=print) -> int:
+    """Upcoming shows without an image whose source page was a page per show (one event): the page's
+    og:image, read again with code (no Claude). For pages read before images were taken or while a
+    filter dropped them (Apolo)."""
+    rows = con.execute(
+        "SELECT DISTINCT e.key, p.url FROM events e, json_each(e.sources) j JOIN venue_pages p"
+        " ON p.url=json_extract(j.value, '$.url') WHERE e.date>=date('now') AND COALESCE(e.fit, 1)>=1"
+        " AND e.image_url IS NULL AND p.events=1 ORDER BY e.date LIMIT ?", (limit,)).fetchall()
+    found = []
+    for r in rows:
+        try:
+            got = fetch(r["url"])
+        except Exception as e:
+            log(f"    ✗ {r['url']}: {e}")
+            continue
+        img = got and share_image(got[0], r["url"])
+        if img:
+            found.append((r["key"], img))
+    # the same picture on 3+ shows is the site's own, not a poster
+    from collections import Counter
+    seen = Counter(img for _, img in found)
+    n = 0
+    for key, img in found:
+        if seen[img] < 3:
+            con.execute("UPDATE events SET image_url=? WHERE key=? AND image_url IS NULL", (img, key))
+            n += 1
+    con.commit()
+    log(f"  imágenes de páginas de concierto: {n} de {len(rows)}")
+    return n
 
 
 def fetch(url: str) -> tuple[str, str] | None:

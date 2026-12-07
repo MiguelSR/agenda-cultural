@@ -379,6 +379,13 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   A conciertos.club image would now always give way to another source's (`upsert_event`). Venue event
   pages keep their `og:image` (`venues.share_image`, a page with a single show, no logos). Shows that
   come only from conciertos.club have no picture until their venue's site is read.
+- **Why so many shows have no image** (owner, 2026-12-07: 2,051 of 3,769 upcoming shown shows). By design:
+  conciertos.club's (651 shows only from it) and press listings' (MariskalRock, Hellpress, Córdoba Rock…;
+  ~1,100) are never taken. A bug: `venues.share_image` dropped any og:image with "default" in its URL as a
+  logo, i.e. every Apolo poster (`/uploads/media/default/…`); now only file names like logo/default.jpg/
+  no-image. `venues.page_images` (daily step, `agenda images`, no Claude) reads again the page of each
+  upcoming show without image whose page had one show, and takes its og:image unless 3+ shows share it
+  (the site's own picture).
 - conciertos.club's Sevilla sister site uses the old template (`<li itemscope itemtype=MusicEvent>`,
   windows-1252); the parser handles both.
 

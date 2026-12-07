@@ -98,6 +98,7 @@ def main(argv=None) -> None:
     li = sub.add_parser("listings"); li.add_argument("--force", action="store_true")
     sub.add_parser("promoters")
     sub.add_parser("guide")
+    sub.add_parser("images")
     ck = sub.add_parser("check"); ck.add_argument("--against")  # publish.sh: the published database
     sub.add_parser("orgs")
     mg = sub.add_parser("merge"); mg.add_argument("--apply", action="store_true")
@@ -145,6 +146,8 @@ def main(argv=None) -> None:
         for b in bad:
             print(f"  ✗ {b}")
         sys.exit(1 if bad else 0)
+    elif a.cmd == "images":
+        venues.page_images(con, limit=2000)
     elif a.cmd == "guide":
         print(guide.crawl(con))
     elif a.cmd == "build":
@@ -159,6 +162,7 @@ def main(argv=None) -> None:
                  ("extracción", lambda: events.extract_ig(con)),
                  ("red", lambda: (orgs.sync(con), orgs.classify(con), orgs.find_sites(con))),
                  ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
+                 ("imágenes de webs", lambda: venues.page_images(con)),
                  ("agendas de prensa", lambda: print(listings.crawl(con))),
                  ("guía del rock", lambda: print(guide.crawl(con))),
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
