@@ -478,7 +478,8 @@ directorio. Se actualiza cada día.
 ## Cómo se hace
 
 - Fuentes: publicaciones públicas de Instagram de salas y promotoras, las agendas de sus webs (solo si
-  su robots.txt lo permite), conciertos.club, radar.squat.net y webs de prensa musical.
+  su robots.txt lo permite), agendas de otras webs (conciertos.club, radar.squat.net, Córdoba Rock y
+  prensa musical como MariskalRock o Hellpress) y directorios de la escena como la Guía del Rock.
 - Una IA (Claude) extrae fecha, sala y cartel; cada concierto enlaza a su fuente original, que es la
   que manda. La red de salas y promotoras crece sola a partir de las que ya conoce.
 - Estilos: {styles}. Se excluye lo comercial (grandes giras pop, música urbana), tributos y fiestas.
