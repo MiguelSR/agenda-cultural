@@ -46,3 +46,4 @@ aheadbangerjourney       # Headbanger Journey Producciones, Málaga (owner, 2026
 # Owner's contact, 2026-12-08: Zaragoza organisations
 lacasadelloco            # La Casa del Loco, Zaragoza (calle Mayor; lacasadelloco.com is a parked domain)
 avvarrebato              # AVV Arrebato, Zaragoza (La Madalena; handle from arrebato.org)
+antipodasproducciones    # Antípodas Producciones, Zaragoza: summer concert series (owner, 2026-12-08)

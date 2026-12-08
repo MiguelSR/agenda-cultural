@@ -82,7 +82,7 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   seeds; the 5 Spanish dates were added by hand (Gibraltar, 11 Dec at Mag Club, left out: not Spain).
 - **Zaragoza** (owner's contact, 2026-12-08): seeds lacasadelloco (La Casa del Loco; its org was fit 1 from
   conciertos.club, mostly tributes; lacasadelloco.com is a parked domain) and avvarrebato (AVV Arrebato, La Madalena;
-  arrebato.org has no agenda). Antípodas Producciones (summer concert series): no handle or website found.
+  arrebato.org has no agenda). Antípodas Producciones (summer concert series): web searches found no handle; the owner gave antipodasproducciones.
   Las Novias (11 Dec, Oasis) was already shown; 'Lágrimas de Mermelada + Los Furtivos' isn't in any source we read.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
