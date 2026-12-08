@@ -126,10 +126,26 @@ def _key(s: str | None) -> str:
     return re.sub(r"[^a-z0-9]", "", _plain((s or "").replace("æ", "ae").replace("Æ", "AE").replace("ø", "o")))
 
 
+BILL = re.compile(r"\s+\+\s+")
+ART = re.compile(r"^(?:l'|(?:the|los|las|les|la|el|le|els|lo)\s+)", re.I)
+
+
+def split_bill(arts) -> list[str]:
+    """'Llamando a Julia + Primo Primo' as one artist (some listings) → two."""
+    return [p.strip() for a in (arts or []) for p in BILL.split(a or "") if p.strip()]
+
+
+def _pkey(name: str) -> str:
+    """A performer's key without a leading article: 'Les Testarudes' = 'Testarudes' (owner, 2026-12-08),
+    'Los Saxos del Averno' = 'Saxos de la Verno'."""
+    k = _key(ART.sub("", name))
+    return k if len(k) >= 4 else _key(name)
+
+
 def _performers(r) -> set[str]:
     g = lambda k: r[k] if k in r.keys() else None
     arts = json.loads(g("artists")) if isinstance(g("artists"), str) else (g("artists") or [])
-    return {k for a in arts if len(k := _key(a)) >= 4 and k not in COMMON and k not in STOP_PERF}
+    return {k for a in split_bill(arts) if len(k := _pkey(a)) >= 4 and k not in COMMON and k not in STOP_PERF}
 
 
 def _shared(pa: set[str], pb: set[str]) -> int:
@@ -168,6 +184,23 @@ def same_festival(a, b) -> bool:
     return _no_place(a) or _no_place(b) or same_venue(a, b)
 
 
+def _town(r) -> str:
+    return _key(re.split(r"[-/(]", (r["city"] if "city" in r.keys() else None) or "")[0])
+
+
+def _near_venue(a, b) -> bool:
+    """Same venue spelt otherwise: 'D8 Sorkuntza Faktoria' ↔ 'D8 Sorkunza', 'Func Club' ↔ 'Fun Club',
+    a room of a venue ('La Cinc de Apolo' ↔ 'Apolo', 'Auditorio Baluarte' ↔ 'Baluarte')."""
+    from difflib import SequenceMatcher
+    from .cc import norm
+    if same_venue(a, b) or (len(_key(a["venue"] if "venue" in a.keys() else None)) >= 5
+                            and _key(a["venue"]) == _key(b["venue"] if "venue" in b.keys() else None)):
+        return True  # 'Sala Vol' ↔ 'Salavol'
+    x, y = (norm(r["venue"] if "venue" in r.keys() else None) for r in (a, b))
+    n = min(len(x), len(y))
+    return n >= 5 and (x in y or y in x or (n >= 6 and SequenceMatcher(None, x[:n], y[:n]).ratio() >= 0.85))
+
+
 def same_lineup(a, b) -> bool:
     """Performers in common, same day, same province (owner, 2026-12-07: Estado Metal Fest three times:
     'Estado Metal Fest: Eshtadur + King Band' with the festival as venue, 'Los Cuervos + Fabulae Dramatis'
@@ -175,13 +208,22 @@ def same_lineup(a, b) -> bool:
     is enough when a venue is missing or is the same; two at different venues (a listing with the wrong
     room or town); one band alone in two named places can be two shows."""
     g = lambda r, k: r[k] if k in r.keys() else None
-    pa, pb = g(a, "province"), g(b, "province")
-    if (pa and pb and pa != pb) or (not pa and not pb and _key(g(a, "city")) != _key(g(b, "city"))):
-        return False
-    n = _shared(_performers(a), _performers(b))
+    A, B = _performers(a), _performers(b)
+    n = _shared(A, B)
     if not n:
         return False
-    return n >= 2 or _no_place(a) or _no_place(b) or same_venue(a, b)
+    ta, tb = _town(a), _town(b)
+    same_town = min(len(ta), len(tb)) >= 5 and (ta.startswith(tb) or tb.startswith(ta))  # 'Castelló' ↔ 'Castelló de la Plana'
+    pa, pb = g(a, "province"), g(b, "province")
+    if pa and pb and pa != pb:
+        # One of the two has the wrong province (owner, 2026-12-08: 'Testarudes' at Castelló, Barcelona;
+        # 'Avulsed + …' at Groove, Bizkaia): a band isn't in two provinces the same day. Not for one band
+        # alone at two places in different towns, nor two festivals sharing a few bands.
+        return same_town or (n >= 2 and n == min(len(A), len(B))) or (
+            len(_key(g(a, "venue"))) >= 5 and _key(g(a, "venue")) == _key(g(b, "venue")))
+    if not pa and not pb and not same_town:
+        return False
+    return n >= 2 or _no_place(a) or _no_place(b) or _near_venue(a, b)
 
 
 def same_bill_in_town(a, b) -> bool:
@@ -350,6 +392,9 @@ def dedupe_events(con) -> int:
     """Join upcoming events that `upsert_event` would join today (rules improve; order of arrival
     matters): the one with more non-conciertos.club sources is kept, the other's sources move to it.
     Passes repeat while something joins: a joined show has a fuller bill that may match a third one."""
+    for key, arts in con.execute("SELECT key, artists FROM events WHERE artists LIKE '% + %'").fetchall():
+        con.execute("UPDATE events SET artists=? WHERE key=?",
+                    (json.dumps(split_bill(json.loads(arts)), ensure_ascii=False), key))
     total = 0
     for _ in range(5):
         n = _dedupe_pass(con)
@@ -413,6 +458,8 @@ def upsert_event(con, ev: dict, source: dict) -> None:
     """Insert an event or merge a new source into an existing one with the same key."""
     if vetoed(ev.get("title"), ev.get("artists")):
         ev = {**ev, "fit": 0}
+    if ev.get("artists"):
+        ev = {**ev, "artists": split_bill(ev["artists"])}
     row = con.execute("SELECT sources, description, image_url, time, price, tags FROM events WHERE key=?",
                       (ev["key"],)).fetchone()
     if row is None and (ev.get("venue") or ev.get("artists")):
@@ -476,7 +523,7 @@ def _fuller_bill(con, ev: dict) -> None:
     if _no_place(row) and ev.get("venue") and not _no_place(ev):
         con.execute("UPDATE events SET venue=?, city=COALESCE(?, city) WHERE key=?",
                     (ev["venue"], ev.get("city"), ev["key"]))
-    named = lambda arts: [a for a in arts if a and not FEST.search(a) and _key(a)]
+    named = lambda arts: [a for a in split_bill(arts) if not FEST.search(a) and _key(a)]
     have = named(json.loads(row["artists"] or "[]"))
     new = named(ev.get("artists") or [])
     from difflib import SequenceMatcher

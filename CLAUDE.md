@@ -283,7 +283,14 @@ festival's name or is the same; two at different named venues (a listing with th
 band alone at two named places stays two shows. `db.same_festival`: one festival name starts the other once
 years/'fest'/'vol.' go ('Bad Enemies Part II' ↔ 'Bad Enemies Fest 2027', 'Z! Live 2027' ↔ 'Z! Live Rock
 Fest 2027 (K-ØS)'). A festival listed only by its name is name-less (joins its venue's show if styles and
-times agree). Candlelight/The Jazz Room are never a shared performer. A joined show keeps every band either
+times agree). Candlelight/The Jazz Room are never a shared performer. Then (owner, 2026-12-08: 'Les Testarudes'
+at D8 Sorkuntza Faktoria and 'Testarudes' at 'D8 Sorkunza', Bilbao, the same night): performers compare without a
+leading article (`db._pkey`); a bill given as one artist ('A + B', 144 stored) is split (`split_bill`, on insert
+and by `dedupe_events`); venues also match spelt otherwise or as a room of another (`_near_venue`: 'Func Club' ↔
+'Fun Club', 'La Cinc de Apolo' ↔ 'Apolo'); and a show in two provinces the same day is one when the towns match
+('Castelló' ↔ 'Castelló de la Plana', a wrong province from Claude), the whole smaller bill (2+ bands) is shared,
+or the venue's name is the same. One band alone in two towns, or festivals sharing a few bands, stay apart.
+24 joined that day. A joined show keeps every band either
 side named (handles like 'muyfragilxd' only when no name; spellings 'Cuelgue'/'Quelgue' once; the venue's
 name never), the festival's name as prefix, and a venue if it had none (`_fuller_bill`). `dedupe_events`
 repeats its pass while something joins and now includes shows without a venue. First run: 78 joined of

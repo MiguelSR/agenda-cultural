@@ -176,3 +176,40 @@ def test_same_festival_under_two_names():
     assert db._words(doc)
     assert not db.same_show(doc, ev(title="Orsini", artists=["ORSINI"], venue="Sala Hollander", province="Sevilla",
                                     time="21:00"))
+
+
+def test_testarudes_article_venue_spelling_and_wrong_province():
+    # 'Les Testarudes' and 'Testarudes' twice (owner, 2026-12-08)
+    a = ev(date="2026-12-18", title="Les Testarudes", artists=["Les Testarudes"], venue="D8 Sorkuntza Faktoria",
+           city="Bilbao-Bilbo", province="Bizkaia")
+    b = ev(date="2026-12-18", title="Testarudes", artists=["Testarudes"], venue="D8 Sorkunza", city="Bilbao",
+           province="Bizkaia")
+    assert db.same_show(a, b)
+    c = ev(date="2026-12-12", title="Les Testarudes", artists=["Les Testarudes"], city="Castelló de la Plana",
+           province="Castellón")
+    d = ev(date="2026-12-12", title="Testarudes", artists=["Testarudes"], venue="Aniversari de Les Normes",
+           city="Castelló", province="Barcelona")
+    assert db.same_show(c, d)
+    # the whole bill in another province: one of them is wrong
+    e = ev(title="Avulsed + Empire of Disease", artists=["Avulsed", "Empire of Disease"], venue="Estudios Groove",
+           city="Madrid", province="Madrid")
+    f = ev(title="AVULSED + EMPIRE OF DISEASE", artists=["AVULSED + EMPIRE OF DISEASE"], venue="Groove",
+           province="Bizkaia")
+    assert db.same_show(e, f)
+    # one band alone in two towns, two festivals sharing a few bands: apart
+    g = ev(title="Dani Nel·lo", artists=["Dani Nel·lo"], venue="Auditorio El Círculo", city="Burgos", province="Burgos")
+    h = ev(title="Dani Nel·lo", artists=["Dani Nel·lo"], venue="Fundació Circuit", city="Borges", province="Barcelona")
+    assert not db.same_show(g, h)
+    i = ev(title="Extremúsika", artists=["Sôber", "Linaje", "Saratoga", "Laura DSK"], venue="Recinto Hípico",
+           city="Cáceres", province="Cáceres")
+    j = ev(title="Viña Rock", artists=["Mägo de Oz", "Sôber", "Porretas", "Laura DSK"], city="Villarrobledo",
+           province="Albacete")
+    assert not db.same_show(i, j)
+
+
+def test_bill_in_one_string_is_split(con):
+    db.upsert_event(con, ev(title="Restos + The Pink Stones", artists=["THE PINK STONES + RESTOS"],
+                            venue="Factoría Cultural", city="Avilés", province="Asturias"),
+                    {"type": "web", "url": "https://a.example/x"})
+    row = con.execute("SELECT artists FROM events").fetchone()
+    assert json.loads(row["artists"]) == ["THE PINK STONES", "RESTOS"]
