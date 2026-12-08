@@ -213,3 +213,15 @@ def test_bill_in_one_string_is_split(con):
                     {"type": "web", "url": "https://a.example/x"})
     row = con.execute("SELECT artists FROM events").fetchone()
     assert json.loads(row["artists"]) == ["THE PINK STONES", "RESTOS"]
+
+
+def test_cineforum_three_times_is_one():
+    # 'Cinefórum: Mr. Wain' at CSC La Nave, 'Cineforum: «Mr. Wain»' and 'Cine Fórum' at La Nave (owner, 2026-12-08)
+    a = ev(title="Cinefórum: Mr. Wain", venue="CSC La Nave", city="Málaga", province="Málaga", time="19:00")
+    b = ev(title="Cineforum: «Mr. Wain»", venue="La Nave", city="Málaga", province="Málaga", time="19:00")
+    c = ev(title="Cine Fórum", venue="La Nave", city="Málaga", province="Málaga", time="19:00")
+    assert db.same_show(a, b) and db.same_show(a, c) and db.same_show(b, c)
+    # same heading, different bills: two shows
+    d = ev(title="Jam session: Rata", venue="La Nave", province="Málaga")
+    e = ev(title="Jam session: Medalla", venue="La Nave", province="Málaga")
+    assert not db.same_show(d, e)

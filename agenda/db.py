@@ -77,6 +77,9 @@ def add_account(con, username: str, source: str, discovered_from: str | None = N
     return cur.rowcount > 0
 
 
+SOCIAL = re.compile(r"^(?:csoa|csa|cso|csc|ccs|cs|ateneo|espacio|centrosocial(?:okupado|autogestionado)?)(?=[a-z0-9]{3})")
+
+
 def same_venue(a, b) -> bool:
     """'Rocknrolla' ↔ 'Rocknrollagranada' (Granada), 'Sala El Sol' ↔ 'El Sol Madrid': same name once
     the city/province is removed, or one name starting the other (5+ letters). Same province if known."""
@@ -89,6 +92,8 @@ def same_venue(a, b) -> bool:
     x, y = norm(a["venue"]), norm(b["venue"])
     if not x or not y:
         return False
+    # 'CSC La Nave' ↔ 'La Nave' (owner, 2026-12-08): a social centre's prefix is not its name
+    x, y = (SOCIAL.sub("", v) or v for v in (x, y))
     if x[:20] == y[:20]:
         return True
     for place in {norm(a["city"]), norm(a["province"]), norm(b["city"]), norm(b["province"])} - {""}:
@@ -255,6 +260,11 @@ def same_show(a, b) -> bool:
     venue_words = set(re.findall(r"[a-z0-9]{4,}", " ".join(
         str(r[k] if k in r.keys() else "") for r in (a, b) for k in ("venue", "city", "province")).lower()))
     wa, wb = wa - venue_words, wb - venue_words
+    # 'Cine Fórum' ↔ 'Cineforum: «Mr. Wain»' (owner, 2026-12-08): one title, spaces aside, starts the other
+    ha, hb = (_key(r["title"] if "title" in r.keys() else None) for r in (a, b))
+    if min(len(ha), len(hb)) >= 6 and (ha.startswith(hb) or hb.startswith(ha)) and \
+            min(ha, hb, key=len) not in COMMON and _compatible(a, b):
+        return True
     if wa and wb:
         return bool(wa & wb)
     # Without names to compare, the venue alone is weak evidence (owner, 2026-12-06: an Instagram post

@@ -298,7 +298,10 @@ and by `dedupe_events`); venues also match spelt otherwise or as a room of anoth
 'Fun Club', 'La Cinc de Apolo' ↔ 'Apolo'); and a show in two provinces the same day is one when the towns match
 ('Castelló' ↔ 'Castelló de la Plana', a wrong province from Claude), the whole smaller bill (2+ bands) is shared,
 or the venue's name is the same. One band alone in two towns, or festivals sharing a few bands, stay apart.
-24 joined that day. A joined show keeps every band either
+24 joined that day. Later that day (owner: 'Cinefórum: Mr. Wain' three times at La Nave, Málaga): a social
+centre's prefix (CSC, CSA, CSO, Ateneo, Espacio…) isn't part of the venue's name (`db.SOCIAL`), and at one venue two
+titles where one, spaces aside, starts the other ('Cine Fórum' ↔ 'Cineforum: «Mr. Wain»') are one show if styles
+and times agree. 4 joined. A joined show keeps every band either
 side named (handles like 'muyfragilxd' only when no name; spellings 'Cuelgue'/'Quelgue' once; the venue's
 name never), the festival's name as prefix, and a venue if it had none (`_fuller_bill`). `dedupe_events`
 repeats its pass while something joins and now includes shows without a venue. First run: 78 joined of
