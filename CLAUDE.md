@@ -80,6 +80,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Louie Louie Estepona) are where the network has no seeds; the dates are 2–6 months ahead, beyond
   conciertos.club; Sala Riff (tracked) hadn't posted its May date. The band and those 4 venues are owner
   seeds; the 5 Spanish dates were added by hand (Gibraltar, 11 Dec at Mag Club, left out: not Spain).
+- **Zaragoza** (owner's contact, 2026-12-08): seeds lacasadelloco (La Casa del Loco; its org was fit 1 from
+  conciertos.club, mostly tributes; lacasadelloco.com is a parked domain) and avvarrebato (AVV Arrebato, La Madalena;
+  arrebato.org has no agenda). Antípodas Producciones (summer concert series): no handle or website found.
+  Las Novias (11 Dec, Oasis) was already shown; 'Lágrimas de Mermelada + Los Furtivos' isn't in any source we read.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.

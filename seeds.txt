@@ -43,3 +43,6 @@ malagahardcore           # Málaga HXC: hardcore shows (owner, 2026-12-07; handl
 bardelasmotos            # El Bar de las Motos, Benalmádena (owner, 2026-12-07)
 metalheadsmalaguenos     # Asociación Metalheads Malagueños (owner, 2026-12-07; web searches found nothing)
 aheadbangerjourney       # Headbanger Journey Producciones, Málaga (owner, 2026-12-07)
+# Owner's contact, 2026-12-08: Zaragoza organisations
+lacasadelloco            # La Casa del Loco, Zaragoza (calle Mayor; lacasadelloco.com is a parked domain)
+avvarrebato              # AVV Arrebato, Zaragoza (La Madalena; handle from arrebato.org)
