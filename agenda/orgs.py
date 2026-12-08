@@ -23,7 +23,7 @@ import unicodedata
 import urllib.parse
 from difflib import SequenceMatcher
 
-from . import llm
+from . import db, llm
 from .cc import base_url, norm
 from .classify import KINDS
 from .config import PROVINCES, STYLES
@@ -244,7 +244,10 @@ def sync(con, log=print) -> None:
                      [("instagram", a["username"]), ("web", site_of(a["external_url"]))], "instagram")
         con.execute("UPDATE orgs SET kind=?, province=COALESCE(?, province), city=COALESCE(?, city), country=?,"
                     " genres=?, fit=?, note=?, class_src='ig', classified_at=? WHERE id=?",
-                    (a["kind"], a["province"], a["city"], a["country"], a["genres"], a["fit"], a["note"],
+                    (a["kind"], a["province"], a["city"], a["country"], a["genres"],
+                     # the owner's seeds are in the directory whatever their tributes or covers say
+                     # (owner, 2026-12-08: La Casa del Loco "hace también conciertos normales")
+                     max(a["fit"] or 0, 2) if a["source"] == "seed" else a["fit"], a["note"],
                      a["classified_at"], oid))
         con.execute("UPDATE accounts SET org_id=? WHERE username=?", (oid, a["username"]))
         name = con.execute("SELECT name FROM orgs WHERE id=?", (oid,)).fetchone()["name"]
@@ -405,15 +408,20 @@ Organisations (JSON):
 """
 
 
+def _events(con, oid: int) -> list:
+    """The org's events but the vetoed ones (tributes, Candlelight): a venue is judged by the rest of its
+    nights (owner, 2026-12-08: La Casa del Loco, fit 1 from its tribute nights, has normal concerts too)."""
+    return [r for r in con.execute("SELECT e.date, e.title, e.artists, e.venue, e.genres, e.fit, oe.role"
+                                   " FROM org_events oe JOIN events e ON e.key=oe.event_key WHERE oe.org_id=?"
+                                   # events that say what they are first: a sample of the latest only was
+                                   # mostly bare band names from conciertos.club (Lemon Rock, 2026-12-03)
+                                   " ORDER BY e.genres NOT LIKE '%otros%' DESC, e.fit DESC, e.date DESC", (oid,))
+            if not db.vetoed(r["title"], json.loads(r["artists"] or "[]"))]
+
+
 def _evidence(con, oid: int) -> list[dict]:
     return [{"date": r["date"], "title": r["title"], "venue": r["venue"], "role": r["role"],
-             "styles": json.loads(r["genres"] or "[]"), "fit": r["fit"]}
-            for r in con.execute("SELECT e.date, e.title, e.venue, e.genres, e.fit, oe.role FROM org_events oe"
-                                 " JOIN events e ON e.key=oe.event_key WHERE oe.org_id=?"
-                                 # events that say what they are first: a sample of the latest only was
-                                 # mostly bare band names from conciertos.club (Lemon Rock, 2026-12-03)
-                                 " ORDER BY e.genres NOT LIKE '%otros%' DESC, e.fit DESC, e.date DESC LIMIT 12",
-                                 (oid,))]
+             "styles": json.loads(r["genres"] or "[]"), "fit": r["fit"]} for r in _events(con, oid)[:12]]
 
 
 RECLASSIFY_DAYS = 30   # orgs classified from their events are judged again: more events, better evidence
@@ -439,8 +447,7 @@ def classify(con, batch: int = 15, limit: int = 120, log=print) -> int:
             data.append({"id": o["id"], "name": o["name"], "seen_as": o["kind"] or "organiser",
                          "province": o["province"], "website": chans.get("web"),
                          "instagram": chans.get("instagram"), "events": _evidence(con, o["id"]),
-                         "events_total": con.execute("SELECT COUNT(*) FROM org_events WHERE org_id=?",
-                                                     (o["id"],)).fetchone()[0]})
+                         "events_total": len(_events(con, o["id"]))})
         res = llm.ask(PROMPT.format(data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
         got = {it["id"]: it for it in res["items"]}
         now = time.time()

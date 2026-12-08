@@ -96,3 +96,19 @@ def test_junk_places_are_not_venues():
 def test_add_account_once(con):
     assert db.add_account(con, "nuevacuenta", "mention", "salatren")
     assert not db.add_account(con, "nuevacuenta", "mention", "otra")
+
+
+def test_owner_seed_is_in_the_directory_and_tributes_are_not_evidence(con):
+    # La Casa del Loco (owner, 2026-12-08): fit 1 from its tribute nights, "hace también conciertos normales"
+    con.execute("INSERT INTO accounts(username, full_name, status, source, kind, country, province, city, fit,"
+                " genres, classified_at) VALUES ('lacasadelloco', 'La Casa del Loco', 'ok', 'seed', 'venue', 'ES',"
+                " 'Zaragoza', 'Zaragoza', 1, '[\"rock\"]', ?)", (time.time(),))
+    orgs.sync(con, log=lambda *a: None)
+    oid = con.execute("SELECT org_id FROM accounts").fetchone()[0]
+    assert con.execute("SELECT fit FROM orgs WHERE id=?", (oid,)).fetchone()[0] == 2
+    for key, title in (("2030-01-01|loco|a", "Pedrá! Tributo a Extremoduro"), ("2030-01-02|loco|b", "Bloodorn")):
+        con.execute("INSERT INTO events(key, date, title, artists, venue, province, fit, sources) VALUES"
+                    " (?,?,?,?,?,?,?,?)", (key, key[:10], title, json.dumps([title]), "La Casa del Loco",
+                                           "Zaragoza", 1, "[]"))
+        con.execute("INSERT INTO org_events VALUES (?,?,'venue')", (oid, key))
+    assert [e["title"] for e in orgs._evidence(con, oid)] == ["Bloodorn"]

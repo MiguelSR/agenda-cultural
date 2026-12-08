@@ -83,6 +83,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **Zaragoza** (owner's contact, 2026-12-08): seeds lacasadelloco (La Casa del Loco; its org was fit 1 from
   conciertos.club, mostly tributes; lacasadelloco.com is a parked domain) and avvarrebato (AVV Arrebato, La Madalena;
   arrebato.org has no agenda). Antípodas Producciones (summer concert series): web searches found no handle; the owner gave antipodasproducciones.
+  Then (owner): "mete la casa del loco e ignora a los tributos, que hace también conciertos normales". So **the
+  owner's seeds are always in the directory** (fit ≥ 2 in `orgs.sync`, whatever Instagram's classification: Bar de
+  las Motos, Copérnico, Antesala, Anunnaki's, Louie Louie were fit 0–1 too), and orgs classified from their events
+  are judged without their vetoed shows (`orgs._events`: tributes, Candlelight).
   Las Novias (11 Dec, Oasis) was already shown; 'Lágrimas de Mermelada + Los Furtivos' isn't in any source we read.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
