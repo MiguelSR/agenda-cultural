@@ -92,7 +92,8 @@ input[type=search], input[type=date], select { font: inherit; font-size: 14px; c
 input::placeholder { color: var(--muted); opacity: .85; }
 input[type=search]:focus, input[type=date]:focus, select:focus { border-color: var(--ink); outline: none; }
 input[type=search] { flex: 1 1 180px; min-width: 0; }
-.prov { position: relative; flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+#provChips { display: contents; }  /* the chips are flex items of .prov, spaced by its gap */
+.prov { position: relative; flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
   background: var(--panel); border: 1.5px solid var(--line); border-radius: 2px; padding: 4px 6px; cursor: text; }
 .prov:focus-within { border-color: var(--ink); }
 .prov .pchip { display: inline-flex; align-items: center; gap: 2px; font: inherit; font-size: 13px; font-weight: 700; border: 0;

@@ -185,6 +185,20 @@ def test_province_type_ahead_ignores_accents(site, page):
     assert metas and all("Málaga" in m for m in metas)
 
 
+def test_province_chips_have_room_between_them(site, page):
+    # owner, 2026-12-08: the chips touched each other ("¿no falta un poco de aire ahí?")
+    p = home(page, site[0])
+    for prov in ("Almería", "Granada", "Jaén", "Málaga"):
+        p.fill("#provIn", prov[:4])
+        p.locator("#provList li", has_text=prov).first.dispatch_event("mousedown")
+    boxes = [p.locator(".pchip").nth(i).bounding_box() for i in range(4)]
+    for a, b in zip(boxes, boxes[1:]):
+        if abs(a["y"] - b["y"]) < 1:  # same row
+            assert b["x"] - (a["x"] + a["width"]) >= 4
+        else:
+            assert b["y"] - (a["y"] + a["height"]) >= 4
+
+
 def test_province_counts_follow_the_other_filters(site, page):
     # owner, 2026-12-01: each province's count is what selecting it would show
     p = home(page, site[0])
