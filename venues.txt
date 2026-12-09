@@ -27,3 +27,4 @@ Barcelona | La Capsa | https://lacapsa.org/agenda | lacapsa
 # Owner, 2026-12-05: The Brian Jonestown Massacre (May 2027) was missing; both waited in find_sites' queue
 Barcelona | Apolo | https://www.sala-apolo.com/es/ | sala_apolo
 Bizkaia | Kafe Antzokia | https://www.kafeantzokia.eus/ | kafe_antzokia
+Zaragoza | La Casa del Loco | https://www.locozaragozadiscoteca.com/ | locozaragoza  # owner, 2026-12-09: agenda on the home page

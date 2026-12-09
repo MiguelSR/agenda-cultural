@@ -45,8 +45,7 @@ metalheadsmalaguenos     # Asociación Metalheads Malagueños (owner, 2026-12-07
 aheadbangerjourney       # Headbanger Journey Producciones, Málaga (owner, 2026-12-07)
 # Owner's contact, 2026-12-08: Zaragoza organisations
 _lacasadelloco           # old account of La Casa del Loco: last post 2015
-lacasadellocozgz         # La Casa del Loco, Zaragoza (calle Mayor; handle from a venue directory)
-lacasadellocozg          # same venue, the handle its Facebook page names (one of the two may not exist)
+locozaragoza             # La Casa del Loco, Zaragoza (calle Mayor): the handle its website links (owner, 2026-12-09)
 avvarrebato              # AVV Arrebato, Zaragoza (La Madalena; handle from arrebato.org)
 antipodasproducciones    # Antípodas Producciones, Zaragoza: summer concert series (owner, 2026-12-08)
 tsw.shows                # Twisted Spider Web Shows (owner, 2026-12-09; Linktree has only ticket links)

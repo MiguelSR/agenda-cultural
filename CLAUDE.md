@@ -81,7 +81,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   conciertos.club; Sala Riff (tracked) hadn't posted its May date. The band and those 4 venues are owner
   seeds; the 5 Spanish dates were added by hand (Gibraltar, 11 Dec at Mag Club, left out: not Spain).
 - **Zaragoza** (owner's contact, 2026-12-08): seeds lacasadelloco (La Casa del Loco; an account abandoned in 2015,
-  replaced on 2026-12-09 by lacasadellocozgz/lacasadellocozg, the handles a venue directory and its Facebook give; its org was fit 1 from
+  replaced on 2026-12-09 by locozaragoza, the handle its website locozaragozadiscoteca.com links (owner gave the site;
+  its agenda, on the home page, had 'Lágrimas de Mermelada + Los Furtivos'; the account was already tracked as 'LOCO',
+  joined by hand); its org was fit 1 from
   conciertos.club, mostly tributes; lacasadelloco.com is a parked domain) and avvarrebato (AVV Arrebato, La Madalena;
   arrebato.org has no agenda). Antípodas Producciones (summer concert series): web searches found no handle; the owner gave antipodasproducciones.
   Then (owner): "mete la casa del loco e ignora a los tributos, que hace también conciertos normales". So **the
