@@ -471,6 +471,10 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   in localStorage, reloads the page), default from the browser language. Names of venues, promoters,
   bands and provinces are never translated; event descriptions, prices and directory notes stay in
   Spanish as Claude writes them.
+- **Add to calendar** (owner, 2026-12-09): an opened upcoming show has "＋ añadir al calendario", which shows two
+  options: Google Calendar's "new event" page (a link with title, dates, place, description and the show's page) and an
+  .ics file made in the page (a Blob: Apple Calendar, Outlook, others). Madrid's wall time whatever the reader's zone;
+  no time = a whole day; with a time it lasts 3 h (same estimate as `pages.event_ld`). No server, no account.
 - **Shareable URL** (owner, 2026-12-05): the agenda's filters live in the query string, rewritten on
   every change — but the address stays clean on arrival (saved filters included) and with the default
   filters (owner, later that day: params on every visit were annoying); it fills in once a filter

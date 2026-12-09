@@ -173,6 +173,17 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .src a.perm { color: var(--muted); text-decoration: none; }
 .src a.perm:hover { color: var(--on-pink); }
 .src a.perm .ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+/* Add to calendar (owner, 2026-12-09): only on an opened show; Google's page or an .ics file. */
+.cal { display: none; position: relative; margin-top: 12px; }
+.ev.open .cal { display: block; }
+.cal > button { font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border: 1.5px solid var(--ink); border-radius: 2px;
+  background: var(--bg); color: var(--ink); padding: 5px 11px; }
+.cal > button:hover, .cal > button[aria-expanded="true"] { background: var(--pink); color: var(--on-pink); border-color: var(--pink); }
+.cal > button:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+.cal .calm { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.cal .calm[hidden] { display: none; }
+.cal .calm a { font-size: 13px; font-weight: 700; color: var(--ink); background: var(--chip); border-radius: 2px; padding: 5px 11px; text-decoration: none; }
+.cal .calm a:hover { background: var(--chip-on); color: var(--chip-on-ink); }
 .ev.hl { background: color-mix(in srgb, var(--pink) 16%, transparent); box-shadow: -10px 0 0 color-mix(in srgb, var(--pink) 16%, transparent), inset 4px 0 0 var(--pink);
   padding-left: 12px; padding-right: 8px; }
 /* Posters as a two-ink print: grey image multiplied on pink, its shadows lifted to blue; colour on hover. */
@@ -488,6 +499,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         una sala? Escribe a <span class="mailto"></span> y se atiende enseguida.</p>
         <p>Del mismo autor: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         un mapa interactivo de unas 200.000 bandas de metal, con un juego para adivinar grupos.</p>`,
+      cal: "añadir al calendario", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
@@ -551,6 +563,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         Write to <span class="mailto"></span> and it will be dealt with quickly.</p>
         <p>By the same author: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         an interactive map of some 200,000 metal bands, with a name-that-band game.</p>`,
+      cal: "add to calendar", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
@@ -706,6 +719,62 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const e = D.events.find((x) => x.k === k); if (!e) return;
     share(evUrl(e), "", evUrl(e), e.ti);
   }
+  // Add to calendar (owner, 2026-12-09): Google Calendar's own "new event" page, or an .ics file that
+  // Apple Calendar, Outlook and others open. Times are Madrid's; a show without a time is a whole day,
+  // one with a time lasts 3 h (the same estimate as the show pages' schema.org endDate).
+  const todayStr = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; };
+  function madridUTC(d, t) {  // Madrid wall time → Date, whatever the reader's own time zone
+    const [y, m, day] = d.split("-").map(Number), [, hh, mm] = t.match(/^(\d{1,2}):(\d{2})/).map(Number);
+    const guess = Date.UTC(y, m - 1, day, hh, mm);
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hourCycle: "h23",
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+    const off = Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - guess;
+    return new Date(guess - off);
+  }
+  function calTimes(e) {  // [start, end] as iCalendar values, and whether it is a whole day
+    const z = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    if (e.t && /^\d{1,2}:\d{2}/.test(e.t)) { const s = madridUTC(e.d, e.t); return [z(s), z(new Date(+s + 3 * 3600e3)), false]; }
+    const [y, m, d] = e.d.split("-").map(Number), next = new Date(Date.UTC(y, m - 1, d + 1));
+    return [e.d.replace(/-/g, ""), next.toISOString().slice(0, 10).replace(/-/g, ""), true];
+  }
+  const calTitle = (e) => e.ti || e.a.join(" + ");
+  const calPlace = (e) => [e.v, e.c && e.c !== e.v ? e.c : null, e.p && e.p !== e.c ? e.p : null].filter(Boolean).join(", ");
+  const calText = (e) => [e.de && e.s.some((s) => s.t !== "cc") ? e.de : "", e.pr ? e.pr : "", evUrl(e)].filter(Boolean).join("\n\n");
+  function googleCal(e) {
+    const [s, en] = calTimes(e);
+    return "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: calTitle(e),
+      dates: s + "/" + en, details: calText(e), location: calPlace(e) });
+  }
+  function ics(e) {
+    const [s, en, allDay] = calTimes(e);
+    const x = (v) => String(v).replace(/[\\;,]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+    const fold = (l) => {  // lines of 75 octets at most (accents take two)
+      const out = []; let cur = "", n = 0;
+      for (const ch of l) {
+        const b = new TextEncoder().encode(ch).length;
+        if (n + b > 74) { out.push(cur); cur = ""; n = 0; }
+        cur += ch; n += b;
+      }
+      return out.concat(cur).join("\r\n ");
+    };
+    const v = allDay ? ";VALUE=DATE:" : ":";
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//agendaunderground.es//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      "BEGIN:VEVENT", "UID:" + e.k + "@agendaunderground.es", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""),
+      "DTSTART" + v + s, "DTEND" + v + en, "SUMMARY:" + x(calTitle(e)), "LOCATION:" + x(calPlace(e)),
+      "DESCRIPTION:" + x(calText(e)), "URL:" + evUrl(e), "END:VEVENT", "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+  }
+  function calMenu(b) {
+    const e = D.events.find((x) => x.k === b.dataset.e), m = b.nextElementSibling; if (!e) return;
+    const open = m.hidden;
+    if (open && !m.childElementCount) {
+      const file = URL.createObjectURL(new Blob([ics(e)], { type: "text/calendar;charset=utf-8" }));
+      const name = (calTitle(e) || "concierto").normalize("NFKD").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 60).toLowerCase();
+      m.innerHTML = `<a class="calg" href="${esc(googleCal(e))}" target="_blank" rel="noopener">${esc(T.calGoogle)}</a>` +
+        `<a class="cali" href="${file}" download="${esc(name || "concierto")}.ics">${esc(T.calIcs)}</a>`;
+    }
+    m.hidden = !open; b.setAttribute("aria-expanded", open);
+  }
   // A click on a show opens it in place: poster large and in colour (owner, 2026-12-06: the thumbnail was
   // too small to see); another click closes it. Links inside keep working; selecting text doesn't toggle.
   // One show open at a time (owner, 2026-12-06): opening one closes the other, and the page scrolls by
@@ -728,6 +797,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     });
   }
   for (const id of ["list", "dirList"]) $(id).addEventListener("click", (ev) => {
+    const b = ev.target.closest("button.calb"); if (b) { calMenu(b); return; }
     const a = ev.target.closest("a.perm"); if (!a) return; ev.preventDefault(); shareEvent(a.dataset.e); });
 
   $("built").textContent = D.built ? T.updated + " " + new Date(D.built).toLocaleString(LOC, { dateStyle: "medium", timeStyle: "short" }) : "";
@@ -916,7 +986,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <div class="meta">${esc(where)}${e.pr ? " · " + esc(e.pr) : ""}</div>
       ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
       ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="e/${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
-        title="${esc(SHEET ? T.evShareTitle : T.evLinkTitle)}">${SHEET ? SHARE_ICON + esc(T.evShare) : esc(T.evLink) + " ⧉"}</a></div></div>${img}</article>`;
+        title="${esc(SHEET ? T.evShareTitle : T.evLinkTitle)}">${SHEET ? SHARE_ICON + esc(T.evShare) : esc(T.evLink) + " ⧉"}</a></div>
+      ${e.d >= todayStr() ? `<div class="cal"><button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">＋ ${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
   }
 
   function render() {

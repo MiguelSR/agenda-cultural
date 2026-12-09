@@ -401,3 +401,30 @@ def test_header_never_overlaps_without_the_web_font(site, browser, width):
     p.click("#theme", timeout=3000)
     assert p.evaluate("!!document.documentElement.dataset.theme")
     ctx.close()
+
+
+def test_add_to_calendar_from_an_opened_show(site, page):
+    # owner, 2026-12-09: a button on the opened show to add it to one's calendar
+    import datetime as dt
+    import urllib.parse
+    from zoneinfo import ZoneInfo
+    p = home(page, site[0])
+    c = p.locator(card(AVULSED))
+    assert not c.locator("button.calb").is_visible()  # only on an opened show
+    tap(p, card(AVULSED))
+    c.locator("button.calb").click()
+    start = dt.datetime.fromisoformat(F.AVULSED[:10] + "T21:00").replace(tzinfo=ZoneInfo("Europe/Madrid"))
+    utc = lambda d: d.astimezone(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(c.locator("a.calg").get_attribute("href")).query)
+    assert q["text"] == ["Avulsed + Carnation"]
+    assert q["dates"] == [utc(start) + "/" + utc(start + dt.timedelta(hours=3))]
+    assert q["location"] == ["Sala El Tren, Granada"]
+    assert f"/e/{AVULSED}" in q["details"][0]
+    ics = c.locator("a.cali")
+    assert ics.get_attribute("download").endswith(".ics")
+    text = p.evaluate("(u) => fetch(u).then((r) => r.text())", ics.get_attribute("href"))
+    assert "DTSTART:" + utc(start) in text and "SUMMARY:Avulsed + Carnation" in text
+    assert "LOCATION:Sala El Tren\\, Granada" in text
+    assert all(len(line.encode()) <= 75 for line in text.split("\r\n"))
+    c.locator("button.calb").click()  # closes the menu
+    assert not c.locator("a.calg").is_visible()
