@@ -143,3 +143,17 @@ def test_robots_and_llms(site):
 def test_preview_images_and_icons_exist(site, asset):
     _, out, _ = site
     assert (out / asset).stat().st_size > 0
+
+
+def test_show_page_adds_to_calendar(site):
+    # owner, 2026-12-09: the show's own page has the calendar buttons too
+    out = site[1]
+    page = read(out, f"e/{F.eid(F.AVULSED)}.html")
+    assert "calendar.google.com/calendar/render?action=TEMPLATE" in page
+    assert f'href="{F.eid(F.AVULSED)}.ics"' in page
+    ics = read(out, f"e/{F.eid(F.AVULSED)}.ics")
+    assert ics.startswith("BEGIN:VCALENDAR") and "SUMMARY:Avulsed + Carnation" in ics
+    assert all(len(line.encode()) <= 75 for line in ics.split("\n"))
+    # a past show: no buttons, no file
+    assert "calendar.google.com" not in read(out, f"e/{F.eid(F.PAST)}.html")
+    assert not (out / "e" / f"{F.eid(F.PAST)}.ics").exists()

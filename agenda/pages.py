@@ -131,6 +131,7 @@ a.tag{color:var(--ink);text-decoration:none}a.tag:hover{background:var(--pink);c
 .go{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 4px}
 .btn{display:inline-block;text-decoration:none;border-radius:2px;padding:9px 14px;font-size:15px;font-weight:700;
 background:var(--chip);color:var(--ink)}.btn:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cal{margin-top:16px;font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cal .btn{font-size:13.5px;padding:6px 11px}
 .btn.main{background:var(--pink);color:var(--on-pink)}.btn.main:hover{box-shadow:3px 3px 0 var(--ink)}
 h2{font:900 32px/.95 var(--cond);font-stretch:62%;color:var(--ink);margin:40px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
 ul.more{list-style:none;margin:0;padding:0}ul.more li{border-bottom:1.5px dotted var(--line);padding:10px 0;display:grid;
@@ -165,6 +166,41 @@ def _iso(day: str, hm: str | None, plus_h: int = 0) -> str:
         return day
     t = dt.datetime.fromisoformat(f"{day}T{hm[:5]}").replace(tzinfo=MADRID) + dt.timedelta(hours=plus_h)
     return t.isoformat(timespec="minutes")
+
+
+def calendar(r, title: str, url: str) -> tuple[str, str]:
+    """Add to calendar (owner, 2026-12-09): Google Calendar's "new event" link and an .ics file, as the
+    home page's opened show makes them: Madrid's time, 3 h long, or a whole day without a time."""
+    import urllib.parse
+    if r["time"] and re.match(r"\d{1,2}:\d{2}", r["time"]):
+        hh, mm = map(int, r["time"][:5].split(":"))
+        start = dt.datetime.fromisoformat(r["date"]).replace(hour=hh, minute=mm, tzinfo=MADRID)
+        z = lambda t: t.astimezone(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        s, en, v = z(start), z(start + dt.timedelta(hours=3)), ":"
+    else:
+        d = dt.date.fromisoformat(r["date"])
+        s, en, v = d.strftime("%Y%m%d"), (d + dt.timedelta(days=1)).strftime("%Y%m%d"), ";VALUE=DATE:"
+    where = ", ".join(x for x in (r["venue"], r["city"] if r["city"] != r["venue"] else None,
+                                  r["province"] if r["province"] != r["city"] else None) if x)
+    text = "\n\n".join(x for x in (r["description"], r["price"], url) if x)
+    google = "https://calendar.google.com/calendar/render?" + urllib.parse.urlencode(
+        {"action": "TEMPLATE", "text": title, "dates": f"{s}/{en}", "details": text, "location": where})
+    x = lambda t: re.sub(r"([\\;,])", r"\\\1", t or "").replace("\n", "\\n")
+
+    def fold(line: str) -> str:  # 75 octets a line at most
+        out, cur = [], ""
+        for ch in line:
+            if len((cur + ch).encode()) > 74:
+                out.append(cur)
+                cur = ""
+            cur += ch
+        return "\r\n ".join(out + [cur])
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//agendaunderground.es//ES", "CALSCALE:GREGORIAN",
+             "METHOD:PUBLISH", "BEGIN:VEVENT", f"UID:{page_id(r['key'])}@agendaunderground.es", f"DTSTAMP:{stamp}",
+             f"DTSTART{v}{s}", f"DTEND{v}{en}", f"SUMMARY:{x(title)}", f"LOCATION:{x(where)}",
+             f"DESCRIPTION:{x(text)}", f"URL:{url}", "END:VEVENT", "END:VCALENDAR"]
+    return google, "\r\n".join(fold(l) for l in lines) + "\r\n"
 
 
 def _offer(r, url: str) -> dict | None:
@@ -320,6 +356,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
 {more_dates}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
+{"" if past else f'<p class="cal">Añadir al calendario: <a class="btn" href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a> <a class="btn" href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p>'}
 </div>{f'<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.remove()">' if img else ""}</article>
 <nav class="go" aria-label="Más conciertos">
 {f'<a class="btn main" href="{e(prov_url)}">Más conciertos el {e(day)} en {e(prov)}</a>' if prov_url else ""}
@@ -514,7 +551,7 @@ directorio. Se actualiza cada día.
 def write(con, log=print) -> int:
     out = SITE / "e"
     if out.exists():
-        for f in out.glob("*.html"):
+        for f in [*out.glob("*.html"), *out.glob("*.ics")]:
             f.unlink()
     out.mkdir(parents=True, exist_ok=True)
     today = dt.date.today().isoformat()
@@ -532,6 +569,9 @@ def write(con, log=print) -> int:
         others.sort(key=lambda o: (-(o["fit"] or 0), o["time"] or "99"))
         others = sorted(others[:SAME_DAY], key=lambda o: o["time"] or "99")
         (out / f"{page_id(r['key'])}.html").write_text(_show_page(r, others, today, H))
+        if r["date"] >= today:
+            (out / f"{page_id(r['key'])}.ics").write_bytes(
+                calendar(r, title_of(r), f"{SITE_URL}e/{page_id(r['key'])}")[1].encode())
     # province pages: indexed while they have upcoming shows; one that had a page keeps it (noindex)
     upcoming = [r for r in rows if r["date"] >= today and r["province"] in PROVINCES]
     by_prov: dict[str, list] = {}
