@@ -375,9 +375,9 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   by MiguelSR": the script uses the owner's `gh` session); and a push to main touching `agenda/`,
   `site/`, `requirements.txt` or the workflow (owner, 2026-12-05: until then a code change deployed
   nothing until the next publish). Docs-only commits don't deploy. `concurrency: pages` cancels an
-  older run when a newer one starts; both build from the same released DB. A push re-reads
-  conciertos.club only when the DB's last full read is over 24 h old (`cloud --fresh-hours 24`; the
-  first push deploy spent 5½ of its 6 min there, the Mac's read being 14 h old).
+  older run when a newer one starts; both build from the same released DB. A push never re-reads
+  conciertos.club (`cloud --no-cc`; owner, 2026-12-09: until then it did when the DB's read was over 24 h old, so
+  every push took 6+ min while the Mac's run of the day hadn't published). Pushes take ~2 min.
 - **Backups and a publish check** (owner, 2026-12-07: "si por error te cargases la base de datos…"). The
   `data` release holds only the latest copy and the daily run publishes by itself, so a broken database
   would have replaced the only good one. Now `backup.sh` (run by `run-daily.sh` before the run) keeps a

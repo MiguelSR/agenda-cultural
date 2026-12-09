@@ -44,7 +44,7 @@ jobs:
             for t in /tmp/posters/*.tar; do tar xf "$t" -C data/posters; done
           fi
           ls data/posters | wc -l
-      - run: python -m agenda cloud ${{ github.event_name == 'push' && '--fresh-hours 24' || '' }}
+      - run: python -m agenda cloud ${{ github.event_name == 'push' && '--no-cc' || '' }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
   # Tests (tests/, a fixture database, headless Chromium; owner, 2026-12-06): a code push that breaks one
