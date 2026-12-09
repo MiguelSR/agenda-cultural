@@ -71,6 +71,10 @@ def page_id(key: str) -> str:
     return key.replace("|", "_")
 
 
+FITC = ["gen", "gen", "rel", "core"]  # the agenda's colour square
+FITN = ["generalista", "generalista", "independiente / nicho", "escena"]
+
+
 def when(r) -> str:
     d = dt.date.fromisoformat(r["date"])
     return f"{DAYS[d.weekday()]} {d.day} de {MONTHS[d.month - 1]} de {d.year}" + (f", {r['time']}" if r["time"] else "")
@@ -100,11 +104,11 @@ def source_label(s: dict) -> str:
 
 
 CSS = """:root{--bg:#f1f1ec;--panel:#fafaf7;--ink:#1c2b6e;--muted:#5b6491;--line:#cfd2e3;--pink:#ff4aa5;--on-pink:#1c2b6e;
---chip:#e2e4ee;--chip-on:#1c2b6e;--chip-on-ink:#f1f1ec;--cond:"Archivo",system-ui,sans-serif}
+--chip:#e2e4ee;--chip-on:#1c2b6e;--chip-on-ink:#f1f1ec;--core:#ff4aa5;--rel:#1f8ad6;--gen:#a3a8c2;--cond:"Archivo",system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101639;--panel:#161e4a;--ink:#eef0ff;--muted:#a5acd8;--line:#2a346c;
---pink:#ff5cb0;--on-pink:#101639;--chip:#222b60;--chip-on:#eef0ff;--chip-on-ink:#101639}}
+--pink:#ff5cb0;--on-pink:#101639;--chip:#222b60;--chip-on:#eef0ff;--chip-on-ink:#101639;--core:#ff5cb0;--rel:#55b8ff;--gen:#6c74a6}}
 :root[data-theme=dark]{--bg:#101639;--panel:#161e4a;--ink:#eef0ff;--muted:#a5acd8;--line:#2a346c;
---pink:#ff5cb0;--on-pink:#101639;--chip:#222b60;--chip-on:#eef0ff;--chip-on-ink:#101639}
+--pink:#ff5cb0;--on-pink:#101639;--chip:#222b60;--chip-on:#eef0ff;--chip-on-ink:#101639;--core:#ff5cb0;--rel:#55b8ff;--gen:#6c74a6}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font:16px/1.55 "Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 ::selection{background:var(--pink);color:var(--on-pink)}:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
@@ -115,9 +119,16 @@ letter-spacing:.005em;display:inline-flex;align-items:baseline;gap:.18em;white-s
 header>a span{color:var(--on-pink);background:var(--pink);padding:.06em .16em .02em;display:inline-block;
 transform:rotate(-1.5deg);box-shadow:3px 3px 0 var(--ink)}
 .crumb{font-size:14px;color:var(--muted)}.crumb a{color:var(--ink);font-weight:600;font-size:14px;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:2px}
-.card{background:var(--panel);border:1.5px solid var(--ink);border-radius:2px;padding:22px;margin-top:22px;
-display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;box-shadow:7px 7px 0 var(--pink)}
-.card img{width:200px;max-width:38vw;border-radius:2px;align-self:start;background:var(--chip)}
+.card{background:var(--panel);border:1.5px solid var(--ink);border-radius:2px;padding:16px 14px;margin-top:22px;
+display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:14px;box-shadow:6px 6px 0 var(--pink)}
+.card img{width:300px;max-height:520px;object-fit:contain;border-radius:2px;align-self:start}
+.card .time{font:800 20px/1.05 var(--cond);font-stretch:66%;font-variant-numeric:tabular-nums;padding-top:3px}
+.card .day{font-size:13.5px;font-weight:700;color:var(--ink);margin:0 0 2px}.card .day::first-letter{text-transform:uppercase}
+.card h1.title{font:800 22px/1.2 "Archivo",system-ui,sans-serif;letter-spacing:-.01em;margin:0;text-wrap:pretty}
+.card .fit{display:inline-block;width:11px;height:11px;margin-right:9px;vertical-align:3px}
+.card .artists{font-size:15px;margin:3px 0 0}.card .meta{font-size:14px;margin:3px 0 0}.card .desc{font-size:15px;margin:8px 0 0}
+.card .tags{margin:10px 0 0;gap:5px}.card .tag{font-size:12px;padding:2px 7px}.card .tag.sub{background:none;font-weight:500;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)}
+.card .src{margin:10px 0 0;font-size:13px}
 h1{font:900 42px/.98 var(--cond);font-stretch:62%;letter-spacing:-.005em;margin:0 0 10px;text-wrap:balance}
 .artists{font-size:16px;margin:0 0 10px}.meta{color:var(--muted);margin:3px 0}
 .when{font:800 22px/1.15 var(--cond);font-stretch:70%;color:var(--ink);margin:0 0 4px}
@@ -131,7 +142,7 @@ a.tag{color:var(--ink);text-decoration:none}a.tag:hover{background:var(--pink);c
 .go{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 4px}
 .btn{display:inline-block;text-decoration:none;border-radius:2px;padding:9px 14px;font-size:15px;font-weight:700;
 background:var(--chip);color:var(--ink)}.btn:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
-.cal{margin-top:16px;font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cal .btn{font-size:13.5px;padding:6px 11px}
+.cal{margin-top:12px;font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cal .btn{font-size:13.5px;padding:6px 11px}
 .btn.main{background:var(--pink);color:var(--on-pink)}.btn.main:hover{box-shadow:3px 3px 0 var(--ink)}
 h2{font:900 32px/.95 var(--cond);font-stretch:62%;color:var(--ink);margin:40px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
 ul.more{list-style:none;margin:0;padding:0}ul.more li{border-bottom:1.5px dotted var(--line);padding:10px 0;display:grid;
@@ -149,7 +160,7 @@ ul.orgs a{color:var(--ink);font-weight:700;text-decoration-color:var(--pink);tex
 ul.provs{list-style:none;padding:0;margin:0;columns:3;column-gap:20px}ul.provs li{padding:3px 0}
 ul.provs a{color:var(--ink);text-decoration:none;font-weight:700}ul.provs a:hover{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px}ul.provs .m{color:var(--muted);font-size:13px}
 @media (max-width:560px){ul.orgs{columns:1}ul.provs{columns:2}h1.big{font-size:46px}header>a{font-size:26px}}
-@media (max-width:560px){.card{grid-template-columns:1fr;padding:16px;box-shadow:5px 5px 0 var(--pink)}.card img{width:auto;max-width:100%;max-height:300px;order:-1;justify-self:center}h1{font-size:36px}}"""
+@media (max-width:560px){.card{grid-template-columns:44px minmax(0,1fr);padding:14px 10px}.card img{grid-column:1/-1;width:100%;max-height:none}}"""
 
 # Archivo (variable width) is the site's type: condensed heavy for titles and dates. One stylesheet, one
 # woff2 for Latin; text shows in the system font until it arrives.
@@ -346,14 +357,14 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <body>
 <div class="wrap">
 <header data-nosnippet><a href="../">Agenda <span>underground</span></a>{f'<span class="crumb">› <a href="../{e(slug(prov))}/">{e(prov)}</a></span>' if prov else ""}</header>
-<article class="card"><div>
+<article class="card"><div class="time">{e(r["time"] or "")}</div><div>
 {'<p class="past">Este concierto ya pasó.</p>' if past else ""}
-<h1>{e(title)}</h1>
+<p class="day">{e(when(r).split(",")[0])}</p>
+<h1 class="title"><span class="fit" style="background:var(--{FITC[max(1, r["fit"] or 1)]})" title="{e(FITN[max(1, r["fit"] or 1)])}"></span>{e(title)}</h1>
 {f'<p class="artists">{art_html}</p>' if artists else ""}
-<p class="meta when">{e(when(r)[0].upper() + when(r)[1:])}</p>
-<p class="meta">{f'<a href="{e(venue_url)}">{e(r["venue"])}</a>, ' + e(place(r)[len(r["venue"]):].lstrip(", ")) if venue_url and r["venue"] and place(r).startswith(r["venue"]) else e(place(r))}{f" · {e(r['price'])}" if r["price"] else ""}</p>
-{f'<div class="tags">{"".join(f"<a class=tag href={chr(34)}{e(u)}{chr(34)}>{e(t)}</a>" if u else f"<span class=tag>{e(t)}</span>" for t, u in tags)}</div>' if tags else ""}
+<p class="meta">{f'<a href="{e(venue_url)}">{e(r["venue"])}</a> · ' + e(place(r)[len(r["venue"]):].lstrip(", ")) if venue_url and r["venue"] and place(r).startswith(r["venue"]) else e(place(r).replace(", ", " · "))}{f" · {e(r['price'])}" if r["price"] else ""}</p>
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
+{f'<div class="tags">{"".join(f"<a class=tag href={chr(34)}{e(u)}{chr(34)}>{e(t)}</a>" if u else f"<span class=tag>{e(t)}</span>" for t, u in tags)}</div>' if tags else ""}
 {more_dates}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
 {"" if past else f'<p class="cal">Añadir al calendario: <a class="btn" href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a> <a class="btn" href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p>'}

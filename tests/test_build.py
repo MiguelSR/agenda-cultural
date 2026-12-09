@@ -157,3 +157,12 @@ def test_show_page_adds_to_calendar(site):
     # a past show: no buttons, no file
     assert "calendar.google.com" not in read(out, f"e/{F.eid(F.PAST)}.html")
     assert not (out / "e" / f"{F.eid(F.PAST)}.ics").exists()
+
+
+def test_show_page_is_the_agendas_opened_card(site):
+    # owner, 2026-12-09: the show's page in the same box as an opened show in the agenda
+    page = read(site[1], f"e/{F.eid(F.AVULSED)}.html")
+    card = re.search(r'<article class="card">(.*?)</article>', page, re.S).group(1)
+    assert '<div class="time">21:00</div>' in card
+    assert re.search(r'<h1 class="title"><span class="fit" style="background:var\(--core\)"', card)
+    assert "Sala El Tren</a> · Granada · 15 €" in card
