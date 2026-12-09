@@ -56,10 +56,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt -r requirements-dev.txt
-      - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest -q
+      # Chromium kept between runs (owner, 2026-12-09: the test job was most of a code deploy's time);
+      # on a hit only its system libraries are installed.
+      - id: pw
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements-dev.txt') }}
+      - if: steps.pw.outputs.cache-hit != 'true'
+        run: python -m playwright install --with-deps chromium
+      - if: steps.pw.outputs.cache-hit == 'true'
+        run: python -m playwright install-deps chromium
+      - run: python -m pytest -q -n auto
   deploy:
     needs: [build, test]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.test.result != 'failure' }}

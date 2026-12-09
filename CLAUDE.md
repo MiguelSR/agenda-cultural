@@ -80,7 +80,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Louie Louie Estepona) are where the network has no seeds; the dates are 2–6 months ahead, beyond
   conciertos.club; Sala Riff (tracked) hadn't posted its May date. The band and those 4 venues are owner
   seeds; the 5 Spanish dates were added by hand (Gibraltar, 11 Dec at Mag Club, left out: not Spain).
-- **Zaragoza** (owner's contact, 2026-12-08): seeds lacasadelloco (La Casa del Loco; its org was fit 1 from
+- **Zaragoza** (owner's contact, 2026-12-08): seeds lacasadelloco (La Casa del Loco; an account abandoned in 2015,
+  replaced on 2026-12-09 by lacasadellocozgz/lacasadellocozg, the handles a venue directory and its Facebook give; its org was fit 1 from
   conciertos.club, mostly tributes; lacasadelloco.com is a parked domain) and avvarrebato (AVV Arrebato, La Madalena;
   arrebato.org has no agenda). Antípodas Producciones (summer concert series): web searches found no handle; the owner gave antipodasproducciones.
   Then (owner): "mete la casa del loco e ignora a los tributos, que hace también conciertos normales". So **the
@@ -352,7 +353,8 @@ bill starting with "+" lacks its headliner: name it, or send the post to needs_p
 `config.py`), never the real one. Every behaviour the owner asks for or reports as a bug gets a test
 in the same change (`test_web.py` for the page, on desktop and phone). Run them before pushing; in
 `daily.yml` a push deploys only if they pass (the scheduled/dispatched data runs don't wait for them).
-First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, their tests fail. Tests load the real web font (layout depends on it); one checks the phone header without it: on GitHub's Linux runner the wider fallback font made the logo and language button cover the theme button (now the tabs wrap instead).
+Run in parallel (`pytest -n auto`, pytest-xdist; each worker builds its own fixture site) and CI keeps
+Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code deploy). First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, their tests fail. Tests load the real web font (layout depends on it); one checks the phone header without it: on GitHub's Linux runner the wider fallback font made the logo and language button cover the theme button (now the tabs wrap instead).
 
 **Scheduling and hosting**
 - Site: GitHub Pages, repo `MiguelSR/agenda-cultural` (public), **https://agendaunderground.es/** (owner bought
