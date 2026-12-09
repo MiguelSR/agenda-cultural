@@ -432,6 +432,10 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   (12/12, 12 de diciembre…), by an account of the show's province or unknown; the post becomes a source
   (credit). First run: 53 found, Saratoga at El Tren among them (@salatren). Searching the web for posters
   of the rest: not done (no free image search; images of unknown rights).
+- conciertos.club names some shows in two lines, `<strong>Cycle</strong><br /><strong>Bands</strong>`: read as
+  'Cycle: Bands' (`cc._title`); a promoter's line (`class="color2"`) is left out (owner, 2026-12-09: 'Serpiente
+  NegraLos Saxos del Averno', the lines glued). Titles aren't updated after insert, so the stored ones were fixed
+  once by reading every province page again.
 - conciertos.club's Sevilla sister site uses the old template (`<li itemscope itemtype=MusicEvent>`,
   windows-1252); the parser handles both.
 

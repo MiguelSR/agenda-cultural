@@ -53,6 +53,16 @@ def event_key(date: str, venue: str | None, headliner: str | None) -> str:
     return f"{date}|{norm(venue)[:20]}|{norm(headliner)[:20]}"
 
 
+def _title(inner: str) -> str:
+    """A listing's name in two lines, '<strong>Cycle or festival</strong><br /><strong>Bands</strong>', becomes
+    'Cycle: Bands'; a promoter's line (class 'color2': 'Serpiente Negra' over 'Los Saxos del Averno') is left
+    out. Joined without a space they read 'Serpiente NegraLos Saxos del Averno' (owner, 2026-12-09)."""
+    inner = re.sub(r'<strong[^>]*class="[^"]*\bcolor2\b[^"]*"[^>]*>.*?</strong>\s*<br\s*/?>', "", inner, flags=re.S)
+    t = re.sub(r"\s*<br\s*/?>\s*", ": ", inner)
+    t = html.unescape(re.sub(r"<[^>]+>", "", t))
+    return re.sub(r"\s*:\s*(:\s*)+", ": ", re.sub(r"\s+", " ", t)).strip(" :")
+
+
 def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]]:
     events, venues = [], {}
     for li in LI_RE.findall(page):
@@ -72,7 +82,7 @@ def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]
         genres, fit = CC_STYLE.get(style or "", (["otros"], 1))
         performers = [html.unescape(p) for p in re.findall(
             r'itemtype="http://schema.org/MusicGroup">\s*<meta itemprop="name" content="([^"]*)"', li)]
-        title = html.unescape(re.sub(r"<[^>]+>", "", nm.group(2))).strip() if nm else ""
+        title = _title(nm.group(2)) if nm else ""
         title = title or (_meta(li, "name") or "").rstrip(". ")
         url = nm.group(1) if nm else None
         if url and url.startswith("/"):
