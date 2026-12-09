@@ -179,6 +179,8 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .cal > button { font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border: 1.5px solid var(--ink); border-radius: 2px;
   background: var(--bg); color: var(--ink); padding: 5px 11px; }
 .cal > button:hover, .cal > button[aria-expanded="true"] { background: var(--pink); color: var(--on-pink); border-color: var(--pink); }
+.cal > button::before { content: "＋ "; }
+.cal > button[aria-expanded="true"]::before { content: "− "; }
 .cal > button:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
 .cal .calm { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .cal .calm[hidden] { display: none; }
@@ -987,7 +989,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
       ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="e/${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
         title="${esc(SHEET ? T.evShareTitle : T.evLinkTitle)}">${SHEET ? SHARE_ICON + esc(T.evShare) : esc(T.evLink) + " ⧉"}</a></div>
-      ${e.d >= todayStr() ? `<div class="cal"><button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">＋ ${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
+      ${e.d >= todayStr() ? `<div class="cal"><button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
   }
 
   function render() {

@@ -512,9 +512,6 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   "Avulsed + Carnation + Fleshcrawl en El Tren, Granada · 6 dic 2026" — bill, venue, town and year, as
   people search; venue/town left out when the title already has them; no " · Agenda underground" suffix
   (Google shows the site name; median length 59).
-- **A show's page looks like the agenda's opened show** (owner, 2026-12-09: "es más bonito"): the same card (time in
-  a left column, the fit square, title, venue · town · price, tags, sources, calendar, the poster 300 px in colour
-  beside it or full width below on phones), with the date above the title; the h1 is that title.
 - **Show pages are real pages, not redirects** (`agenda/pages.py`; owner, 2026-12-05): an instant
   redirect to the agenda would have Google index the agenda instead of the show. Each page shows the
   poster, bill, date, place, price, styles, description and sources, with buttons back to the agenda
