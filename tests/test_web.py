@@ -285,6 +285,14 @@ def test_about_builds_the_contact_link(site, page):
 
 # --- theme, language, crawlers ---------------------------------------------------------------------
 
+def test_native_controls_follow_the_theme(site, desktop):
+    # owner, 2026-12-09: the date fields' calendar icon was almost invisible in dark mode
+    p = home(desktop, site[0])
+    for theme in ("dark", "light"):
+        p.evaluate(f"document.documentElement.dataset.theme = '{theme}'")
+        assert p.evaluate("getComputedStyle(document.getElementById('from')).colorScheme") == theme
+
+
 def test_theme_button_persists_across_pages(site, page):
     p = home(page, site[0])
     dark = p.evaluate("matchMedia('(prefers-color-scheme: dark)').matches")

@@ -44,6 +44,7 @@
     --pink: #ff5cb0; --on-pink: #101639; --accent: #ff5cb0; --accent-ink: #101639;
     --chip: #222b60; --chip-on: #eef0ff; --chip-on-ink: #101639;
     --core: #ff5cb0; --rel: #55b8ff; --gen: #6c74a6;
+    color-scheme: dark;  /* native controls too: the date fields' calendar icon (owner, 2026-12-09) */
   }
 }
 :root[data-theme="dark"] {
@@ -51,7 +52,9 @@
   --pink: #ff5cb0; --on-pink: #101639; --accent: #ff5cb0; --accent-ink: #101639;
   --chip: #222b60; --chip-on: #eef0ff; --chip-on-ink: #101639;
   --core: #ff5cb0; --rel: #55b8ff; --gen: #6c74a6;
+  color-scheme: dark;
 }
+:root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
