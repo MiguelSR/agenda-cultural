@@ -54,13 +54,24 @@ def event_key(date: str, venue: str | None, headliner: str | None) -> str:
 
 
 def _title(inner: str) -> str:
-    """A listing's name in two lines, '<strong>Cycle or festival</strong><br /><strong>Bands</strong>', becomes
-    'Cycle: Bands'; a promoter's line (class 'color2': 'Serpiente Negra' over 'Los Saxos del Averno') is left
-    out. Joined without a space they read 'Serpiente NegraLos Saxos del Averno' (owner, 2026-12-09)."""
-    inner = re.sub(r'<strong[^>]*class="[^"]*\bcolor2\b[^"]*"[^>]*>.*?</strong>\s*<br\s*/?>', "", inner, flags=re.S)
+    """A listing's name in two lines, '<strong>Show, tour, cycle or promoter</strong><br /><strong>Bands</strong>',
+    becomes 'First: Bands'. Joined without a space they read 'Serpiente NegraLos Saxos del Averno' (owner,
+    2026-12-09). A first line that is a promoter we know is left out by `update` (`_promoter_prefix`)."""
     t = re.sub(r"\s*<br\s*/?>\s*", ": ", inner)
     t = html.unescape(re.sub(r"<[^>]+>", "", t))
     return re.sub(r"\s*:\s*(:\s*)+", ": ", re.sub(r"\s+", " ", t)).strip(" :")
+
+
+def _promoter_prefix(con, title: str, province: str) -> str:
+    """'Serpiente Negra: Los Saxos del Averno' → 'Los Saxos del Averno' when the first part is a promoter of
+    the network (the band is the show; who presents it is its organiser)."""
+    head, sep, rest = title.partition(": ")
+    if not sep or not rest:
+        return title
+    from .orgs import by_name
+    oid = by_name(con, norm(head), province, name=head)
+    kind = oid and con.execute("SELECT kind FROM orgs WHERE id=?", (oid,)).fetchone()
+    return rest if kind and kind[0] == "promoter" else title
 
 
 def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]]:
@@ -93,9 +104,10 @@ def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]
         if price_text and not re.search(r"comprar", price_text, re.I):
             price = None
         date, _, hour = start.partition("T")
+        bill = [title.partition(": ")[2] or title]  # no performers listed: the second line names them
         events.append({
-            "key": event_key(date, venue, (performers or [title])[0]), "date": date, "time": hour[:5] or None,
-            "title": title, "artists": performers or [title], "venue": venue, "city": city,
+            "key": event_key(date, venue, (performers or bill)[0]), "date": date, "time": hour[:5] or None,
+            "title": title, "artists": performers or bill, "venue": venue, "city": city,
             "province": province, "genres": genres, "price": f"{price} €" if price else (price_text or None), "fit": fit,
             "description": style, "url": url,  # no image: theirs isn't ours to show (owner, 2026-12-06)
         })
@@ -119,6 +131,7 @@ def update(con, provinces: list[str] | None = None, log=print) -> int:
         events, venues = parse(page, prov, prefix)
         events = [e for e in events if e["date"] >= today]
         for e in events:
+            e["title"] = _promoter_prefix(con, e["title"], prov)
             src = {"type": "cc", "url": e.pop("url"), "account": None}
             upsert_event(con, e, src)
         for v in venues:
