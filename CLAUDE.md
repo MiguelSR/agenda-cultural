@@ -482,6 +482,8 @@ First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, t
   no time = a whole day; with a time it lasts 3 h (same estimate as `pages.event_ld`). No server, no account.
   Show pages have the same two (`pages.calendar`; owner, same day): Google's link and `site/e/<id>.ics`, written by
   `build` for upcoming shows only (no JavaScript there; GitHub Pages serves it as text/calendar).
+  There it is the same folded button as in the agenda (owner: "me gustaba más el de la vista inline"), a
+  `<details>`, so it needs no JavaScript either.
 - **Shareable URL** (owner, 2026-12-05): the agenda's filters live in the query string, rewritten on
   every change — but the address stays clean on arrival (saved filters included) and with the default
   filters (owner, later that day: params on every visit were annoying); it fills in once a filter

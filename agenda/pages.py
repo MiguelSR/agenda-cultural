@@ -142,7 +142,13 @@ a.tag{color:var(--ink);text-decoration:none}a.tag:hover{background:var(--pink);c
 .go{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 4px}
 .btn{display:inline-block;text-decoration:none;border-radius:2px;padding:9px 14px;font-size:15px;font-weight:700;
 background:var(--chip);color:var(--ink)}.btn:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
-.cal{margin-top:12px;font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cal .btn{font-size:13.5px;padding:6px 11px}
+.cal{margin-top:12px}.cal summary{list-style:none;display:inline-block;cursor:pointer;font-size:13px;font-weight:700;
+border:1.5px solid var(--ink);border-radius:2px;background:var(--bg);color:var(--ink);padding:5px 11px}
+.cal summary::-webkit-details-marker{display:none}
+.cal summary:hover,.cal[open] summary{background:var(--pink);color:var(--on-pink);border-color:var(--pink)}
+.cal p{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.cal p a{font-size:13px;font-weight:700;color:var(--ink);background:var(--chip);border-radius:2px;padding:5px 11px;text-decoration:none}
+.cal p a:hover{background:var(--chip-on);color:var(--chip-on-ink)}
 .btn.main{background:var(--pink);color:var(--on-pink)}.btn.main:hover{box-shadow:3px 3px 0 var(--ink)}
 h2{font:900 32px/.95 var(--cond);font-stretch:62%;color:var(--ink);margin:40px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
 ul.more{list-style:none;margin:0;padding:0}ul.more li{border-bottom:1.5px dotted var(--line);padding:10px 0;display:grid;
@@ -367,7 +373,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {f'<div class="tags">{"".join(f"<a class=tag href={chr(34)}{e(u)}{chr(34)}>{e(t)}</a>" if u else f"<span class=tag>{e(t)}</span>" for t, u in tags)}</div>' if tags else ""}
 {more_dates}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
-{"" if past else f'<p class="cal">Añadir al calendario: <a class="btn" href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a> <a class="btn" href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p>'}
+{"" if past else f'<details class="cal"><summary>＋ añadir al calendario</summary><p><a href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a><a href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p></details>'}
 </div>{f'<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.remove()">' if img else ""}</article>
 <nav class="go" aria-label="Más conciertos">
 {f'<a class="btn main" href="{e(prov_url)}">Más conciertos el {e(day)} en {e(prov)}</a>' if prov_url else ""}
