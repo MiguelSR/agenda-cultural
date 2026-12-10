@@ -50,3 +50,26 @@ def test_crawl_reads_each_page_once(con):
     finally:
         union25.fetch = old
     assert con.execute("SELECT title FROM events").fetchone()[0] == "Segismundo Toxicómano + Kaos Urbano"
+
+
+VENUE = """<html><head><title>Sala El Tren en Granada | Conciertos 2026 y Entradas</title></head><body>
+<a href="https://www.instagram.com/union25brand/">union25</a>
+<p>Salas</p><h1>Sala El Tren</h1><p>Población:</p><p>Granada</p><p>Provincia:</p><p>Granada (Andalucía)</p>
+<p>Instagram:</p><a href="https://www.instagram.com/salatren">Instagram</a>
+<p>Pagina web:</p><p>https://salaeltren.com/</p></body></html>"""
+
+
+def test_venue_page_gives_its_website_and_instagram(con):
+    """owner, 2026-12-10: union25's venue pages feed the network: website and Instagram of a venue it has."""
+    from agenda import orgs
+    v = union25.parse_venue(VENUE)
+    assert v == {"name": "Sala El Tren", "city": "Granada", "province": "Granada",
+                 "instagram": "salatren", "web": "https://salaeltren.com"}
+    pages = {union25.VENUE_SITEMAP: "<loc>https://union25.org/sala/sala-el-tren/</loc>",
+             "https://union25.org/sala/sala-el-tren/": VENUE}
+    assert union25.crawl_venues(con, log=lambda *a: None, fetch=lambda u: (pages[u], u)) == 1
+    orgs.ensure_schema(con)
+    oid = orgs.upsert(con, "El Tren", "Granada", "venue", origin="event")
+    orgs.sync(con, log=lambda *a: None)
+    ch = {(t, v) for t, v in con.execute("SELECT type, value FROM channels WHERE org_id=?", (oid,))}
+    assert ("web", "https://salaeltren.com") in ch and ("instagram", "salatren") in ch

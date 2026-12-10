@@ -298,6 +298,24 @@ def sync(con, log=print) -> None:
             con.execute("UPDATE orgs SET fit=2, class_src='guide', classified_at=?, note=? WHERE id=?"
                         " AND class_src IS NULL", (time.time(), f"{g['type'] or 'Asociación'} de rock y metal"
                         f" ({g['city'] or g['province']}), en la Guía del Rock de Córdoba Rock.", oid))
+    # 7. union25's venue pages (union25.crawl_venues): their website and Instagram join the venue's
+    #    organisation when the network already has it (from its shows, step 5, or any other source), so
+    #    find_sites reads its agenda without a WebSearch. Not new orgs by themselves.
+    from .union25 import VENUES_SQL
+    con.executescript(VENUES_SQL)
+    for v in con.execute("SELECT * FROM u25_venues WHERE name<>'' AND province IS NOT NULL").fetchall():
+        oid = (by_channel(con, "web", v["web"]) or by_channel(con, "instagram", v["instagram"])
+               or by_name(con, norm(clean_name(v["name"]) or v["name"]), v["province"], name=v["name"]))
+        if oid is None:
+            continue
+        for t, val in (("web", v["web"]), ("instagram", v["instagram"])):
+            if val:
+                con.execute("INSERT OR IGNORE INTO channels(type, value, org_id) VALUES (?,?,?)", (t, val, oid))
+        con.execute("UPDATE orgs SET city=COALESCE(city, ?) WHERE id=?", (v["city"], oid))
+        if v["instagram"]:
+            from .db import add_account
+            if add_account(con, v["instagram"], "union25", "union25"):
+                con.execute("UPDATE accounts SET priority=3, guess='venue' WHERE username=?", (v["instagram"],))
     con.commit()
     _infer_origins(con)
 

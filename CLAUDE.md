@@ -195,7 +195,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   category styles and fit like conciertos.club's (`union25.STYLE`: trap/reggaeton 0, metal/punk 2, pop-rock 1).
   Its posters are taken (owner, same day: they're labelled "Cartel oficial evento", posters made to circulate,
   unlike conciertos.club's press photos): schema.org `image`, our own copy by `posters.fetch`, only for a show
-  without an image. Another step towards dropping conciertos.club (`cc_coverage`). **Entradium** answers
+  without an image. Its ~300 **venue pages** (`sala-sitemap.xml`, owner: "sí, hazlo") give each venue's town,
+  website and Instagram: read with code every 30 days (`union25.crawl_venues`, table `u25_venues`); `orgs.sync`
+  step 7 adds them as channels to the venue's org when the network already has it (never a new org by itself),
+  so `find_sites` reads its agenda without a WebSearch, and the Instagram goes to pending accounts at priority 3.
+  union25 names no promoters (its schema.org organizer is always itself). Another step towards dropping conciertos.club (`cc_coverage`). **Entradium** answers
   403 to us and to the in-app browser. **User agent and robots.txt**: a robots.txt that disallows ClaudeBot or
   anthropic-ai (La Ganzúa, Songkick, Bandsintown, DICE) keeps them out whatever our user agent: the content goes
   to Claude, and a new name to get past the rule would be evading it.

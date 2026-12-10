@@ -161,3 +161,58 @@ def crawl(con, log=print, limit: int = MAX_PAGES) -> dict:
         con.commit()
     log(f"  {NAME}: {len(urls)} conciertos próximos, {len(new)} páginas nuevas leídas → {n} eventos")
     return {"pages": len(new), "events": n}
+
+
+# --- its venue pages: website and Instagram of each venue (owner, 2026-12-10) ---------------------------
+# union25 keeps a page per venue (`sala-sitemap.xml`, ~300) with town, province, website and Instagram:
+# what `orgs.find_sites` otherwise looks for on Instagram bios or by WebSearch. Read with code every
+# VENUE_DAYS; `orgs.sync` adds those channels to the venue's organisation when the network already has it.
+VENUE_SITEMAP = "https://union25.org/sala-sitemap.xml"
+VENUE_DAYS = 30
+VENUES_SQL = """
+CREATE TABLE IF NOT EXISTS u25_venues (
+    url TEXT PRIMARY KEY, name TEXT, city TEXT, province TEXT, instagram TEXT, web TEXT, fetched REAL
+);
+"""
+
+
+def parse_venue(page: str) -> dict:
+    from .guide import province as norm_province
+    from .orgs import site_of
+    lines = listing_text(page).splitlines()
+    title = re.search(r"(?is)<title>(.*?)</title>", page)
+    name = re.sub(r"\s+en\s+[^|]+\|.*$", "", html.unescape(title[1])).strip() if title else ""
+    nxt = lambda lab: next((lines[i + 1].strip() for i, l in enumerate(lines[:-1]) if l.strip() == lab), "")
+    igs = [h.lower().rstrip(".") for h in re.findall(
+        r'href="https?://(?:www\.)?instagram\.com/([A-Za-z0-9_.]{2,30})/?["?]', page)]
+    ig = next((h for h in igs if h not in ("p", "reel", "explore") and not h.startswith("union25")), None)
+    web = nxt("Pagina web:") or nxt("Página web:")
+    return {"name": name, "city": nxt("Población:") or None,
+            "province": norm_province(re.sub(r"\s*\(.*\)$", "", nxt("Provincia:"))),
+            "instagram": ig,
+            "web": site_of(web) if web.startswith("http") else None}
+
+
+def crawl_venues(con, log=print, fetch=fetch) -> int:
+    con.executescript(VENUES_SQL)
+    got = fetch(VENUE_SITEMAP)
+    urls = re.findall(r"<loc>(https://union25\.org/sala/[^<]+)</loc>", got[0] if got else "")
+    n = 0
+    for u in urls:
+        r = con.execute("SELECT fetched FROM u25_venues WHERE url=?", (u,)).fetchone()
+        if r and time.time() - r[0] < VENUE_DAYS * 86400:
+            continue
+        try:
+            page = fetch(u)
+        except Exception as e:
+            log(f"    ✗ {u}: {type(e).__name__}: {e}")
+            continue
+        if not page:
+            continue
+        v = parse_venue(page[0])
+        con.execute("INSERT OR REPLACE INTO u25_venues VALUES (?,?,?,?,?,?,?)",
+                    (u, v["name"], v["city"], v["province"], v["instagram"], v["web"], time.time()))
+        con.commit()
+        n += 1
+    log(f"  {NAME} salas: {len(urls)} fichas, {n} leídas")
+    return n
