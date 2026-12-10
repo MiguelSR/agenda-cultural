@@ -183,7 +183,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **The Metal Family** (metalfamily.es/eventos, owner, 2026-12-10): metal shows in all Spain, ~6 months, in
   listings.txt (98 shows on the first read). **union25.org** (owner, same day): ~2,200 upcoming shows of all Spain,
   a page per show with schema.org MusicEvent and the town and date in its URL (sitemaps `concierto-sitemapN.xml`);
-  robots.txt allows us. Not read yet: one show added by hand (Segis + Kaos Urbano, El Tren). **Entradium** answers
+  robots.txt allows us. Read with code by `union25.py` (owner: "me parece buena idea"): upcoming pages from the
+  sitemaps (date in the URL), soonest first, each read once, 300 a day (5 s apart; the first ~2,200 took one
+  long manual run); labelled lines give venue, town, province, date, time; the headline the full bill; its style
+  category styles and fit like conciertos.club's (`union25.STYLE`: trap/reggaeton 0, metal/punk 2, pop-rock 1).
+  No images (an aggregator's). Another step towards dropping conciertos.club (`cc_coverage`). **Entradium** answers
   403 to us and to the in-app browser. **User agent and robots.txt**: a robots.txt that disallows ClaudeBot or
   anthropic-ai (La Ganzúa, Songkick, Bandsintown, DICE) keeps them out whatever our user agent: the content goes
   to Claude, and a new name to get past the rule would be evading it.

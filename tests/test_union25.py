@@ -1,0 +1,46 @@
+"""union25.org (owner, 2026-12-10): a page per show, read with code."""
+from agenda import db, union25
+
+PAGE = """<html><head><title>Segis + Kaos Urbano en Granada - Sala El Tren | Info y entradas</title></head><body>
+<h1>Conciert de Segismundo Toxicómano + Kaos Urbano en Sala El Tren (Granada) · 19 de febrero, 2099</h1>
+<p>27,5 €</p><h2>Segis + Kaos Urbano</h2><p>Punk/Ska/Post-punk</p>
+<p>Sala/recinto: Sala El Tren</p><p>Población: Granada</p><p>Provincia: Granada (Andalucía)</p>
+<p>Fecha: 19 de febrero, 2099</p><p>Hora: 8:00 pm</p></body></html>"""
+URL = "https://union25.org/concierto/segis-kaos-urbano-granada-19-febrero-2099/"
+
+
+def test_parse_a_show_page():
+    ev = union25.parse(PAGE, URL)
+    assert ev["date"] == "2099-02-19" and ev["time"] == "20:00"
+    assert ev["artists"] == ["Segismundo Toxicómano", "Kaos Urbano"]
+    assert (ev["venue"], ev["city"], ev["province"]) == ("Sala El Tren", "Granada", "Granada")
+    assert ev["genres"] == ["punk"] and ev["fit"] == 2 and ev["price"] == "27,5 €"
+
+
+def test_styles_and_dates():
+    assert union25.styles("Trap/Hip-hop/Rap/Reggaeton")[1] == 0
+    assert union25.styles("Metal/Heavy/Hard-rock") == (["metal"], 2)
+    assert union25.styles("Pop/rock/Indie/Alternativo")[1] == 1
+    assert union25.url_date("https://union25.org/concierto/hard-gz-madrid-18-diciembre-2026/") == "2026-12-18"
+    assert union25._time("12:30 am") == "00:30" and union25._time("9:00 pm") == "21:00"
+
+
+def test_crawl_reads_each_page_once(con):
+    pages = {union25.SITEMAP: '<loc>https://union25.org/concierto-sitemap1.xml</loc>',
+             "https://union25.org/concierto-sitemap1.xml": f"<loc>{URL}</loc>"
+                                                            "<loc>https://union25.org/concierto/x-granada-1-enero-2000/</loc>",
+             URL: PAGE}
+    fake = lambda u: (pages[u], u) if u in pages else None
+    union25.fetch, old = fake, union25.fetch
+    try:
+        assert union25.upcoming("2026-01-01", fetch=fake) == [URL]
+        import agenda.union25 as m
+        m.upcoming, up = (lambda today, fetch=fake: [URL]), m.upcoming
+        try:
+            assert union25.crawl(con, log=lambda *a: None)["events"] == 1
+            assert union25.crawl(con, log=lambda *a: None)["pages"] == 0
+        finally:
+            m.upcoming = up
+    finally:
+        union25.fetch = old
+    assert con.execute("SELECT title FROM events").fetchone()[0] == "Segismundo Toxicómano + Kaos Urbano"

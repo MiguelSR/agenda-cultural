@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, events, guide, ig, listings, orgs, posters, site, venues
+from . import budget, cc, classify, db, discover, events, guide, ig, listings, orgs, posters, site, union25, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -105,6 +105,7 @@ def main(argv=None) -> None:
     sub.add_parser("radar")
     v = sub.add_parser("venues"); v.add_argument("--force", action="store_true"); v.add_argument("--only")
     li = sub.add_parser("listings"); li.add_argument("--force", action="store_true")
+    u25 = sub.add_parser("union25"); u25.add_argument("--max", type=int, default=union25.MAX_PAGES)
     sub.add_parser("promoters")
     sub.add_parser("guide")
     sub.add_parser("images")
@@ -139,6 +140,8 @@ def main(argv=None) -> None:
         print(venues.resolve(con), "cuentas nuevas por búsqueda")
     elif a.cmd == "listings":
         print(listings.crawl(con, force=a.force))
+    elif a.cmd == "union25":
+        print(union25.crawl(con, limit=a.max))
     elif a.cmd == "orgs":
         orgs.sync(con); orgs.classify(con); orgs.status(con)
     elif a.cmd == "merge":
@@ -188,6 +191,7 @@ def main(argv=None) -> None:
                  ("carteles", lambda: (db.posters_from_posts(con), db.fix_images(con), posters.fetch(con),
                                        posters.prune(con))),
                  ("agendas de prensa", lambda: print(listings.crawl(con))),
+                 ("union25", lambda: print(union25.crawl(con))),
                  ("guía del rock", lambda: print(guide.crawl(con))),
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
                  ("web", lambda: (orgs.sync(con), explored(con), site.build(con)))]  # apart: a spent budget must not stop it
