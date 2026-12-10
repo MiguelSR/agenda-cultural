@@ -6,8 +6,9 @@ page says, in labelled lines, the venue, town, province, date, time and union25'
 headline names the bill in full ('Concierto de Segismundo Toxicómano + Kaos Urbano en Sala El Tren
 (Granada) · …'). The style category gives styles and fit, as conciertos.club's does (`cc.py`); tributes
 are vetoed by veto.txt like any other. Pages are read once (kept in `venue_pages`), soonest first, at
-most `MAX_PAGES` a day, 5 s apart (venues.fetch). Its pictures aren't taken: an aggregator's, like
-conciertos.club's.
+most `MAX_PAGES` a day, 5 s apart (venues.fetch). Its picture is the show's poster ("Cartel oficial
+evento", owner, 2026-12-10: take it), from the page's schema.org `image`; `posters.fetch` keeps our copy like
+any venue's. It only fills a show without an image (an Instagram post or venue page comes first).
 """
 from __future__ import annotations
 
@@ -91,6 +92,22 @@ def _time(s: str) -> str | None:
     return f"{h:02d}:{m[2]}"
 
 
+def image(page: str) -> str | None:
+    """The poster: schema.org MusicEvent's `image` (union25's own image host)."""
+    import json
+    for m in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', page, re.S):
+        try:
+            d = json.loads(m)
+        except ValueError:
+            continue
+        for x in d if isinstance(d, list) else [d]:
+            img = isinstance(x, dict) and x.get("image")
+            img = img.get("url") if isinstance(img, dict) else img[0] if isinstance(img, list) and img else img
+            if isinstance(img, str) and img.startswith("https://"):
+                return img
+    return None
+
+
 def parse(page: str, url: str) -> dict | None:
     """One show from its page: title, performers, venue, town, province, date, time, price, styles, fit."""
     from .guide import province as norm_province
@@ -117,7 +134,7 @@ def parse(page: str, url: str) -> dict | None:
         "date": date, "time": _time(_label(lines, "Hora")), "title": bill, "artists": artists,
         "venue": venue, "city": city or None, "province": prov, "genres": st, "fit": fit,
         "price": {"gratuito": "gratis"}.get((price or "").lower(), price),
-        "description": None,
+        "description": None, "image_url": image(page),
     }
 
 

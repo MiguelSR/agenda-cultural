@@ -5,7 +5,9 @@ PAGE = """<html><head><title>Segis + Kaos Urbano en Granada - Sala El Tren | Inf
 <h1>Conciert de Segismundo Toxicómano + Kaos Urbano en Sala El Tren (Granada) · 19 de febrero, 2099</h1>
 <p>27,5 €</p><h2>Segis + Kaos Urbano</h2><p>Punk/Ska/Post-punk</p>
 <p>Sala/recinto: Sala El Tren</p><p>Población: Granada</p><p>Provincia: Granada (Andalucía)</p>
-<p>Fecha: 19 de febrero, 2099</p><p>Hora: 8:00 pm</p></body></html>"""
+<p>Fecha: 19 de febrero, 2099</p><p>Hora: 8:00 pm</p>
+<script type="application/ld+json">{"@type": "MusicEvent", "image": "https://ik.imagekit.io/union25/Music/x/cartel"}</script>
+</body></html>"""
 URL = "https://union25.org/concierto/segis-kaos-urbano-granada-19-febrero-2099/"
 
 
@@ -15,6 +17,8 @@ def test_parse_a_show_page():
     assert ev["artists"] == ["Segismundo Toxicómano", "Kaos Urbano"]
     assert (ev["venue"], ev["city"], ev["province"]) == ("Sala El Tren", "Granada", "Granada")
     assert ev["genres"] == ["punk"] and ev["fit"] == 2 and ev["price"] == "27,5 €"
+    # owner, 2026-12-10: its poster is taken (our own copy, like any venue's)
+    assert ev["image_url"] == "https://ik.imagekit.io/union25/Music/x/cartel"
 
 
 def test_styles_and_dates():
