@@ -278,7 +278,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   shown shows** (`BUSY_VENUE`), whatever its fit, busiest first (`up`), 30 lookups a run; daily budgets
   raised to 25 first-time sites and 40 WebSearch. `status` shows `cc_coverage`: share of
   conciertos.club's upcoming shows that also came from another source (22% on 2026-12-05, 348 venues
-  queued). Drop conciertos.club when it reaches ~85%. Event venues with 2+ upcoming shown shows also
+  queued). The aim (owner, 2026-12-10) is not to drop conciertos.club but that the site
+  not depend on it: "fue un buen punto de inicio… pero no podemos ser simplemente un reflejo de ellos". Aim for
+  ~85% of its shows coming from elsewhere too. Event venues with 2+ upcoming shown shows also
   become orgs (`sync` step 5), so they enter that queue; what's left outside are mostly rooms of venues
   already in the network ("Razzmatazz 1", "La 2 de Apolo"), covered once the main venue's site is read.
 - **Phase 3 (2026-11-30): grow from what events name.** Co-organisers already enter through the
