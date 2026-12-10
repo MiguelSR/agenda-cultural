@@ -91,6 +91,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   las Motos, Copérnico, Antesala, Anunnaki's, Louie Louie were fit 0–1 too), and orgs classified from their events
   are judged without their vetoed shows (`orgs._events`: tributes, Candlelight).
   Las Novias (11 Dec, Oasis) was already shown; 'Lágrimas de Mermelada + Los Furtivos' isn't in any source we read.
+  Then (owner, 2026-12-10) two Zaragoza listings (`listings.txt`): **ZGZ en vivo** (zgzenvivo.es: its page is
+  built in JavaScript from `data/datos.json`, ~700 upcoming shows gathered from Aragón Musical, Zaragoza Heavy and
+  venues; read with code by `listings.json_listing`, one line per show; 568 shows on the first read). **Aragón en
+  Vivo** (aragonenvivo.com) left out: ZGZ en vivo already had its shows (`venues.PAGED` takes its '/página/2/' anyway).
+  **Songkick** (owner asked, same day): robots.txt disallows ClaudeBot, not a source.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.
@@ -156,6 +161,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Pilot run 2026-11-30: 170 pages → 145 events, 23 organisers (12 with handle, 8 new accounts);
   WebSearch found 0 of 11 handles (5 lookups per run now). No event links found at Industrial Copera,
   Sala Premier, Nazca, Wagon (agendas probably built with JavaScript); ZZ Pub's robots.txt forbids it;
+  **Industrial Copera**'s industrialcopera.com expired and is a parked domain for sale: its site is now
+  industrialcopera.net/programacion/ (owner, 2026-12-10; 46 shows, Los Enemigos, Parquesvr, La Pantera… were missing);
   Sala Riff's site fails certificate verification.
 
 - **Venue event pages without a date** (owner's list of missing shows, 2026-12-02): Barracudas' event
@@ -320,6 +327,10 @@ an afro party's poster): @salatren's "The Train Is Back" post had joined Avulsed
 to "Afrobeatz Party" by hand. **`db.fix_images`** (run by `build`): a show's image whose post doesn't
 name the show (a monthly agenda post, a post joined by mistake) gives way to the image of one of its
 Instagram posts that does; 30 changed on the first run.
+
+**A show without a town** (owner, 2026-12-10: 'Calle Andrés Pérez, 8', Málaga, had no town on its page): `site.fill_places`
+takes the town and province of other shows at the same venue (the most common, if one wins), else the announcing
+account's.
 
 **Tour posts that list only the support acts** (owner, 2026-12-05: "Kids of Rage + Acid Snot" was
 missing a band): @hfmncrew (a booking agency, not a band) posted "2027 Tour Dates" as lines like

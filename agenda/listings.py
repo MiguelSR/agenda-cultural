@@ -86,6 +86,30 @@ def chunks(text: str) -> list[str]:
     return out
 
 
+def json_listing(raw: str) -> str:
+    """A listing published as JSON (zgzenvivo.es' data/datos.json; owner, 2026-12-10): any list of records with
+    a date, one line each, upcoming only and in date order, so its chunks keep their hashes as days pass."""
+    today = dt.date.today().isoformat()
+    lines = set()
+
+    def walk(x):
+        if isinstance(x, dict):
+            if isinstance(x.get("date"), str) and (x.get("band") or x.get("title")) and not x.get("news"):
+                if x["date"] >= today:
+                    bill = " + ".join(b for b in (x.get("band") or x.get("title"), x.get("support")) if b)
+                    place = ", ".join(p for p in (x.get("venue"), x.get("city")) if p)
+                    style = " / ".join(s for s in (x.get("genre"), x.get("estilo")) if s)
+                    lines.add(" | ".join(p for p in (f"{x['date']} {x.get('time') or ''}".strip(), bill, place, style) if p))
+                return
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(json.loads(raw))
+    return "\n".join(sorted(lines))
+
+
 def next_page(page: str, url: str) -> str | None:
     """The link to the next page of a paginated listing ('?pag=3' on '?pag=2'), if any."""
     m = PAGED.search(url)
@@ -136,7 +160,8 @@ def crawl(con, log=print, force: bool = False) -> dict:
         if got is None:
             log(f"  · {s['name']}: robots.txt no permite {s['url']}")
             continue
-        parts = chunks(read_all(s["url"], got[0], log))
+        text = json_listing(got[0]) if s["url"].split("?")[0].endswith(".json") else read_all(s["url"], got[0], log)
+        parts = chunks(text)
         new = n_ev = 0
         for part in parts:
             key = f"{s['url']}#{hashlib.sha1(part.encode()).hexdigest()[:16]}"

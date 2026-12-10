@@ -157,3 +157,17 @@ def test_show_page_adds_to_calendar(site):
     # a past show: no buttons, no file
     assert "calendar.google.com" not in read(out, f"e/{F.eid(F.PAST)}.html")
     assert not (out / "e" / f"{F.eid(F.PAST)}.ics").exists()
+
+
+def test_show_without_town_takes_its_venues(con):
+    # owner, 2026-12-10: a show at 'Calle Andrés Pérez, 8' (Málaga) had no town anywhere on its page
+    import json
+    from agenda import site
+    src = json.dumps([{"type": "ig", "url": "https://www.instagram.com/p/x/", "account": "nobody"}])
+    for key, venue, city, prov in [("a", "Sala El Tren", "Granada", "Granada"), ("b", "Sala El Tren", None, None),
+                                   ("c", "Sitio Raro", None, None)]:
+        con.execute("INSERT INTO events (key, date, title, venue, city, province, fit, sources) VALUES (?,?,?,?,?,?,?,?)",
+                    (key, "2099-01-01", "X", venue, city, prov, 2, src))
+    site.fill_places(con)
+    got = {r["key"]: (r["city"], r["province"]) for r in con.execute("SELECT key, city, province FROM events")}
+    assert got["b"] == ("Granada", "Granada") and got["c"] == (None, None)

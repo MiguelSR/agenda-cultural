@@ -9,3 +9,8 @@ WebMetalExtremo | https://www.webmetalextremo.com/conciertos/
 Costa del Rock | https://directorio.costadelrock.es/concierto/
 # Owner, 2026-12-06: rock/metal agenda of all Spain, paginated (?pag=N); robots.txt allows us (not its ?ical=)
 Córdoba Rock | https://cordobarock.es/conciertos/
+# Zaragoza (owner, 2026-12-10): ZGZ en vivo gathers the city's agendas (Aragón Musical, Zaragoza Heavy, venues…);
+# its page is built in JavaScript from this file, read with code (listings.json_listing). robots.txt allows all.
+ZGZ en vivo | https://zgzenvivo.es/data/datos.json
+# Not Aragón en Vivo (aragonenvivo.com, owner, 2026-12-10): ZGZ en vivo already had its shows, and its list puts
+# the titles in <header>, which listing_text drops.

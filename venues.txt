@@ -4,7 +4,7 @@
 Granada | Planta Baja | https://plantabaja.club/agenda/ | salaplantabaja
 Granada | El Tren | https://salaeltren.com/agenda/ | salatren
 # Sala Riff (Granada): its site fails TLS verification (incomplete certificate chain), 2026-11-30
-Granada | Industrial Copera | https://industrialcopera.com/ |
+Granada | Industrial Copera | https://industrialcopera.net/programacion/ |  # owner, 2026-12-10: the .com expired (for sale)
 Granada | Sala Premier | https://salapremier.com/ | salapremiergranada
 Granada | Lemon Rock | https://lemonrockgranada.com/eventos/ | lemonrockgranada  # owner, 2026-12-03
 Málaga | La Trinchera | https://salatrinchera.com/category/proximos-eventos/ | salatrinchera

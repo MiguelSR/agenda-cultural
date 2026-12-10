@@ -21,15 +21,33 @@ TEMPLATE = ROOT / "agenda" / "templates" / "index.html"
 
 
 def fill_places(con) -> None:
-    """Events whose post didn't say where: take city/province from the announcing account."""
-    for r in con.execute("SELECT key, sources, city FROM events WHERE province IS NULL").fetchall():
-        for s in json.loads(r["sources"]):
-            a = s.get("account") and con.execute(
-                "SELECT city, province FROM accounts WHERE username=? AND province IS NOT NULL", (s["account"],)).fetchone()
-            if a:
-                con.execute("UPDATE events SET province=?, city=COALESCE(city, ?) WHERE key=?",
-                            (a["province"], a["city"], r["key"]))
-                break
+    """Events whose post didn't say where: take city/province from other shows at the same venue (owner,
+    2026-12-10: a show at 'Calle Andrés Pérez, 8' had no town at all), else from the announcing account."""
+    from collections import Counter
+    from .db import _key
+    known: dict[str, Counter] = {}
+    for r in con.execute("SELECT venue, city, province FROM events WHERE province IS NOT NULL AND province != ''"
+                         " AND venue IS NOT NULL"):
+        k = _key(r["venue"])
+        if len(k) >= 5:
+            known.setdefault(k, Counter())[(r["city"], r["province"])] += 1
+    for r in con.execute("SELECT key, venue, sources, city FROM events WHERE province IS NULL OR province = ''").fetchall():
+        place = None
+        c = known.get(_key(r["venue"]))
+        if c:
+            (top, n), *rest = c.most_common(2)
+            if not rest or n > rest[0][1]:
+                place = top
+        if not place:
+            for s in json.loads(r["sources"]):
+                a = s.get("account") and con.execute(
+                    "SELECT city, province FROM accounts WHERE username=? AND province IS NOT NULL", (s["account"],)).fetchone()
+                if a:
+                    place = (a["city"], a["province"])
+                    break
+        if place:
+            con.execute("UPDATE events SET province=?, city=COALESCE(NULLIF(city, ''), ?) WHERE key=?",
+                        (place[1], place[0], r["key"]))
     con.commit()
 
 

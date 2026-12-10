@@ -112,3 +112,19 @@ def test_share_image_keeps_posters_with_default_in_the_path():
     assert venues.share_image(page(apolo), apolo) == apolo
     for bad in ("https://a.es/img/logo.png", "https://a.es/default.jpg", "https://a.es/u/no-image.png"):
         assert venues.share_image(page(bad), bad) is None
+
+
+def test_json_listing_and_accented_pages():
+    # owner, 2026-12-10: zgzenvivo.es builds its agenda from a JSON file; aragonenvivo.com pages as /página/2/
+    import json
+    from agenda import listings
+    raw = json.dumps({"t": "x", "AG": [
+        {"date": "2099-12-18", "time": "20:00", "band": "LÁGRIMAS DE MERMELADA", "support": "Los Furtivos",
+         "venue": "La Casa del Loco", "city": "Zaragoza", "genre": "Garage Rock", "estilo": ""},
+        {"date": "2000-01-01", "band": "Old", "venue": "X", "city": "Zaragoza"},
+        {"date": "2099-12-19", "band": "Navidad", "venue": "Plaza", "city": "Zaragoza", "news": 1}]})
+    assert listings.json_listing(raw) == \
+        "2099-12-18 20:00 | LÁGRIMAS DE MERMELADA + Los Furtivos | La Casa del Loco, Zaragoza | Garage Rock"
+    page = '<a href="https://aragonenvivo.com/eventos/lista/p%C3%A1gina/2/">Siguiente</a>'
+    assert listings.next_page(page, "https://aragonenvivo.com/eventos/lista/") == \
+        "https://aragonenvivo.com/eventos/lista/p%C3%A1gina/2/"
