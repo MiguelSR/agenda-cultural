@@ -14,7 +14,8 @@ IMG = DATA / "img"
 SITE = Path(os.environ.get("AGENDA_SITE") or ROOT / "site")
 PACE_FILE = DATA / "ig_pace.json"
 
-USER_AGENT_CC = "AgendaCultural/0.1 (personal, non-commercial event digest)"
+# Says who we are, so a site can tell us apart and write to us (owner, 2026-12-10). Instagram isn't asked with it.
+USER_AGENT_CC = "AgendaUnderground/1.0 (+https://agendaunderground.es/; non-commercial concert agenda)"
 
 # Instagram: one profile request per account, at most one every IG_MIN_GAP seconds.
 IG_MIN_GAP = float(os.environ.get("AGENDA_IG_GAP", "90"))

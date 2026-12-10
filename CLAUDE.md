@@ -163,7 +163,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Sala Premier, Nazca, Wagon (agendas probably built with JavaScript); ZZ Pub's robots.txt forbids it;
   **Industrial Copera**'s industrialcopera.com expired and is a parked domain for sale: its site is now
   industrialcopera.net/programacion/ (owner, 2026-12-10; 46 shows, Los Enemigos, Parquesvr, La Pantera… were missing);
-  Sala Riff's site fails certificate verification.
+  Sala Riff's site fails certificate verification (an incomplete chain: since 2026-12-10 `agenda/__init__.py` uses
+  the system trust store, truststore, which completes it like a browser; its site isn't kept up to date, not read).
+  **User agent** (owner, 2026-12-10): `AgendaUnderground/1.0 (+https://agendaunderground.es/; …)` for every site we
+  read, so a webmaster can tell who we are; Instagram is still asked the way instaloader does.
+  **RocknRolla** (rocknrollagranada.es, 'no carga' on 2026-11-30) loads now: in venues.txt (owner's missing Granada
+  list, 2026-12-10). **Aliatar**'s agenda had Íñigo Quintero and Alba Reche once read again.
 
 - **Venue event pages without a date** (owner's list of missing shows, 2026-12-02): Barracudas' event
   pages carry only the title; the date is in the agenda's link text. That text goes with each page as
