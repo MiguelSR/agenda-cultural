@@ -625,6 +625,11 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   battery and Instagram didn't start until 10:48). The Red tab now says when the network was last
   explored (`runs.daily`, written by `daily` before the build, or the newest `orgs.found_at`).
   `run-daily.sh` wraps the run in `caffeinate -i -s` (no idle sleep; no system sleep on AC power).
+  **Catch-up** (owner, 2026-12-10: the Mac was off at 05:30, no run that day; launchd runs a job missed asleep
+  but skips one missed powered off): the plist has `RunAtLoad`, and `run-daily.sh` runs once a day: not before
+  05:30, not if today's log exists (written as soon as it starts; `--force` to run again). It also waits while
+  another `python -m agenda` runs (one writer at a time), up to 6 h. The plist must be copied to
+  ~/Library/LaunchAgents and reloaded (`launchctl bootout`/`bootstrap`) after a change.
 - **Two kinds of seed** (owner, 2026-12-02: tell apart the seeds the owner gave from the ones Claude
   found): `seed` = an Instagram account in seeds.txt (all the owner's), drawn in ink; `pick` = a venue
   of venues.txt (Claude picked the websites pilot, 2026-11-30) that isn't also an owner's seed, drawn

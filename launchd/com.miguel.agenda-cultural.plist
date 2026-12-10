@@ -5,6 +5,7 @@
   <key>Label</key><string>com.miguel.agenda-cultural</string>
   <key>ProgramArguments</key>
   <array><string>/bin/zsh</string><string>/Users/miguel/agenda-cultural/run-daily.sh</string></array>
+  <key>RunAtLoad</key><true/>
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>30</integer></dict>
   <key>StandardOutPath</key><string>/Users/miguel/agenda-cultural/logs/launchd.log</string>
