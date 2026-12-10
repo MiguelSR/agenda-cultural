@@ -78,6 +78,8 @@ Today is {today}. For each page (identified by url) extract:
    its date (many event pages leave it out).
    A venue's own event page is a show there on the date its listing or structured data gives, even
    when its text is the band's tour announcement naming other cities (El Tren's Non Servium page).
+   Only the show(s) the page itself is about: not the lists of other events many pages show around
+   it ("productos relacionados", "próximos eventos", the other dates of a cycle).
 """ + RULES + """
 2. promoters — who organises or presents the show, other than "{venue}" itself: promoters, booking
    agencies, collectives, labels, associations, festivals, cycles ("Serpiente Negra presenta…",

@@ -11,7 +11,7 @@ Granada | Lemon Rock | https://lemonrockgranada.com/eventos/ | lemonrockgranada 
 Málaga | La Trinchera | https://salatrinchera.com/category/proximos-eventos/ | salatrinchera
 Málaga | ZZ Pub | https://zzpub.es/ | zzpub
 Málaga | Sala Paris 15 | https://paris15.es/ |
-Málaga | La Cochera Cabaret | https://lacocheracabaret.com/ |
+Málaga | La Cochera Cabaret | https://lacocheracabaret.com/tipo-evento/musica/?events=next |  # owner, 2026-12-10: its music only (the whole programme is mostly comedy and theatre)
 Madrid | Wurlitzer Ballroom | https://wurlitzerballroom.com/ | wurlitzerballroom
 Madrid | Sala Copérnico | https://conciertoscopernico.com/ | sala_copernico_conciertos
 Madrid | Sala Nazca | https://www.salanazcaconciertos.com/ | sala_nazca

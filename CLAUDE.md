@@ -174,6 +174,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Non Servium page, 'Ene 23 2027' and the tour's first stops Girona and Santurtzi in the text, gave no show; its
   JSON-LD had the date). The prompt also says a venue's own event page is a show there even when the text is a
   band's tour announcement. El Tren's 29 empty pages were read again (the rest were past shows).
+- **Lists of other events on an event page** (owner, 2026-12-10, after M.I.N.D.S.'s poster on Pyramid Collective):
+  Planta Baja's "productos relacionados", Escenario Santander's other dates of a cycle… Claude took those shows
+  too and credited them to the wrong page (19 upcoming shows, sometimes its image). The prompt now says only the
+  page's own show(s); the wrong sources were dropped and those pages read again. Apolo's 'Nitsa + Astin' is
+  Apolo's own Instagram post announcing both club nights: left as it is. **La Cochera Cabaret**: its music
+  listing only (`/tipo-evento/musica/?events=next`; owner): the whole programme was mostly comedy and theatre.
 - **The Metal Family** (metalfamily.es/eventos, owner, 2026-12-10): metal shows in all Spain, ~6 months, in
   listings.txt (98 shows on the first read). **union25.org** (owner, same day): ~2,200 upcoming shows of all Spain,
   a page per show with schema.org MusicEvent and the town and date in its URL (sitemaps `concierto-sitemapN.xml`);
