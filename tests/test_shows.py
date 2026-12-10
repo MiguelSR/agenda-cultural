@@ -225,3 +225,15 @@ def test_cineforum_three_times_is_one():
     d = ev(title="Jam session: Rata", venue="La Nave", province="Málaga")
     e = ev(title="Jam session: Medalla", venue="La Nave", province="Málaga")
     assert not db.same_show(d, e)
+
+
+def test_one_letter_apart_at_one_venue_is_one_show():
+    # 'Jon Doe' (conciertos.club) and 'John Doe' (Córdoba Rock) at La Lolaina, Nigüelas (owner, 2026-12-10)
+    a = ev(title="Jon Doe", artists=["Jon Doe"], venue="La Lolaina", city="Nigüelas", province="Granada",
+           time="21:30", genres=["rock", "indie"])
+    b = ev(title="John Doe", artists=["John Doe"], venue="La Lolaina", city="Nigüelas", province="Granada",
+           time="21:30", genres=["punk"])
+    assert db.same_show(a, b)
+    # other bands the same night there stay apart
+    c = ev(title="Garnata", artists=["Garnata"], venue="La Lolaina", province="Granada", time="21:30")
+    assert not db.same_show(a, c)

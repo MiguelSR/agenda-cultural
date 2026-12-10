@@ -124,7 +124,10 @@ def _words(r) -> set[str]:
     names = json.loads(g("artists")) if isinstance(g("artists"), str) else (g("artists") or [])
     if FEST.search(g("title") or "") and all(_key(a) == _key((g("title") or "").split(":")[0]) for a in names):
         return set()
-    return {w for w in re.findall(r"[a-z0-9]{4,}", t)} - COMMON
+    words = {w for w in re.findall(r"[a-z0-9]{4,}", t)} - COMMON
+    if not words:  # 'Jon Doe' has no word of 4+ letters but is a name (owner, 2026-12-10): the whole name counts
+        words = {k for k in (_key(x) for x in [*names, g("title") or ""]) if len(k) >= 4} - COMMON
+    return words
 
 
 def _key(s: str | None) -> str:
@@ -265,12 +268,25 @@ def same_show(a, b) -> bool:
     if min(len(ha), len(hb)) >= 6 and (ha.startswith(hb) or hb.startswith(ha)) and \
             min(ha, hb, key=len) not in COMMON and _compatible(a, b):
         return True
+    # 'Jon Doe' ↔ 'John Doe' at La Lolaina (owner, 2026-12-10): one name spelt otherwise, same venue and night.
+    # Sources disagree on styles (rock/indie vs punk), so only the times must agree.
+    from difflib import SequenceMatcher
+    if min(len(ha), len(hb)) >= 5 and min(ha, hb, key=len) not in COMMON \
+            and SequenceMatcher(None, ha, hb).ratio() >= 0.85 and _same_time(a, b):
+        return True
     if wa and wb:
         return bool(wa & wb)
     # Without names to compare, the venue alone is weak evidence (owner, 2026-12-06: an Instagram post
     # of a techno night, extracted with only "SSF" as title, joined Saratoga's concert the same night
     # at El Tren and replaced its description). Not the same show if the styles or the times disagree.
     return _compatible(a, b)
+
+
+def _same_time(a, b) -> bool:
+    g = lambda r, k: r[k] if k in r.keys() else None
+    mins = lambda t: int(t[:2]) * 60 + int(t[3:5]) if t and len(t) >= 5 and t[2] == ":" else None
+    ta, tb = mins(g(a, "time")), mins(g(b, "time"))
+    return ta is None or tb is None or abs(ta - tb) <= 90
 
 
 def _compatible(a, b) -> bool:
