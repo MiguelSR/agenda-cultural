@@ -128,3 +128,9 @@ def test_json_listing_and_accented_pages():
     page = '<a href="https://aragonenvivo.com/eventos/lista/p%C3%A1gina/2/">Siguiente</a>'
     assert listings.next_page(page, "https://aragonenvivo.com/eventos/lista/") == \
         "https://aragonenvivo.com/eventos/lista/p%C3%A1gina/2/"
+
+
+def test_elementor_page_links():
+    # RocknRolla (Granada; owner, 2026-12-10): Elementor's '?e-page-c1a1d35=2' is its agenda's next page
+    from agenda import venues
+    assert venues.PAGED.search("https://rocknrollagranada.es/conciertos/?e-page-c1a1d35=2")[1] == "2"
