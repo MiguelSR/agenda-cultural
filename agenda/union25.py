@@ -36,14 +36,15 @@ STYLE = [
     (r"garage|rock and roll|rock&roll|rockabilly", ["rock"], 2),
     (r"experimental|noise", ["electronica"], 2),
     (r"tributo|versiones", ["otros"], 0),
-    (r"trap|reggaet|urbana|latin", ["hiphop"], 0),
+    (r"trap|reggaet|urbana|latin", ["hiphop"], 1),
     (r"hip.?hop|rap", ["hiphop"], 1),
     (r"electr|techno|house|dj", ["electronica"], 1),
     (r"jazz|blues|soul|funk|swing", ["jazz"], 1),
     (r"flamenco|copla", ["flamenco"], 1),
     (r"folk|cantautor|tradicional|country|americana", ["folk"], 1),
     (r"indie|alternativ|pop.?rock|rock", ["indie", "rock"], 1),
-    (r"pop|ligera|musical|cl[aá]sica|l[ií]rica|orquesta", ["otros"], 0),
+    (r"musical", ["otros"], 0),
+    (r"pop|ligera|cl[aá]sica|l[ií]rica|orquesta", ["otros"], 1),
 ]
 
 

@@ -55,7 +55,9 @@ RULES = """Rules:
 - venue/city/province: use the account context when the post doesn't say (a venue's own posts are at
   that venue). province must be one of the allowed Spanish provinces.
 - fit: 3 core underground (metal, hardcore, punk, DIY, CSA), 2 independent/niche (incl. flamenco,
-  jazz, experimental), 1 generalist, 0 mainstream pop / reggaeton / trap / tribute / nightclub party.
+  jazz, experimental, independent hip hop), 1 any other concert or DJ set, mainstream pop, urbana,
+  reggaeton and trap included, 0 only tribute/cover bands and what isn't a concert (comedy, theatre,
+  musicals, talks, workshops, themed disco/party nights with no named artist).
 - subgenres: the specific subgenres the text names or makes plain (grindcore, stoner, crust, black
   metal, techno, drum and bass, boom bap, free jazz…), lowercase, as people write them; [] if none.
   Don't guess them from band names you don't know.

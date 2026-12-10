@@ -36,8 +36,14 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   category and skipped the extraction rule (31 of 33 shown tributes). A mixed bill with a tribute
   ('Gato Ventura + Tributo a Extremoduro') is hidden whole.
   A change to veto.txt deploys on push.
-- Not wanted: big commercial pop, "música urbana" (reggaeton/trap), tributes/covers, party promoters.
-  Wanted: metal, hardcore punk, DIY, flamenco and any niche genre. This is the `fit` scale (0–3).
+- **Every concert shows except tributes** (owner, 2026-12-10: "quitemos la restricción de urban / hip hop… no
+  tiene sentido y nos puede dar quebraderos de cabeza editoriales. simplemente dejemos fuera los tributos").
+  `fit` 0 (hidden) is now only tribute/cover bands (and veto.txt) and what isn't a concert (comedy, theatre,
+  musicals, talks, workshops, themed party nights with no named artist); mainstream pop, urbana, reggaeton,
+  trap are fit 1 like any generalist show. 3 core scene, 2 independent/niche. Changed in the extraction rules
+  (`events.RULES`, shared by websites, listings, structured data), `config.CC_STYLE` and `union25.STYLE`; that
+  day 105 conciertos.club shows (hip-hop, urbana, pop, latin) and 227 more after Claude re-judged the other
+  hidden ones went to fit 1. The directory (orgs' fit, discovery) still favours the independent scene.
 - Owner's seed accounts and venues are in `seeds.txt` (La Trinchera, Planta Baja, CSA Las Vegas,
   Sala El Tren, Wurlitzer Ballroom, Copérnico). Málaga, Granada and Madrid matter most.
 - **Small festivals matter too** (owner, 2026-11-28: Alpujarrako, Almendra Rock, Huevo Rock, MolviRock,

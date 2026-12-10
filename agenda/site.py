@@ -69,7 +69,7 @@ def build(con, log=print) -> None:
         log(f"  {n} carteles cambiados por el de un post sobre ese concierto")
     since = (dt.date.today() - dt.timedelta(days=1)).isoformat()
     events, index = [], {}
-    # fit 0 (mainstream, tributes, party nights) is never shown: not shipped either (28% of the file)
+    # fit 0 (tributes, what isn't a concert) is never shown: not shipped either (28% of the file)
     from . import subgenres, posters
     from .pages import poster, PAGE_DAYS_BACK
     from . import pages as _pages

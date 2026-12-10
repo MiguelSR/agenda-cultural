@@ -18,7 +18,9 @@ def test_parse_a_show_page():
 
 
 def test_styles_and_dates():
-    assert union25.styles("Trap/Hip-hop/Rap/Reggaeton")[1] == 0
+    # owner, 2026-12-10: urbana and hip hop show like any other concert; tributes don't
+    assert union25.styles("Trap/Hip-hop/Rap/Reggaeton")[1] == 1
+    assert union25.styles("Versiones/Tributos")[1] == 0
     assert union25.styles("Metal/Heavy/Hard-rock") == (["metal"], 2)
     assert union25.styles("Pop/rock/Indie/Alternativo")[1] == 1
     assert union25.url_date("https://union25.org/concierto/hard-gz-madrid-18-diciembre-2026/") == "2026-12-18"

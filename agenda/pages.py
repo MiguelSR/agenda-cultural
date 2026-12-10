@@ -537,7 +537,7 @@ directorio. Se actualiza cada día.
   prensa musical como MariskalRock o Hellpress) y directorios de la escena como la Guía del Rock.
 - Una IA (Claude) extrae fecha, sala y cartel; cada concierto enlaza a su fuente original, que es la
   que manda. La red de salas y promotoras crece sola a partir de las que ya conoce.
-- Estilos: {styles}. Se excluye lo comercial (grandes giras pop, música urbana), tributos y fiestas.
+- Estilos: {styles}. Se excluyen los tributos y lo que no es un concierto.
 
 ## Páginas principales
 

@@ -76,7 +76,8 @@ STYLES: dict[str, str] = {
     "otros": "Otros",
 }
 
-# conciertos.club "estilo" → (styles, fit). fit 0 = mainstream/commercial (hidden by default).
+# conciertos.club "estilo" → (styles, fit). fit 0 is hidden: since 2026-12-10 (owner: "quitemos la restricción de
+# urban / hip hop… simplemente dejemos fuera los tributos") only tributes and musicals; every other concert shows.
 CC_STYLE = {
     "Metal/Rock duro": (["metal"], 2), "Punk/Hardcore": (["punk", "hardcore"], 2),
     "Post-Punk": (["postpunk"], 2), "Rock and roll/Garage": (["rock"], 2),
@@ -85,7 +86,7 @@ CC_STYLE = {
     "Electrónica": (["electronica"], 1), "Experimental": (["electronica"], 2),
     "Folk": (["folk"], 1), "Cantautores": (["folk"], 1), "Americana/Folk Rock/Country": (["folk", "rock"], 1),
     "Mestizaje/Fusión": (["otros"], 1), "Reggae/Ska": (["otros"], 1), "Soul/Funk": (["jazz"], 1),
-    "Hip-Hop": (["hiphop"], 0), "Urbana/Reggaeton/Trap": (["hiphop"], 0), "Pop": (["otros"], 0),
-    "Música ligera": (["otros"], 0), "Versiones/Tributos": (["otros"], 0), "Música Latina": (["otros"], 0),
+    "Hip-Hop": (["hiphop"], 1), "Urbana/Reggaeton/Trap": (["hiphop"], 1), "Pop": (["otros"], 1),
+    "Música ligera": (["otros"], 1), "Versiones/Tributos": (["otros"], 0), "Música Latina": (["otros"], 1),
     "Musicales/Teatro musical": (["otros"], 0), "Clásica": (["otros"], 1),
 }
