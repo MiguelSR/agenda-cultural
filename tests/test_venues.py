@@ -134,3 +134,12 @@ def test_elementor_page_links():
     # RocknRolla (Granada; owner, 2026-12-10): Elementor's '?e-page-c1a1d35=2' is its agenda's next page
     from agenda import venues
     assert venues.PAGED.search("https://rocknrollagranada.es/conciertos/?e-page-c1a1d35=2")[1] == "2"
+
+
+def test_event_page_structured_data_goes_with_its_text():
+    # El Tren's Non Servium page (owner, 2026-12-10): 'Ene 23 2027' and a tour's other cities in the text; the
+    # date is in its JSON-LD, so Claude gets it too
+    from agenda import venues
+    page = ('<script type="application/ld+json">{"@context":"https://schema.org","@type":"Event","name":"NON SERVIUM",'
+            '"startDate":"2027-01-23"}</script><p>Girona y Santurtzi</p>')
+    assert "NON SERVIUM, 2027-01-23" in venues._listing({}, "https://x/events/non-servium/", page)

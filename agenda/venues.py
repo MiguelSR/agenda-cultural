@@ -76,6 +76,8 @@ Today is {today}. For each page (identified by url) extract:
 1. events — the show(s) the page announces. Use the page url as "post". {venue_rule}
    "listing", when present, is how the agenda page lists that event: often the only place with
    its date (many event pages leave it out).
+   A venue's own event page is a show there on the date its listing or structured data gives, even
+   when its text is the band's tour announcement naming other cities (El Tren's Non Servium page).
 """ + RULES + """
 2. promoters — who organises or presents the show, other than "{venue}" itself: promoters, booking
    agencies, collectives, labels, associations, festivals, cycles ("Serpiente Negra presenta…",
@@ -504,7 +506,7 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
                 log(f"    ✗ {u}: {e}")
                 continue
             if got:
-                pages.append({"url": u, "listing": v.get("listing", {}).get(u, ""), "text": page_text(got[0]),
+                pages.append({"url": u, "listing": _listing(v, u, got[0]), "text": page_text(got[0]),
                               "image": share_image(got[0], u)})
         if v.get("inline_page"):  # re-read on every crawl: its content changes
             pages.append(v["inline_page"])
@@ -516,6 +518,22 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
         log(f"  {v['name']} ({v['province']}): {len(urls)} eventos en la agenda, {len(pages)} nuevos leídos"
             f" → {n_ev} eventos, {n_pr} menciones de promotoras")
     return stats
+
+
+def _listing(v: dict, url: str, page: str) -> str:
+    """How the agenda lists the page, plus the page's own structured data (owner, 2026-12-10: El Tren's
+    Non Servium page said 'Ene 23 2027' and named Girona and Santurtzi as the tour's first stops, and gave no
+    show; its JSON-LD had the date)."""
+    from . import structured
+    text = v.get("listing", {}).get(url, "")
+    try:
+        items = structured._jsonld(page)
+    except Exception:
+        items = []
+    for it in items[:3]:
+        bits = [it.get("title"), it.get("date"), it.get("time"), it.get("venue")]
+        text += " | datos estructurados de la página: " + ", ".join(b for b in bits if b)
+    return text.strip(" |")
 
 
 def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int]:

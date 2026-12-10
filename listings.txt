@@ -14,3 +14,5 @@ Córdoba Rock | https://cordobarock.es/conciertos/
 ZGZ en vivo | https://zgzenvivo.es/data/datos.json
 # Not Aragón en Vivo (aragonenvivo.com, owner, 2026-12-10): ZGZ en vivo already had its shows, and its list puts
 # the titles in <header>, which listing_text drops.
+# Owner, 2026-12-10: The Metal Family's agenda of metal shows in all Spain, one page to ~6 months ahead; robots.txt allows all.
+The Metal Family | https://metalfamily.es/eventos/

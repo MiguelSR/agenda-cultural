@@ -170,6 +170,17 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   **RocknRolla** (rocknrollagranada.es, 'no carga' on 2026-11-30) loads now: in venues.txt (owner's missing Granada
   list, 2026-12-10). **Aliatar**'s agenda had Íñigo Quintero and Alba Reche once read again.
 
+- **An event page's own structured data goes with its text** (`venues._listing`; owner, 2026-12-10: El Tren's
+  Non Servium page, 'Ene 23 2027' and the tour's first stops Girona and Santurtzi in the text, gave no show; its
+  JSON-LD had the date). The prompt also says a venue's own event page is a show there even when the text is a
+  band's tour announcement. El Tren's 29 empty pages were read again (the rest were past shows).
+- **The Metal Family** (metalfamily.es/eventos, owner, 2026-12-10): metal shows in all Spain, ~6 months, in
+  listings.txt (98 shows on the first read). **union25.org** (owner, same day): ~2,200 upcoming shows of all Spain,
+  a page per show with schema.org MusicEvent and the town and date in its URL (sitemaps `concierto-sitemapN.xml`);
+  robots.txt allows us. Not read yet: one show added by hand (Segis + Kaos Urbano, El Tren). **Entradium** answers
+  403 to us and to the in-app browser. **User agent and robots.txt**: a robots.txt that disallows ClaudeBot or
+  anthropic-ai (La Ganzúa, Songkick, Bandsintown, DICE) keeps them out whatever our user agent: the content goes
+  to Claude, and a new name to get past the rule would be evading it.
 - **Venue event pages without a date** (owner's list of missing shows, 2026-12-02): Barracudas' event
   pages carry only the title; the date is in the agenda's link text. That text goes with each page as
   `listing`. Pages that gave 0 events were forgotten so they're read again with it.
