@@ -147,6 +147,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **Adaptive refresh** (`refresh` in `__main__.py`): ~1.75 min per account, so tracked accounts are
   re-fetched daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly.
   Bands are never refreshed (discovery only).
+  When more are due than the daily 150, the owner's seeds and promoters/festivals go first, then the most
+  overdue (owner, 2026-12-11: Cavernal's 'Simón del Desierto + Luciérnaga' wasn't there: 272 accounts were due
+  on 12-10, the network having grown with union25's and Guía del Rock's venues, and Cavernal, only hours
+  overdue, waited behind weekly venues).
 
 **Other sources**
 - conciertos.club: province pages have schema.org microdata. Granada and Sevilla redirect to

@@ -33,10 +33,13 @@ def seed(con) -> None:
 def refresh(con, max_fetch: int) -> None:
     """Re-fetch tracked accounts (relevant promoters/venues/collectives/festivals/media, and seeds) when
     due: daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly.
-    Bands are not refreshed: they only serve discovery, and venues/promoters announce their shows."""
+    Bands are not refreshed: they only serve discovery, and venues/promoters announce their shows.
+    When more are due than `max_fetch`, the owner's seeds and promoters/festivals go first (they announce
+    shows that may be nowhere else; owner, 2026-12-11: Cavernal's new show waited while 272 were due),
+    then the most overdue."""
     now = time.time()
     rows = con.execute(
-        "SELECT username, last_fetched, last_post FROM accounts WHERE status='ok' AND (source='seed' OR"
+        "SELECT username, last_fetched, last_post, source, kind FROM accounts WHERE status='ok' AND (source='seed' OR"
         " (fit>=2 AND country='ES' AND kind IN ('promoter','venue','collective','festival','media')))").fetchall()
     due = []
     for r in rows:
@@ -44,7 +47,8 @@ def refresh(con, max_fetch: int) -> None:
         every = 20 * 3600 if age < 10 * 86400 else 3 * 86400 if age < 45 * 86400 else 7 * 86400
         overdue = now - (r["last_fetched"] or 0) - every
         if overdue >= 0:
-            due.append((-overdue, r["username"]))
+            first = r["source"] == "seed" or r["kind"] in ("promoter", "festival")
+            due.append(((not first, -overdue), r["username"]))
     due.sort()
     # accounts whose post has the poster a show should show, but its link expired before we kept a copy
     # (db.fix_images): first, at most 30 a day; a new fetch brings new links for its latest 12 posts
@@ -52,7 +56,7 @@ def refresh(con, max_fetch: int) -> None:
     want = [r[0] for r in con.execute("SELECT p.username FROM poster_refetch p JOIN accounts a ON"
                                       " a.username=p.username WHERE a.status='ok' AND COALESCE(a.last_fetched, 0)"
                                       " < p.at ORDER BY p.at LIMIT 30")]
-    due = [(0, u) for u in want] + [d for d in due if d[1] not in want]
+    due = [((False, 0), u) for u in want] + [d for d in due if d[1] not in want]
     con.execute("DELETE FROM poster_refetch")
     print(f"cuentas seguidas: {len(rows)}; toca revisar {len(due)} ({len(want)} por carteles caducados);"
           f" se revisan {min(len(due), max_fetch)}")
