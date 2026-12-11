@@ -150,6 +150,45 @@ def split_bill(arts) -> list[str]:
     return [p.strip() for a in (arts or []) for p in BILL.split(a or "") if p.strip()]
 
 
+# The night's, party's or cycle's name given as a performer next to the real ones (owner, 2026-12-11:
+# 'Pull Up Crew' at Inferno, Jaén, the night's name, shown as a band beside its line-up)
+NIGHT = re.compile(r"^(?:noche|fiesta|especial|ciclo)\b|\b(?:party|weekend|fiesta(?: de)? presentaci[oó]n)$"
+                   r"|^jam session$", re.I)
+
+
+def event_name(title: str | None, artists) -> tuple[str | None, list[str]]:
+    """Performers without the event's own name, and the title with that name in front ('Noche Punk:
+    Alberta + Recreo'). A performer 'Ciclo X: A, B' is the cycle's name and its bill; a performer that
+    reads as a night's name ('Noche …', '… Party', 'Aupa Lumbreiras Fiesta Presentación') goes when
+    others are named. Names like 'Pull Up Crew' can't be told from a band: the extraction rules cover them."""
+    arts = split_bill(artists)
+    name, out = None, []
+    dj = lambda a: re.sub(r"^dj", "", _key(a))  # 'DJ Mata' = 'Mata'
+    for a in arts:
+        head, sep, tail = a.partition(": ")
+        names = [x.strip(" .…") for x in re.split(r",\s*|\s+\+\s+", tail) if x.strip(" .…")] if sep else []
+        others = {dj(x) for x in arts if x != a}
+        # a list after the colon, or names the bill already has; not 'Wicked: El Musical'
+        if head.strip() and (len(names) > 1 or (names and all(dj(x) in others for x in names))):
+            name = name or head.strip()
+            out += names
+        else:
+            out.append(a)
+    if len(out) > 1:
+        keep = [a for a in out if not NIGHT.search(a.strip())]
+        if keep and len(keep) < len(out):
+            name = name or next(a for a in out if NIGHT.search(a.strip()))
+            out = keep
+    seen, uniq = set(), []
+    for a in out:
+        if dj(a) and dj(a) not in seen:
+            seen.add(dj(a))
+            uniq.append(a)
+    if uniq == arts or not uniq:
+        return title, arts
+    return (f"{name}: {' + '.join(uniq)}" if name else title), uniq
+
+
 def _pkey(name: str) -> str:
     """A performer's key without a leading article: 'Les Testarudes' = 'Testarudes' (owner, 2026-12-08),
     'Los Saxos del Averno' = 'Saxos de la Verno'."""
@@ -446,9 +485,11 @@ def dedupe_events(con) -> int:
     """Join upcoming events that `upsert_event` would join today (rules improve; order of arrival
     matters): the one with more non-conciertos.club sources is kept, the other's sources move to it.
     Passes repeat while something joins: a joined show has a fuller bill that may match a third one."""
-    for key, arts in con.execute("SELECT key, artists FROM events WHERE artists LIKE '% + %'").fetchall():
-        con.execute("UPDATE events SET artists=? WHERE key=?",
-                    (json.dumps(split_bill(json.loads(arts)), ensure_ascii=False), key))
+    for key, title, arts in con.execute("SELECT key, title, artists FROM events WHERE artists LIKE '% + %'"
+                                        " OR artists LIKE '%: %' OR date >= date('now')").fetchall():
+        t, a = event_name(title, json.loads(arts or "[]"))
+        if a != json.loads(arts or "[]"):
+            con.execute("UPDATE events SET title=?, artists=? WHERE key=?", (t, json.dumps(a, ensure_ascii=False), key))
     total = 0
     for _ in range(5):
         n = _dedupe_pass(con)
@@ -513,7 +554,8 @@ def upsert_event(con, ev: dict, source: dict) -> None:
     if vetoed(ev.get("title"), ev.get("artists")):
         ev = {**ev, "fit": 0}
     if ev.get("artists"):
-        ev = {**ev, "artists": split_bill(ev["artists"])}
+        title, arts = event_name(ev.get("title"), ev["artists"])
+        ev = {**ev, "title": title, "artists": arts}
     row = con.execute("SELECT sources, description, image_url, time, price, tags FROM events WHERE key=?",
                       (ev["key"],)).fetchone()
     if row is None and (ev.get("venue") or ev.get("artists")):

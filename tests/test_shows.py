@@ -267,3 +267,22 @@ def test_venue_words_in_another_order_and_a_cycle_without_bands():
     c = {"date": "2026-12-11", "time": "18:00", "title": "Tardes de Dixieland", "artists": [],
          "venue": "Clasijazz (Port of Spain)", "city": "Almería", "province": "Almería", "genres": ["jazz"]}
     assert not db.same_show(c, {**c, "title": "Mini Jam", "artists": ["Mini Jam"], "venue": "Clasijazz Café"})
+
+
+def test_event_name_is_not_a_performer():
+    # owner, 2026-12-11: 'Pull Up Crew' (the night's name at Inferno, Jaén) shown as a band beside its line-up.
+    # The extraction rules say so to Claude; code drops what reads plainly as a night's name.
+    from agenda.events import RULES
+    assert "Pull Up Crew: Looeegee + Arrítmico + O-Live" in RULES
+    t, a = db.event_name("Alberta + Recreo + Noche Punk: Alberta, Recreo",
+                         ["Alberta", "Recreo", "Noche Punk: Alberta, Recreo"])
+    assert (t, a) == ("Noche Punk: Alberta + Recreo", ["Alberta", "Recreo"])
+    t, a = db.event_name("x", ["Little Victor", "Spunyboys", "BIG DUCKTAIL'S PARTY WEEKEND"])
+    assert (t, a) == ("BIG DUCKTAIL'S PARTY WEEKEND: Little Victor + Spunyboys", ["Little Victor", "Spunyboys"])
+    t, a = db.event_name("Metal Orange Fest", ["Metal Orange Fest: Sworn, Balmog, Orthodoxy..."])
+    assert a == ["Sworn", "Balmog", "Orthodoxy"] and t == "Metal Orange Fest: Sworn + Balmog + Orthodoxy"
+    assert db.event_name("Mata + Kennah", ["Mata", "Kennah", "Welcome 2027: DJ Mata, DJ Kennah"])[1] == ["Mata", "Kennah"]
+    # left alone: a show's subtitle, a band alone, a band with 'Noche'/'Night' inside its name
+    for arts in (["Wicked: El Musical"], ["Charlotte Blues Band: Estrellas del Soul"], ["JUST A BLUES NIGHT"],
+                 ["Nano y Los Clientes de la Noche", "Edguy"], ["The Night Flight Orchestra", "Amon Amarth"]):
+        assert db.event_name("t", arts) == ("t", arts)

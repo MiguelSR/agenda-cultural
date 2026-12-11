@@ -64,6 +64,10 @@ RULES = """Rules:
 - price like "10 €", "gratis", "socios", or ''. artists: real performer names, not handles: turn
   "@wearenoviembre" into "Noviembre" when the post makes the name clear; otherwise the handle without @.
 - title: the bill as people would say it ("Liturgy + Simón del Desierto"), not a description.
+- artists are only who plays. The name of the night, party, cycle, festival or the crew/collective
+  presenting it is not a performer when the post names a line-up ("PULL UP CREW — UK RAVE CULTURE …
+  LINE UP: Looeegee, Arrítmico, O-Live"): title "Pull Up Crew: Looeegee + Arrítmico + O-Live",
+  artists only the three. With no line-up named, the title alone, artists [].
 - A bill that starts with "+" ("15/01 || MADRID @ Sala Nazca + MALDITA + PIT BEEF") lists only the
   support acts: the headliner is the act on tour, often named only on the poster (a booking agency
   announcing "2027 Tour Dates" without the band's name). Put the headliner first in title and artists.
