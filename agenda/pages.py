@@ -160,8 +160,8 @@ ul.provs a{color:var(--ink);text-decoration:none;font-weight:700}ul.provs a:hove
 # Archivo (variable width) is the site's type: condensed heavy for titles and dates. One stylesheet, one
 # woff2 for Latin; text shows in the system font until it arrives.
 # The night/day choice made on the home page (agenda.theme), applied before the CSS.
-THEME = ('<script>try{const t=JSON.parse(localStorage.getItem("agenda.theme"));'
-         'if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>')
+THEME = ('<script>try{const t=JSON.parse(localStorage.getItem("agenda.theme"));'  # night by default (owner, 2026-12-11)
+         'if(t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>')
 FONTS = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">')
 
@@ -244,7 +244,7 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     url = f"{SITE_URL}e/{page_id(r['key'])}"
     title = title or title_of(r)
     prov = r["province"]
-    img = poster(r["image_url"]) or SITE_URL + "og-riso.png"
+    img = poster(r["image_url"]) or SITE_URL + "og-noche.png"
     place_ = {"@type": "Place", "name": r["venue"] or r["city"] or prov,
               "address": {"@type": "PostalAddress", "addressLocality": r["city"] or "",
                           "addressRegion": prov or "", "addressCountry": "ES"}}
@@ -327,7 +327,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
         f'<span class="m">{e(place(o))}</span></span></li>' for o in others)
     day = day_short(r["date"])
     return f"""<!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -344,7 +344,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <meta property="og:url" content="{e(url)}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc[:300])}">
-<meta property="og:image" content="{e(img or SITE_URL + 'og-riso.png')}">
+<meta property="og:image" content="{e(img or SITE_URL + 'og-noche.png')}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>
 {_page_ld(url, upd.isoformat(timespec="seconds"))}{crumbs}{THEME}{FONTS}<style>{CSS}</style>
@@ -387,7 +387,7 @@ def short(s: str, n: int = 158) -> str:
 
 def _head(title: str, desc: str, url: str, extra: str = "") -> str:
     return f"""<!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -403,7 +403,7 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 <meta property="og:url" content="{e(url)}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
-<meta property="og:image" content="{SITE_URL}og-riso.png">
+<meta property="og:image" content="{SITE_URL}og-noche.png">
 <meta name="twitter:card" content="summary_large_image">
 {extra}{THEME}{FONTS}<style>{CSS}</style>
 </head>

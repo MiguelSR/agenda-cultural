@@ -42,7 +42,7 @@ def test_event_ld_times_end_and_fallback_image():
     ld = pages.event_ld(row())
     assert ld["startDate"] == "2026-12-06T21:00+01:00"   # Madrid's offset
     assert ld["endDate"] == "2026-12-07T00:00+01:00"     # estimate: start + 3 h
-    assert ld["image"] == ["https://agendaunderground.es/og-riso.png"]
+    assert ld["image"] == ["https://agendaunderground.es/og-noche.png"]
     assert ld["organizer"]["name"] == "El Tren"          # no organisers known: the venue hosts it
     assert [p["name"] for p in ld["performer"]] == ["Avulsed", "Carnation"]
     assert ld["description"].startswith("Concierto: Avulsed + Carnation en El Tren")   # Search Console, 2026-12-07

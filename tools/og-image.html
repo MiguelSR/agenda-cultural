@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- The link-preview image (site/og-*.png, 1200×630): open with ?dark for the night version and screenshot at
+     1200×630 (tools/og-image.py does it). Same inks as the site's tokens. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+:root { --bg: #f1f1ec; --ink: #1c2b6e; --muted: #5b6491; --pink: #ff4aa5; --on-pink: #1c2b6e; }
+:root.dark { --bg: #101639; --ink: #eef0ff; --muted: #a5acd8; --pink: #ff5cb0; --on-pink: #101639; }
+html, body { margin: 0; width: 1200px; height: 630px; background: var(--bg); overflow: hidden; }
+body { position: relative; font-family: Archivo, sans-serif; color: var(--ink); }
+.rule { position: absolute; left: 80px; right: 80px; top: 72px; height: 7px; background: var(--ink); }
+.big { position: absolute; left: 80px; font: 900 158px/1 Archivo; font-stretch: 65%; text-transform: uppercase; letter-spacing: .005em; }
+.a { top: 134px; }
+.u { top: 278px; left: 80px; color: var(--on-pink); background: var(--pink); padding: 8px 26px 2px 56px; margin-left: 0;
+     transform: rotate(-1.5deg); transform-origin: left top; box-shadow: 16px 16px 0 var(--ink); width: 990px; box-sizing: border-box; }
+.sub { position: absolute; left: 80px; top: 506px; font: 700 33px/1.2 Archivo; }
+.url { position: absolute; left: 80px; top: 562px; font: 400 26px/1.2 Archivo; color: var(--muted); }
+</style></head>
+<body><div class="rule"></div><div class="big a">Agenda</div><div class="big u">Underground</div>
+<div class="sub">Conciertos independientes y underground en España</div><div class="url">agendaunderground.es</div>
+<script>if (location.search.includes("dark")) document.documentElement.classList.add("dark");</script>
+</body></html>

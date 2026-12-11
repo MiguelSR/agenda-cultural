@@ -53,7 +53,7 @@ def test_home_seo(site):
     h = read(out, "index.html")
     assert "<title>Agenda underground: conciertos independientes en España</title>" in h
     assert '<link rel="canonical" href="https://agendaunderground.es/">' in h
-    assert 'og:image" content="https://agendaunderground.es/og-riso.png"' in h
+    assert 'og:image" content="https://agendaunderground.es/og-noche.png"' in h
     assert 'name="google-site-verification"' in h
     assert ld(h)[0]["@type"] == "WebSite" and ld(h)[0]["dateModified"]
     for tag in ("<header", "<footer"):  # Google's snippet must not be the header, filters or footer
@@ -100,7 +100,7 @@ def test_show_page(site):
 def test_show_without_poster_uses_the_preview_image(site):
     _, out, _ = site
     h = read(out, f"e/{F.eid(F.JAZZ)}.html")
-    assert 'og:image" content="https://agendaunderground.es/og-riso.png"' in h
+    assert 'og:image" content="https://agendaunderground.es/og-noche.png"' in h
     ev = next(x for x in ld(h) if x["@type"] == "MusicEvent")
     assert ev["offers"]["availability"] == "https://schema.org/SoldOut"
 
@@ -139,7 +139,7 @@ def test_robots_and_llms(site):
     assert llms.startswith("# Agenda underground") and "granada/" in llms
 
 
-@pytest.mark.parametrize("asset", ["og-riso.png", "og.png", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"])
+@pytest.mark.parametrize("asset", ["og-noche.png", "og-riso.png", "og.png", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"])
 def test_preview_images_and_icons_exist(site, asset):
     _, out, _ = site
     assert (out / asset).stat().st_size > 0

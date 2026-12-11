@@ -520,7 +520,8 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
 - **Look** (owner, 2026-12-06, redesign with the frontend-design skill): a two-ink risograph print. Text in riso
   blue `#1c2b6e` on cool paper `#f1f1ec`; fluorescent pink `#ff4aa5` is the second ink (the logo's box, giant day
   numbers, active tab, link underlines, hard offset shadows), never text on paper. Dark mode: the same on navy
-  `#101639`; it follows the system until the moon/sun button next to the language one is used (owner,
+  `#101639`, the default since 2026-12-11 (owner: "me gusta más"; `<html data-theme="dark">` on every page);
+  before, it followed the system until the moon/sun button next to the language one is used (owner,
   2026-12-06): the choice is `agenda.theme` in localStorage, set as `data-theme` by a head script before the
   CSS on the home and every static page (`pages.THEME`); only the home page has the button. Type: Archivo from Google Fonts (one variable-width file), condensed heavy for logo, days, times,
   titles. Desktop (≥1000 px): filters in a sticky sidebar, each day's number sticks in a gutter beside its shows;
@@ -715,8 +716,9 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   Show pages link their bands ("Más fechas de …"). Every generated page carries a schema.org
   `BreadcrumbList` (Agenda › provincia › página). Past shows stay `noindex` (QConciertos keeps them).
 - **Link previews and basic SEO** (owner, 2026-12-05): description, canonical, Open Graph +
-  `twitter:card` with `site/og-riso.png` (1200×630, the riso logo; drawn in a canvas with Archivo on
-  2026-12-06), favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, same look), a schema.org
+  `twitter:card` with `site/og-noche.png` (1200×630, the riso logo on the night colours, owner 2026-12-11;
+  `tools/og-image.py dark|light <file>` draws it from `tools/og-image.html`; `og-riso.png`, the day one of
+  2026-12-06, stays for old links), favicon (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, same look), a schema.org
   `WebSite`. Show pages without a poster use it too. **A new preview image gets a new file name**: WhatsApp
   and Facebook cache previews by URL (owner kept seeing the old dark one); `og.png` stays as a copy for old
   references. A link already shared keeps its old preview in WhatsApp; a new one (or `?v=2`) gets the new. Still to do if wanted: static pages per province/venue + sitemap,

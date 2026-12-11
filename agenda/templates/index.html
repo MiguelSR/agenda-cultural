@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,13 +20,13 @@
 <meta property="og:url" content="https://agendaunderground.es/">
 <meta property="og:title" content="Agenda underground">
 <meta property="og:description" content="Conciertos independientes y underground en España: salas pequeñas, centros sociales y espacios autogestionados. Actualizado cada día.">
-<meta property="og:image" content="https://agendaunderground.es/og-riso.png">
+<meta property="og:image" content="https://agendaunderground.es/og-noche.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Agenda underground: conciertos independientes y underground en españa">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Agenda underground", "url": "https://agendaunderground.es/", "inLanguage": ["es", "en"], "description": "Agenda diaria de conciertos independientes y no comerciales en España: salas pequeñas, centros sociales, espacios autogestionados y promotoras independientes. De metal y punk a hip hop, jazz, electrónica o flamenco. Filtra por provincia, estilo y fechas."}</script>
-<script>try { const t = JSON.parse(localStorage.getItem("agenda.theme")); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch {}</script>
+<script>try { const t = JSON.parse(localStorage.getItem("agenda.theme")); if (t === "light") document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
 /* Look (2026-12-06): a two-ink risograph print. All text in riso blue on cool paper; fluorescent pink is
    the second ink (the logo's box, giant day numbers, active tab, underlines). Posters are pink/blue duotones, in colour on hover.
@@ -618,8 +618,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   $("lang").textContent = T.otherShort; $("lang").title = T.other; $("lang").setAttribute("aria-label", T.other);
   $("lang").onclick = () => { try { localStorage.setItem("agenda.lang", JSON.stringify(LANG === "en" ? "es" : "en")); } catch {}
     location.reload(); };
-  // Night / day (owner, 2026-12-06): follows the system until chosen here; the choice is kept in
-  // agenda.theme and read before the CSS (head script) here and on the static pages.
+  // Night / day (owner, 2026-12-06): night by default (owner, 2026-12-11: <html data-theme="dark">); the choice
+  // is kept in agenda.theme and read before the CSS (head script) here and on the static pages.
   const darkMQ = matchMedia("(prefers-color-scheme: dark)");
   const isDark = () => (document.documentElement.dataset.theme || (darkMQ.matches ? "dark" : "light")) === "dark";
   const MOON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z" fill="currentColor"/></svg>';

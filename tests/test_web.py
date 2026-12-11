@@ -297,9 +297,11 @@ def test_native_controls_follow_the_theme(site, desktop):
 
 def test_theme_button_persists_across_pages(site, page):
     p = home(page, site[0])
-    dark = p.evaluate("matchMedia('(prefers-color-scheme: dark)').matches")
+    # night by default, whatever the system says (owner, 2026-12-11)
+    assert p.evaluate("document.documentElement.dataset.theme") == "dark"
+    assert p.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(16, 22, 57)"
     p.click("#theme")
-    want = "light" if dark else "dark"
+    want = "light"
     assert p.evaluate("document.documentElement.dataset.theme") == want
     assert json.loads(p.evaluate("localStorage.getItem('agenda.theme')")) == want
     home(p, site[0])
