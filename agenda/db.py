@@ -274,6 +274,12 @@ def same_show(a, b) -> bool:
     if min(len(ha), len(hb)) >= 5 and min(ha, hb, key=len) not in COMMON \
             and SequenceMatcher(None, ha, hb).ratio() >= 0.85 and _same_time(a, b):
         return True
+    # 'DJ Ruidosa' ↔ 'Ruidos S.A. (DJ set)' at Lemon Rock, both at 23:45 (owner, 2026-12-11): a performer spelt
+    # otherwise ('ruidosa' ↔ 'ruidossa'), same venue and the very same time, both given.
+    t = lambda r: r["time"] if "time" in r.keys() else None
+    if t(a) and t(a) == t(b) and any(min(len(x), len(y)) >= 5 and SequenceMatcher(None, x, y).ratio() >= 0.85
+                                    for x in _performers(a) for y in _performers(b)):
+        return True
     if wa and wb:
         return bool(wa & wb)
     # Without names to compare, the venue alone is weak evidence (owner, 2026-12-06: an Instagram post

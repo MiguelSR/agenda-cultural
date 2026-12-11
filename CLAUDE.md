@@ -366,6 +366,9 @@ Lolaina the same night stayed two: one letter apart, styles disagreeing. Now one
 (≥ 0.85 similar) at the same venue is one show if the times agree. And a name with no word of 4+ letters
 ('Jon Doe', 'M.I.N.D.S.') counts as a name (`db._words`), not as name-less: M.I.N.D.S. (17:00) had joined
 Pyramid Collective's DJ session at Planta Baja the same night and given it its poster. Split by hand.
+Then (owner, 2026-12-11: 'DJ Ruidosa' from Lemon Rock's site and 'Ruidos S.A. (DJ set)' from its Instagram, both 23:45):
+a performer spelt otherwise (≥ 0.85 similar: 'ruidosa' ↔ 'ruidossa') at the same venue and the very same time, both
+given, is one show. Only that pair in the agenda then.
 
 **A show without names joins another only if styles and times agree** (owner, 2026-12-06: Saratoga at
 El Tren showed "Fiesta techno y acid…"): an Instagram post of a techno night the same day, extracted with

@@ -237,3 +237,13 @@ def test_one_letter_apart_at_one_venue_is_one_show():
     # other bands the same night there stay apart
     c = ev(title="Garnata", artists=["Garnata"], venue="La Lolaina", province="Granada", time="21:30")
     assert not db.same_show(a, c)
+
+
+def test_performer_spelt_otherwise_same_venue_and_time():
+    # owner, 2026-12-11: 'DJ Ruidosa' (Lemon Rock's website) and 'Ruidos S.A. (DJ set)' (its Instagram), both 23:45
+    a = {"date": "2026-12-11", "time": "23:45", "title": "DJ Ruidosa", "artists": ["Ruidosa"], "venue": "Lemon Rock",
+         "city": None, "province": "Granada", "genres": ["electronica", "indie"]}
+    b = {"date": "2026-12-11", "time": "23:45", "title": "Ruidos S.A. (DJ set)", "artists": ["Ruidos S.A."],
+         "venue": "Lemon Rock Granada", "city": "Granada", "province": "Granada", "genres": ["otros"]}
+    assert db.same_show(a, b)
+    assert not db.same_show(a, {**b, "time": "21:00"})  # different times: could be two sessions
