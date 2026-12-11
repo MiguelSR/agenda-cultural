@@ -49,3 +49,6 @@ locozaragoza             # La Casa del Loco, Zaragoza (calle Mayor): the handle 
 avvarrebato              # AVV Arrebato, Zaragoza (La Madalena; handle from arrebato.org)
 antipodasproducciones    # Antípodas Producciones, Zaragoza: summer concert series (owner, 2026-12-08)
 tsw.shows                # Twisted Spider Web Shows (owner, 2026-12-09; Linktree has only ticket links)
+# Owner, 2026-12-11: shows missing
+laboitelleida            # La Boîte, Lleida (C/ Riu Éssera 19; @mentioned by Cotton Club Lleida, never fetched)
+yeti.produccions         # Yeti Produccions, Lleida: extreme-metal shows (Ósserp + Bocc + Tort at La Boîte; owner, 2026-12-11)

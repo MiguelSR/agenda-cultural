@@ -102,6 +102,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   venues; read with code by `listings.json_listing`, one line per show; 568 shows on the first read). **Aragón en
   Vivo** (aragonenvivo.com) left out: ZGZ en vivo already had its shows (`venues.PAGED` takes its '/página/2/' anyway).
   **Songkick** (owner asked, same day): robots.txt disallows ClaudeBot, not a source.
+- **Mardi Gras and La Boîte** (owner, 2026-12-11). 'Black Panda + Crucifucked' (A Coruña, 16 Jan 2027) was
+  announced that very day by Black Panda (@blackpandadbeat, a collab with Mardi Gras), not yet in the venue's grid when
+  read; Crucifucked's own profile (@crvcifvcked, read by hand) gave 4 more dates. 'Ósserp + Bocc + Tort' (La Boîte,
+  Lleida, 12 Dec): La Boîte (@laboitelleida, only @mentioned once by Cotton Club Lleida) had never been read, and the
+  show's post was by Yeti Produccions (@yeti.produccions, a collab on Ósserp's grid) with the date only on the poster.
+  Both are owner seeds now; the shows were added from those posts (and Portugalete, 16 Jan, from the same tour).
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.
