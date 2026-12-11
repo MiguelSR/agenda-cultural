@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, events, guide, ig, listings, orgs, posters, site, union25, venues
+from . import budget, cc, classify, db, discover, events, guide, ig, listings, orgs, posters, site, telegram, union25, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -126,6 +126,7 @@ def main(argv=None) -> None:
     dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
     dl.add_argument("--discover", type=int, default=150)
     sub.add_parser("status")
+    tg = sub.add_parser("telegram"); tg.add_argument("action", choices=["setup", "poll", "process"])
     cl = sub.add_parser("cloud")  # GitHub Actions: no Instagram, no Claude
     cl.add_argument("--fresh-hours", type=float, default=CC_FRESH_HOURS,
                     help="re-read conciertos.club only if its last full read is older than this")
@@ -186,7 +187,8 @@ def main(argv=None) -> None:
         refresh(con, a.max)
     elif a.cmd == "daily":
         print(time.strftime("== %Y-%m-%d %H:%M"))
-        steps = [("conciertos.club", lambda: cc.update(con)), ("radar", lambda: events.update_radar(con)),
+        steps = [("avisos de Telegram", lambda: telegram.process(con)),  # the owner's additions first
+                 ("conciertos.club", lambda: cc.update(con)), ("radar", lambda: events.update_radar(con)),
                  ("instagram", lambda: refresh(con, a.max)),
                  ("descubrimiento", lambda: print(discover.run(con, a.discover, 2))),
                  ("extracción", lambda: events.extract_ig(con)),
@@ -208,6 +210,8 @@ def main(argv=None) -> None:
                 print(f"  · {name}: {e}")
             except Exception as e:
                 print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
+    elif a.cmd == "telegram":
+        {"setup": telegram.setup, "poll": telegram.poll, "process": lambda: telegram.process(con)}[a.action]()
     elif a.cmd == "status":
         status(con)
     elif a.cmd == "cloud":

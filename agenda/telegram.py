@@ -1,0 +1,359 @@
+"""The owner's inbox: a private Telegram bot (owner, 2026-12-11: "un sistema para poder subirte adiciones
+cuando no estoy delante del PC", free, cheap in Claude, simple). From the phone the owner shares or writes a
+show, a poster, a link, an Instagram handle or a website; the Mac reads them and adds what it can.
+
+- No server: the Mac asks Telegram for new messages (`getUpdates`). Telegram keeps them only 24 h, so
+  `telegram poll` runs every hour (launchd) and only stores them on disk (data/telegram/inbox.jsonl, no Claude),
+  answering "recibido" so the owner knows it arrived; the daily run (`process`) reads them with one Claude call.
+- Only the owner: the bot answers one Telegram user id, saved when the owner pairs with a one-time code
+  (`telegram setup`, run by the owner in a terminal: the token is typed there, never shown to Claude or in git).
+  Messages from anyone else, or from a group, are dropped unread and unanswered.
+- What the owner writes is still data for Claude (forwarded texts are other people's), which has no tools but
+  Read of data/img. Code checks each action: handles by pattern, websites must allow us in robots.txt.
+- What isn't an addition ("esto es un tributo", "cambia el botón") goes to data/telegram/notas.md for the next
+  session with Claude Code.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import getpass
+import json
+import os
+import re
+import secrets
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from .config import DATA, IMG, PROVINCES
+
+DIR = DATA / "telegram"
+CONF = DIR / "config.json"     # {"token", "owner", "chat", "offset"}: 0600, outside git (data/ is ignored)
+INBOX = DIR / "inbox.jsonl"    # messages waiting for the daily run
+DONE = DIR / "done.jsonl"      # processed ones, with what was done
+NOTES = DIR / "notas.md"       # what isn't an addition, for the next Claude Code session
+ABOUT = "https://agendaunderground.es/#acerca"
+HANDLE = re.compile(r"^[a-z0-9_.]{2,30}$")
+
+
+# --- Telegram API ------------------------------------------------------------------------------
+
+def _conf() -> dict | None:
+    try:
+        return json.loads(CONF.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def _save_conf(c: dict) -> None:
+    DIR.mkdir(parents=True, exist_ok=True)
+    tmp = CONF.with_suffix(".tmp")
+    tmp.write_text(json.dumps(c))
+    os.chmod(tmp, 0o600)
+    tmp.replace(CONF)
+
+
+def _api(token: str, method: str, **params):
+    """A Bot API call; `timeout` in params is Telegram's long-poll wait, the socket waits 20 s more."""
+    data = json.dumps(params).encode()
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/{method}", data=data,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=params.get("timeout", 0) + 20) as r:
+        out = json.loads(r.read())
+    if not out.get("ok"):
+        raise RuntimeError(f"Telegram {method}: {out.get('description')}")
+    return out["result"]
+
+
+def send(c: dict, text: str) -> None:
+    for i in range(0, len(text), 3500):  # Telegram's limit is 4096 characters
+        _api(c["token"], "sendMessage", chat_id=c["chat"], text=text[i:i + 3500], disable_web_page_preview=True)
+
+
+def from_owner(c: dict, msg: dict) -> bool:
+    """The owner's own private chat with the bot, nothing else (groups, channels, other people)."""
+    return (msg.get("chat", {}).get("type") == "private" and msg.get("from", {}).get("id") == c.get("owner")
+            and msg.get("chat", {}).get("id") == c.get("chat") and not msg.get("from", {}).get("is_bot"))
+
+
+def setup() -> None:
+    """Run by the owner in a terminal: the bot's token (typed, not shown) and pairing with a one-time code."""
+    token = getpass.getpass("Token del bot (de @BotFather; no se muestra al escribir): ").strip()
+    me = _api(token, "getMe")
+    _api(token, "deleteWebhook")
+    code = secrets.token_hex(4)
+    print(f"Bot @{me['username']}. Desde tu Telegram, envíale este mensaje en los próximos 10 minutos:\n\n"
+          f"    /start {code}\n")
+    offset, end = 0, time.time() + 600
+    while time.time() < end:
+        for u in _api(token, "getUpdates", offset=offset, timeout=30):
+            offset = u["update_id"] + 1
+            m = u.get("message") or {}
+            if m.get("chat", {}).get("type") == "private" and (m.get("text") or "").strip() == f"/start {code}":
+                c = {"token": token, "owner": m["from"]["id"], "chat": m["chat"]["id"], "offset": offset}
+                _save_conf(c)
+                send(c, "Emparejado. Solo te haré caso a ti. Mándame conciertos, carteles, enlaces, salas o "
+                        "@ de Instagram, en texto normal; los leo cada día.")
+                print(f"Emparejado con {m['from'].get('first_name', '')} (id {m['from']['id']}).")
+                return
+    print("No llegó el código en 10 minutos: vuelve a ejecutar `python -m agenda telegram setup`.")
+
+
+class _Lock:
+    """The hourly poll and the daily run may meet: one at a time reads Telegram and touches the inbox."""
+
+    def __enter__(self):
+        import fcntl
+        DIR.mkdir(parents=True, exist_ok=True)
+        self.f = open(DIR / ".lock", "w")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+
+    def __exit__(self, *exc):
+        self.f.close()
+
+
+# --- hourly: store the owner's messages --------------------------------------------------------
+
+def _download_photo(c: dict, file_id: str, name: str) -> str | None:
+    """The largest photo, into data/img (the only folder Claude may read). The file URL carries the token:
+    never stored, never logged."""
+    try:
+        f = _api(c["token"], "getFile", file_id=file_id)
+        IMG.mkdir(parents=True, exist_ok=True)
+        dest = IMG / f"tg_{name}.jpg"
+        with urllib.request.urlopen(f"https://api.telegram.org/file/bot{c['token']}/{f['file_path']}", timeout=60) as r:
+            dest.write_bytes(r.read())
+        return str(dest)
+    except Exception:
+        return None
+
+
+def poll(log=print) -> int:
+    """New messages → inbox.jsonl. Only the owner's; the rest are dropped. Answers 'recibido'."""
+    with _Lock():
+        return _poll(log)
+
+
+def _poll(log) -> int:
+    c = _conf()
+    if not c:
+        return 0
+    n = 0
+    while True:
+        ups = _api(c["token"], "getUpdates", offset=c.get("offset", 0), timeout=30)
+        if not ups:
+            break
+        for u in ups:
+            c["offset"] = u["update_id"] + 1
+            m = u.get("message") or {}
+            if not from_owner(c, m):
+                continue
+            item = {"id": m["message_id"], "date": m.get("date"), "text": m.get("text") or m.get("caption") or ""}
+            origin = m.get("forward_origin") or {}
+            who = (origin.get("sender_user") or {}).get("first_name") or origin.get("sender_user_name") or \
+                (origin.get("chat") or {}).get("title")
+            if origin:
+                item["forwarded_from"] = who or "alguien"
+            if m.get("photo"):
+                item["image"] = _download_photo(c, m["photo"][-1]["file_id"], str(m["message_id"]))
+            elif (m.get("document") or {}).get("mime_type", "").startswith("image/"):
+                item["image"] = _download_photo(c, m["document"]["file_id"], str(m["message_id"]))
+            if item["text"].strip() == "/start":
+                continue
+            DIR.mkdir(parents=True, exist_ok=True)
+            with INBOX.open("a") as f:
+                f.write(json.dumps(item, ensure_ascii=False) + "\n")
+            n += 1
+        _save_conf(c)  # offset first: a message is never stored twice
+    if n:
+        send(c, f"✓ Recibido ({n}). Lo leo en la ronda diaria y te cuento.")
+    log(f"  avisos de Telegram recibidos: {n}")
+    return n
+
+
+# --- daily: read them with Claude --------------------------------------------------------------
+
+ACTIONS = {
+    "type": "object",
+    "properties": {
+        "events": {"type": "array", "items": None},  # set below: events.EVENT
+        "accounts": {"type": "array", "items": {"type": "object", "properties": {
+            "post": {"type": "string"}, "handle": {"type": "string"},
+            "kind": {"type": "string", "enum": ["venue", "promoter", "festival", "collective", "band", "media", "other"]},
+            "province": {"type": "string", "enum": [""] + list(PROVINCES)}},
+            "required": ["post", "handle", "kind", "province"]}},
+        "sites": {"type": "array", "items": {"type": "object", "properties": {
+            "post": {"type": "string"}, "url": {"type": "string"}, "name": {"type": "string"},
+            "kind": {"type": "string", "enum": ["venue", "promoter", "festival", "collective"]},
+            "province": {"type": "string", "enum": list(PROVINCES)}},
+            "required": ["post", "url", "name", "kind", "province"]}},
+        "notes": {"type": "array", "items": {"type": "object", "properties": {
+            "post": {"type": "string"}, "text": {"type": "string"}}, "required": ["post", "text"]}},
+        "not_understood": {"type": "array", "items": {"type": "object", "properties": {
+            "post": {"type": "string"}, "why": {"type": "string", "description": "Spanish, short"}},
+            "required": ["post", "why"]}},
+    },
+    "required": ["events", "accounts", "sites", "notes", "not_understood"],
+}
+
+PROMPT = """The owner of a Spanish agenda of independent and underground concerts sends notes from the phone:
+shows someone told them about (often forwarded WhatsApp messages), posters (image_path: read the file with
+the Read tool), links (page: the page's text when we could read it), Instagram handles and websites of venues,
+promoters or festivals. Consecutive messages may belong together (a poster, then a comment). Today is {today}.
+
+Output, each with "post" = the message id it comes from:
+1. events: every show the messages announce, with the rules below.
+2. accounts: Instagram handles of venues, promoters, festivals, collectives (or bands) the owner wants
+   followed, without @; never invent one.
+3. sites: website addresses of venues/promoters/festivals the owner wants read (the address given, not a
+   ticket shop or social network).
+4. notes: anything else the owner asks (a correction, "esto es un tributo", "está duplicado", a change to
+   the website), in Spanish, as the owner said it with what it refers to.
+5. not_understood: messages you can't turn into any of the above, with a short reason in Spanish (e.g. "no
+   dice la fecha").
+
+""" + "{rules}" + """
+Messages (JSON):
+{data}
+"""
+
+
+def _urls(text: str) -> list[str]:
+    return re.findall(r"https?://[^\s<>\"']+", text or "")
+
+
+def _ig_handle(url: str) -> str | None:
+    m = re.match(r"https?://(?:www\.)?instagram\.com/([A-Za-z0-9_.]{2,30})/?(?:\?.*)?$", url)
+    return m[1].lower() if m and m[1].lower() not in {"p", "reel", "reels", "stories", "explore"} else None
+
+
+def _page(url: str) -> str | None:
+    """The page's text if robots.txt lets us (and Anthropic) read it; social networks and shops can't be read."""
+    from . import venues
+    if re.search(r"instagram\.com|facebook\.com|fb\.me|tiktok\.com|x\.com|twitter\.com|wa\.me", url):
+        return None
+    try:
+        got = venues.fetch(url)
+        return venues.page_text(got[0], 4000) if got else None
+    except Exception:
+        return None
+
+
+def _add_account(con, handle: str, kind: str, province: str) -> bool:
+    if not HANDLE.match(handle):
+        return False
+    new = con.execute("INSERT OR IGNORE INTO accounts(username, source, status) VALUES (?, 'seed', 'pending')",
+                      (handle,)).rowcount
+    if not new and kind != "band":
+        con.execute("UPDATE accounts SET source='seed' WHERE username=? AND source!='seed'", (handle,))
+    return True
+
+
+def _add_site(con, s: dict) -> str:
+    from . import venues
+    url = s["url"].strip()
+    if not re.match(r"https?://", url):
+        url = "https://" + url
+    if re.search(r"instagram\.com|facebook\.com|linktr\.ee|entradium|woutick|ticketmaster|wegow", url):
+        return "no es una web que se pueda leer"
+    try:
+        if not venues.allowed(url):
+            return "su robots.txt no nos deja leerla"
+    except Exception:
+        return "no carga"
+    venues.ensure_schema(con)
+    con.execute("INSERT INTO venue_sites(name, province, site, kind, auto) VALUES (?,?,?,?,1) ON CONFLICT(name)"
+                " DO UPDATE SET site=excluded.site WHERE venue_sites.auto=1", (s["name"], s["province"], url, s["kind"]))
+    return ""
+
+
+def _poster(con, path: str | None, pid: str) -> str | None:
+    """A poster sent as a photo: our own copy (posters.py), under a name of ours; no URL with the token."""
+    from . import posters
+    if not path or not Path(path).exists():
+        return None
+    url = f"https://agendaunderground.es/aviso/{pid}"
+    posters.ensure_schema(con)
+    posters.POSTERS.mkdir(parents=True, exist_ok=True)
+    f = posters.file_for(url)
+    if not posters._webp(Path(path).read_bytes(), posters.POSTERS / f):
+        return None
+    con.execute("INSERT OR REPLACE INTO posters(file, src, fetched, uploaded) VALUES (?,?,?,NULL)", (f, url, time.time()))
+    return url
+
+
+def _note(text: str) -> None:
+    DIR.mkdir(parents=True, exist_ok=True)
+    with NOTES.open("a") as f:
+        f.write(f"- {dt.date.today().isoformat()}: {text.strip()}\n")
+
+
+def process(con, log=print) -> int:
+    """Waiting messages → events, accounts, websites, notes; then a summary to the owner."""
+    from . import events, llm
+    from .db import upsert_event
+    c = _conf()
+    if not c:
+        return 0
+    try:
+        poll(log)
+    except Exception as e:
+        log(f"  ✗ Telegram: {type(e).__name__}")
+    if not INBOX.exists() or not INBOX.read_text().strip():
+        return 0
+    items = [json.loads(l) for l in INBOX.read_text().splitlines() if l.strip()]
+    data, sources = [], {}
+    for it in items:
+        pid = str(it["id"])
+        d = {"post": pid, "sent": events._date_label(it["date"] or time.time()), "text": it["text"][:3000]}
+        if it.get("forwarded_from"):
+            d["forwarded_from"] = it["forwarded_from"]
+        if it.get("image"):
+            d["image_path"] = it["image"]
+        for u in _urls(it["text"]):
+            h = _ig_handle(u)
+            if h:
+                d.setdefault("instagram_handles", []).append(h)
+            elif "page" not in d and (p := _page(u)):
+                d["page"], d["page_url"] = p, u
+                sources[pid] = {"type": "web", "url": u, "account": urllib.parse.urlsplit(u).netloc.removeprefix("www.")}
+        sources.setdefault(pid, {"type": "aviso", "url": ABOUT, "account": None})
+        data.append(d)
+    schema = json.loads(json.dumps(ACTIONS))
+    schema["properties"]["events"]["items"] = events.EVENT
+    res = llm.ask(PROMPT.format(today=dt.date.today().isoformat(), rules=events.RULES,
+                                data=json.dumps(data, ensure_ascii=False, indent=1)),
+                  schema, images=any("image_path" in d for d in data))
+    lines = []
+    for raw in res["events"]:
+        ev = events._clean(raw)
+        if ev and raw.get("post") in sources:
+            img = next((it.get("image") for it in items if str(it["id"]) == raw["post"]), None)
+            upsert_event(con, {**ev, "image_url": _poster(con, img, raw["post"])}, sources[raw["post"]])
+            lines.append(f"✓ {ev['title']} · {ev['venue'] or ev['city'] or ''} · {ev['date']}"
+                         + (" (no se muestra: tributo o no es un concierto)" if ev.get("fit") == 0 else ""))
+    for a in res["accounts"]:
+        h = a["handle"].lstrip("@").lower().strip()
+        lines.append(f"✓ @{h} a seguir" if _add_account(con, h, a["kind"], a["province"]) else f"✗ @{h}: no parece un @ válido")
+    for s in res["sites"]:
+        why = _add_site(con, s)
+        lines.append(f"✗ web {s['url']}: {why}" if why else f"✓ web de {s['name']} a leer")
+    for n in res["notes"]:
+        _note(n["text"])
+        lines.append(f"📝 apuntado para revisar: {n['text'][:120]}")
+    for n in res["not_understood"]:
+        lines.append(f"? no entendí el mensaje {n['post']}: {n['why']}")
+    con.commit()
+    with DONE.open("a") as f:
+        for it in items:
+            f.write(json.dumps({**it, "processed": time.time()}, ensure_ascii=False) + "\n")
+    with _Lock():  # messages that arrived meanwhile stay for the next run
+        rest = INBOX.read_text().splitlines()[len(items):]
+        INBOX.write_text("".join(l + "\n" for l in rest))
+    try:
+        send(c, "\n".join(lines) or "Leído, pero no saqué nada de esos mensajes.")
+    except Exception as e:
+        log(f"  ✗ respuesta de Telegram: {type(e).__name__}")
+    log(f"  avisos de Telegram: {len(items)} mensajes → {len(lines)} cosas")
+    return len(items)

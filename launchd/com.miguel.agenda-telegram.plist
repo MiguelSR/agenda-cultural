@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- The owner's Telegram inbox: every hour, store new messages (Telegram keeps them only 24 h). No Claude. -->
+<dict>
+  <key>Label</key><string>com.miguel.agenda-telegram</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/zsh</string><string>-c</string>
+    <string>cd /Users/miguel/agenda-cultural &amp;&amp; .venv/bin/python -m agenda telegram poll</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>3600</integer>
+  <key>StandardOutPath</key><string>/Users/miguel/agenda-cultural/logs/telegram.log</string>
+  <key>StandardErrorPath</key><string>/Users/miguel/agenda-cultural/logs/telegram.log</string>
+  <key>LowPriorityIO</key><true/>
+  <key>Nice</key><integer>10</integer>
+</dict>
+</plist>

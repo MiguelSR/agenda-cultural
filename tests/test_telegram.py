@@ -1,0 +1,98 @@
+"""The owner's Telegram inbox (owner, 2026-12-11): only the owner's private chat is read; additions become
+shows, followed accounts and websites; the rest is noted for the next session. No network, no Claude."""
+import json
+
+import pytest
+
+from agenda import llm, telegram, venues
+
+OWNER, CHAT = 111, 111
+
+
+@pytest.fixture
+def tg(tmp_path, monkeypatch):
+    d = tmp_path / "telegram"
+    for name, f in (("DIR", d), ("CONF", d / "config.json"), ("INBOX", d / "inbox.jsonl"),
+                    ("DONE", d / "done.jsonl"), ("NOTES", d / "notas.md")):
+        monkeypatch.setattr(telegram, name, f)
+    telegram._save_conf({"token": "T", "owner": OWNER, "chat": CHAT, "offset": 0})
+    sent, updates = [], []
+
+    def api(token, method, **p):
+        if method == "getUpdates":
+            out = [u for u in updates if u["update_id"] >= p.get("offset", 0)]
+            return out
+        if method == "sendMessage":
+            sent.append((p["chat_id"], p["text"]))
+            return {}
+        raise AssertionError(method)
+    monkeypatch.setattr(telegram, "_api", api)
+    return {"sent": sent, "updates": updates}
+
+
+def msg(uid, text, user=OWNER, chat=CHAT, kind="private"):
+    return {"update_id": uid, "message": {"message_id": uid, "date": 1797000000, "text": text,
+                                          "from": {"id": user, "is_bot": False, "first_name": "x"},
+                                          "chat": {"id": chat, "type": kind}}}
+
+
+def test_only_the_owner_private_chat_is_read(tg):
+    tg["updates"] += [msg(1, "Ósserp en La Boîte el 12"), msg(2, "hola bot", user=999, chat=999),
+                      msg(3, "en un grupo", chat=-5, kind="group"), msg(4, "suplantando", user=999)]
+    assert telegram.poll(log=lambda *a: None) == 1
+    items = [json.loads(l) for l in telegram.INBOX.read_text().splitlines()]
+    assert [i["text"] for i in items] == ["Ósserp en La Boîte el 12"]
+    assert telegram._conf()["offset"] == 5  # the others are dropped, not kept for later
+    assert tg["sent"] == [(CHAT, "✓ Recibido (1). Lo leo en la ronda diaria y te cuento.")]  # strangers get nothing
+    assert telegram.poll(log=lambda *a: None) == 0
+
+
+def test_no_bot_configured_does_nothing(tg, con):
+    telegram.CONF.unlink()
+    assert telegram.poll(log=lambda *a: None) == 0 and telegram.process(con, log=lambda *a: None) == 0
+
+
+def test_process_adds_shows_accounts_sites_and_notes(tg, con, monkeypatch):
+    tg["updates"] += [msg(1, "El 19 de diciembre en La Boîte de Lleida tocan Ósserp, Bocc y Tort, 10 €. "
+                             "Sigue a @laboitelleida y lee https://laboite.example/agenda"),
+                      msg(2, "lo de Inferno del día 12 es un tributo, quítalo")]
+    monkeypatch.setattr(venues, "allowed", lambda url: "laboite" in url)
+    monkeypatch.setattr(telegram, "_page", lambda url: None)
+    ev = {"post": "1", "title": "Ósserp + Bocc + Tort", "artists": ["Ósserp", "Bocc", "Tort"], "date": "2026-12-19",
+          "time": "", "venue": "La Boite", "city": "Lleida", "province": "Lleida", "genres": ["metal"],
+          "subgenres": [], "price": "10 €", "fit": 3, "description": "Metal extremo en La Boîte."}
+    asked = []
+
+    def ask(prompt, schema, **kw):
+        asked.append(prompt)
+        return {"events": [ev], "accounts": [{"post": "1", "handle": "@LaBoiteLleida", "kind": "venue", "province": "Lleida"},
+                                             {"post": "1", "handle": "no vale!", "kind": "venue", "province": ""}],
+                "sites": [{"post": "1", "url": "https://laboite.example/agenda", "name": "La Boite", "kind": "venue",
+                           "province": "Lleida"},
+                          {"post": "1", "url": "https://blocked.example", "name": "Otra", "kind": "venue", "province": "Lleida"}],
+                "notes": [{"post": "2", "text": "Inferno del 12: es un tributo, quitarlo"}], "not_understood": []}
+    monkeypatch.setattr(llm, "ask", ask)
+    assert telegram.process(con, log=lambda *a: None) == 2
+    assert len(asked) == 1  # one Claude call for the day's messages
+    row = con.execute("SELECT title, venue, sources FROM events").fetchone()
+    assert row["title"] == "Ósserp + Bocc + Tort" and json.loads(row["sources"])[0]["type"] == "aviso"
+    assert con.execute("SELECT source FROM accounts WHERE username='laboitelleida'").fetchone()[0] == "seed"
+    assert con.execute("SELECT COUNT(*) FROM accounts").fetchone()[0] == 1  # 'no vale!' isn't a handle
+    assert [r[0] for r in con.execute("SELECT site FROM venue_sites")] == ["https://laboite.example/agenda"]
+    assert "tributo" in telegram.NOTES.read_text()
+    assert telegram.INBOX.read_text() == ""
+    reply = tg["sent"][-1][1]
+    assert "✓ Ósserp + Bocc + Tort" in reply and "✓ @laboiteelleida" not in reply and "✓ @laboitelleida a seguir" in reply
+    assert "robots.txt" in reply and "📝" in reply
+
+
+def test_a_spent_budget_keeps_the_messages(tg, con, monkeypatch):
+    from agenda import budget
+    tg["updates"].append(msg(1, "concierto"))
+
+    def ask(*a, **k):
+        raise budget.Exhausted("claude")
+    monkeypatch.setattr(llm, "ask", ask)
+    with pytest.raises(budget.Exhausted):
+        telegram.process(con, log=lambda *a: None)
+    assert "concierto" in telegram.INBOX.read_text()  # read again on the next run

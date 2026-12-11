@@ -86,7 +86,25 @@ After a build, open `site/index.html` directly (it reads `site/data.js`, so it w
 | `status` | accounts, network size and growth, today's budget use |
 | `guide` | Córdoba Rock's Guía del Rock: associations and venues for the network |
 | `check [--against DB]` | integrity and no large loss against another database (used by `publish.sh`) |
+| `telegram setup\|poll\|process` | the owner's Telegram inbox (below) |
 | `daily` | all of the above in a sensible order |
+
+### Telegram inbox
+
+The owner sends additions from the phone to a private bot: shows (forwarded WhatsApp messages, plain text),
+posters, links, Instagram handles, websites. Once, in a terminal:
+
+1. In Telegram, @BotFather → `/newbot` (any name), then `/setjoingroups` → that bot → Disable.
+2. `.venv/bin/python -m agenda telegram setup`: paste the token (not shown), then send the bot the
+   `/start <code>` it prints. Only that Telegram account is answered from then on.
+3. Install the hourly job (Telegram keeps messages 24 h):
+
+```bash
+cp launchd/com.miguel.agenda-telegram.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.miguel.agenda-telegram.plist
+```
+
+The daily run reads the stored messages with one Claude call and answers with what it added. Requests that
+aren't additions go to `data/telegram/notas.md`. Token and owner id: `data/telegram/config.json` (0600, not in git).
 
 ### Backups
 

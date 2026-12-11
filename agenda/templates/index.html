@@ -609,7 +609,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const STYLE_EN = { indie: "Indie / Alternative", electronica: "Electronic / Experimental", folk: "Folk / Singer-songwriter",
     otros: "Other", jazz: "Jazz / Blues" };
   const styleName = (k) => (LANG === "en" && STYLE_EN[k]) || D.styles[k] || k;
-  const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net", web: LANG === "en" ? "venue website" : "web de la sala" };
+  const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net", aviso: LANG === "en" ? "tip" : "aviso", web: LANG === "en" ? "venue website" : "web de la sala" };
   document.documentElement.lang = LANG;
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = T[el.dataset.i18n];
   for (const el of document.querySelectorAll("[data-i18n-ph]")) el.placeholder = T[el.dataset.i18nPh];

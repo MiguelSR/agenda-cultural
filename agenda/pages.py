@@ -96,7 +96,7 @@ def source_label(s: dict) -> str:
         return "@" + a if a else "Instagram"
     if t == "web":
         return "web de " + a if a else urlparse(s.get("url") or "").netloc.removeprefix("www.") or "web"
-    return {"cc": "conciertos.club", "radar": "radar.squat.net"}.get(t, t or "fuente")
+    return {"cc": "conciertos.club", "radar": "radar.squat.net", "aviso": "aviso"}.get(t, t or "fuente")
 
 
 CSS = """:root{--bg:#f1f1ec;--panel:#fafaf7;--ink:#1c2b6e;--muted:#5b6491;--line:#cfd2e3;--pink:#ff4aa5;--on-pink:#1c2b6e;
