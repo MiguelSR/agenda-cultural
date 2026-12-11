@@ -80,6 +80,10 @@ def add_account(con, username: str, source: str, discovered_from: str | None = N
 SOCIAL = re.compile(r"^(?:csoa|csa|cso|csc|ccs|cs|ateneo|espacio|centrosocial(?:okupado|autogestionado)?)(?=[a-z0-9]{3})")
 
 
+def _venue_bag(v: str | None) -> list[str]:
+    return sorted(re.findall(r"[a-z0-9]+", _plain((v or "").lower())))
+
+
 def same_venue(a, b) -> bool:
     """'Rocknrolla' ↔ 'Rocknrollagranada' (Granada), 'Sala El Sol' ↔ 'El Sol Madrid': same name once
     the city/province is removed, or one name starting the other (5+ letters). Same province if known."""
@@ -92,6 +96,9 @@ def same_venue(a, b) -> bool:
     x, y = norm(a["venue"]), norm(b["venue"])
     if not x or not y:
         return False
+    # 'Taberna JJ' ↔ 'JJ Taberna' (owner, 2026-12-11): the same words in another order
+    if _venue_bag(a["venue"]) == _venue_bag(b["venue"]) and len(_venue_bag(a["venue"])) >= 2:
+        return True
     # 'CSC La Nave' ↔ 'La Nave' (owner, 2026-12-08): a social centre's prefix is not its name
     x, y = (SOCIAL.sub("", v) or v for v in (x, y))
     if x[:20] == y[:20]:
@@ -254,6 +261,7 @@ def same_show(a, b) -> bool:
     """Same venue (see same_venue) and the title/artists share a word that isn't the venue's own name:
     'Mea Culpa + Lluvia' ↔ 'Meaculpa + Lluvia', not 'Fuet!' ↔ 'HERDOIL + Chulería Joder!' at one venue.
     An event without usable words (a poster with no names) matches on the venue alone."""
+    from .cc import norm
     if same_bill_in_town(a, b) or same_lineup(a, b) or same_festival(a, b):
         return True
     if not same_venue(a, b):
@@ -280,12 +288,26 @@ def same_show(a, b) -> bool:
     if t(a) and t(a) == t(b) and any(min(len(x), len(y)) >= 5 and SequenceMatcher(None, x, y).ratio() >= 0.85
                                     for x in _performers(a) for y in _performers(b)):
         return True
+    # 'Ciclo de Flamenco' (no performers, Taberna JJ's Instagram) ↔ 'Navidad Flamenca' at JJ Taberna, both 17:00
+    # (owner, 2026-12-11): a cycle's name without bands, same venue, the very same time and a style in common.
+    sty = lambda r: set(json.loads(r["genres"]) if isinstance(r["genres"], str) else (r["genres"] or [])) - {"otros"}
+    v = lambda r: r["venue"] if "venue" in r.keys() else None
+    if t(a) and t(a) == t(b) and (not _performers(a) or not _performers(b)) and sty(a) & sty(b) and \
+            (_venue_bag(v(a)) == _venue_bag(v(b)) or norm(v(a)) == norm(v(b))) and _stems(a) & _stems(b):
+        return True
     if wa and wb:
         return bool(wa & wb)
     # Without names to compare, the venue alone is weak evidence (owner, 2026-12-06: an Instagram post
     # of a techno night, extracted with only "SSF" as title, joined Saratoga's concert the same night
     # at El Tren and replaced its description). Not the same show if the styles or the times disagree.
     return _compatible(a, b)
+
+
+def _stems(r) -> set[str]:
+    """First 6 letters of a title's long words: 'flamenco' = 'flamenca'. Two club nights at Apolo at midnight
+    ('NALGAS Club', 'BRESH CLUB') share none, nor two rooms of Clasijazz at 18:00."""
+    title = r["title"] if "title" in r.keys() else None
+    return {w[:6] for w in re.findall(r"[a-z0-9]{6,}", _plain(title or ""))}
 
 
 def _same_time(a, b) -> bool:

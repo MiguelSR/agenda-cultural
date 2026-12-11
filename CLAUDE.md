@@ -368,7 +368,11 @@ Lolaina the same night stayed two: one letter apart, styles disagreeing. Now one
 Pyramid Collective's DJ session at Planta Baja the same night and given it its poster. Split by hand.
 Then (owner, 2026-12-11: 'DJ Ruidosa' from Lemon Rock's site and 'Ruidos S.A. (DJ set)' from its Instagram, both 23:45):
 a performer spelt otherwise (≥ 0.85 similar: 'ruidosa' ↔ 'ruidossa') at the same venue and the very same time, both
-given, is one show. Only that pair in the agenda then.
+given, is one show. Only that pair in the agenda then. Same day (owner): 'Taberna JJ' (its Instagram) and 'JJ Taberna' (its
+site, conciertos.club) weren't one venue; now a venue's same words in another order are (`_venue_bag`): Radio Crooner,
+María Romero, Cremita joined. And 'Ciclo de Flamenco' (no bands) = 'Navidad Flamenca', both 17:00: a show without
+performers joins one at the same venue (same words) at the very same time with a style and a title stem in common
+(`_stems`, 6 letters: 'flamenco' = 'flamenca'); without the stem, two club nights at Apolo at midnight joined.
 
 **A show without names joins another only if styles and times agree** (owner, 2026-12-06: Saratoga at
 El Tren showed "Fiesta techno y acid…"): an Instagram post of a techno night the same day, extracted with

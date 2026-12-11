@@ -247,3 +247,23 @@ def test_performer_spelt_otherwise_same_venue_and_time():
          "venue": "Lemon Rock Granada", "city": "Granada", "province": "Granada", "genres": ["otros"]}
     assert db.same_show(a, b)
     assert not db.same_show(a, {**b, "time": "21:00"})  # different times: could be two sessions
+
+
+def test_venue_words_in_another_order_and_a_cycle_without_bands():
+    # owner, 2026-12-11: 'Navidad Flamenca' at JJ Taberna (website) = 'Ciclo de Flamenco' at Taberna JJ (Instagram), 17:00
+    a = {"date": "2026-12-12", "time": "17:00", "title": "Navidad Flamenca", "artists": ["Navidad Flamenca"],
+         "venue": "JJ Taberna", "city": "Granada", "province": "Granada", "genres": ["flamenco"]}
+    b = {"date": "2026-12-12", "time": "17:00", "title": "Ciclo de Flamenco", "artists": [],
+         "venue": "Taberna JJ", "city": "Granada", "province": "Granada", "genres": ["flamenco"]}
+    assert db.same_venue(a, b) and db.same_show(a, b)
+    # Radio Crooner the same night there, one without a time
+    rc = {"date": "2026-12-25", "time": "20:30", "title": "Navijazz: Radio Crooner", "artists": ["Radio Crooner"],
+          "venue": "JJ Taberna", "city": None, "province": "Granada", "genres": ["jazz"]}
+    assert db.same_show(rc, {**rc, "time": None, "title": "Radio Crooner", "venue": "Taberna JJ"})
+    # two club nights at Apolo at midnight, two rooms of Clasijazz at 18:00: apart
+    n = {"date": "2026-12-16", "time": "00:00", "title": "NALGAS Club", "artists": [], "venue": "Apolo",
+         "city": "Barcelona", "province": "Barcelona", "genres": ["electronica"]}
+    assert not db.same_show(n, {**n, "title": "BRESH CLUB", "artists": ["Bresh"]})
+    c = {"date": "2026-12-11", "time": "18:00", "title": "Tardes de Dixieland", "artists": [],
+         "venue": "Clasijazz (Port of Spain)", "city": "Almería", "province": "Almería", "genres": ["jazz"]}
+    assert not db.same_show(c, {**c, "title": "Mini Jam", "artists": ["Mini Jam"], "venue": "Clasijazz Café"})
