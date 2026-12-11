@@ -84,7 +84,9 @@ def test_poster_open_in_colour_and_duotone_again_when_closed(site, page):
     tap(p, card(AVULSED))
     p.mouse.move(1, 1)       # away from the show (on a phone there is no hover at all)
     p.wait_for_timeout(350)
-    assert "grayscale" in img_filter(p, AVULSED)
+    # on a phone the poster nearest the middle of the screen is in colour (owner, 2026-12-11)
+    mid = "mid" in (p.locator(card(AVULSED)).get_attribute("class") or "")
+    assert ("grayscale" in img_filter(p, AVULSED)) != mid
 
 
 # --- the address: filters, shared links, the logo ----------------------------------------------
@@ -436,3 +438,25 @@ def test_add_to_calendar_from_an_opened_show(site, page):
     assert all(len(line.encode()) <= 75 for line in text.split("\r\n"))
     c.locator("button.calb").click()  # closes the menu
     assert not c.locator("a.calg").is_visible()
+
+
+def test_phone_poster_in_the_middle_in_colour(site, phone, desktop):
+    # owner, 2026-12-11: on a phone, the poster in the middle of the screen in colour, only one; desktop keeps hover
+    p = home(phone, site[0])
+    p.evaluate("window.scrollBy(0, 200)")
+    p.wait_for_timeout(400)
+    mids = p.locator("#list article.ev.mid")
+    assert mids.count() == 1
+    assert mids.locator(".pic img").evaluate("i => getComputedStyle(i).filter") == "none"
+    others = p.eval_on_selector_all("#list article.ev:not(.mid) .pic img", "is => is.map(i => getComputedStyle(i).filter)")
+    assert others and all("grayscale" in f for f in others)
+    # the one nearest the middle
+    near = p.evaluate("""() => { const c = innerHeight / 2; let b = null, d = 1e9;
+        for (const x of document.querySelectorAll('#list .pic')) { const r = x.getBoundingClientRect();
+          const e = Math.abs((r.top + r.bottom) / 2 - c); if (e < d) { d = e; b = x.closest('.ev'); } }
+        return b.classList.contains('mid'); }""")
+    assert near
+    d = home(desktop, site[0])
+    d.evaluate("window.scrollBy(0, 200)")
+    d.wait_for_timeout(400)
+    assert d.locator("#list article.ev.mid").count() == 0

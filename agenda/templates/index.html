@@ -199,6 +199,9 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 @media (hover: hover) { .ev:hover .pic img { filter: none; mix-blend-mode: normal; } .ev:hover .pic::after { opacity: 0; } }
 .ev:focus-visible .pic img, .ev:has(:focus-visible) .pic img { filter: none; mix-blend-mode: normal; }
 .ev:focus-visible .pic::after, .ev:has(:focus-visible) .pic::after { opacity: 0; }
+/* Touch screens have no hover: the poster nearest the middle of the screen is in colour, one at a time (owner, 2026-12-11). */
+.ev.mid .pic img { filter: none; mix-blend-mode: normal; }
+.ev.mid .pic::after { opacity: 0; }
 @media (max-width: 380px) { nav.tabs button { font-size: 19px; } nav.tabs .lang { font-size: 12px; } }
 @media (prefers-reduced-motion: no-preference) { .pic img, .pic::after { transition: filter .25s, opacity .25s; } }
 
@@ -1034,6 +1037,37 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   }
   new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && next < pending.length) more(); },
     { rootMargin: "800px" }).observe($("moreSentinel"));
+
+  // On touch screens (no hover) the poster nearest the middle of the screen shows in colour, one at a time
+  // (owner, 2026-12-11); with a mouse, colour stays on hover. Posters are in document order, i.e. top to
+  // bottom, so a binary search finds it with a few measurements per frame.
+  const pics = $("list").getElementsByClassName("pic");
+  let midEv = null, midQueued = false;
+  function midPoster() {
+    midQueued = false;
+    let best = null;
+    if (!$("agenda").hidden && pics.length) {
+      const c = innerHeight / 2;
+      let lo = 0, hi = pics.length - 1;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (pics[m].getBoundingClientRect().bottom < c) lo = m + 1; else hi = m; }
+      let bestD = innerHeight / 2;
+      for (const i of [lo - 1, lo]) {
+        if (i < 0) continue;
+        const r = pics[i].getBoundingClientRect(); if (!r.height) continue;
+        const d = Math.abs((r.top + r.bottom) / 2 - c);
+        if (d < bestD) { bestD = d; best = pics[i].closest(".ev"); }
+      }
+    }
+    if (best === midEv) return;
+    if (midEv) midEv.classList.remove("mid");
+    if (best) best.classList.add("mid");
+    midEv = best;
+  }
+  const queueMid = () => { if (!midQueued) { midQueued = true; requestAnimationFrame(midPoster); } };
+  if (matchMedia("(hover: none)").matches) {
+    addEventListener("scroll", queueMid, { passive: true }); addEventListener("resize", queueMid);
+    new MutationObserver(queueMid).observe($("list"), { childList: true });
+  }
 
   const dirOpen = new Set();  // directory entries showing their events
   $("dirList").addEventListener("click", (ev) => {

@@ -518,7 +518,7 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   CSS on the home and every static page (`pages.THEME`); only the home page has the button. Type: Archivo from Google Fonts (one variable-width file), condensed heavy for logo, days, times,
   titles. Desktop (≥1000 px): filters in a sticky sidebar, each day's number sticks in a gutter beside its shows;
   phones: filters scroll away, the day becomes a thin sticky bar. Posters are pink/blue duotones, colour on hover
-  (owner liked it); full colour on show pages. A click (or Enter) on a show opens it in place as a card with the
+  (owner liked it); on touch screens (no hover) the one poster nearest the middle of the screen is in colour (owner, 2026-12-11); full colour on show pages. A click (or Enter) on a show opens it in place as a card with the
   poster large and in colour, beside the text on desktop, full width below it on phones; another click closes it
   (owner, 2026-12-06: the thumbnail was too small and "enlace" only copies). One open at a time: opening one closes the other, keeping the clicked one in place. Links inside don't toggle. Owner's corrections: logo boxed and small (a full-width wordmark
   was too big); no fit legend (the colour square's `title` says it); count under the filters; "actualizado" in
