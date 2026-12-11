@@ -191,19 +191,22 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .cal .calm a:hover { background: var(--chip-on); color: var(--chip-on-ink); }
 .ev.hl { background: color-mix(in srgb, var(--pink) 16%, transparent); box-shadow: -10px 0 0 color-mix(in srgb, var(--pink) 16%, transparent), inset 4px 0 0 var(--pink);
   padding-left: 12px; padding-right: 8px; }
-/* Posters as a two-ink print: grey image multiplied on pink, its shadows lifted to blue; colour on hover. */
+/* Posters as a two-ink print: grey image multiplied on pink, its shadows lifted to blue; colour on hover. Colour keeps
+   the multiply and turns the pink white (multiply by white changes nothing), so all of it fades: blend modes don't. */
 .pic { position: relative; display: block; width: 92px; height: 92px; background: var(--pink); overflow: hidden; isolation: isolate; border-radius: 2px; }
 .pic img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.3) brightness(1.08); mix-blend-mode: multiply; }
 .pic::after { content: ""; position: absolute; inset: 0; background: var(--duo); mix-blend-mode: lighten; pointer-events: none; }
 /* Colour on mouse hover or keyboard focus only: a click leaves focus on the card, and touch screens keep :hover. */
-@media (hover: hover) { .ev:hover .pic img { filter: none; mix-blend-mode: normal; } .ev:hover .pic::after { opacity: 0; } }
-.ev:focus-visible .pic img, .ev:has(:focus-visible) .pic img { filter: none; mix-blend-mode: normal; }
+@media (hover: hover) { .ev:hover .pic { background: #fff; } .ev:hover .pic img { filter: none; } .ev:hover .pic::after { opacity: 0; } }
+.ev:focus-visible .pic, .ev:has(:focus-visible) .pic { background: #fff; }
+.ev:focus-visible .pic img, .ev:has(:focus-visible) .pic img { filter: none; }
 .ev:focus-visible .pic::after, .ev:has(:focus-visible) .pic::after { opacity: 0; }
 /* Touch screens have no hover: the poster nearest the middle of the screen is in colour, one at a time (owner, 2026-12-11). */
-.ev.mid .pic img { filter: none; mix-blend-mode: normal; }
+.ev.mid .pic { background: #fff; }
+.ev.mid .pic img { filter: none; }
 .ev.mid .pic::after { opacity: 0; }
 @media (max-width: 380px) { nav.tabs button { font-size: 19px; } nav.tabs .lang { font-size: 12px; } }
-@media (prefers-reduced-motion: no-preference) { .pic img, .pic::after { transition: filter .25s, opacity .25s; } }
+@media (prefers-reduced-motion: no-preference) { .pic, .pic img, .pic::after { transition: filter .4s, opacity .4s, background-color .4s; } }
 
 /* Directory */
 .dir { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }

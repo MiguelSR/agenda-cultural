@@ -79,11 +79,11 @@ def test_poster_open_in_colour_and_duotone_again_when_closed(site, page):
     p = home(page, site[0])
     assert "grayscale" in img_filter(p, AVULSED)
     tap(p, card(AVULSED))
-    p.wait_for_timeout(350)  # the filter's transition
+    p.wait_for_timeout(550)  # the filter's transition
     assert img_filter(p, AVULSED) == "none"
     tap(p, card(AVULSED))
     p.mouse.move(1, 1)       # away from the show (on a phone there is no hover at all)
-    p.wait_for_timeout(350)
+    p.wait_for_timeout(550)
     # on a phone the poster nearest the middle of the screen is in colour (owner, 2026-12-11)
     mid = "mid" in (p.locator(card(AVULSED)).get_attribute("class") or "")
     assert ("grayscale" in img_filter(p, AVULSED)) != mid
@@ -444,7 +444,7 @@ def test_phone_poster_in_the_middle_in_colour(site, phone, desktop):
     # owner, 2026-12-11: on a phone, the poster in the middle of the screen in colour, only one; desktop keeps hover
     p = home(phone, site[0])
     p.evaluate("window.scrollBy(0, 200)")
-    p.wait_for_timeout(400)
+    p.wait_for_timeout(600)
     mids = p.locator("#list article.ev.mid")
     assert mids.count() == 1
     assert mids.locator(".pic img").evaluate("i => getComputedStyle(i).filter") == "none"
@@ -458,5 +458,5 @@ def test_phone_poster_in_the_middle_in_colour(site, phone, desktop):
     assert near
     d = home(desktop, site[0])
     d.evaluate("window.scrollBy(0, 200)")
-    d.wait_for_timeout(400)
+    d.wait_for_timeout(600)
     assert d.locator("#list article.ev.mid").count() == 0
