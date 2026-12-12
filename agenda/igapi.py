@@ -156,8 +156,13 @@ def setup() -> None:
         raise SystemExit(f"Meta respondió: {e}")
     linked = [p for p in pages.get("data", []) if p.get("instagram_business_account")]
     if not linked:
-        raise SystemExit("Ninguna página de Facebook tuya tiene una cuenta profesional de Instagram vinculada"
-                         " (o faltan permisos al pedir el token).")
+        names = [p.get("name") for p in pages.get("data", [])]
+        try:
+            perms = [p["permission"] for p in _get("me/permissions", long).get("data", []) if p.get("status") == "granted"]
+        except ApiError:
+            perms = []
+        raise SystemExit("Ninguna página con cuenta profesional de Instagram vinculada.\n"
+                         f"  Páginas que ve el token: {names or 'ninguna'}\n  Permisos concedidos: {perms or '?'}")
     page = linked[0]
     if len(linked) > 1:
         for i, p in enumerate(linked):
