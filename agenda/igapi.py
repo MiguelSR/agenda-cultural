@@ -138,29 +138,43 @@ def fetch(username: str):
 
 # --- setup (run by the owner in a terminal) ------------------------------------------------------------------
 
+PERMS = "instagram_basic, instagram_manage_insights, pages_show_list, pages_read_engagement, business_management"
+
+
+def _write(conf: dict) -> None:
+    DIR.mkdir(parents=True, exist_ok=True)
+    tmp = CONF.with_suffix(".tmp")
+    tmp.write_text(json.dumps(conf))
+    os.chmod(tmp, 0o600)
+    tmp.replace(CONF)
+
+
+def expires_in_days() -> float | None:
+    """Days left on a long-lived user token (Meta's docs: Business Discovery wants a user token, 60 days)."""
+    c = _conf()
+    return (c["expires"] - time.time()) / 86400 if c and c.get("expires") else None
+
+
 def setup() -> None:
     import getpass
     print("Conexión con la API oficial de Instagram (Business Discovery).\n"
           "Necesitas: la app de developers.facebook.com (ID y clave secreta: Configuración de la app → Básica) y un\n"
-          "token de usuario del Graph API Explorer (developers.facebook.com/tools/explorer): elige tu app, 'Get User\n"
-          "Access Token' con los permisos instagram_basic, pages_show_list, pages_read_engagement y business_management,\n"
-          "y copia el token. Nada de esto se muestra ni sale de este Mac salvo hacia graph.facebook.com.\n")
+          "token de usuario del Explorador de la API Graph (developers.facebook.com/tools/explorer) con los permisos\n"
+          f"{PERMS}.\nNada de esto se muestra ni sale de este Mac salvo hacia graph.facebook.com.\n")
     app_id = input("ID de la app: ").strip()
     secret = getpass.getpass("Clave secreta de la app (no se ve al escribir): ").strip()
-    short = getpass.getpass("Token del Graph API Explorer (no se ve al escribir): ").strip()
+    short = getpass.getpass("Token del Explorador (no se ve al escribir): ").strip()
     try:
-        long = _get("oauth/access_token", short, grant_type="fb_exchange_token", client_id=app_id,
-                    client_secret=secret, fb_exchange_token=short)["access_token"]
+        ex = _get("oauth/access_token", short, grant_type="fb_exchange_token", client_id=app_id,
+                  client_secret=secret, fb_exchange_token=short)
+        long = ex["access_token"]
         pages = _get("me/accounts", long, fields="name,access_token,instagram_business_account{username}")
+        perms = [p["permission"] for p in _get("me/permissions", long).get("data", []) if p.get("status") == "granted"]
     except ApiError as e:
         raise SystemExit(f"Meta respondió: {e}")
     linked = [p for p in pages.get("data", []) if p.get("instagram_business_account")]
     if not linked:
         names = [p.get("name") for p in pages.get("data", [])]
-        try:
-            perms = [p["permission"] for p in _get("me/permissions", long).get("data", []) if p.get("status") == "granted"]
-        except ApiError:
-            perms = []
         raise SystemExit("Ninguna página con cuenta profesional de Instagram vinculada.\n"
                          f"  Páginas que ve el token: {names or 'ninguna'}\n  Permisos concedidos: {perms or '?'}")
     page = linked[0]
@@ -168,16 +182,22 @@ def setup() -> None:
         for i, p in enumerate(linked):
             print(f"  {i}: {p['name']} → @{p['instagram_business_account'].get('username')}")
         page = linked[int(input("¿Cuál? ") or 0)]
-    conf = {"token": page["access_token"], "ig_user": page["instagram_business_account"]["id"], "version": VERSION,
-            "page": page["name"], "account": page["instagram_business_account"].get("username")}
-    DIR.mkdir(parents=True, exist_ok=True)
-    tmp = CONF.with_suffix(".tmp")
-    tmp.write_text(json.dumps(conf))
-    os.chmod(tmp, 0o600)
-    tmp.replace(CONF)
-    print(f"Guardado: página '{conf['page']}', cuenta @{conf['account']}. Probando con @salatren…")
-    try:
-        p = fetch("salatren")
-        print(f"✓ Funciona: {p.full_name}, {p.followers} seguidores, {len(p.posts)} publicaciones.")
-    except (NotPro, Unavailable) as e:
-        print(f"✗ La prueba falló: {e}")
+    base = {"ig_user": page["instagram_business_account"]["id"], "version": VERSION, "page": page["name"],
+            "account": page["instagram_business_account"].get("username")}
+    print(f"Página '{base['page']}', cuenta @{base['account']}. Probando con @salatren…")
+    # the page token never expires; Meta's reference asks for a user token (60 days): the first that works stays
+    tries = [("de página (no caduca)", {"token": page["access_token"]}),
+             ("de usuario (caduca en 60 días)", {"token": long, "expires": time.time() + ex.get("expires_in", 5184000)})]
+    errors = []
+    for label, tok in tries:
+        _write({**base, **tok})
+        try:
+            p = fetch("salatren")
+            print(f"✓ Funciona con el token {label}: {p.full_name}, {p.followers} seguidores, {len(p.posts)} publicaciones.")
+            return
+        except (NotPro, Unavailable) as e:
+            errors.append(f"token {label}: {e}")
+    CONF.unlink()  # a token that doesn't work would only cost every account a failed call
+    missing = [x.strip() for x in PERMS.split(",") if x.strip() not in perms]
+    raise SystemExit("✗ La prueba falló; no se guarda nada.\n  " + "\n  ".join(errors) +
+                     f"\n  Permisos concedidos: {perms}" + (f"\n  Faltan: {missing}" if missing else ""))

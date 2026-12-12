@@ -92,8 +92,12 @@ def deployed(ok: bool, url: str) -> str:
     today = dt.date.today().isoformat()
     up = con.execute("SELECT COUNT(*) FROM events WHERE date>=? AND fit>=1", (today,)).fetchone()[0]
     when = dt.datetime.now().strftime("%H:%M")
+    from . import igapi
+    left = igapi.expires_in_days()
+    warn = (f"\n⏳ El token de la API de Instagram caduca en {max(0, int(left))} días: genera otro en el Explorador y"
+            " ejecuta `python -m agenda igapi setup`.") if left is not None and left < 7 else ""
     if ok:
-        return f"✅ Web actualizada ({when}): {up} conciertos próximos.\nhttps://agendaunderground.es/"
+        return f"✅ Web actualizada ({when}): {up} conciertos próximos.\nhttps://agendaunderground.es/{warn}"
     return f"⚠️ La publicación de hoy falló en GitHub ({when}); la web sigue con los datos anteriores.\n{url}"
 
 
