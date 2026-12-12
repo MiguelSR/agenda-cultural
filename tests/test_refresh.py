@@ -20,6 +20,23 @@ def test_seeds_and_promoters_first(con, monkeypatch):
     def fetch(u):
         seen.append(u)
         raise ig.NotFound(u)
-    monkeypatch.setattr(ig, "fetch", fetch)
+    monkeypatch.setattr(ig, "fetch_anon", fetch)
     cli.refresh(con, 2)
     assert set(seen) == {"cavernal", "promo"}
+
+
+def test_discover_reads_pending_accounts_in_batches(con, monkeypatch):
+    from agenda import classify, discover
+    for i in range(15):
+        con.execute("INSERT INTO accounts (username, status, source, priority) VALUES (?, 'pending', 'seed', 3)",
+                    (f"acc{i}",))
+    monkeypatch.setattr(discover, "expand", lambda con: 0)
+    monkeypatch.setattr(discover.triage, "run", lambda con, log=None: None)
+    monkeypatch.setattr(classify, "classify_pending", lambda con: None)
+
+    def fetch(u):
+        raise ig.NotFound(u)
+    monkeypatch.setattr(ig, "fetch_anon", fetch)
+    stats = discover.run(con, max_fetch=20, log=lambda *a: None)
+    assert stats["missing"] == 15
+    assert con.execute("SELECT COUNT(*) FROM accounts WHERE status='missing'").fetchone()[0] == 15

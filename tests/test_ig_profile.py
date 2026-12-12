@@ -124,3 +124,22 @@ def test_invalid_token_turns_the_api_off_and_tells_the_owner(anon, monkeypatch):
     ig.fetch("sopajervia")
     assert len(calls) == 1 and len(notes) == 1 and "igapi setup" in notes[0]
     assert not igapi.configured()
+
+
+def test_two_lanes_api_and_anonymous(anon, monkeypatch):
+    """Owner, 2026-12-13: the API and the anonymous page at the same time. Known personal accounts skip the API;
+    what the API can't read goes to the anonymous page; every account comes back once."""
+    asked = []
+
+    def get(path, token, version=igapi.VERSION, **params):
+        u = params["fields"].split("(")[1].split(")")[0]
+        asked.append(u)
+        if u == "collective":
+            raise igapi.ApiError(110, 2207013, "Invalid user id")
+        return {"business_discovery": {"username": u, "name": u, "biography": "", "media": {"data": []}}}
+    api_on(monkeypatch, {})
+    monkeypatch.setattr(igapi, "_get", get)
+    got = dict(ig.fetch_many(["salatren", "collective", "sopajervia"], personal={"sopajervia"}))
+    assert sorted(asked) == ["collective", "salatren"]
+    assert got["salatren"].pro is True and got["collective"].pro is False and got["sopajervia"].pro is False
+    assert got["collective"].via == "anon"

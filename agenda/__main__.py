@@ -60,19 +60,24 @@ def refresh(con, max_fetch: int) -> None:
     con.execute("DELETE FROM poster_refetch")
     print(f"cuentas seguidas: {len(rows)}; toca revisar {len(due)} ({len(want)} por carteles caducados);"
           f" se revisan {min(len(due), max_fetch)}")
-    for _, u in due[:max_fetch]:
-        try:
-            discover.store_profile(con, ig.fetch(u))
+    personal = {r[0] for r in con.execute("SELECT username FROM accounts WHERE pro=0")}
+    blocked = False
+    for u, got in ig.fetch_many([u for _, u in due[:max_fetch]], personal):
+        if isinstance(got, ig.Profile):
+            discover.store_profile(con, got)
             con.commit()
-        except ig.NotFound:
+        elif isinstance(got, ig.NotFound):
             print(f"  · {u}: no encontrada")
-        except ig.Private:
+        elif isinstance(got, ig.Private):
             print(f"  · {u}: privada")
-        except ig.LoginWall:
+        elif isinstance(got, ig.LoginWall):
             print(f"  · {u}: Instagram pidió login, se reintentará")
-        except ig.Blocked as e:
-            print(f"  ✗ Instagram pide pausa: {e}")
-            break
+        elif isinstance(got, (ig.Blocked, budget.Exhausted)):
+            if not blocked:  # the anonymous lane stops; the API lane goes on
+                print(f"  ✗ Instagram pide pausa: {got}")
+            blocked = True
+        else:
+            print(f"  ✗ {u}: {type(got).__name__}: {got}")
 
 
 def status(con) -> None:

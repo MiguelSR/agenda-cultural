@@ -132,6 +132,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   in the Morning's), coauthors and the image's alt text. The owner's no-account rule changed: an account only for
   the site is fine; the owner's worry is losing personal accounts (Sopa Jervía, collectives), hence the fallback.
   **The token can be invalidated** (2026-12-12, during the first scan: the owner logged in from a phone (a check, 190/459) and had to change the Facebook password, which invalidates every token, the page's too (190/460); not a block for the number of calls). On a 190 `igapi` writes data/igapi/broken.json, stops using the API and tells the owner on Telegram once; `igapi setup` clears it.
+  **Both lanes at once** (`ig.fetch_many`; owner, 2026-12-13: why add the two times up?): refresh and discover read the API and the anonymous page in two threads, network only (the main thread writes the DB); the anonymous lane keeps its one request every ≥90 s. Accounts known personal (`pro=0`) skip the API. Discover goes in batches of 12.
+  **Bio links to one show elsewhere** (`orgs.bio_site`; owner, 2026-12-13): Al-Andalus Dub Culture's bio linked its date at El Tren and the account became El Tren's org; Bloody Fest and Alergia Fest (salavol.com/agenda/…) were VOL, three ra.co party crews Elements Cave. Ticket shops (ra.co, fourvenues, passline, ticketandroll…) aren't websites.
   Token: `python -m agenda igapi setup` (the owner types app id, secret and an Explorer token; a Page token that
   doesn't expire is kept in data/igapi/config.json, 0600, never seen by Claude).
 - **One request per profile**: `get_page_data("<user>/")` returns bio + the 12 latest posts with

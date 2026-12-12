@@ -112,3 +112,12 @@ def test_owner_seed_is_in_the_directory_and_tributes_are_not_evidence(con):
                                            "Zaragoza", 1, "[]"))
         con.execute("INSERT INTO org_events VALUES (?,?,'venue')", (oid, key))
     assert [e["title"] for e in orgs._evidence(con, oid)] == ["Bloodorn"]
+
+
+def test_bio_link_to_a_show_elsewhere_is_not_the_accounts_website():
+    """Owner, 2026-12-13: Al-Andalus Dub Culture's bio linked its date at El Tren and became El Tren's org."""
+    assert orgs.bio_site("https://salaeltren.com/events/al-andulus-dub-agobun/") is None
+    assert orgs.bio_site("https://salavol.com/agenda/catarro-fest-roko-banana/") is None
+    assert orgs.bio_site("https://es.ra.co/events/2589842") is None
+    assert orgs.bio_site("https://salaeltren.com/") == "https://salaeltren.com"
+    assert orgs.bio_site("https://lacapsa.cat/agenda") == "https://lacapsa.cat"

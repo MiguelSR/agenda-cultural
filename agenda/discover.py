@@ -83,40 +83,43 @@ def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
     stats = {"fetched": 0, "missing": 0, "private": 0, "walls": 0, "new": 0, "blocked": False}
     expand(con)
     triage.run(con, log=log)
-    while stats["fetched"] < max_fetch:
-        row = next_pending(con, min_priority)
-        if row is None:
+    personal = {r[0] for r in con.execute("SELECT username FROM accounts WHERE pro=0")}
+    while stats["fetched"] < max_fetch and not stats["blocked"]:
+        # a batch of 12, read by both lanes at once (ig.fetch_many), then classified and expanded
+        batch = []
+        while len(batch) < min(12, max_fetch - stats["fetched"]) and (row := next_pending(con, min_priority)):
+            batch.append(row["username"])
+        if not batch:
             break
-        u = row["username"]
-        try:
-            prof = ig.fetch(u)
-            store_profile(con, prof)
-            stats["fetched"] += 1
-            log(f"  ✓ {u}: {len(prof.posts)} posts, {prof.followers} seguidores")
-        except ig.NotFound as e:
-            con.execute("UPDATE accounts SET status='missing', last_fetched=?, note=? WHERE username=?",
-                        (time.time(), str(e)[:200], u))
-            stats["missing"] += 1
-            log(f"  · {u}: no encontrada")
-        except ig.Private:
-            con.execute("UPDATE accounts SET status='private', last_fetched=? WHERE username=?", (time.time(), u))
-            stats["private"] += 1
-            log(f"  · {u}: privada")
-        except ig.LoginWall:
-            # stays pending; the claim (2 h) keeps this run from asking again
-            stats["walls"] += 1
-            log(f"  · {u}: Instagram pidió login, se reintentará")
-        except (ig.Blocked, budget.Exhausted) as e:
-            con.execute("UPDATE accounts SET claimed=NULL WHERE username=?", (u,))
+        for u, got in ig.fetch_many(batch, personal):
+            if isinstance(got, ig.Profile):
+                store_profile(con, got)
+                stats["fetched"] += 1
+                log(f"  ✓ {u}: {len(got.posts)} posts, {got.followers} seguidores")
+            elif isinstance(got, ig.NotFound):
+                con.execute("UPDATE accounts SET status='missing', last_fetched=?, note=? WHERE username=?",
+                            (time.time(), str(got)[:200], u))
+                stats["missing"] += 1
+                log(f"  · {u}: no encontrada")
+            elif isinstance(got, ig.Private):
+                con.execute("UPDATE accounts SET status='private', last_fetched=? WHERE username=?", (time.time(), u))
+                stats["private"] += 1
+                log(f"  · {u}: privada")
+            elif isinstance(got, ig.LoginWall):
+                # stays pending; the claim (2 h) keeps this run from asking again
+                stats["walls"] += 1
+                log(f"  · {u}: Instagram pidió login, se reintentará")
+            elif isinstance(got, (ig.Blocked, budget.Exhausted)):
+                con.execute("UPDATE accounts SET claimed=NULL WHERE username=?", (u,))
+                if not stats["blocked"]:
+                    log(f"  ✗ Instagram pide pausa: {got}")
+                stats["blocked"] = True
+            else:  # stays claimed (2 h), so this run doesn't pick it again
+                log(f"  ✗ {u}: {type(got).__name__}: {got}")
             con.commit()
-            stats["blocked"] = True
-            log(f"  ✗ Instagram pide pausa: {e}")
-            break
-        con.commit()
-        if stats["fetched"] and stats["fetched"] % 12 == 0:
-            classify.classify_pending(con)
-            stats["new"] += expand(con)
-            triage.run(con, log=log)
+        classify.classify_pending(con)
+        stats["new"] += expand(con)
+        triage.run(con, log=log)
     classify.classify_pending(con)
     stats["new"] += expand(con)
     triage.run(con, log=log)

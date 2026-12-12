@@ -156,6 +156,75 @@ def fetch(username: str) -> Profile:
     return prof
 
 
+def fetch_many(users, personal=frozenset()):
+    """Yield (username, Profile or the exception it raised) for every user, in the order they finish.
+    Two lanes at once (owner, 2026-12-13): Meta's API (2 s apart under 70% of its hourly limit) and the
+    anonymous page (≥90 s apart, as always: one request at a time). The API lane takes the accounts in
+    order; what it can't read (personal, unavailable) goes to the anonymous lane, which also takes the
+    accounts already known to be personal (`personal`, accounts.pro=0) without asking the API.
+    Only network work runs in the lanes: the caller writes to the database. Stop consuming early and
+    the lanes stop after their current request."""
+    import queue
+    import threading
+    from . import igapi
+    results, anon_q, stop = queue.Queue(), queue.Queue(), threading.Event()
+    users = list(users)
+
+    def api_lane():
+        said = False
+        try:
+            for u in users:
+                if stop.is_set():
+                    break
+                if u in personal or not igapi.configured():
+                    anon_q.put((u, False if u in personal else None))
+                    continue
+                try:
+                    prof = igapi.fetch(u)
+                    prof.pro = True
+                    results.put((u, prof))
+                except igapi.NotPro:
+                    anon_q.put((u, False))
+                except igapi.Unavailable as e:
+                    if not said:
+                        print(f"  · API de Instagram no disponible ({str(e)[:120]}); se pide anónimamente")
+                        said = True
+                    anon_q.put((u, None))
+                except Exception as e:  # noqa: BLE001 - reported to the caller like any other outcome
+                    results.put((u, e))
+        finally:
+            anon_q.put(None)
+
+    def anon_lane():
+        halt = None  # a block or a spent budget: the rest are reported with it, not asked
+        try:
+            while (item := anon_q.get()) is not None:
+                u, pro = item
+                if halt or stop.is_set():
+                    results.put((u, halt or Blocked("detenido")))
+                    continue
+                try:
+                    prof = fetch_anon(u)
+                    prof.pro = pro
+                    results.put((u, prof))
+                except (Blocked, budget.Exhausted) as e:
+                    halt = e
+                    results.put((u, e))
+                except Exception as e:  # noqa: BLE001
+                    results.put((u, e))
+        finally:
+            results.put(None)
+
+    lanes = [threading.Thread(target=f, daemon=True) for f in (api_lane, anon_lane)]
+    for t in lanes:
+        t.start()
+    try:
+        while (r := results.get()) is not None:
+            yield r
+    finally:
+        stop.set()
+
+
 def fetch_anon(username: str) -> Profile:
     """One request: profile page data with bio and the latest 12 posts."""
     budget.take("ig")

@@ -61,7 +61,8 @@ CREATE TABLE IF NOT EXISTS org_events (
 SOCIAL = re.compile(r"instagram|facebook|linktr\.ee|lnk\.bio|linkin\.bio|beacons|tiktok|twitter|x\.com|"
                     r"youtube|spotify|bandcamp|entradium|dice\.fm|wegow|amzn|amazon|whatsapp|t\.me|"
                     r"google\.|goo\.gl|bit\.ly|smartmenu|netlify|entradas|tickets?\b|ticketgate|qr4events|compralaentrada|"
-                    r"forms\.gle|gofund|mtrbio|paypal|bio\.site|hoo\.be|campsite\.bio|solo\.to|carrd\.co|taplink|allmylinks|entrees\.es|tomaticket|ticketmaster|eventbrite", re.I)
+                    r"forms\.gle|gofund|mtrbio|paypal|bio\.site|hoo\.be|campsite\.bio|solo\.to|carrd\.co|taplink|allmylinks|entrees\.es|tomaticket|ticketmaster|eventbrite|"
+                    r"\bra\.co\b|fourvenues|passline|ticketandroll|xceed|shotgun\.live", re.I)
 
 
 def clean_name(s: str | None) -> str:
@@ -105,6 +106,18 @@ def site_of(url: str | None) -> str | None:
         return None
     p = urllib.parse.urlsplit(url if "://" in url else "https://" + url)
     return f"https://{p.netloc.lower().removeprefix('www.')}" if p.netloc else None
+
+
+EVENT_PATH = re.compile(r"/(events?|eventos?|conciertos?|concerts?|entradas|tickets?|agenda|programacion|shows?)/[^/?#]+",
+                        re.I)
+
+
+def bio_site(url: str | None) -> str | None:
+    """The website in an Instagram bio, unless it points at one show on another site: Al-Andalus Dub Culture's
+    bio linked its date at El Tren (salaeltren.com/events/…), which made it the venue's org (owner, 2026-12-13)."""
+    if url and EVENT_PATH.search(urllib.parse.urlsplit(url if "://" in url else "https://" + url).path):
+        return None
+    return site_of(url)
 
 
 # --- matching --------------------------------------------------------------------------------
@@ -243,7 +256,7 @@ def sync(con, log=print) -> None:
     for a in con.execute("SELECT * FROM accounts WHERE status='ok' AND kind IN (%s)" %
                          ",".join("?" * len(ORG_KINDS)), ORG_KINDS).fetchall():
         oid = upsert(con, account_name(a["full_name"], a["username"]), a["province"], a["kind"],
-                     [("instagram", a["username"]), ("web", site_of(a["external_url"]))], "instagram")
+                     [("instagram", a["username"]), ("web", bio_site(a["external_url"]))], "instagram")
         con.execute("UPDATE orgs SET kind=?, province=COALESCE(?, province), city=COALESCE(?, city), country=?,"
                     " genres=?, fit=?, note=?, class_src='ig', classified_at=? WHERE id=?",
                     (a["kind"], a["province"], a["city"], a["country"], a["genres"],
