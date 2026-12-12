@@ -96,3 +96,15 @@ def test_a_spent_budget_keeps_the_messages(tg, con, monkeypatch):
     with pytest.raises(budget.Exhausted):
         telegram.process(con, log=lambda *a: None)
     assert "concierto" in telegram.INBOX.read_text()  # read again on the next run
+
+
+def test_deploy_notice_goes_to_the_owner_only_and_never_fails(tg, monkeypatch):
+    # owner, 2026-12-12: a Telegram notice when the day's update is live on the site
+    assert telegram.notify("✅ Web actualizada") and tg["sent"] == [(CHAT, "✅ Web actualizada")]
+
+    def down(*a, **k):
+        raise OSError("no network")
+    monkeypatch.setattr(telegram, "_api", down)
+    assert telegram.notify("x") is False  # publishing goes on
+    telegram.CONF.unlink()
+    assert telegram.notify("x") is False  # no bot paired: nothing sent

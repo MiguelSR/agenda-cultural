@@ -43,5 +43,12 @@ if [[ "$(./.venv/bin/python -m agenda posters pack "$PT")" != "0" ]]; then
 fi
 # old tars only once their posters still in use are safely in the new one
 [[ $UP == 1 ]] && for a in "${OLD[@]}"; do gh release delete-asset posters "$a" -R $R -y >/dev/null; done
-gh workflow run daily.yml -R MiguelSR/agenda-cultural
+OUT=$(gh workflow run daily.yml -R MiguelSR/agenda-cultural 2>&1); echo "$OUT"
 echo "publicado $(date '+%F %T')"
+# Tell the owner on Telegram when GitHub's deploy has ended (owner, 2026-12-12), whatever its outcome.
+RUN=$(print -r -- "$OUT" | grep -oE 'actions/runs/[0-9]+' | head -1 | cut -d/ -f3)
+if [[ -n "$RUN" ]]; then
+  if gh run watch "$RUN" -R $R --exit-status -i 30 >/dev/null 2>&1; then OK=(--ok); else OK=(); fi
+  ./.venv/bin/python -m agenda telegram deployed "${OK[@]}" --url "https://github.com/$R/actions/runs/$RUN" || true
+  echo "despliegue terminado $(date '+%F %T') ${OK:-con fallo}"
+fi

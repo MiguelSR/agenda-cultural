@@ -71,6 +71,32 @@ def send(c: dict, text: str) -> None:
         _api(c["token"], "sendMessage", chat_id=c["chat"], text=text[i:i + 3500], disable_web_page_preview=True)
 
 
+def notify(text: str) -> bool:
+    """A message to the owner (publish.sh: the day's update is live). Never fails the caller."""
+    c = _conf()
+    if not c or not c.get("chat"):
+        return False
+    try:
+        send(c, text)
+        return True
+    except Exception as e:  # noqa: BLE001 - a notice must not break publishing
+        print(f"telegram: aviso no enviado ({type(e).__name__})")
+        return False
+
+
+def deployed(ok: bool, url: str) -> str:
+    """The notice publish.sh sends when GitHub's deploy ends: upcoming shows on the site, link to the run."""
+    import datetime as dt
+    from . import db
+    con = db.connect()
+    today = dt.date.today().isoformat()
+    up = con.execute("SELECT COUNT(*) FROM events WHERE date>=? AND fit>=1", (today,)).fetchone()[0]
+    when = dt.datetime.now().strftime("%H:%M")
+    if ok:
+        return f"✅ Web actualizada ({when}): {up} conciertos próximos.\nhttps://agendaunderground.es/"
+    return f"⚠️ La publicación de hoy falló en GitHub ({when}); la web sigue con los datos anteriores.\n{url}"
+
+
 def from_owner(c: dict, msg: dict) -> bool:
     """The owner's own private chat with the bot, nothing else (groups, channels, other people)."""
     return (msg.get("chat", {}).get("type") == "private" and msg.get("from", {}).get("id") == c.get("owner")

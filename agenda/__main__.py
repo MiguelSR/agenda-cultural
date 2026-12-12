@@ -126,7 +126,8 @@ def main(argv=None) -> None:
     dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
     dl.add_argument("--discover", type=int, default=150)
     sub.add_parser("status")
-    tg = sub.add_parser("telegram"); tg.add_argument("action", choices=["setup", "poll", "process"])
+    tg = sub.add_parser("telegram"); tg.add_argument("action", choices=["setup", "poll", "process", "deployed"])
+    tg.add_argument("--ok", action="store_true"); tg.add_argument("--url", default="")
     cl = sub.add_parser("cloud")  # GitHub Actions: no Instagram, no Claude
     cl.add_argument("--fresh-hours", type=float, default=CC_FRESH_HOURS,
                     help="re-read conciertos.club only if its last full read is older than this")
@@ -211,7 +212,8 @@ def main(argv=None) -> None:
             except Exception as e:
                 print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
     elif a.cmd == "telegram":
-        {"setup": telegram.setup, "poll": telegram.poll, "process": lambda: telegram.process(con)}[a.action]()
+        {"setup": telegram.setup, "poll": telegram.poll, "process": lambda: telegram.process(con),
+         "deployed": lambda: telegram.notify(telegram.deployed(a.ok, a.url))}[a.action]()
     elif a.cmd == "status":
         status(con)
     elif a.cmd == "cloud":

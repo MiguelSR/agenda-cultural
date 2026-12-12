@@ -89,6 +89,8 @@ After a build, open `site/index.html` directly (it reads `site/data.js`, so it w
 | `telegram setup\|poll\|process` | the owner's Telegram inbox (below) |
 | `daily` | all of the above in a sensible order |
 
+`publish.sh` waits for GitHub's deploy and sends a notice to the bot (`agenda telegram deployed`): site updated, or the run that failed.
+
 ### Telegram inbox
 
 The owner sends additions from the phone to a private bot: shows (forwarded WhatsApp messages, plain text),
