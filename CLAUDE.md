@@ -120,7 +120,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **Meta's official API first** (`igapi.py`; owner, 2026-12-12, a proof of concept: "ganamos tiempo… datos
   mejores"): the site's own professional account 'Agenda Underground' (linked to a Facebook Page; an app in
   development mode, no App Review) reads other professional accounts through Business Discovery: bio and 25 posts,
-  ≥ 20 s apart (platform limit 200 calls/hour per user), no login walls, from any IP. `ig.fetch` tries it first;
+  2 s apart while Meta's X-App-Usage header is under 70% of its 200 calls/hour per user, 20 s above, none over 90%
+  (owner: a fixed 20 s was "muy lento"; the hourly cap still makes ~470 accounts take ~2.5 h), no login walls, from any IP. `ig.fetch` tries it first;
   a personal account (error 110/2207013) or any API trouble falls back to the anonymous page. `accounts.pro`: 1 the
   API read it, 0 it said personal. Lost on the API path: collab posts on another grid (Terminal Violence on Napalm
   in the Morning's), coauthors and the image's alt text. The owner's no-account rule changed: an account only for

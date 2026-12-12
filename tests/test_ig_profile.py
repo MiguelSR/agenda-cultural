@@ -24,6 +24,7 @@ def anon(monkeypatch, tmp_path):
     monkeypatch.setattr(igapi, "DIR", tmp_path / "igapi")
     monkeypatch.setattr(igapi, "CONF", tmp_path / "igapi" / "config.json")
     monkeypatch.setattr(igapi, "MIN_GAP", 0)
+    monkeypatch.setattr(igapi, "SLOW_GAP", 0)
     user = dict(USER)
     calls = []
 
@@ -99,3 +100,14 @@ def test_api_trouble_never_stops_the_anonymous_path(anon, monkeypatch):
     api_on(monkeypatch, igapi.ApiError(190, None, "Invalid OAuth access token"))  # also rate limits (4, 17)
     prof = ig.fetch("salatren")
     assert prof.via == "anon" and prof.pro is None and anon["calls"]
+
+
+def test_api_pace_follows_meta_reported_usage(anon):
+    # owner, 2026-12-12: a fixed 20 s was slow; Meta's X-App-Usage says how much of 200 calls/hour is used
+    igapi.SLOW_GAP, igapi.MIN_GAP = 20, 2
+    assert igapi._gap() == 2
+    igapi._note_usage('{"call_count": 75, "total_cputime": 1, "total_time": 3}')
+    assert igapi.usage() == 75 and igapi._gap() == 20
+    igapi._note_usage('{"call_count": 95, "total_cputime": 1, "total_time": 3}')
+    with pytest.raises(igapi.Unavailable):
+        igapi._gap()  # the anonymous page takes over meanwhile

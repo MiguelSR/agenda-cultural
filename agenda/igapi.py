@@ -29,7 +29,10 @@ DIR = DATA / "igapi"
 CONF = DIR / "config.json"      # {"token", "ig_user", "version"}
 GRAPH = "https://graph.facebook.com"
 VERSION = "v27.0"
-MIN_GAP = 20                    # s between calls: 180 an hour, under the platform's 200 per user and hour
+# Meta's platform limit is 200 calls per user and rolling hour; each answer's X-App-Usage header says how much of
+# it is used (call_count, %). Calls go 2 s apart while under BUSY %, 20 s apart (180/hour) above it, and stop
+# until the usage drops below FULL % (owner, 2026-12-12: "me parece muy lento" with a fixed 20 s).
+MIN_GAP, SLOW_GAP, BUSY, FULL = 2, 20, 70, 90
 POSTS = 25
 FIELDS = ("username,name,biography,website,followers_count,media_count,"
           f"media.limit({POSTS}){{caption,media_type,media_url,thumbnail_url,permalink,timestamp}}")
@@ -60,6 +63,7 @@ def _get(path: str, token: str, version: str = VERSION, **params) -> dict:
     req = urllib.request.Request(f"{GRAPH}/{version}/{path}?{q}")
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
+            _note_usage(r.headers.get("x-app-usage"))
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         try:
@@ -75,6 +79,33 @@ class ApiError(Exception):
         self.code, self.subcode = code, subcode
 
 
+def _note_usage(header: str | None) -> None:
+    try:
+        pct = max(json.loads(header).values())
+    except (TypeError, ValueError, AttributeError):
+        return
+    DIR.mkdir(parents=True, exist_ok=True)
+    (DIR / "usage").write_text(json.dumps({"pct": pct, "at": time.time()}))
+
+
+def usage() -> float:
+    """The share of the hourly limit last reported (0 if over an hour old)."""
+    try:
+        u = json.loads((DIR / "usage").read_text())
+    except (OSError, ValueError):
+        return 0
+    age = time.time() - u["at"]
+    # when full, no call refreshes the figure: try again 10 min later (the hour is rolling)
+    return u["pct"] if age < (600 if u["pct"] >= FULL else 3600) else 0
+
+
+def _gap() -> float:
+    pct = usage()
+    if pct >= FULL:
+        raise Unavailable(f"límite horario de Meta al {pct}%")
+    return SLOW_GAP if pct >= BUSY else MIN_GAP
+
+
 def _wait_turn() -> None:
     DIR.mkdir(parents=True, exist_ok=True)
     with open(DIR / ".lock", "w") as lock:
@@ -84,8 +115,9 @@ def _wait_turn() -> None:
             last = float(st.read_text())
         except (OSError, ValueError):
             last = 0
-        if last + MIN_GAP > time.time():
-            time.sleep(last + MIN_GAP - time.time())
+        gap = _gap()
+        if last + gap > time.time():
+            time.sleep(last + gap - time.time())
         st.write_text(str(time.time()))
 
 
