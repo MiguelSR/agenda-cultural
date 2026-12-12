@@ -180,3 +180,9 @@ data/           database, images, pacing state (not in git)
 
 Sites whose `robots.txt` disallows Anthropic's crawlers (for example La Ganzúa, Bandsintown, DICE
 and a number of venue websites) are not read. No paid scraping services are used.
+
+## Instagram through Meta's API (optional)
+
+`python -m agenda igapi setup` connects the site's professional Instagram account (linked to a Facebook Page, an
+app in development mode at developers.facebook.com). Professional accounts are then read through Business
+Discovery; personal ones, as before, anonymously. See `agenda/igapi.py`.

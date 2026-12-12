@@ -55,6 +55,8 @@ class Profile:
     # The Facebook page linked to the account: only professional accounts can link one (owner, 2026-12-12, weighing
     # the official API, which reads professional accounts only). Anonymous page data has no "is_business" field.
     fb_page: str = ""
+    via: str = "anon"           # "api": Meta's Business Discovery (igapi.py), "anon": the anonymous page
+    pro: bool | None = None     # the API answered (True) or said it isn't a professional account (False)
     posts: list[dict] = field(default_factory=list)
 
 
@@ -137,6 +139,24 @@ def authors(node: dict, username: str) -> list[str]:
 
 
 def fetch(username: str) -> Profile:
+    """Meta's official API first (professional accounts, igapi.py; owner, 2026-12-12), else the anonymous page."""
+    from . import igapi
+    pro = None
+    if igapi.configured():
+        try:
+            prof = igapi.fetch(username)
+            prof.pro = True
+            return prof
+        except igapi.NotPro:
+            pro = False
+        except igapi.Unavailable as e:
+            print(f"  · API de Instagram no disponible ({str(e)[:120]}); se pide anónimamente")
+    prof = fetch_anon(username)
+    prof.pro = pro
+    return prof
+
+
+def fetch_anon(username: str) -> Profile:
     """One request: profile page data with bio and the latest 12 posts."""
     budget.take("ig")
     _wait_turn()

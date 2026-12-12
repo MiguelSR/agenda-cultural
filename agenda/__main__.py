@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, events, guide, ig, listings, orgs, posters, site, telegram, union25, venues
+from . import budget, cc, classify, db, discover, events, guide, ig, igapi, listings, orgs, posters, site, telegram, union25, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -84,6 +84,10 @@ def status(con) -> None:
             " AND fb_page IS NOT NULL")[0]
     if pro[0]:
         print(f"cuentas seguidas con página de Facebook (profesionales seguro): {pro[1]} de {pro[0]} leídas desde el 12-12")
+    api = dict(q("SELECT pro, COUNT(*) FROM accounts WHERE status='ok' AND (fit>=2 OR source='seed')"
+                 " AND pro IS NOT NULL GROUP BY pro"))
+    if api:
+        print(f"API oficial de Instagram: {api.get(1, 0)} cuentas seguidas profesionales, {api.get(0, 0)} personales")
     print("pendientes con ≥2 menciones:", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND mentions>=2")[0][0])
     print("eventos futuros:", q("SELECT COUNT(*) FROM events WHERE date>=date('now')")[0][0])
     from . import llm
@@ -130,6 +134,7 @@ def main(argv=None) -> None:
     dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
     dl.add_argument("--discover", type=int, default=150)
     sub.add_parser("status")
+    sub.add_parser("igapi").add_argument("action", choices=["setup"])
     tg = sub.add_parser("telegram"); tg.add_argument("action", choices=["setup", "poll", "process", "deployed"])
     tg.add_argument("--ok", action="store_true"); tg.add_argument("--url", default="")
     cl = sub.add_parser("cloud")  # GitHub Actions: no Instagram, no Claude
@@ -215,6 +220,8 @@ def main(argv=None) -> None:
                 print(f"  · {name}: {e}")
             except Exception as e:
                 print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
+    elif a.cmd == "igapi":
+        igapi.setup()
     elif a.cmd == "telegram":
         {"setup": telegram.setup, "poll": telegram.poll, "process": lambda: telegram.process(con),
          "deployed": lambda: telegram.notify(telegram.deployed(a.ok, a.url))}[a.action]()

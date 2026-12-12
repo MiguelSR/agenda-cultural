@@ -117,6 +117,16 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 **Instagram**
 - Anonymous only. No login: the owner has no account and a burner could be banned; following lists
   need a login, so discovery uses **@mentions** (captions and bios) instead of the follow graph.
+- **Meta's official API first** (`igapi.py`; owner, 2026-12-12, a proof of concept: "ganamos tiempo… datos
+  mejores"): the site's own professional account 'Agenda Underground' (linked to a Facebook Page; an app in
+  development mode, no App Review) reads other professional accounts through Business Discovery: bio and 25 posts,
+  ≥ 20 s apart (platform limit 200 calls/hour per user), no login walls, from any IP. `ig.fetch` tries it first;
+  a personal account (error 110/2207013) or any API trouble falls back to the anonymous page. `accounts.pro`: 1 the
+  API read it, 0 it said personal. Lost on the API path: collab posts on another grid (Terminal Violence on Napalm
+  in the Morning's), coauthors and the image's alt text. The owner's no-account rule changed: an account only for
+  the site is fine; the owner's worry is losing personal accounts (Sopa Jervía, collectives), hence the fallback.
+  Token: `python -m agenda igapi setup` (the owner types app id, secret and an Explorer token; a Page token that
+  doesn't expire is kept in data/igapi/config.json, 0600, never seen by Claude).
 - **One request per profile**: `get_page_data("<user>/")` returns bio + the 12 latest posts with
   caption, 640px poster URL and id (post time = `(pk >> 23) + 1314220021721` ms). Instaloader's
   `get_posts()` must not be used: it requests full metadata per post, which fails logged out.

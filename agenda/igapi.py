@@ -1,0 +1,178 @@
+"""Instagram through Meta's official Graph API: Business Discovery (owner, 2026-12-12, a proof of concept).
+
+The site's own professional account ('Agenda Underground', linked to a Facebook Page, an app in development mode)
+can read the bio and latest posts of any other *professional* account (business or creator). `ig.fetch` asks here
+first; a personal account (or any API failure) falls back to the anonymous, paced request.
+
+Why: no 90 s pacing and no login walls (~200 calls an hour), 25 posts instead of 12, and it can run anywhere, not
+only from a home IP. What it lacks: personal accounts (CSAs, collectives: still anonymous), collab posts shown on
+another account's grid, and the image's alt text.
+
+The token is typed by the owner in `python -m agenda igapi setup` (getpass), never seen by Claude, and kept in
+data/igapi/config.json (0600). It is a Page token derived from a long-lived user token, so it doesn't expire.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import fcntl
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from .config import DATA
+
+DIR = DATA / "igapi"
+CONF = DIR / "config.json"      # {"token", "ig_user", "version"}
+GRAPH = "https://graph.facebook.com"
+VERSION = "v27.0"
+MIN_GAP = 20                    # s between calls: 180 an hour, under the platform's 200 per user and hour
+POSTS = 25
+FIELDS = ("username,name,biography,website,followers_count,media_count,"
+          f"media.limit({POSTS}){{caption,media_type,media_url,thumbnail_url,permalink,timestamp}}")
+
+
+class NotPro(Exception):
+    """Not a professional account (or not found by the API): ask anonymously."""
+
+
+class Unavailable(Exception):
+    """No API configured, token invalid, rate limit, network: ask anonymously this time."""
+
+
+def _conf() -> dict | None:
+    try:
+        return json.loads(CONF.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def configured() -> bool:
+    c = _conf()
+    return bool(c and c.get("token") and c.get("ig_user"))
+
+
+def _get(path: str, token: str, version: str = VERSION, **params) -> dict:
+    q = urllib.parse.urlencode({**params, "access_token": token})
+    req = urllib.request.Request(f"{GRAPH}/{version}/{path}?{q}")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        try:
+            err = json.loads(e.read()).get("error") or {}
+        except ValueError:
+            err = {}
+        raise ApiError(err.get("code"), err.get("error_subcode"), err.get("message") or str(e)) from None
+
+
+class ApiError(Exception):
+    def __init__(self, code, subcode, message):
+        super().__init__(f"{code}/{subcode}: {message}")
+        self.code, self.subcode = code, subcode
+
+
+def _wait_turn() -> None:
+    DIR.mkdir(parents=True, exist_ok=True)
+    with open(DIR / ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        st = DIR / "last"
+        try:
+            last = float(st.read_text())
+        except (OSError, ValueError):
+            last = 0
+        if last + MIN_GAP > time.time():
+            time.sleep(last + MIN_GAP - time.time())
+        st.write_text(str(time.time()))
+
+
+SHORTCODE = re.compile(r"instagram\.com/(?:[^/]+/)?(?:p|reel|tv)/([A-Za-z0-9_-]+)")
+
+
+def to_posts(media: list[dict]) -> list[dict]:
+    """The API's media as ig.Profile posts (same shortcodes as the anonymous pages, so rows don't double)."""
+    from .ig import mentions
+    out = []
+    for m in media:
+        code = SHORTCODE.search(m.get("permalink") or "")
+        if not code:
+            continue
+        ts = m.get("timestamp")
+        taken = dt.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%S%z").timestamp() if ts else None
+        img = m.get("thumbnail_url") if m.get("media_type") == "VIDEO" else m.get("media_url")
+        cap = m.get("caption") or ""
+        out.append({"shortcode": code.group(1), "taken_at": taken, "caption": cap, "alt": "",
+                    "image_url": img or m.get("thumbnail_url"), "mentions": mentions(cap)})
+    return out
+
+
+def fetch(username: str):
+    """Bio and the latest 25 posts of a professional account, as an ig.Profile."""
+    from .ig import Profile
+    c = _conf()
+    if not c or not c.get("token") or not c.get("ig_user"):
+        raise Unavailable("sin configurar")
+    _wait_turn()
+    try:
+        data = _get(c["ig_user"], c["token"], c.get("version", VERSION),
+                    fields=f"business_discovery.username({username}){{{FIELDS}}}")
+    except ApiError as e:
+        # 110/2207013 'cannot be found' is what a personal (or missing) account gives; 100 a bad username
+        if e.code in (110, 100) or e.subcode == 2207013:
+            raise NotPro(str(e)) from None
+        raise Unavailable(str(e)) from None
+    except (OSError, ValueError) as e:
+        raise Unavailable(f"{type(e).__name__}: {e}") from None
+    bd = data.get("business_discovery") or {}
+    if not bd:
+        raise NotPro(username)
+    prof = Profile(username=username, full_name=bd.get("name") or "", bio=bd.get("biography") or "",
+                   followers=bd.get("followers_count"), external_url=bd.get("website") or None)
+    prof.posts = to_posts((bd.get("media") or {}).get("data") or [])
+    prof.via = "api"
+    return prof
+
+
+# --- setup (run by the owner in a terminal) ------------------------------------------------------------------
+
+def setup() -> None:
+    import getpass
+    print("Conexión con la API oficial de Instagram (Business Discovery).\n"
+          "Necesitas: la app de developers.facebook.com (ID y clave secreta: Configuración de la app → Básica) y un\n"
+          "token de usuario del Graph API Explorer (developers.facebook.com/tools/explorer): elige tu app, 'Get User\n"
+          "Access Token' con los permisos instagram_basic, pages_show_list, pages_read_engagement y business_management,\n"
+          "y copia el token. Nada de esto se muestra ni sale de este Mac salvo hacia graph.facebook.com.\n")
+    app_id = input("ID de la app: ").strip()
+    secret = getpass.getpass("Clave secreta de la app (no se ve al escribir): ").strip()
+    short = getpass.getpass("Token del Graph API Explorer (no se ve al escribir): ").strip()
+    try:
+        long = _get("oauth/access_token", short, grant_type="fb_exchange_token", client_id=app_id,
+                    client_secret=secret, fb_exchange_token=short)["access_token"]
+        pages = _get("me/accounts", long, fields="name,access_token,instagram_business_account{username}")
+    except ApiError as e:
+        raise SystemExit(f"Meta respondió: {e}")
+    linked = [p for p in pages.get("data", []) if p.get("instagram_business_account")]
+    if not linked:
+        raise SystemExit("Ninguna página de Facebook tuya tiene una cuenta profesional de Instagram vinculada"
+                         " (o faltan permisos al pedir el token).")
+    page = linked[0]
+    if len(linked) > 1:
+        for i, p in enumerate(linked):
+            print(f"  {i}: {p['name']} → @{p['instagram_business_account'].get('username')}")
+        page = linked[int(input("¿Cuál? ") or 0)]
+    conf = {"token": page["access_token"], "ig_user": page["instagram_business_account"]["id"], "version": VERSION,
+            "page": page["name"], "account": page["instagram_business_account"].get("username")}
+    DIR.mkdir(parents=True, exist_ok=True)
+    tmp = CONF.with_suffix(".tmp")
+    tmp.write_text(json.dumps(conf))
+    os.chmod(tmp, 0o600)
+    tmp.replace(CONF)
+    print(f"Guardado: página '{conf['page']}', cuenta @{conf['account']}. Probando con @salatren…")
+    try:
+        p = fetch("salatren")
+        print(f"✓ Funciona: {p.full_name}, {p.followers} seguidores, {len(p.posts)} publicaciones.")
+    except (NotPro, Unavailable) as e:
+        print(f"✗ La prueba falló: {e}")

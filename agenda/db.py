@@ -58,7 +58,7 @@ def connect() -> sqlite3.Connection:
     cols = {r[1] for r in con.execute("PRAGMA table_info(accounts)")}
     # guess/priority: triage before fetching; claimed: a process is fetching it (see discover.next_pending)
     for col, typ in (("guess", "TEXT"), ("priority", "INTEGER"), ("claimed", "REAL"), ("org_id", "INTEGER"),
-                     ("fb_page", "TEXT")):  # Facebook page linked: a professional account ('' none, NULL not read yet)
+                     ("fb_page", "TEXT"), ("pro", "INTEGER")):  # pro: Meta's API read it (1) or not (0)  # Facebook page linked: a professional account ('' none, NULL not read yet)
         if col not in cols:
             con.execute(f"ALTER TABLE accounts ADD COLUMN {col} {typ}")
     # tags: subgenres Claude named (see subgenres.py); seo_pages: which generated pages are indexed
