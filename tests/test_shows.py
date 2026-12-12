@@ -163,6 +163,12 @@ def test_band_posting_in_first_person_is_the_headliner():
     assert "first person" in events.RULES and "Photo by X" in events.RULES
 
 
+def test_tour_list_place_starting_with_plus_is_not_a_support_act():
+    # owner, 2026-12-12: Hamlet at the +Espárrago festival (Huétor-Tájar, 3 Apr) was shown as 'Hamlet + Espárrago'
+    from agenda import events
+    assert "+ESPÁRRAGO" in events.RULES and "not a support act" in events.RULES
+
+
 def test_same_lineup_spellings_and_places():
     a = ev(title="De La Cueva", artists=["De La Cueva"], venue="Sala López", province="Zaragoza")
     b = ev(title="Delacueva", artists=["Delacueva"], venue="Sala López", province="Zaragoza")

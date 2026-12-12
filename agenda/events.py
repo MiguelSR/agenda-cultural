@@ -78,6 +78,9 @@ RULES = """Rules:
   support acts: the headliner is the act on tour, often named only on the poster (a booking agency
   announcing "2027 Tour Dates" without the band's name). Put the headliner first in title and artists.
   If the text doesn't name it, don't output those events: list the post in needs_poster.
+- In a tour's list of dates laid out as "DATE | CITY | PLACE", the last column is the venue or festival,
+  even when it starts with "+": "03 ABR | HUÉTOR-TÁJAR, GRANADA | +ESPÁRRAGO" is the band at the festival
+  +Espárrago (title "+Espárrago: Hamlet", venue "+Espárrago"), not a support act called Espárrago.
 """
 
 IG_PROMPT = """Extract events from these Instagram posts for a Spanish underground cultural agenda.

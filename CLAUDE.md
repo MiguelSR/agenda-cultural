@@ -398,6 +398,10 @@ said "tenemos una cita… junto a @_razorbleed_ y @ekuasym"; only its alt text s
 THRASH". `events.RULES` now says the collab author of a first-person post plays and is the headliner (Haiku
 ignored a general wording; it took it with that very example). Radity (same tour) was added by hand.
 
+**A tour list's place starting with "+"** (owner, 2026-12-12): Hamlet's tour post listed "03 ABR | HUÉTOR-TÁJAR,
+GRANADA | +ESPÁRRAGO" (the festival +Espárrago); Claude made it 'Hamlet + Espárrago', a support act, likely nudged
+by the rule on bills starting with "+". `events.RULES` now says the last column of such a list is the place. Fixed by hand.
+
 **A show without names joins another only if styles and times agree** (owner, 2026-12-06: Saratoga at
 El Tren showed "Fiesta techno y acid…"): an Instagram post of a techno night the same day, extracted with
 only "SSF" as title (no usable words), matched Saratoga on the venue alone, and its Instagram
