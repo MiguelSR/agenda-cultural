@@ -417,6 +417,13 @@ ignored a general wording; it took it with that very example). Radity (same tour
 GRANADA | +ESPÁRRAGO" (the festival +Espárrago); Claude made it 'Hamlet + Espárrago', a support act, likely nudged
 by the rule on bills starting with "+". `events.RULES` now says the last column of such a list is the place. Fixed by hand.
 
+**Not tried again: a shared post joins a show without performers** (owner, 2026-12-12: Rockampeños at Inferno, Jaén,
+also stored as 'Concierto de rock de cierre de año' from the same post). Joining any no-performer show that shares an
+Instagram post at the same venue and day joined 15 wrong pairs: weekly agenda posts (Teatre Balmes, Sabadell's
+theatres) announce theatre and children's shows, which have no performers. Reverted; that one was joined by hand.
+Same day: 'JJ Taberna' (conciertos.club, @tabernajj) and 'Taberna JJ' (Guía del Rock) joined with `merge --only`
+(the batch `merge` also proposed Palau Sant Jordi ← Sant Jordi Club and El Tren ← Al-Andalus Dub Culture: wrong).
+
 **A show without names joins another only if styles and times agree** (owner, 2026-12-06: Saratoga at
 El Tren showed "Fiesta techno y acid…"): an Instagram post of a techno night the same day, extracted with
 only "SSF" as title (no usable words), matched Saratoga on the venue alone, and its Instagram

@@ -126,7 +126,7 @@ def main(argv=None) -> None:
     po.add_argument("tar", nargs="*")
     ck = sub.add_parser("check"); ck.add_argument("--against")  # publish.sh: the published database
     sub.add_parser("orgs")
-    mg = sub.add_parser("merge"); mg.add_argument("--apply", action="store_true")
+    mg = sub.add_parser("merge"); mg.add_argument("--apply", action="store_true"); mg.add_argument("--only")
     fs = sub.add_parser("sites"); fs.add_argument("--max", type=int, default=10)
     sub.add_parser("extract")
     sub.add_parser("build")
@@ -161,7 +161,7 @@ def main(argv=None) -> None:
     elif a.cmd == "orgs":
         orgs.sync(con); orgs.classify(con); orgs.status(con)
     elif a.cmd == "merge":
-        n = orgs.merge(con, a.apply)
+        n = orgs.merge(con, a.apply, only=a.only)
         print(f"{n} duplicados {'juntados' if a.apply else 'por juntar (añade --apply)'}")
     elif a.cmd == "sites":
         orgs.sync(con); print(orgs.find_sites(con, a.max), "webs nuevas para leer")

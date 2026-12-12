@@ -192,7 +192,7 @@ FIELDS = ("kind", "province", "city", "country", "genres", "fit", "note", "class
           "site_checked", "site_note", "origin")
 
 
-def merge(con, apply: bool = False, log=print) -> int:
+def merge(con, apply: bool = False, log=print, only: str | None = None) -> int:
     """Pairs of organisations that `by_name` would match today (same province). The one classified
     from Instagram (else the older) is kept; the other's channels and links move to it. Pairs with two
     different Instagram accounts or websites are left apart: they may really be two organisations."""
@@ -206,6 +206,8 @@ def merge(con, apply: bool = False, log=print) -> int:
         if not other or other["province"] != o["province"] or frozenset((o["id"], oid)) in seen:
             continue
         seen.add(frozenset((o["id"], oid)))
+        if only and not any(only.lower() in n.lower() for n in (o["name"], other["name"])):
+            continue  # `merge --only NAME`: one pair checked by hand (the batch had wrong ones)
         ch = lambda i, t: {c["value"] for c in con.execute("SELECT value FROM channels WHERE org_id=? AND type=?", (i, t))}
         clash = [t for t in ("instagram", "web") if ch(o["id"], t) and ch(oid, t) and not ch(o["id"], t) & ch(oid, t)]
         if clash:
