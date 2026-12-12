@@ -27,12 +27,12 @@ SCHEMA = {
     "required": ["items"],
 }
 
-PROMPT = """Classify these Instagram accounts for a personal agenda of UNDERGROUND cultural events in Spain.
+PROMPT = """Classify these Instagram accounts for an agenda of independent and underground concerts in Spain.
 
-The owner likes: metal, hardcore, punk, post-punk, noise, emo/post-hardcore, DIY and self-managed
-spaces (CSA, okupas, ateneos), flamenco, and any niche or independent scene (jazz, experimental,
-folk, small indie). The owner does NOT want big commercial pop, mainstream "música urbana"
-(reggaeton/trap), tribute/cover bands or nightclub/party promoters.
+The site is about non-commercial, independent live music of any style: small venues, bars with live
+music, social centres (CSA, okupas, ateneos), self-managed spaces, independent promoters and festivals.
+Metal, hardcore, punk and DIY are its core, but jazz, pop, hip hop, flamenco, electronic and folk count
+too. It leaves out tribute/cover bands and nightclub/party promoters.
 
 For each account give:
 - kind: promoter (organises concerts), venue (sala/bar/space with shows), collective (CSA, ateneo,
@@ -40,9 +40,12 @@ For each account give:
   (blog/radio/fanzine/agenda), label, shop, other (poster designers, photographers, people...)
 - country (ISO code), province (Spanish province from the list, '' if not in Spain or unknown), city
 - genres: styles it is about (from the list), empty if none
-- fit: 3 = core underground scene the owner likes; 2 = relevant (independent, niche, alternative);
-  1 = borderline (generalist venue, mixed programming); 0 = irrelevant (mainstream, not music/culture,
-  personal account, unrelated business)
+- fit (the site is about non-commercial, independent live music of any style): 3 = core underground scene
+  (metal, hardcore, punk, DIY/CSA); 2 = any small or independent venue, bar with live music, promoter,
+  collective or festival putting on original live music, whatever the style (jazz, pop, hip hop, flamenco,
+  electronic, folk) and even with mixed programming; 1 = big commercial or institutional infrastructure
+  (arenas, auditoriums, big theatres, chains and franchises, big tour promoters); 0 = mostly tribute/cover
+  bands, party or nightclub nights, not music/culture, personal account, unrelated business
 - note: very short description in Spanish
 
 Accounts (JSON):

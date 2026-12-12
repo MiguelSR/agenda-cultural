@@ -396,22 +396,22 @@ SCHEMA = {
     "required": ["items"],
 }
 
-PROMPT = """Classify these organisations for a personal agenda of UNDERGROUND cultural events in Spain.
+PROMPT = """Classify these organisations for an agenda of independent and underground concerts in Spain.
 They were found on venue websites and event listings, not on social media: judge them by the events
 they organise or host (given below with style and a relevance score 0–3 computed per event; a
 sample, best-described first, out of events_total).
 Many events come from listings that give only a band name: an event with style "otros" and a low
 score is usually a band nobody could identify, not evidence of mainstream music. Judge a venue by the
 events that say what they are (a bar with a blues jam, rock, soul and punk nights is relevant even if
-most of its other nights are unknown local bands); fit 0 needs events that are clearly mainstream,
-tributes or parties. Arenas, pavilions, fairgrounds, congress palaces and big theatres that host
+most of its other nights are unknown local bands); fit 0 needs events that are clearly tributes,
+covers or parties. Arenas, pavilions, fairgrounds, congress palaces and big theatres that host
 large touring acts are fit 1 at most, even when some of those tours are metal or punk: the owner
 looks for the scene's own places, not the infrastructure of big tours.
 
-The owner likes: metal, hardcore, punk, post-punk, noise, emo/post-hardcore, DIY and self-managed
-spaces (CSA, ateneos), flamenco, and any niche or independent scene (jazz, experimental, folk, small
-indie). The owner does NOT want big commercial pop, mainstream "música urbana" (reggaeton/trap),
-tribute/cover bands or nightclub/party promoters.
+The site is about non-commercial, independent live music of any style: small venues, bars with live
+music, social centres, self-managed spaces, independent promoters and festivals (metal, punk, hardcore,
+but also jazz, pop, hip hop, flamenco, electronic, folk). It leaves out tribute/cover bands and
+nightclub/party promoters.
 
 For each organisation give:
 - kind: promoter (organises concerts), venue (sala/bar/space with shows), collective (CSA, ateneo,
@@ -419,8 +419,10 @@ For each organisation give:
   sellers, institutions)
 - province, city (Spain)
 - genres: styles of what it programmes
-- fit: 3 core underground scene the owner likes; 2 relevant (independent, niche, alternative);
-  1 borderline (generalist, mixed); 0 irrelevant (mainstream, majors, party/perreo, tributes, not culture)
+- fit: 3 core underground scene (metal, hardcore, punk, DIY/CSA); 2 any small or independent place or
+  organiser of original live music, any style, mixed programming included; 1 big commercial or institutional
+  infrastructure (arenas, auditoriums, big theatres, chains, big tour promoters); 0 mostly tributes/covers,
+  party/perreo nights, majors, not culture
 - note: very short description in Spanish
 
 Organisations (JSON):

@@ -43,7 +43,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   trap are fit 1 like any generalist show. 3 core scene, 2 independent/niche. Changed in the extraction rules
   (`events.RULES`, shared by websites, listings, structured data), `config.CC_STYLE` and `union25.STYLE`; that
   day 105 conciertos.club shows (hip-hop, urbana, pop, latin) and 227 more after Claude re-judged the other
-  hidden ones went to fit 1. The directory (orgs' fit, discovery) still favours the independent scene.
+  hidden ones went to fit 1. The directory followed (owner, 2026-12-12, on Taberna JJ, a bar with live jazz and pop at fit 1: "acuérdate que habíamos
+  relajado los criterios"): both classification prompts (`classify.PROMPT`, `orgs.PROMPT`) now say 2 = any small or
+  independent place or organiser of original live music, any style, mixed programming included; 1 = big commercial or
+  institutional infrastructure (arenas, auditoriums, chains, big tour promoters); 0 = mostly tributes/covers, party
+  nights, not music. The 293 accounts and 165 orgs at 1 were judged again: 149 accounts went to 2, 52 to 0; the
+  directory went from 826 to 1,002. Discovery still expands only from fit ≥ 2.
 - Owner's seed accounts and venues are in `seeds.txt` (La Trinchera, Planta Baja, CSA Las Vegas,
   Sala El Tren, Wurlitzer Ballroom, Copérnico). Málaga, Granada and Madrid matter most.
 - **Small festivals matter too** (owner, 2026-11-28: Alpujarrako, Almendra Rock, Huevo Rock, MolviRock,
