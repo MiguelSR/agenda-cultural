@@ -124,6 +124,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   on 401/429/"wait" a 1 h cooldown that doubles per consecutive block. Never burst, never bypass —
   the owner's IP (and browser) got blocked for hours by iTunes in Metal Atlas.
 - Must run on the owner's Mac, not GitHub Actions: Instagram blocks datacenter IPs.
+- **Professional or personal?** (owner, 2026-12-12, weighing Meta's official API, whose Business Discovery reads
+  only professional accounts, against losing personal ones like CSAs and collectives): anonymous page data has no
+  "is_business"/category field (checked on @salatren). A linked Facebook page (`linked_fb_info`) is only possible on
+  a professional account, so `accounts.fb_page` ('' none, NULL not read since) gives a lower bound; `status` shows it.
 - Stories are not available (no login); events announced only in stories are missed.
 - **A redirect to the login page is not a private account** (owner, 2026-12-01: napalmitmorning and
   salaplantabaja, fetched fine the day before, were reported 'Private'). Instagram sends public profiles

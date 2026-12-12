@@ -52,6 +52,9 @@ class Profile:
     bio: str = ""
     followers: int | None = None
     external_url: str | None = None
+    # The Facebook page linked to the account: only professional accounts can link one (owner, 2026-12-12, weighing
+    # the official API, which reads professional accounts only). Anonymous page data has no "is_business" field.
+    fb_page: str = ""
     posts: list[dict] = field(default_factory=list)
 
 
@@ -168,7 +171,8 @@ def fetch(username: str) -> Profile:
         raise Private(username)
     links = [b.get("url") for b in (info.get("bio_links") or []) if b.get("url")]
     prof = Profile(username=username, full_name=info.get("full_name") or "", bio=info.get("biography") or "",
-                   followers=info.get("follower_count"), external_url=links[0] if links else None)
+                   followers=info.get("follower_count"), external_url=links[0] if links else None,
+                   fb_page=(((info.get("linked_fb_info") or {}).get("linked_fb_page") or {}).get("name") or ""))
     for e in (timeline or {}).get("edges", []):
         n = e.get("node") or {}
         cap = ((n.get("caption") or {}).get("text")) or ""

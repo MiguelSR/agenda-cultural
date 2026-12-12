@@ -17,9 +17,10 @@ EDGES = """CREATE TABLE IF NOT EXISTS edges (src TEXT NOT NULL, dst TEXT NOT NUL
 
 def store_profile(con, prof: ig.Profile) -> None:
     last = max((p["taken_at"] or 0 for p in prof.posts), default=None)
-    con.execute("UPDATE accounts SET full_name=?, bio=?, followers=?, external_url=?, status='ok',"
+    con.execute("UPDATE accounts SET full_name=?, bio=?, followers=?, external_url=?, fb_page=?, status='ok',"
                 " last_fetched=?, last_post=COALESCE(?, last_post) WHERE username=?",
-                (prof.full_name, prof.bio, prof.followers, prof.external_url, time.time(), last, prof.username))
+                (prof.full_name, prof.bio, prof.followers, prof.external_url, getattr(prof, "fb_page", ""),
+                 time.time(), last, prof.username))
     for p in prof.posts:
         if not p["shortcode"]:
             continue

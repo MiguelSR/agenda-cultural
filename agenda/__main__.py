@@ -80,6 +80,10 @@ def status(con) -> None:
     print("cuentas por estado:", dict(q("SELECT status, COUNT(*) FROM accounts GROUP BY status")))
     print("relevantes (fit≥2, España) por tipo:",
           dict(q("SELECT kind, COUNT(*) FROM accounts WHERE fit>=2 AND country='ES' GROUP BY kind")))
+    pro = q("SELECT COUNT(*), SUM(fb_page<>'') FROM accounts WHERE status='ok' AND (fit>=2 OR source='seed')"
+            " AND fb_page IS NOT NULL")[0]
+    if pro[0]:
+        print(f"cuentas seguidas con página de Facebook (profesionales seguro): {pro[1]} de {pro[0]} leídas desde el 12-12")
     print("pendientes con ≥2 menciones:", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND mentions>=2")[0][0])
     print("eventos futuros:", q("SELECT COUNT(*) FROM events WHERE date>=date('now')")[0][0])
     from . import llm
