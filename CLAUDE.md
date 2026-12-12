@@ -388,6 +388,16 @@ insert and in `dedupe_events`) catches the plain ones: a performer 'Noche Punk: 
 cc's) is the name plus its bill; 'Noche …', '… Party', '… Weekend', '… Fiesta Presentación', 'Jam Session' go when
 other performers are named; 'DJ Mata' = 'Mata'. 'Wicked: El Musical' or 'The Night Flight Orchestra' stay. 26 fixed.
 
+**A festival's full title as its one artist** (owner, 2026-12-12: Buio Omega Fest twice at Sala Riff, 23 Jan 2027):
+union25 gave 'Buio Omega Fest: A Night of Gore' as both title and artist, and the name-less check (`db._words`)
+only compared the artist with the title before ':'. Now either counts; it joined Gruesome Stuff Relish's bill.
+
+**A band's collab post names only the others** (owner, 2026-12-12: 'Razorbleed + Ekuasym', Planta Baja, 14 Feb
+2027, lacked Terminal Violence and Radity). Terminal Violence's post, a collab on Napalm in the Morning's grid,
+said "tenemos una cita… junto a @_razorbleed_ y @ekuasym"; only its alt text said "Photo by TERMINAL VIOLENCE
+THRASH". `events.RULES` now says the collab author of a first-person post plays and is the headliner (Haiku
+ignored a general wording; it took it with that very example). Radity (same tour) was added by hand.
+
 **A show without names joins another only if styles and times agree** (owner, 2026-12-06: Saratoga at
 El Tren showed "Fiesta techno y acid…"): an Instagram post of a techno night the same day, extracted with
 only "SSF" as title (no usable words), matched Saratoga on the venue alone, and its Instagram

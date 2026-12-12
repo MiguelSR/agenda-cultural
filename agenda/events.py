@@ -68,6 +68,12 @@ RULES = """Rules:
   presenting it is not a performer when the post names a line-up ("PULL UP CREW — UK RAVE CULTURE …
   LINE UP: Looeegee, Arrítmico, O-Live"): title "Pull Up Crew: Looeegee + Arrítmico + O-Live",
   artists only the three. With no line-up named, the title alone, artists [].
+- Collab posts: when image_alt says "Photo by X" and X is not the account, X wrote the post. If X is a
+  band and the caption speaks in the first person ("tenemos una cita…", "tocamos…", "junto a @a y
+  @b"), X plays too and is the headliner: put X first in title and artists, "junto a" names only the
+  others. Example: account napalmitmorning, image_alt "Photo by TERMINAL VIOLENCE THRASH", caption
+  "tenemos una cita… en la sala @salaplantabaja junto a @_razorbleed_ y @ekuasym" → title
+  "Terminal Violence + Razorbleed + Ekuasym", artists ["Terminal Violence", "Razorbleed", "Ekuasym"].
 - A bill that starts with "+" ("15/01 || MADRID @ Sala Nazca + MALDITA + PIT BEEF") lists only the
   support acts: the headliner is the act on tour, often named only on the poster (a booking agency
   announcing "2027 Tour Dates" without the band's name). Put the headliner first in title and artists.

@@ -142,6 +142,27 @@ def test_estado_metal_fest_three_times_is_one_show(con):
     assert left[0]["venue"] == "Sala Riff" and left[0]["title"].startswith("Estado Metal Fest: Eshtadur")
 
 
+def test_festival_named_by_its_full_title_joins_its_bill():
+    # owner, 2026-12-12: Buio Omega Fest twice at Sala Riff (union25 gave the whole title as its one artist)
+    fest = ev(title="Buio Omega Fest: A Night of Gore", artists=["Buio Omega Fest: A Night of Gore"],
+              venue="Sala Riff", city="Armilla", province="Granada", time="20:30", genres=["metal"])
+    bill = ev(title="Gruesome Stuff Relish + Cannibal Ferox + Immune to Them",
+              artists=["Gruesome Stuff Relish", "Cannibal Ferox", "Immune to Them"],
+              venue="Sala Riff", city="Granada", province="Granada", time=None, genres=["metal", "hardcore"])
+    assert db.same_show(fest, bill)
+    other = ev(title="Avulsed", artists=["Avulsed"], venue="Sala Riff", city="Armilla", province="Granada",
+               time="20:30", genres=["metal"])
+    assert db.same_show(fest, other)  # name-less: venue, styles and times agree
+    assert not db.same_show(ev(**{**fest, "genres": ["techno"]}), bill)
+
+
+def test_band_posting_in_first_person_is_the_headliner():
+    # owner, 2026-12-12: 'Razorbleed + Ekuasym' (14 Feb, Planta Baja) lacked Terminal Violence and Radity:
+    # their collab post on Napalm in the Morning's grid said "junto a @_razorbleed_ y @ekuasym"
+    from agenda import events
+    assert "first person" in events.RULES and "Photo by X" in events.RULES
+
+
 def test_same_lineup_spellings_and_places():
     a = ev(title="De La Cueva", artists=["De La Cueva"], venue="Sala López", province="Zaragoza")
     b = ev(title="Delacueva", artists=["Delacueva"], venue="Sala López", province="Zaragoza")

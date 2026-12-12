@@ -129,7 +129,9 @@ def _words(r) -> set[str]:
     # A festival listed by its name only ('Estado Metal Fest', artists = the name): no band names to
     # compare, so it is name-less (it joins the bill at its venue if styles and times agree).
     names = json.loads(g("artists")) if isinstance(g("artists"), str) else (g("artists") or [])
-    if FEST.search(g("title") or "") and all(_key(a) == _key((g("title") or "").split(":")[0]) for a in names):
+    # 'Buio Omega Fest: A Night of Gore' (union25, 2026-12-12) gives the whole title as its one artist.
+    heads = {_key((g("title") or "").split(":")[0]), _key(g("title"))}
+    if FEST.search(g("title") or "") and all(_key(a) in heads for a in names):
         return set()
     words = {w for w in re.findall(r"[a-z0-9]{4,}", t)} - COMMON
     if not words:  # 'Jon Doe' has no word of 4+ letters but is a name (owner, 2026-12-10): the whole name counts
