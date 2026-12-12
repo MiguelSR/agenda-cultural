@@ -53,9 +53,24 @@ def _conf() -> dict | None:
         return None
 
 
+BROKEN = DIR / "broken.json"   # the token stopped working (Facebook error 190): off until `igapi setup`
+
+
 def configured() -> bool:
     c = _conf()
-    return bool(c and c.get("token") and c.get("ig_user"))
+    return bool(c and c.get("token") and c.get("ig_user")) and not BROKEN.exists()
+
+
+def _broken(msg: str) -> None:
+    """Facebook invalidated the token (a security check on the account, a password change): stop using the API
+    for every account after this one and tell the owner once (2026-12-12: a checkpoint, then 'session invalidated')."""
+    if BROKEN.exists():
+        return
+    BROKEN.write_text(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M"), "error": msg[:300]}))
+    from . import telegram
+    telegram.notify("⚠️ La API de Instagram ha dejado de funcionar: Facebook invalidó el token "
+                    f"({msg[:160]}). Seguimos con el modo anónimo. Entra en facebook.com con la cuenta de "
+                    "Agenda Underground, resuelve lo que pida y vuelve a ejecutar: python -m agenda igapi setup")
 
 
 def _get(path: str, token: str, version: str = VERSION, **params) -> dict:
@@ -155,6 +170,8 @@ def fetch(username: str):
         # 110/2207013 'cannot be found' is what a personal (or missing) account gives; 100 a bad username
         if e.code in (110, 100) or e.subcode == 2207013:
             raise NotPro(str(e)) from None
+        if e.code == 190:
+            _broken(str(e))
         raise Unavailable(str(e)) from None
     except (OSError, ValueError) as e:
         raise Unavailable(f"{type(e).__name__}: {e}") from None
@@ -179,6 +196,7 @@ def _write(conf: dict) -> None:
     tmp.write_text(json.dumps(conf))
     os.chmod(tmp, 0o600)
     tmp.replace(CONF)
+    BROKEN.unlink(missing_ok=True)
 
 
 def expires_in_days() -> float | None:

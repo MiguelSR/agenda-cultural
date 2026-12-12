@@ -23,6 +23,7 @@ def anon(monkeypatch, tmp_path):
     """The anonymous page, mocked; Meta's API not configured unless a test writes its config."""
     monkeypatch.setattr(igapi, "DIR", tmp_path / "igapi")
     monkeypatch.setattr(igapi, "CONF", tmp_path / "igapi" / "config.json")
+    monkeypatch.setattr(igapi, "BROKEN", tmp_path / "igapi" / "broken.json")
     monkeypatch.setattr(igapi, "MIN_GAP", 0)
     monkeypatch.setattr(igapi, "SLOW_GAP", 0)
     user = dict(USER)
@@ -111,3 +112,15 @@ def test_api_pace_follows_meta_reported_usage(anon):
     igapi._note_usage('{"call_count": 95, "total_cputime": 1, "total_time": 3}')
     with pytest.raises(igapi.Unavailable):
         igapi._gap()  # the anonymous page takes over meanwhile
+
+
+def test_invalid_token_turns_the_api_off_and_tells_the_owner(anon, monkeypatch):
+    """Owner, 2026-12-12: Facebook put the account through a check and invalidated the token (error 190)."""
+    calls = api_on(monkeypatch, igapi.ApiError(190, 460, "Error validating access token"))
+    notes = []
+    from agenda import telegram
+    monkeypatch.setattr(telegram, "notify", lambda t: notes.append(t) or True)
+    ig.fetch("salatren")
+    ig.fetch("sopajervia")
+    assert len(calls) == 1 and len(notes) == 1 and "igapi setup" in notes[0]
+    assert not igapi.configured()

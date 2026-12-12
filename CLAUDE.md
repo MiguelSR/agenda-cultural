@@ -131,6 +131,7 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   API read it, 0 it said personal. Lost on the API path: collab posts on another grid (Terminal Violence on Napalm
   in the Morning's), coauthors and the image's alt text. The owner's no-account rule changed: an account only for
   the site is fine; the owner's worry is losing personal accounts (Sopa Jervía, collectives), hence the fallback.
+  **The token can be invalidated** (2026-12-12, during the first scan, after ~170 accounts: Facebook asked the new account to log in and pass a check (190/459), then 'session invalidated' (190/460)). On a 190 `igapi` writes data/igapi/broken.json, stops using the API and tells the owner on Telegram once; `igapi setup` clears it.
   Token: `python -m agenda igapi setup` (the owner types app id, secret and an Explorer token; a Page token that
   doesn't expire is kept in data/igapi/config.json, 0600, never seen by Claude).
 - **One request per profile**: `get_page_data("<user>/")` returns bio + the 12 latest posts with
