@@ -81,9 +81,10 @@ def test_process_adds_shows_accounts_sites_and_notes(tg, con, monkeypatch):
     assert [r[0] for r in con.execute("SELECT site FROM venue_sites")] == ["https://laboite.example/agenda"]
     assert "tributo" in telegram.NOTES.read_text()
     assert telegram.INBOX.read_text() == ""
-    reply = tg["sent"][-1][1]
-    assert "✓ Ósserp + Bocc + Tort" in reply and "✓ @laboiteelleida" not in reply and "✓ @laboitelleida a seguir" in reply
-    assert "robots.txt" in reply and "📝" in reply
+    first, second = [t for _, t in tg["sent"][-2:]]  # one answer per message (owner, 2026-12-13)
+    assert "Nuevo en la agenda: Ósserp + Bocc + Tort" in first and "agendaunderground.es/e/" in first
+    assert "✓ @laboitelleida: la sigo" in first and "robots.txt" in first and "próxima publicación" in first
+    assert "📝" in second and "Ósserp" not in second
 
 
 def test_a_spent_budget_keeps_the_messages(tg, con, monkeypatch):
@@ -132,3 +133,16 @@ def test_places_named_without_handle_go_to_the_directory_and_are_looked_up(tg, c
     assert con.execute("SELECT source FROM accounts WHERE username='lateteriaubeda'").fetchone()[0] == "seed"
     assert not telegram.NOTES.exists() or "Úbeda" not in telegram.NOTES.read_text()
     assert "La Tetería (Úbeda) al directorio: @lateteriaubeda" in tg["sent"][-1][1]
+
+
+def test_each_message_gets_its_own_reply(tg, con, monkeypatch):
+    replies = []
+    monkeypatch.setattr(telegram, "send", lambda c, text, reply_to=None: replies.append((reply_to, text)))
+    tg["updates"] += [msg(5, "hola"), msg(6, "@salatren")]
+    telegram.poll(log=lambda *a: None)
+    monkeypatch.setattr(llm, "ask", lambda *a, **k: {
+        "events": [], "sites": [], "places": [], "notes": [], "not_understood": [],
+        "accounts": [{"post": "6", "handle": "salatren", "kind": "venue", "province": "Granada"}]})
+    telegram.process(con, log=lambda *a: None)
+    assert replies[-2][0] == 5 and "no saqué nada" in replies[-2][1]
+    assert replies[-1][0] == 6 and "@salatren: la sigo" in replies[-1][1]

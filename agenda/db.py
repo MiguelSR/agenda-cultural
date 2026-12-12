@@ -552,8 +552,9 @@ def apply_veto(con) -> int:
     return len(keys)
 
 
-def upsert_event(con, ev: dict, source: dict) -> None:
-    """Insert an event or merge a new source into an existing one with the same key."""
+def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
+    """Insert an event or merge a new source into an existing one with the same key.
+    Returns (the stored event's key, whether it is new)."""
     if vetoed(ev.get("title"), ev.get("artists")):
         ev = {**ev, "fit": 0}
     if ev.get("artists"):
@@ -593,7 +594,7 @@ def upsert_event(con, ev: dict, source: dict) -> None:
              ev.get("venue"), ev.get("city"), ev.get("province"), json.dumps(ev.get("genres") or []),
              ev.get("price"), ev.get("fit"), ev.get("description"), ev.get("image_url"),
              json.dumps([source], ensure_ascii=False), now, json.dumps(subs, ensure_ascii=False) if subs else None))
-        return
+        return ev["key"], True
     sources = json.loads(row["sources"])
     old = json.loads(row["tags"] or "[]")
     tags = old + [s for s in subs if s not in old]
@@ -611,6 +612,7 @@ def upsert_event(con, ev: dict, source: dict) -> None:
          source.get("type"), ev.get("description"), ev.get("description"), ev.get("description"),
          ev.get("fit"), json.dumps(tags, ensure_ascii=False) if tags else None, ev["key"]))
     _fuller_bill(con, ev)
+    return ev["key"], False
 
 
 def _fuller_bill(con, ev: dict) -> None:

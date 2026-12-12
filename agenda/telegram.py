@@ -33,7 +33,8 @@ CONF = DIR / "config.json"     # {"token", "owner", "chat", "offset"}: 0600, out
 INBOX = DIR / "inbox.jsonl"    # messages waiting for the daily run
 DONE = DIR / "done.jsonl"      # processed ones, with what was done
 NOTES = DIR / "notas.md"       # what isn't an addition, for the next Claude Code session
-ABOUT = "https://agendaunderground.es/#acerca"
+SITE = "https://agendaunderground.es"
+ABOUT = SITE + "/#acerca"
 HANDLE = re.compile(r"^[a-z0-9_.]{2,30}$")
 
 
@@ -66,9 +67,12 @@ def _api(token: str, method: str, **params):
     return out["result"]
 
 
-def send(c: dict, text: str) -> None:
+def send(c: dict, text: str, reply_to: int | None = None) -> None:
     for i in range(0, len(text), 3500):  # Telegram's limit is 4096 characters
-        _api(c["token"], "sendMessage", chat_id=c["chat"], text=text[i:i + 3500], disable_web_page_preview=True)
+        extra = {"reply_parameters": {"message_id": reply_to, "allow_sending_without_reply": True}} \
+            if reply_to and i == 0 else {}
+        _api(c["token"], "sendMessage", chat_id=c["chat"], text=text[i:i + 3500], disable_web_page_preview=True,
+             **extra)
 
 
 def notify(text: str) -> bool:
@@ -402,27 +406,38 @@ def process(con, log=print) -> int:
     res = llm.ask(PROMPT.format(today=dt.date.today().isoformat(), rules=events.RULES,
                                 data=json.dumps(data, ensure_ascii=False, indent=1)),
                   schema, images=any("image_path" in d for d in data))
-    lines = []
+    by_post: dict[str, list[str]] = {}  # one answer per message, as a reply to it (owner, 2026-12-13)
+    say = lambda post, line: by_post.setdefault(str(post), []).append(line)
     for raw in res["events"]:
         ev = events._clean(raw)
         if ev and raw.get("post") in sources:
             img = next((it.get("image") for it in items if str(it["id"]) == raw["post"]), None)
-            upsert_event(con, {**ev, "image_url": _poster(con, img, raw["post"])}, sources[raw["post"]])
-            lines.append(f"✓ {ev['title']} · {ev['venue'] or ev['city'] or ''} · {ev['date']}"
-                         + (" (no se muestra: tributo o no es un concierto)" if ev.get("fit") == 0 else ""))
+            key, new = upsert_event(con, {**ev, "image_url": _poster(con, img, raw["post"])}, sources[raw["post"]]) \
+                or (None, True)
+            what = f"{ev['title']} · {ev['venue'] or ev['city'] or ''} · {ev['date']}"
+            if ev.get("fit") == 0:
+                say(raw["post"], f"✗ {what}: no se muestra (tributo o no es un concierto)")
+            elif ev["date"] < dt.date.today().isoformat():
+                say(raw["post"], f"· {what}: ya pasó, no sale en la agenda")
+            else:
+                link = f"\n   {SITE}/e/{key.replace('|', '_')}" if key else ""
+                say(raw["post"], (f"✓ Nuevo en la agenda: {what}" if new else f"✓ Ya lo teníamos, añadido tu aviso: {what}")
+                    + link)
     for a in res["accounts"]:
         h = a["handle"].lstrip("@").lower().strip()
-        lines.append(f"✓ @{h} a seguir" if _add_account(con, h, a["kind"], a["province"]) else f"✗ @{h}: no parece un @ válido")
-    for s in res["sites"]:
-        why = _add_site(con, s)
-        lines.append(f"✗ web {s['url']}: {why}" if why else f"✓ web de {s['name']} a leer")
+        say(a["post"], f"✓ @{h}: la sigo desde ahora" if _add_account(con, h, a["kind"], a["province"])
+            else f"✗ @{h}: no parece un @ válido")
+    for s_ in res["sites"]:
+        why = _add_site(con, s_)
+        say(s_["post"], f"✗ web {s_['url']}: {why}" if why else f"✓ web de {s_['name']}: la leo desde ahora")
     for p in res.get("places", []):
-        lines.append(f"✓ {p['name']} ({p['town'] or p['province']}) al directorio: {_add_place(con, p)}")
+        say(p["post"], f"✓ {p['name']} ({p['town'] or p['province']}) al directorio: {_add_place(con, p)}")
     for n in res["notes"]:
         _note(n["text"])
-        lines.append(f"📝 apuntado para revisar: {n['text'][:120]}")
+        say(n["post"], f"📝 Esto no lo puedo hacer solo; lo dejo apuntado para revisarlo con Claude: {n['text'][:160]}")
     for n in res["not_understood"]:
-        lines.append(f"? no entendí el mensaje {n['post']}: {n['why']}")
+        say(n["post"], f"? No lo entendí: {n['why']}")
+    lines = [l for ls in by_post.values() for l in ls]
     con.commit()
     with DONE.open("a") as f:
         for it in items:
@@ -431,7 +446,10 @@ def process(con, log=print) -> int:
         rest = INBOX.read_text().splitlines()[len(items):]
         INBOX.write_text("".join(l + "\n" for l in rest))
     try:
-        send(c, "\n".join(lines) or "Leído, pero no saqué nada de esos mensajes.")
+        for it in items:
+            ls = by_post.get(str(it["id"])) or ["Leído, pero no saqué nada de este mensaje."]
+            send(c, "\n".join(ls) + ("\n\nSale en la web con la próxima publicación (te aviso)."
+                                    if any(l.startswith("✓") for l in ls) else ""), reply_to=it["id"])
     except Exception as e:
         log(f"  ✗ respuesta de Telegram: {type(e).__name__}")
     log(f"  avisos de Telegram: {len(items)} mensajes → {len(lines)} cosas")
