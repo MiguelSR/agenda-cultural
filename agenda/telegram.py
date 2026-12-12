@@ -218,13 +218,18 @@ ACTIONS = {
             "kind": {"type": "string", "enum": ["venue", "promoter", "festival", "collective"]},
             "province": {"type": "string", "enum": list(PROVINCES)}},
             "required": ["post", "url", "name", "kind", "province"]}},
+        "places": {"type": "array", "items": {"type": "object", "properties": {
+            "post": {"type": "string"}, "name": {"type": "string"},
+            "kind": {"type": "string", "enum": ["venue", "promoter", "festival", "collective"]},
+            "town": {"type": "string"}, "province": {"type": "string", "enum": list(PROVINCES)}},
+            "required": ["post", "name", "kind", "town", "province"]}},
         "notes": {"type": "array", "items": {"type": "object", "properties": {
             "post": {"type": "string"}, "text": {"type": "string"}}, "required": ["post", "text"]}},
         "not_understood": {"type": "array", "items": {"type": "object", "properties": {
             "post": {"type": "string"}, "why": {"type": "string", "description": "Spanish, short"}},
             "required": ["post", "why"]}},
     },
-    "required": ["events", "accounts", "sites", "notes", "not_understood"],
+    "required": ["events", "accounts", "sites", "places", "notes", "not_understood"],
 }
 
 PROMPT = """The owner of a Spanish agenda of independent and underground concerts sends notes from the phone:
@@ -238,9 +243,11 @@ Output, each with "post" = the message id it comes from:
    followed, without @; never invent one.
 3. sites: website addresses of venues/promoters/festivals the owner wants read (the address given, not a
    ticket shop or social network).
-4. notes: anything else the owner asks (a correction, "esto es un tributo", "está duplicado", a change to
+4. places: venues, promoters, festivals or collectives the owner names without a handle or address ("mete las
+   salas de Úbeda: la tetería y el Café 31"): one each, with its town and province. We look them up.
+5. notes: anything else the owner asks (a correction, "esto es un tributo", "está duplicado", a change to
    the website), in Spanish, as the owner said it with what it refers to.
-5. not_understood: messages you can't turn into any of the above, with a short reason in Spanish (e.g. "no
+6. not_understood: messages you can't turn into any of the above, with a short reason in Spanish (e.g. "no
    dice la fecha").
 
 """ + "{rules}" + """
@@ -313,6 +320,46 @@ def _poster(con, path: str | None, pid: str) -> str | None:
     return url
 
 
+LOOKUP = """Find the Instagram account and the own website of this {kind} in Spain: {name} ({town}, {province}).
+Search the web. Only give what a result clearly shows belongs to this very place (same name and town): an
+Instagram handle without @, a website that is its own (not a directory, ticket shop or social network).
+Empty strings when unsure; never guess a handle."""
+
+LOOKUP_SCHEMA = {"type": "object", "properties": {
+    "handle": {"type": "string"}, "website": {"type": "string"}, "evidence_url": {"type": "string"}},
+    "required": ["handle", "website", "evidence_url"]}
+
+
+def _add_place(con, p: dict) -> str:
+    """A place the owner named: in the directory at once (like an owner's seed), its Instagram and website
+    looked up by WebSearch (owner, 2026-12-13: 'la tetería y el Café 31' of Úbeda went to the notes and had to
+    be asked again). What isn't found here, `orgs.find_sites` keeps looking for."""
+    from . import llm, orgs
+    oid = orgs.upsert(con, p["name"], p["province"], p["kind"], [], "aviso")
+    con.execute("UPDATE orgs SET city=COALESCE(city, ?), fit=MAX(COALESCE(fit, 0), 2),"
+                " class_src=COALESCE(class_src, 'owner'), classified_at=COALESCE(classified_at, ?),"
+                " note=COALESCE(note, 'Añadida por el autor') WHERE id=?", (p["town"] or None, time.time(), oid))
+    got = []
+    try:
+        res = llm.ask(LOOKUP.format(kind=KIND_ES.get(p["kind"], p["kind"]), name=p["name"], town=p["town"],
+                                    province=p["province"]), LOOKUP_SCHEMA, web_search=True, timeout=300)
+    except Exception as e:  # noqa: BLE001 - a spent budget or a failed search: find_sites tries later
+        res = {"handle": "", "website": ""}
+        got.append(f"búsqueda pendiente ({type(e).__name__})")
+    h = res["handle"].strip().lstrip("@").lower().rstrip("/").rsplit("/", 1)[-1]
+    if h and _add_account(con, h, p["kind"], p["province"]):
+        con.execute("INSERT OR IGNORE INTO channels(type, value, org_id) VALUES ('instagram', ?, ?)", (h, oid))
+        got.append(f"@{h}")
+    if res["website"]:
+        why = _add_site(con, {"url": res["website"], "name": p["name"], "kind": p["kind"], "province": p["province"]})
+        got.append(f"web {res['website']}" + (f" ({why})" if why else ""))
+    return ", ".join(got) or "sin Instagram ni web encontrados; se seguirá buscando su web"
+
+
+KIND_ES = {"venue": "concert venue or bar with live music", "promoter": "concert promoter",
+           "festival": "music festival", "collective": "cultural collective"}
+
+
 def _note(text: str) -> None:
     DIR.mkdir(parents=True, exist_ok=True)
     with NOTES.open("a") as f:
@@ -369,6 +416,8 @@ def process(con, log=print) -> int:
     for s in res["sites"]:
         why = _add_site(con, s)
         lines.append(f"✗ web {s['url']}: {why}" if why else f"✓ web de {s['name']} a leer")
+    for p in res.get("places", []):
+        lines.append(f"✓ {p['name']} ({p['town'] or p['province']}) al directorio: {_add_place(con, p)}")
     for n in res["notes"]:
         _note(n["text"])
         lines.append(f"📝 apuntado para revisar: {n['text'][:120]}")

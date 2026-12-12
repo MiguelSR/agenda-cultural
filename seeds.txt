@@ -52,3 +52,7 @@ tsw.shows                # Twisted Spider Web Shows (owner, 2026-12-09; Linktree
 # Owner, 2026-12-11: shows missing
 laboitelleida            # La Boîte, Lleida (C/ Riu Éssera 19; @mentioned by Cotton Club Lleida, never fetched)
 yeti.produccions         # Yeti Produccions, Lleida: extreme-metal shows (Ósserp + Bocc + Tort at La Boîte; owner, 2026-12-11)
+# Owner, 2026-12-13 (Telegram)
+malasombra_almerimar     # Malasombra, Almerimar (El Ejido); co-organises Pecho Cuchillo's anniversary in Celín (Dalías)
+lateteria.ubeda          # La Tetería, Úbeda (C/ Cruz de Hierro 3; owner, 2026-12-12, by Telegram)
+cafenumero31             # Café Número 31, Úbeda (Plaza Primero de Mayo; owner)

@@ -108,3 +108,27 @@ def test_deploy_notice_goes_to_the_owner_only_and_never_fails(tg, monkeypatch):
     assert telegram.notify("x") is False  # publishing goes on
     telegram.CONF.unlink()
     assert telegram.notify("x") is False  # no bot paired: nothing sent
+
+
+def test_places_named_without_handle_go_to_the_directory_and_are_looked_up(tg, con, monkeypatch):
+    """Owner, 2026-12-13: 'Mete en la guía salas de Úbeda: la tetería y el Café 31' went to the notes."""
+    tg["updates"].append(msg(1, "Mete en la guía salas de Úbeda: la tetería y el Café 31"))
+    monkeypatch.setattr(venues, "allowed", lambda url: True)
+    web = []
+
+    def ask(prompt, schema, web_search=False, **kw):
+        if not web_search:
+            return {"events": [], "accounts": [], "sites": [], "notes": [], "not_understood": [],
+                    "places": [{"post": "1", "name": "La Tetería", "kind": "venue", "town": "Úbeda", "province": "Jaén"},
+                               {"post": "1", "name": "Café Número 31", "kind": "venue", "town": "Úbeda", "province": "Jaén"}]}
+        web.append(prompt)
+        return ({"handle": "@lateteriaubeda", "website": "", "evidence_url": "x"} if "Tetería" in prompt
+                else {"handle": "", "website": "", "evidence_url": ""})
+    monkeypatch.setattr(llm, "ask", ask)
+    telegram.process(con, log=lambda *a: None)
+    assert len(web) == 2
+    rows = {r["name"]: r for r in con.execute("SELECT * FROM orgs")}
+    assert rows["La Tetería"]["fit"] == 2 and rows["La Tetería"]["city"] == "Úbeda" and rows["Café Número 31"]["fit"] == 2
+    assert con.execute("SELECT source FROM accounts WHERE username='lateteriaubeda'").fetchone()[0] == "seed"
+    assert not telegram.NOTES.exists() or "Úbeda" not in telegram.NOTES.read_text()
+    assert "La Tetería (Úbeda) al directorio: @lateteriaubeda" in tg["sent"][-1][1]
