@@ -34,6 +34,8 @@ RESALE = re.compile(r"viagogo|stubhub|ticketswap|seatwave|tixel", re.I)
 AFFILIATE = re.compile(r"(^|\.)(pxf\.io|sjv\.io|evyy\.net|prf\.hn|awin1\.com|tradedoubler\.com|linksynergy\.com|"
                        r"anrdoezrs\.net|dpbolvw\.net|jdoqocy\.com|kqzyfj\.com|tkqlhce\.com|skimresources\.com|"
                        r"go\.redirectingat\.com|impactradius\.com|ojrq\.net|mkr3\.net|tp\.media)$", re.I)
+# Impact's tracking links, whatever their domain (ticketmaster-es.tm7508.net, fever.pxf.io): /c/<id>/<id>/<id>?u=…
+IMPACT = re.compile(r"^/c/\d+/\d+/\d+")
 TARGET = ("u", "url", "murl", "ued", "destination", "dest", "redirect", "r")
 TRACK = re.compile(r"^(utm_.*|ref|refid|referral|referrer|ref_id|aff.*|partner.*|irclickid|irgwc|clickid|"
                    r"click_id|sharedid|subid.*|sub_id.*|pid|cid|fbclid|gclid|dclid|msclkid|mc_[a-z]+|_ga|_gl|"
@@ -49,7 +51,7 @@ def clean(url: str | None) -> str | None:
         if not url or not url.startswith(("http://", "https://")):
             return None
         p = urllib.parse.urlsplit(H.unescape(url.strip()))
-        if not AFFILIATE.search(p.hostname or ""):
+        if not AFFILIATE.search(p.hostname or "") and not IMPACT.match(p.path):
             break
         q = dict(urllib.parse.parse_qsl(p.query))
         url = next((q[k] for k in TARGET if q.get(k, "").startswith("http")), None)
@@ -58,7 +60,7 @@ def clean(url: str | None) -> str | None:
     else:
         return None
     p = urllib.parse.urlsplit(url)
-    if not p.hostname or AFFILIATE.search(p.hostname) or RESALE.search(p.hostname):
+    if not p.hostname or AFFILIATE.search(p.hostname) or IMPACT.match(p.path) or RESALE.search(p.hostname):
         return None
     query = urllib.parse.urlencode([(k, v) for k, v in urllib.parse.parse_qsl(p.query, keep_blank_values=True)
                                     if not TRACK.match(k)])

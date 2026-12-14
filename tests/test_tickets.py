@@ -12,6 +12,8 @@ def test_referral_links_are_unwrapped_or_dropped():
         == "https://feverup.com/m/809215"
     assert tickets.clean("https://entradium.com/es/events/x?ref=abc&utm_source=ig&aff=7&lang=es") \
         == "https://entradium.com/es/events/x?lang=es"
+    assert tickets.clean("https://ticketmaster-es.tm7508.net/c/3875474/427744/7508?u=https%3A%2F%2Fwww.ticketmaster.es"
+                         "%2Fevent%2Fandre-rieu-entradas%2F811553694") == "https://www.ticketmaster.es/event/andre-rieu-entradas/811553694"
     assert tickets.clean("https://ticketmaster.evyy.net/c/1/2/3") is None  # an affiliate link with no target
     assert tickets.clean("https://www.viagogo.es/Entradas/x") is None  # resale
 
