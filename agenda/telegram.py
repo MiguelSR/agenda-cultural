@@ -242,15 +242,19 @@ the Read tool), links (page: the page's text when we could read it), Instagram h
 promoters or festivals. Consecutive messages may belong together (a poster, then a comment). Today is {today}.
 
 Output, each with "post" = the message id it comes from:
-1. events: every show the messages announce, with the rules below.
+1. events: every show the messages announce, with the rules below, past ones too (we tell the owner it has
+   passed).
 2. accounts: Instagram handles of venues, promoters, festivals, collectives (or bands) the owner wants
    followed, without @; never invent one.
 3. sites: website addresses of venues/promoters/festivals the owner wants read (the address given, not a
    ticket shop or social network).
 4. places: venues, promoters, festivals or collectives the owner names without a handle or address ("mete las
    salas de Úbeda: la tetería y el Café 31"): one each, with its town and province. We look them up.
-5. notes: anything else the owner asks (a correction, "esto es un tributo", "está duplicado", a change to
-   the website), in Spanish, as the owner said it with what it refers to.
+5. notes: ONLY a request to change something by hand that 1-4 can't do: a correction ("esto es un tributo",
+   "está duplicado", "la fecha está mal"), a removal, a change to the website; in Spanish, as the owner said it
+   with what it refers to. Never a description of the message or of what 1-4 already do: a message that only
+   gives a handle, a website, a place or a show has no note (owner, 2026-12-14: notes like "comparte el
+   Instagram de X; no indica qué es" read as if something had failed). Usually notes is empty.
 6. not_understood: messages you can't turn into any of the above, with a short reason in Spanish (e.g. "no
    dice la fecha").
 
