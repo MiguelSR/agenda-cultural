@@ -404,6 +404,11 @@ María Romero, Cremita joined. And 'Ciclo de Flamenco' (no bands) = 'Navidad Fla
 performers joins one at the same venue (same words) at the very same time with a style and a title stem in common
 (`_stems`, 6 letters: 'flamenco' = 'flamenca'); without the stem, two club nights at Apolo at midnight joined.
 
+**A cycle's page without names** (owner, 2026-12-14: Taberna JJ's 'NaviJaZZ JJ', its cycle's page read again with no
+bands, beside 'Le Gatto Swing Band' and three more the same nights): a show without performers joins one at the same venue
+with a style in common, at the same time or one without a time, when every word of its title (6+ letters, venue and
+common words aside) is in the other's title or description ('Ciclo NAVIJAZZ'). Only those 4 pairs in the agenda.
+
 **The event's name is not a performer** (owner, 2026-12-11: 'Pull Up Crew' at Inferno, Jaén, the night's name, was
 shown as a band beside its line-up Looeegee, Arrítmico, O-Live). The extraction rules (`events.RULES`) now say the
 night's, cycle's, festival's or presenting crew's name goes in the title ('Pull Up Crew: Looeegee + …'), not in artists;

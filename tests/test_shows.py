@@ -296,6 +296,19 @@ def test_venue_words_in_another_order_and_a_cycle_without_bands():
     assert not db.same_show(c, {**c, "title": "Mini Jam", "artists": ["Mini Jam"], "venue": "Clasijazz Café"})
 
 
+def test_a_cycle_without_bands_joins_the_show_that_names_the_cycle():
+    # owner, 2026-12-14: 'NaviJaZZ JJ' (the cycle's page read again, no names) beside 'Le Gatto Swing Band' at
+    # Taberna JJ, 20:30, and 'NAVIJAZZ' (20:30) beside 'Roda Samba Jazz' (no time), whose descriptions name the cycle
+    bare = {"date": "2027-01-02", "time": "20:30", "title": "NaviJaZZ JJ", "artists": [], "venue": "JJ Taberna",
+            "city": "Granada", "province": "Granada", "genres": ["jazz"],
+            "description": "Ciclo de jazz de Navidad NaviJaZZ en JJ Taberna. Artistas no indicados en el texto."}
+    named = {**bare, "title": "Le Gatto Swing Band", "artists": ["Le Gatto Swing Band"],
+             "description": "Ciclo NAVIJAZZ, XI Ciclo de Jazz de Taberna JJ por su 50 aniversario."}
+    assert db.same_show(bare, named) and db.same_show(named, {**bare, "title": "NAVIJAZZ", "time": None})
+    assert not db.same_show(bare, {**named, "time": "23:00"})  # another hour: another show
+    assert not db.same_show(bare, {**named, "description": "Swing para bailar."})  # the cycle isn't named
+
+
 def test_event_name_is_not_a_performer():
     # owner, 2026-12-11: 'Pull Up Crew' (the night's name at Inferno, Jaén) shown as a band beside its line-up.
     # The extraction rules say so to Claude; code drops what reads plainly as a night's name.

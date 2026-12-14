@@ -337,6 +337,18 @@ def same_show(a, b) -> bool:
     if t(a) and t(a) == t(b) and (not _performers(a) or not _performers(b)) and sty(a) & sty(b) and \
             (_venue_bag(v(a)) == _venue_bag(v(b)) or norm(v(a)) == norm(v(b))) and _stems(a) & _stems(b):
         return True
+    # 'NaviJaZZ JJ' (no performers: a re-read of the cycle's page) ↔ 'Le Gatto Swing Band', whose description says
+    # 'Ciclo NAVIJAZZ', at Taberna JJ (owner, 2026-12-14): the cycle's name in the other show's title or description,
+    # same venue, a style in common and the same time (or one without a time).
+    if bool(_performers(a)) != bool(_performers(b)) and sty(a) & sty(b) and \
+            (_venue_bag(v(a)) == _venue_bag(v(b)) or norm(v(a)) == norm(v(b))) and \
+            (not t(a) or not t(b) or t(a) == t(b)):
+        bare, named = (a, b) if not _performers(a) else (b, a)
+        d = lambda r: r["description"] if "description" in r.keys() else None
+        own = {w[:6] for w in venue_words if len(w) >= 6} | {w[:6] for w in COMMON if len(w) >= 6}
+        cycle = _stems(bare) - own
+        if cycle and cycle <= _stems({"title": f"{named['title'] if 'title' in named.keys() else ''} {d(named) or ''}"}):
+            return True
     if wa and wb:
         return bool(wa & wb)
     # Without names to compare, the venue alone is weak evidence (owner, 2026-12-06: an Instagram post
