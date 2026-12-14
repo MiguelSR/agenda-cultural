@@ -138,6 +138,9 @@ border:1.5px solid var(--ink);border-radius:2px;background:var(--bg);color:var(-
 .cal p{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
 .cal p a{font-size:13px;font-weight:700;color:var(--ink);background:var(--chip);border-radius:2px;padding:5px 11px;text-decoration:none}
 .cal p a:hover{background:var(--chip-on);color:var(--chip-on-ink)}
+.tix{margin:16px 0 0}.tix a{display:inline-block;font-size:14px;font-weight:700;background:var(--pink);color:var(--on-pink);
+border:1.5px solid var(--pink);border-radius:2px;padding:6px 13px;text-decoration:none}.tix a:hover{background:var(--bg);color:var(--ink)}
+.tix span{font-size:13px;color:var(--muted)}
 .btn.main{background:var(--pink);color:var(--on-pink)}.btn.main:hover{box-shadow:3px 3px 0 var(--ink)}
 h2{font:900 32px/.95 var(--cond);font-stretch:62%;color:var(--ink);margin:40px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
 ul.more{list-style:none;margin:0;padding:0}ul.more li{border-bottom:1.5px dotted var(--line);padding:10px 0;display:grid;
@@ -268,9 +271,11 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     elif r["venue"]:
         u = H.org_link(H.venue_of[r["key"]]) if H and r["key"] in H.venue_of else None
         ld["organizer"] = {"@type": "Organization", "name": r["venue"], **({"url": u} if u else {})}
-    offer_url = next((x["url"] for x in json.loads(r["sources"] or "[]")
-                      if x.get("url") and x.get("type") != "cc"), url)
-    off = _offer(r, offer_url)
+    from .tickets import best
+    tk = best(r["sources"])  # where to buy (owner, 2026-12-14), else a source that isn't conciertos.club
+    offer_url = tk or next((x["url"] for x in json.loads(r["sources"] or "[]")
+                            if x.get("url") and x.get("type") != "cc"), url)
+    off = _offer(r, offer_url) or ({"@type": "Offer", "url": tk} if tk else None)
     if off:
         ld["offers"] = off
     return ld
@@ -302,6 +307,8 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     if r["description"]:
         desc += ". " + r["description"]
     past = r["date"] < today
+    from .tickets import best
+    tix = best(r["sources"])
     tags = H.tag_links(r) if H else [(STYLES.get(g, g), None) for g in json.loads(r["genres"] or "[]") if g != "otros"]
     venue_url = H.org_url(H.venue_of.get(r["key"])) if H else None
     sources, seen = [], set()
@@ -362,6 +369,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
 {more_dates}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
+{"" if past or not tix else f'<p class="tix"><a href="{e(tix)}" rel="noopener nofollow" target="_blank">Comprar entradas ↗</a> <span>en {e((urlparse(tix).hostname or "").removeprefix("www."))}</span></p>'}
 {"" if past else f'<details class="cal"><summary>añadir al calendario</summary><p><a href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a><a href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p></details>'}
 </div>{f'<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.remove()">' if img else ""}</article>
 <nav class="go" aria-label="Más conciertos">

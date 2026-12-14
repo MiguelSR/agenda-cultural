@@ -155,7 +155,9 @@ def crawl(con, log=print, limit: int = MAX_PAGES) -> dict:
             continue
         ev = got and parse(got[0], u)
         if ev:
-            upsert_event(con, ev, {"type": "web", "url": u, "account": NAME})
+            from .tickets import from_page
+            upsert_event(con, ev, {"type": "web", "url": u, "account": NAME,
+                                   "tickets": from_page(got[0], u, ev) or ""})
             n += 1
         con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)", (u, NAME, time.time(), 1 if ev else 0, "[]"))
         con.commit()

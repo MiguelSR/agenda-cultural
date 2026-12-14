@@ -171,3 +171,11 @@ def test_show_without_town_takes_its_venues(con):
     site.fill_places(con)
     got = {r["key"]: (r["city"], r["province"]) for r in con.execute("SELECT key, city, province FROM events")}
     assert got["b"] == ("Granada", "Granada") and got["c"] == (None, None)
+
+
+def test_show_page_links_where_to_buy(site):
+    # owner, 2026-12-14: "para que el usuario se ahorre un clic"
+    out = site[1]
+    page = read(out, f"e/{F.eid(F.HOLLANDER)}.html")
+    assert 'href="https://entradium.com/es/events/dub-christmas"' in page and "en entradium.com" in page
+    assert "Comprar entradas" not in read(out, f"e/{F.eid(F.AVULSED)}.html")  # none known: no button

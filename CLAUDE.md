@@ -641,6 +641,17 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   `build` for upcoming shows only (no JavaScript there; GitHub Pages serves it as text/calendar).
   There it is the same folded button as in the agenda (owner: "me gustaba más el de la vista inline"), a
   `<details>`, so it needs no JavaScript either.
+- **Where to buy tickets** (`tickets.py`; owner, 2026-12-14: "para que el usuario se ahorre un clic"; conciertos.club's
+  links allowed, "no quiero enlaces con referral programs"). Each source keeps its own link (`sources[i].tickets`, ""
+  when looked at and none), so joined shows keep them all; `tickets.best` shows the venue's/promoter's page's first,
+  then Instagram, union25, conciertos.club. Found with code, never Claude: a page per show's link to a known ticket shop
+  (or its "comprar entradas" button), the one naming the show when there are several; a caption's shop URL ("link en
+  bio" is none); conciertos.club's "Comprar entradas"; schema.org `offers.url` when it is a shop. Referrals: affiliate
+  redirectors are unwrapped to their target (conciertos.club's Fever buttons are `fever.pxf.io/…?u=feverup.com/m/…`) or
+  dropped; `utm_*`, `ref`, `aff…`, `partner…`, click ids are stripped; resale sites never. Daily step `entradas`
+  (`agenda tickets` by hand) reads again the pages of upcoming shows not looked at yet, alternating sites. Shown as a
+  pink "entradas ↗" on the opened show (next to the calendar) and "Comprar entradas" on show pages; it is the show's
+  schema.org `offers.url` (an Offer with only the url when the price is unknown).
 - **Shareable URL** (owner, 2026-12-05): the agenda's filters live in the query string, rewritten on
   every change — but the address stays clean on arrival (saved filters included) and with the default
   filters (owner, later that day: params on every visit were annoying); it fills in once a filter

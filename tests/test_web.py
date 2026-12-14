@@ -462,3 +462,16 @@ def test_phone_poster_in_the_middle_in_colour(site, phone, desktop):
     d.evaluate("window.scrollBy(0, 200)")
     d.wait_for_timeout(600)
     assert d.locator("#list article.ev.mid").count() == 0
+
+
+def test_opened_show_links_where_to_buy(site, page):
+    # owner, 2026-12-14: a ticket shop's link on the opened show, beside the calendar
+    p = home(page, site[0])
+    c = p.locator(card(F.eid(F.HOLLANDER)))
+    c.scroll_into_view_if_needed()
+    assert not c.locator("a.tix").is_visible()
+    tap(p, card(F.eid(F.HOLLANDER)))
+    a = c.locator("a.tix")
+    assert a.is_visible() and a.get_attribute("href") == "https://entradium.com/es/events/dub-christmas"
+    assert a.get_attribute("target") == "_blank"
+    assert p.locator(card(AVULSED)).locator("a.tix").count() == 0

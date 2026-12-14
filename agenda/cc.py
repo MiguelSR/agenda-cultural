@@ -103,13 +103,15 @@ def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]
         price_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(pw.group(1)))).strip() if pw else ""
         if price_text and not re.search(r"comprar", price_text, re.I):
             price = None
+        buy = re.search(r'class="comprarentradas" href="([^"]+)"', li)
+        from .tickets import clean
         date, _, hour = start.partition("T")
         bill = [title.partition(": ")[2] or title]  # no performers listed: the second line names them
         events.append({
             "key": event_key(date, venue, (performers or bill)[0]), "date": date, "time": hour[:5] or None,
             "title": title, "artists": performers or bill, "venue": venue, "city": city,
             "province": province, "genres": genres, "price": f"{price} €" if price else (price_text or None), "fit": fit,
-            "description": style, "url": url,  # no image: theirs isn't ours to show (owner, 2026-12-06)
+            "description": style, "url": url, "tickets": (buy and clean(buy[1])) or "",  # no image: theirs isn't ours to show (owner, 2026-12-06)
         })
         if venue and loc:
             venues[venue] = {"name": venue, "city": city, "cc_slug": loc.group(1).rsplit("/", 1)[-1]}
@@ -132,7 +134,7 @@ def update(con, provinces: list[str] | None = None, log=print) -> int:
         events = [e for e in events if e["date"] >= today]
         for e in events:
             e["title"] = _promoter_prefix(con, e["title"], prov)
-            src = {"type": "cc", "url": e.pop("url"), "account": None}
+            src = {"type": "cc", "url": e.pop("url"), "account": None, "tickets": e.pop("tickets")}
             upsert_event(con, e, src)
         for v in venues:
             con.execute("INSERT INTO venues(province, name, city, cc_slug) VALUES (?,?,?,?) ON CONFLICT"

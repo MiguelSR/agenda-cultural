@@ -509,7 +509,7 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
                 continue
             if got:
                 pages.append({"url": u, "listing": _listing(v, u, got[0]), "text": page_text(got[0]),
-                              "image": share_image(got[0], u)})
+                              "image": share_image(got[0], u), "html": got[0]})
         if v.get("inline_page"):  # re-read on every crawl: its content changes
             pages.append(v["inline_page"])
         n_ev = n_pr = 0
@@ -545,7 +545,7 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
     else:
         what = f'the {KIND_EN.get(v["kind"], "organisation")} "{v["name"]}" (based in {v["province"]})'
         rule = "venue, city and province: where the show takes place, from the page."
-    data = [{k: x for k, x in p.items() if k != "image"} for p in pages]  # the image is for us, not Claude
+    data = [{k: x for k, x in p.items() if k not in ("image", "html")} for p in pages]  # for us, not Claude
     res = llm.ask(PAGES_PROMPT.format(what=what, venue_rule=rule, venue=v["name"], today=today,
                                       data=json.dumps(data, ensure_ascii=False, indent=1)), PAGES_SCHEMA)
     by_url = {p["url"]: p for p in res["pages"]}
@@ -560,6 +560,9 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
                 ev["province"] = ev["province"] or v["province"]
                 if page.get("image") and len(out["events"]) == 1:  # a page per show: its own image
                     ev["image_url"] = page["image"]
+                if page.get("html") and len(out["events"]) == 1:  # and where to buy
+                    from .tickets import from_page
+                    src = {**src, "tickets": from_page(page["html"], page["url"], ev) or ""}
                 upsert_event(con, ev, src)
                 n_ev += 1
         names = []

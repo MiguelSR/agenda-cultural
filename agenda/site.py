@@ -70,7 +70,7 @@ def build(con, log=print) -> None:
     since = (dt.date.today() - dt.timedelta(days=1)).isoformat()
     events, index = [], {}
     # fit 0 (tributes, what isn't a concert) is never shown: not shipped either (28% of the file)
-    from . import subgenres, posters
+    from . import subgenres, posters, tickets
     from .pages import poster, PAGE_DAYS_BACK
     from . import pages as _pages
     _pages._PUBLIC = None  # the posters on disk now
@@ -88,6 +88,7 @@ def build(con, log=print) -> None:
             "pr": r["price"], "f": r["fit"], "de": r["description"], "im": poster(r["image_url"]),
             "s": [{"t": s["type"], "u": s["url"], "a": s.get("account")} for s in json.loads(r["sources"])],
             **({"sg": sg} if sg else {}),
+            **({"tk": tk} if (tk := tickets.best(r["sources"])) and r["date"] >= dt.date.today().isoformat() else {}),
         })
     from . import orgs
     directory = orgs.directory(con, since)

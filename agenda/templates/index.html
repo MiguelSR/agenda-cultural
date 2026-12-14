@@ -185,6 +185,11 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .cal > button::before { content: "＋ "; }
 .cal > button[aria-expanded="true"]::before { content: "− "; }
 .cal > button:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+/* Where to buy (owner, 2026-12-14): the shop's own link, never a referral one; beside the calendar. */
+.cal .tix { display: inline-block; margin-right: 6px; font-size: 13px; font-weight: 700; border: 1.5px solid var(--pink); border-radius: 2px;
+  background: var(--pink); color: var(--on-pink); padding: 5px 11px; text-decoration: none; }
+.cal .tix:hover { background: var(--bg); color: var(--ink); }
+.cal .tix:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .cal .calm { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .cal .calm[hidden] { display: none; }
 .cal .calm a { font-size: 13px; font-weight: 700; color: var(--ink); background: var(--chip); border-radius: 2px; padding: 5px 11px; text-decoration: none; }
@@ -510,6 +515,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         una sala? Escribe a <span class="mailto"></span> y se atiende enseguida.</p>
         <p>Del mismo autor: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         un mapa interactivo de unas 200.000 bandas de metal, con un juego para adivinar grupos.</p>`,
+      tix: "entradas ↗", tixTitle: (h) => "Comprar entradas en " + h,
       cal: "añadir al calendario", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
@@ -574,6 +580,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         Write to <span class="mailto"></span> and it will be dealt with quickly.</p>
         <p>By the same author: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         an interactive map of some 200,000 metal bands, with a name-that-band game.</p>`,
+      tix: "tickets ↗", tixTitle: (h) => "Buy tickets at " + h,
       cal: "add to calendar", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
@@ -644,6 +651,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const addDays = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return iso(d); };
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (_) { return ""; } };
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -998,7 +1006,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
       ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="e/${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
         title="${esc(SHEET ? T.evShareTitle : T.evLinkTitle)}">${SHEET ? SHARE_ICON + esc(T.evShare) : esc(T.evLink) + " ⧉"}</a></div>
-      ${e.d >= todayStr() ? `<div class="cal"><button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
+      ${e.d >= todayStr() ? `<div class="cal">${e.tk ? `<a class="tix" href="${esc(e.tk)}" target="_blank" rel="noopener nofollow" title="${esc(T.tixTitle(host(e.tk)))}">${esc(T.tix)}</a>` : ""}<button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
   }
 
   function render() {

@@ -1,0 +1,192 @@
+"""Where to buy tickets for a show (owner, 2026-12-14: "para que el usuario se ahorre un clic").
+
+A ticket link is kept in the source it came from (`sources[i]["tickets"]`: the URL, or "" when that
+source was looked at and had none), so a joined show keeps every source's link and the site picks the
+best one (`best`): the venue's or promoter's own page first, then Instagram, union25, conciertos.club.
+
+Found with code, never by Claude: on an event page, a link to a ticket shop (or a "comprar entradas"
+button) that names the show; in an Instagram caption, a ticket shop's URL; on conciertos.club, its
+"Comprar entradas" button (owner allowed its links, same day).
+
+**No referral links** (owner, same day): conciertos.club's Fever buttons go through an affiliate
+redirector (fever.pxf.io/…?u=feverup.com/m/…): the target is taken and the redirector dropped; tracking
+and referral parameters (utm_*, ref, aff…) are removed; a link still on an affiliate network is dropped.
+"""
+from __future__ import annotations
+
+import html as H
+import json
+import re
+import urllib.parse
+
+# ticket shops (not resale: viagogo, stubhub, ticketswap)
+SHOPS = re.compile(
+    r"(^|\.)(entradium\.com|ticketmaster\.(es|com)|eventbrite\.(es|com)|wegow\.com|dice\.fm|feverup\.com|"
+    r"giglon\.com|seetickets\.com|enterticket\.es|tutickets\.es|bclever\.tv|mientrada\.net|notikumi\.com|"
+    r"ataquilla\.com|universe\.com|ticketandroll\.com|compralaentrada\.com|redentradas\.com|koobin\.com|"
+    r"proticketing\.com|janto\.es|codetickets\.com|eventim\.(es|de)|livenation\.es|entradas\.com|"
+    r"taquilla\.com|fourvenues\.com|passline\.com|xceed\.me|shotgun\.live|ticketib\.com|tickentradas\.com|"
+    r"elcorteingles\.es|entradasatualcance\.com|yesticket\.org|qtickets\.es|ticketea\.com|"
+    r"entradas\.conciertos\.club|kultur\.(eus|es)|ticketsmonster\.es|tiketa\.es|wtickets\.es|"
+    r"ticketsplatform\.com|entradasinaem\.es|bacantix\.com|ticketing\.liveticket\.es|tickettailor\.com)$", re.I)
+RESALE = re.compile(r"viagogo|stubhub|ticketswap|seatwave|tixel", re.I)
+# affiliate networks: their redirect carries the target in a parameter; anything else on them is dropped
+AFFILIATE = re.compile(r"(^|\.)(pxf\.io|sjv\.io|evyy\.net|prf\.hn|awin1\.com|tradedoubler\.com|linksynergy\.com|"
+                       r"anrdoezrs\.net|dpbolvw\.net|jdoqocy\.com|kqzyfj\.com|tkqlhce\.com|skimresources\.com|"
+                       r"go\.redirectingat\.com|impactradius\.com|ojrq\.net|mkr3\.net|tp\.media)$", re.I)
+TARGET = ("u", "url", "murl", "ued", "destination", "dest", "redirect", "r")
+TRACK = re.compile(r"^(utm_.*|ref|refid|referral|referrer|ref_id|aff.*|partner.*|irclickid|irgwc|clickid|"
+                   r"click_id|sharedid|subid.*|sub_id.*|pid|cid|fbclid|gclid|dclid|msclkid|mc_[a-z]+|_ga|_gl|"
+                   r"igshid|si|promoter|promo|tracking.*|source|campaign|medium)$", re.I)
+BUTTON = re.compile(r"^\W*(comprar|compra|reserva|reservar)?\s*(tu |las |la )?(entradas?|tickets?|ticket|"
+                    r"comprar|buy tickets?|taquilla)\b", re.I)
+URL = re.compile(r"https?://[^\s<>\"')\]]+")
+
+
+def clean(url: str | None) -> str | None:
+    """The shop's own URL without referral or tracking parameters, or None."""
+    for _ in range(3):  # a redirector inside a redirector
+        if not url or not url.startswith(("http://", "https://")):
+            return None
+        p = urllib.parse.urlsplit(H.unescape(url.strip()))
+        if not AFFILIATE.search(p.hostname or ""):
+            break
+        q = dict(urllib.parse.parse_qsl(p.query))
+        url = next((q[k] for k in TARGET if q.get(k, "").startswith("http")), None)
+        if not url and "destination:" in p.path:  # prf.hn/click/camref:…/destination:https%3A…
+            url = urllib.parse.unquote(p.path.split("destination:", 1)[1])
+    else:
+        return None
+    p = urllib.parse.urlsplit(url)
+    if not p.hostname or AFFILIATE.search(p.hostname) or RESALE.search(p.hostname):
+        return None
+    query = urllib.parse.urlencode([(k, v) for k, v in urllib.parse.parse_qsl(p.query, keep_blank_values=True)
+                                    if not TRACK.match(k)])
+    return urllib.parse.urlunsplit(("https" if p.scheme == "https" or SHOPS.search(p.hostname) else p.scheme,
+                                    p.netloc, p.path, query, ""))
+
+
+def _is_shop(url: str) -> bool:
+    p = urllib.parse.urlsplit(url)
+    return bool(SHOPS.search(p.hostname or "")) and len(p.path.strip("/")) > 2  # not the shop's home page
+
+
+def _words(ev: dict) -> set[str]:
+    from .db import _plain
+    arts = ev.get("artists") or []
+    arts = json.loads(arts) if isinstance(arts, str) else arts
+    text = _plain(" ".join([ev.get("title") or "", *arts]))
+    return {w for w in re.findall(r"[a-z0-9]{4,}", text)} - {"concierto", "fest", "festival", "tour", "gira",
+                                                            "presenta", "sala", "live", "band", "banda"}
+
+
+def _names_show(url: str, ev: dict) -> bool:
+    from .db import _plain
+    slug = re.sub(r"[^a-z0-9]+", "", _plain(urllib.parse.unquote(urllib.parse.urlsplit(url).path)))
+    return any(w in slug for w in _words(ev))
+
+
+def from_page(page: str, page_url: str, ev: dict, strict: bool = False) -> str | None:
+    """A page per show: its link to a ticket shop, or its "comprar entradas" button. With several candidates
+    (other shows in a sidebar), the one whose address names the show; with one, that one (not if `strict`:
+    a page we don't know shows one show)."""
+    shops, buttons = [], []
+    for m in re.finditer(r"<a\b[^>]*?href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", page, re.S | re.I):
+        href = urllib.parse.urljoin(page_url, H.unescape(m[1]).strip())
+        text = H.unescape(re.sub(r"<[^>]+>|\s+", " ", m[2])).strip()
+        url = clean(href)
+        if not url or url.rstrip("/") == page_url.rstrip("/"):
+            continue
+        if _is_shop(url):
+            shops.append(url)
+        elif BUTTON.match(text) and len(text) < 40 and not re.search(
+                r"instagram|facebook|twitter|x\.com|youtube|spotify|mailto|whatsapp|wa\.me|google\.", url):
+            buttons.append(url)
+    for cands in (list(dict.fromkeys(shops)), list(dict.fromkeys(buttons))):
+        named = [u for u in cands if _names_show(u, ev)]
+        if named or (len(cands) == 1 and not strict):
+            return (named or cands)[0]
+    return None
+
+
+def from_text(text: str | None, ev: dict) -> str | None:
+    """An Instagram caption's ticket shop URL ("link en bio" isn't one)."""
+    urls = [u for u in (clean(x.rstrip(".,;:!")) for x in URL.findall(text or "")) if u and _is_shop(u)]
+    urls = list(dict.fromkeys(urls))
+    named = [u for u in urls if _names_show(u, ev)]
+    return named[0] if named else urls[0] if len(urls) == 1 else None
+
+
+RANK = {"web": 0, "aviso": 1, "ig": 2, "radar": 3, "cc": 4}
+
+
+def best(sources) -> str | None:
+    """The link to show: the venue's or promoter's own page first, union25 after them, conciertos.club last."""
+    sources = json.loads(sources) if isinstance(sources, str) else sources
+    got = [(RANK.get(s.get("type"), 3) + (0.5 if s.get("account") == "Union 25" else 0), i, s["tickets"])
+           for i, s in enumerate(sources or []) if s.get("tickets")]
+    return min(got)[2] if got else None
+
+
+def fill(con, limit: int = 600, log=print) -> int:
+    """Upcoming shows: Instagram captions we keep (no request), then event pages read again with code,
+    one source each, alternating sites so the 5 s per site wait overlaps. A source looked at keeps
+    "tickets": "" so it isn't read again."""
+    from .venues import fetch
+    import itertools
+    rows = con.execute("SELECT key, title, artists, sources FROM events WHERE date>=date('now')"
+                       " AND COALESCE(fit, 1)>0 ORDER BY date").fetchall()
+    one_show = {r[0] for r in con.execute("SELECT url FROM venue_pages WHERE events=1")}
+    # pages that list many shows: agendas, press listings, pages that gave several shows
+    from .listings import load as listings
+    many = {r[0] for r in con.execute("SELECT url FROM venue_pages WHERE events!=1")} | \
+        {r[0] for r in con.execute("SELECT agenda_url FROM venue_sites WHERE agenda_url IS NOT NULL")} | \
+        {x["url"] for x in listings()}
+    caps = {}
+    todo: dict[str, list] = {}
+    n_ig = 0
+    for r in rows:
+        srcs = json.loads(r["sources"])
+        changed = False
+        for s in srcs:
+            if "tickets" in s:
+                continue
+            if s["type"] == "ig":
+                sc = s["url"].rstrip("/").rsplit("/", 1)[-1]
+                if sc not in caps:
+                    row = con.execute("SELECT caption FROM posts WHERE shortcode=?", (sc,)).fetchone()
+                    caps[sc] = row["caption"] if row else None
+                if caps[sc] is not None:
+                    s["tickets"] = from_text(caps[sc], dict(r)) or ""
+                    n_ig += bool(s["tickets"])
+                    changed = True
+            elif s["type"] == "web" and s.get("url") and s["url"] not in many:
+                # a page per show; one from schema.org data (not in venue_pages) must name the show
+                host = urllib.parse.urlsplit(s["url"]).netloc
+                todo.setdefault(host, []).append((r["key"], s["url"], s["url"] not in one_show))
+        if changed:
+            con.execute("UPDATE events SET sources=? WHERE key=?", (json.dumps(srcs, ensure_ascii=False), r["key"]))
+    con.commit()
+    order = [x for batch in itertools.zip_longest(*todo.values()) for x in batch if x][:limit]
+    n_web = 0
+    for key, url, strict in order:
+        try:
+            got = fetch(url)
+        except Exception as e:
+            log(f"    ✗ {url}: {type(e).__name__}: {e}")
+            got = None
+            if not re.search(r"HTTP Error 4\d\d", str(e)):
+                continue  # a timeout or 5xx: tried again another day
+        r = con.execute("SELECT title, artists, sources FROM events WHERE key=?", (key,)).fetchone()
+        if not r:
+            continue  # joined into another show meanwhile
+        tk = (got and from_page(got[0], url, dict(r), strict)) or ""
+        srcs = json.loads(r["sources"])
+        for s in srcs:
+            if s.get("url") == url:
+                s["tickets"] = tk
+        con.execute("UPDATE events SET sources=? WHERE key=?", (json.dumps(srcs, ensure_ascii=False), key))
+        con.commit()
+        n_web += bool(tk)
+    log(f"  entradas: {n_ig} de Instagram, {n_web} de {len(order)} páginas de concierto")
+    return n_ig + n_web

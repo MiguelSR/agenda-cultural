@@ -101,7 +101,8 @@ def _jsonld(page: str) -> list[dict]:
                                 "place": _text(loc.get("name")) if isinstance(loc, dict) else _text(loc),
                                 "desc": _text(o.get("description"))[:400],
                                 "price": f"{price} €" if price not in (None, "", "0", 0) else "",
-                                "image": img if isinstance(img, str) else ""})
+                                "image": img if isinstance(img, str) else "",
+                                "tickets": offers.get("url") or "" if isinstance(offers, dict) else ""})
             for k in ("@graph", "itemListElement", "item", "subEvent", "event", "events"):
                 if k in o:
                     walk(o[k])
@@ -196,7 +197,10 @@ def read(con, v: dict, page: str, page_url: str, today: str, fetch, log=print) -
                 if ev:
                     if it["image"].startswith("https://"):
                         ev["image_url"] = it["image"]
-                    upsert_event(con, ev, {"type": "web", "url": it["url"] or page_url, "account": v["name"]})
+                    from .tickets import clean, _is_shop
+                    tk = clean(it.get("tickets") or "")
+                    upsert_event(con, ev, {"type": "web", "url": it["url"] or page_url, "account": v["name"],
+                                           **({"tickets": tk} if tk and _is_shop(tk) else {})})
                     n_ev += 1
             con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)",
                         (key(it), v["name"], time.time(), int(bool(x and not x["skip"])), "[]"))

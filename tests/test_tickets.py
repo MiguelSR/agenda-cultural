@@ -1,0 +1,67 @@
+"""Where to buy tickets (owner, 2026-12-14): the shop's own link, never a referral one."""
+import json
+
+from agenda import cc, db, pages, tickets
+
+EV = {"title": "Buio Omega Fest", "artists": ["Gruesome Stuff Relish", "Cannibal Ferox"]}
+
+
+def test_referral_links_are_unwrapped_or_dropped():
+    # conciertos.club's Fever buttons go through an affiliate redirector: the target, without it
+    assert tickets.clean("https://fever.pxf.io/c/3875474/1928078/16345?u=https%3A%2F%2Ffeverup.com%2Fm%2F809215") \
+        == "https://feverup.com/m/809215"
+    assert tickets.clean("https://entradium.com/es/events/x?ref=abc&utm_source=ig&aff=7&lang=es") \
+        == "https://entradium.com/es/events/x?lang=es"
+    assert tickets.clean("https://ticketmaster.evyy.net/c/1/2/3") is None  # an affiliate link with no target
+    assert tickets.clean("https://www.viagogo.es/Entradas/x") is None  # resale
+
+
+def test_a_show_page_link_to_a_shop_or_its_buy_button():
+    page = ('<a href="https://instagram.com/sala">IG</a><a href="https://entradium.com/es/events/otra-cosa">Ver</a>'
+            '<a href="https://entradium.com/es/events/buio-omega-gruesome-stuff-relish?ref=sala">Entradas</a>')
+    assert tickets.from_page(page, "https://sala.es/e/buio", EV) == \
+        "https://entradium.com/es/events/buio-omega-gruesome-stuff-relish"  # the one naming the show
+    assert tickets.from_page('<a href="https://sala.es/tienda/producto/42">Comprar entradas</a>',
+                             "https://sala.es/e/buio", EV) == "https://sala.es/tienda/producto/42"
+    assert tickets.from_page('<a href="https://entradium.com/">Entradium</a>', "https://sala.es/e", EV) is None
+    # a page not known to show one show: only a link naming it
+    assert tickets.from_page('<a href="https://dice.fm/event/abc-otra">Tickets</a>', "https://s.es/e", EV, True) is None
+
+
+def test_caption_link_and_the_best_source():
+    assert tickets.from_text("Entradas: https://entradium.com/es/events/buio-omega. Link en bio", EV) == \
+        "https://entradium.com/es/events/buio-omega"
+    assert tickets.from_text("link en bio", EV) is None
+    srcs = [{"type": "cc", "url": "c", "tickets": "https://entradas.conciertos.club/es/events/x"},
+            {"type": "web", "url": "u25", "account": "Union 25", "tickets": "https://entradium.com/a"},
+            {"type": "web", "url": "s", "account": "Sala Riff", "tickets": ""},
+            {"type": "web", "url": "v", "account": "Sala Riff", "tickets": "https://dice.fm/event/b"}]
+    assert tickets.best(srcs) == "https://dice.fm/event/b"
+    assert tickets.best(srcs[:2]) == "https://entradium.com/a"
+    assert tickets.best(srcs[:1]) == "https://entradas.conciertos.club/es/events/x"
+
+
+def test_conciertos_club_button_and_a_later_read_of_a_known_source(con):
+    li = ('<li itemscope itemtype="http://schema.org/MusicEvent"><meta itemprop="startDate" content="2027-01-02T20:30">'
+          '<a class="nombre" href="/conciertos/1-le-gatto">Le Gatto Swing Band</a>'
+          '<span itemprop="location"><meta itemprop="name" content="JJ Taberna"></span>'
+          '<span class="precio_wrap"><span class="precio">9&euro;</span> <a class="comprarentradas" '
+          'href="https://fever.pxf.io/c/1/2/3?u=https%3A%2F%2Ffeverup.com%2Fm%2F9">Comprar&nbsp;entradas</a></span></li>')
+    evs, _ = cc.parse(f"<ul>{li}</ul>", "Granada", "https://www.conciertosengranada.es")
+    assert evs and evs[0]["tickets"] == "https://feverup.com/m/9"
+    ev = {"key": "2027-01-02|jjtaberna|legatto", "date": "2027-01-02", "title": "Le Gatto", "artists": ["Le Gatto"],
+          "venue": "JJ Taberna", "province": "Granada"}
+    db.upsert_event(con, ev, {"type": "web", "url": "https://tabernajj.es/e/1", "account": "JJ Taberna"})
+    db.upsert_event(con, ev, {"type": "web", "url": "https://tabernajj.es/e/1", "account": "JJ Taberna",
+                              "tickets": "https://entradium.com/events/le-gatto"})
+    srcs = json.loads(con.execute("SELECT sources FROM events").fetchone()[0])
+    assert len(srcs) == 1 and srcs[0]["tickets"] == "https://entradium.com/events/le-gatto"
+
+
+def test_offer_url_is_the_ticket_shop():
+    r = dict(key="2027-01-23|riff|gruesome", date="2027-01-23", time="20:00", title="Buio Omega Fest",
+             artists="[]", venue="Sala Riff", city="Armilla", province="Granada", price=None, description=None,
+             image_url=None, sources=json.dumps([{"type": "web", "url": "https://sala.es/e",
+                                                  "tickets": "https://entradium.com/es/events/buio"}]))
+    assert pages.event_ld(r)["offers"] == {"@type": "Offer", "url": "https://entradium.com/es/events/buio"}
+    assert pages.event_ld({**r, "price": "16 €"})["offers"]["url"] == "https://entradium.com/es/events/buio"

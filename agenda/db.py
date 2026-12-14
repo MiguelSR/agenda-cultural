@@ -615,8 +615,11 @@ def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     sources = json.loads(row["sources"])
     old = json.loads(row["tags"] or "[]")
     tags = old + [s for s in subs if s not in old]
-    if not any(s.get("url") == source.get("url") for s in sources):
+    same = next((s for s in sources if s.get("url") == source.get("url")), None)
+    if same is None:
         sources.append(source)
+    elif source.get("tickets"):  # where to buy, found on a later read (tickets.py)
+        same["tickets"] = source["tickets"]
     # Instagram text is usually richer than a listing; keep what is missing, prefer IG descriptions.
     con.execute(
         "UPDATE events SET sources=?, updated_at=?, time=COALESCE(time, ?), price=COALESCE(price, ?),"
