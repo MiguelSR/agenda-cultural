@@ -648,7 +648,7 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   (or its "comprar entradas" button), the one naming the show when there are several; a caption's shop URL ("link en
   bio" is none); conciertos.club's "Comprar entradas"; schema.org `offers.url` when it is a shop. Referrals: affiliate
   redirectors are unwrapped to their target (conciertos.club's Fever and Ticketmaster buttons are Impact links, `/c/<id>/<id>/<id>?u=…` on fever.pxf.io or ticketmaster-es.tm7508.net) or
-  dropped; `utm_*`, `ref`, `aff…`, `partner…`, click ids are stripped; resale sites never. Daily step `entradas`
+  dropped; `utm_*`, `ref`, `aff…`, `partner…`, click ids are stripped; resale sites never; nor a site's back office, sign-in, account or cart page (`tickets.PRIVATE`: Planta Baja's menu 'Taquilla' links to /wp-admin/, its staff's box office; 37 stored links went that day). Daily step `entradas`
   (`agenda tickets` by hand) reads again the pages of upcoming shows not looked at yet, alternating sites. Shown as a
   pink "entradas ↗" on the opened show (next to the calendar) and "Comprar entradas" on show pages; it is the show's
   schema.org `offers.url` (an Offer with only the url when the price is unknown).
