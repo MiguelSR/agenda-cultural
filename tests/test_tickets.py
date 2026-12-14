@@ -75,3 +75,17 @@ def test_offer_url_is_the_ticket_shop():
                                                   "tickets": "https://entradium.com/es/events/buio"}]))
     assert pages.event_ld(r)["offers"] == {"@type": "Offer", "url": "https://entradium.com/es/events/buio"}
     assert pages.event_ld({**r, "price": "16 €"})["offers"]["url"] == "https://entradium.com/es/events/buio"
+
+
+def test_an_agenda_named_after_a_year_moves_to_the_next_one():
+    """Quintessence's 'calendario-2026' gives way to 'calendario-2027' once its menu links it (owner, 2026-12-14)."""
+    from agenda import venues
+    a = "https://www.quintessencemetalclub.es/calendario-2026"
+    menu = '<a href="/calendario-2026">Calendario 2026</a><a href="/eventos-2025">Eventos 2025</a>'
+    assert venues.next_year_agenda(a, [(menu, a)]) is None
+    menu += '<a href="https://quintessencemetalclub.es/calendario-2027">Calendario 2027</a>'
+    assert venues.next_year_agenda(a, [(menu, a)]) == "https://quintessencemetalclub.es/calendario-2027"
+    assert venues.next_year_agenda("https://es.in-edit.org/programacion-2026/",
+                                   [('<a href="/programacion-2027/">2027</a>', "https://es.in-edit.org/")]) \
+        == "https://es.in-edit.org/programacion-2027/"
+    assert venues.next_year_agenda("https://sala.es/agenda/", [(menu, "https://sala.es/")]) is None

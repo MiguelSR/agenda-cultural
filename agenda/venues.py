@@ -334,6 +334,44 @@ def _event_links(v, today: str, log) -> list[str]:
     return found
 
 
+YEAR = re.compile(r"(?<!\d)(20\d\d)(?!\d)")
+
+
+def next_year_agenda(agenda: str, pages: list[tuple[str, str]]) -> str | None:
+    """An agenda named after a year ('calendario-2026', 'programacion-2026/') gives way to the same address
+    with a later year once the site links it (owner, 2026-12-14: Quintessence Metal Club, In-Edit).
+    `pages`: (html, url) of the agenda page and the home page."""
+    path = urllib.parse.urlsplit(agenda).path
+    years = YEAR.findall(path)
+    if len(years) != 1:
+        return None
+    y = int(years[0])
+    norm = lambda u: urllib.parse.urlsplit(u)._replace(netloc=urllib.parse.urlsplit(u).netloc.removeprefix("www."),
+                                                       query="", fragment="").geturl().rstrip("/")
+    want = {y2: norm(agenda.replace(str(y), str(y2))) for y2 in range(y + 1, y + 3)}
+    best = None
+    for page, base in pages:
+        for x in links(page, base):
+            for y2, u in want.items():
+                if norm(x["url"]) == u and (best is None or y2 > best[0]):
+                    best = (y2, x["url"])
+    return best[1] if best else None
+
+
+def _follow_year(con, v, log) -> None:
+    """Moves v's agenda to next year's page when the site links it."""
+    a = v["agenda_url"]
+    if not a or not YEAR.search(urllib.parse.urlsplit(a).path):
+        return
+    pages = [g for g in (fetch(a), fetch(v["site"]) if v["site"].rstrip("/") != a.rstrip("/") else None) if g]
+    nxt = next_year_agenda(a, [(g[0], g[1]) for g in pages])
+    if nxt:
+        log(f"  · {v['name']}: agenda de otro año, {a} → {nxt}")
+        v["agenda_url"] = nxt
+        con.execute("UPDATE venue_sites SET agenda_url=? WHERE name=?", (nxt, v["name"]))
+        con.commit()
+
+
 # '?page=2', '?7638fa97_page=2' (Webflow), '?pno=2' (Kafe Antzokia), '?pg=2', '?paged=2', '/page/2/', '/pagina/2'
 PAGED = re.compile(r"(?:[?&](?:[\w-]*page(?:-[a-z0-9]+)?|paged|pno|pg|pag|pagina|p)=|/(?:page|pagina|p%C3%A1gina|página)/)(\d+)/?(?:&|$)", re.I)
 MORE_PAGES = 4            # further pages of a paginated agenda
@@ -461,6 +499,10 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
         if v["last_crawled"] is None and not only and not budget.try_take("new_sites"):  # a venue named by hand isn't growth
             continue
         # Structured data (JSON-LD events, iCal feed) is read with code; Claude only judges (structured.py)
+        try:
+            _follow_year(con, v, log)
+        except Exception as e:
+            log(f"  · {v['name']}: agenda del año siguiente: {type(e).__name__}: {e}")
         try:
             from . import structured
             first = fetch(v["agenda_url"] or v["site"])

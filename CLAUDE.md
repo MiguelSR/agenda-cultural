@@ -270,6 +270,7 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   next pages are read and their links in the same folder kept (`_more_pages`); Clamores' agenda URL was
   given by the owner. That day: 26% of conciertos.club's upcoming shows also came from elsewhere; 53
   venues whose site we read still had 223 shows only from conciertos.club.
+- **Agendas named after a year** (owner, 2026-12-14: Quintessence's 'calendario-2026', In-Edit's 'programacion-2026/'): each read first looks on the agenda and home page for a link to the same address with a later year and moves to it (`venues.next_year_agenda`).
 - **A website that joins an org after its site check** (Sala Villanos: 'sin web' on 2026-11-30, then
   its Instagram bio brought villanosdeljazz.es) is checked again: `find_sites` re-checks any web
   channel the note doesn't name.
