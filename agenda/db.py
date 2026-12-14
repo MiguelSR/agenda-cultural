@@ -82,7 +82,9 @@ SOCIAL = re.compile(r"^(?:csoa|csa|cso|csc|ccs|cs|ateneo|espacio|centrosocial(?:
 
 
 def _venue_bag(v: str | None) -> list[str]:
-    return sorted(re.findall(r"[a-z0-9]+", _plain((v or "").lower())))
+    # 'Taberna J&J' (union25) = 'JJ Taberna' (owner, 2026-12-14): letters joined by '&' are one word
+    v = re.sub(r"\b(\w)\s*&\s*(?=\w\b)", r"\1", _plain((v or "").lower()))
+    return sorted(re.findall(r"[a-z0-9]+", v))
 
 
 def same_venue(a, b) -> bool:
@@ -334,7 +336,10 @@ def same_show(a, b) -> bool:
     # (owner, 2026-12-11): a cycle's name without bands, same venue, the very same time and a style in common.
     sty = lambda r: set(json.loads(r["genres"]) if isinstance(r["genres"], str) else (r["genres"] or [])) - {"otros"}
     v = lambda r: r["venue"] if "venue" in r.keys() else None
-    if t(a) and t(a) == t(b) and (not _performers(a) or not _performers(b)) and sty(a) & sty(b) and \
+    # A cycle's name given as its one performer counts as none ('Navidad Flamenca' ↔ 'XI Ciclo Flamenco: Silvia de
+    # Lolo', union25's headline as artist, 17:00; owner, 2026-12-14).
+    bare = lambda r: not _performers(r) or _performers(r) == {_pkey(r["title"] if "title" in r.keys() else "")}
+    if t(a) and t(a) == t(b) and (bare(a) or bare(b)) and sty(a) & sty(b) and \
             (_venue_bag(v(a)) == _venue_bag(v(b)) or norm(v(a)) == norm(v(b))) and _stems(a) & _stems(b):
         return True
     # 'NaviJaZZ JJ' (no performers: a re-read of the cycle's page) ↔ 'Le Gatto Swing Band', whose description says

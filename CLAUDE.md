@@ -408,6 +408,10 @@ performers joins one at the same venue (same words) at the very same time with a
 bands, beside 'Le Gatto Swing Band' and three more the same nights): a show without performers joins one at the same venue
 with a style in common, at the same time or one without a time, when every word of its title (6+ letters, venue and
 common words aside) is in the other's title or description ('Ciclo NAVIJAZZ'). Only those 4 pairs in the agenda.
+Same day (owner: Amparo Sánchez y Mane Ferret, Navidad Flamenca twice): union25 writes the venue 'Taberna J&J', read as
+'j j' ≠ 'jj'; letters joined by '&' are one word now (`_venue_bag`). And a cycle's name given as the show's one performer
+('Navidad Flamenca', union25's 'XI Ciclo Flamenco: Silvia de Lolo') counts as no performer for the same-time cycle rule.
+7 joined; the joined flamenco titles and union25's later times (21:30 vs the venue's 20:30) fixed by hand.
 
 **The event's name is not a performer** (owner, 2026-12-11: 'Pull Up Crew' at Inferno, Jaén, the night's name, was
 shown as a band beside its line-up Looeegee, Arrítmico, O-Live). The extraction rules (`events.RULES`) now say the

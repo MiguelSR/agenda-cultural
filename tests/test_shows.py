@@ -326,3 +326,18 @@ def test_event_name_is_not_a_performer():
     for arts in (["Wicked: El Musical"], ["Charlotte Blues Band: Estrellas del Soul"], ["JUST A BLUES NIGHT"],
                  ["Nano y Los Clientes de la Noche", "Edguy"], ["The Night Flight Orchestra", "Amon Amarth"]):
         assert db.event_name("t", arts) == ("t", arts)
+
+
+def test_taberna_j_and_j_is_jj_taberna_and_a_cycle_named_as_performer():
+    # owner, 2026-12-14: union25 writes 'Taberna J&J'; Amparo Sánchez y Mane Ferret and the flamenco Saturdays were twice
+    a = {"date": "2026-12-19", "time": "21:00", "title": "Amparo Sánchez y Mane Ferret",
+         "artists": ["Amparo Sánchez y Mane Ferret"], "venue": "JJ Taberna", "city": "Granada", "province": "Granada",
+         "genres": ["otros"]}
+    b = {**a, "title": "Amparo Sánchez + Mané Ferrer", "artists": ["Amparo Sánchez", "Mané Ferrer"],
+         "venue": "Taberna J&J", "genres": ["jazz"]}
+    assert db.same_venue(a, b) and db.same_show(a, b)
+    f = {"date": "2026-12-19", "time": "17:00", "title": "Navidad Flamenca", "artists": ["Navidad Flamenca"],
+         "venue": "JJ Taberna", "city": "Granada", "province": "Granada", "genres": ["flamenco"]}
+    g = {**f, "title": "XI Ciclo Flamenco: Silvia de Lolo", "artists": ["XI Ciclo Flamenco: Silvia de Lolo"],
+         "venue": "Taberna J&J"}
+    assert db.same_show(f, g) and not db.same_show(f, {**g, "time": "20:30"})
