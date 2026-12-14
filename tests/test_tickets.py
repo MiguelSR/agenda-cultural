@@ -28,6 +28,10 @@ def test_a_show_page_link_to_a_shop_or_its_buy_button():
     assert tickets.from_page('<a href="https://entradium.com/">Entradium</a>', "https://sala.es/e", EV) is None
     # a page not known to show one show: only a link naming it
     assert tickets.from_page('<a href="https://dice.fm/event/abc-otra">Tickets</a>', "https://s.es/e", EV, True) is None
+    # Planta Baja's menu "Taquilla" is its staff's back office, not a shop (owner, 2026-12-14)
+    assert tickets.from_page('<a href="https://plantabaja.club/wp-admin/">Taquilla</a>',
+                             "https://plantabaja.club/buio-19-12-26/", EV) is None
+    assert tickets.clean("https://sala.es/mi-cuenta/") is None and tickets.clean("https://sala.es/carrito") is None
 
 
 def test_caption_link_and_the_best_source():

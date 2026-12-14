@@ -43,6 +43,10 @@ TRACK = re.compile(r"^(utm_.*|ref|refid|referral|referrer|ref_id|aff.*|partner.*
 BUTTON = re.compile(r"^\W*(comprar|compra|reserva|reservar)?\s*(tu |las |la )?(entradas?|tickets?|ticket|"
                     r"comprar|buy tickets?|taquilla)\b", re.I)
 URL = re.compile(r"https?://[^\s<>\"')\]]+")
+# A site's back office, sign-in, account or cart pages: Planta Baja's menu has "Taquilla" → /wp-admin/, its
+# staff's box office (owner, 2026-12-14).
+PRIVATE = re.compile(r"/(wp-admin|wp-login\.php|admin|administrator|login|signin|sign-in|iniciar-sesion|"
+                     r"mi-cuenta|my-account|account|cuenta|carrito|cart|checkout|finalizar-compra)(/|$|\?)", re.I)
 
 
 def clean(url: str | None) -> str | None:
@@ -60,7 +64,8 @@ def clean(url: str | None) -> str | None:
     else:
         return None
     p = urllib.parse.urlsplit(url)
-    if not p.hostname or AFFILIATE.search(p.hostname) or IMPACT.match(p.path) or RESALE.search(p.hostname):
+    if not p.hostname or AFFILIATE.search(p.hostname) or IMPACT.match(p.path) or RESALE.search(p.hostname) \
+            or PRIVATE.search(p.path):
         return None
     query = urllib.parse.urlencode([(k, v) for k, v in urllib.parse.parse_qsl(p.query, keep_blank_values=True)
                                     if not TRACK.match(k)])
