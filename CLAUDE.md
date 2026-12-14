@@ -348,6 +348,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
     older one); never two different Instagram accounts or websites. Run 2026-11-30: only 4 (rooms of
     Apolo and Movistar Arena, El Zaguán), since the network was rebuilt with the newer rules.
 
+**Quiet organisations** (owner, 2026-12-14: "agendas podridas"): `org_seen` keeps when each org's show was first
+linked to it (`orgs._seen`, run by `link_events`; the first fill estimated it from the show's Instagram post time or
+its web page's first read), `orgs.last_new` the newest. Once every 30 days the daily run sends the owner on Telegram
+the directory orgs (fit ≥ 2, Spain) with no new show in 30 days, by province (`orgs.monthly_stale`; 84 of 1,157 on
+the first fill). Orgs that never had a show count from when they entered (`found_at`).
+
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code
 (no Claude) every 30 days: name, type, town, province, Instagram, website. `sync` step 6 makes them

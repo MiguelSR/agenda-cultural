@@ -121,3 +121,25 @@ def test_bio_link_to_a_show_elsewhere_is_not_the_accounts_website():
     assert orgs.bio_site("https://es.ra.co/events/2589842") is None
     assert orgs.bio_site("https://salaeltren.com/") == "https://salaeltren.com"
     assert orgs.bio_site("https://lacapsa.cat/agenda") == "https://lacapsa.cat"
+
+
+def test_organisations_without_new_shows_go_in_a_monthly_report(con, monkeypatch):
+    """Owner, 2026-12-14: remember each org's last new show; once a month, the quiet ones to Telegram."""
+    import time
+    from agenda import orgs, telegram
+    orgs.ensure_schema(con)
+    old = time.time() - 40 * 86400
+    for i, name in ((1, "Sala Dormida"), (2, "Sala Viva")):
+        con.execute("INSERT INTO orgs(id, name, key, kind, province, fit, created, found_at)"
+                    " VALUES (?,?,?,'venue','Granada',2,?,?)", (i, name, name.lower(), old, old))
+    con.execute("INSERT INTO org_events VALUES (1, '2026-10-01|dormida|x', 'venue')")
+    orgs._seen(con)  # first time: dates estimated from the sources (none here: now)
+    con.execute("UPDATE org_seen SET first_seen=?", (old,))
+    con.execute("INSERT INTO org_events VALUES (2, '2027-01-10|viva|y', 'venue')")
+    orgs._seen(con)
+    text = orgs.stale_report(con)
+    assert "Sala Dormida" in text and "Sala Viva" not in text and text.startswith("🍂 1 de 2")
+    sent = []
+    monkeypatch.setattr(telegram, "notify", lambda t: sent.append(t) or True)
+    assert orgs.monthly_stale(con, log=lambda *a: None) and len(sent) == 1
+    assert not orgs.monthly_stale(con, log=lambda *a: None) and len(sent) == 1  # not again within the month

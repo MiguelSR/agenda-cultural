@@ -220,6 +220,7 @@ def main(argv=None) -> None:
                  ("union25", lambda: (print(union25.crawl(con)), union25.crawl_venues(con))),
                  ("guía del rock", lambda: print(guide.crawl(con))),
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
+                 ("organizaciones sin actividad", lambda: orgs.monthly_stale(con)),
                  ("web", lambda: (orgs.sync(con), explored(con), site.build(con)))]  # apart: a spent budget must not stop it
         for name, fn in steps:  # one failing source (or a spent daily budget) must not stop the rest
             print(f"-- {name}")

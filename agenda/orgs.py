@@ -350,7 +350,8 @@ def ensure_schema(con) -> None:
     cols = {r[1] for r in con.execute("PRAGMA table_info(orgs)")}
     for col, typ in (("site_checked", "REAL"), ("site_note", "TEXT"),  # find_sites
                      ("origin", "TEXT"),  # how it entered: instagram | site | organiser | cc | event
-                     ("found_at", "REAL")):  # when it entered (network page); see network.backfill_found
+                     ("found_at", "REAL"),  # when it entered (network page); see network.backfill_found
+                     ("last_new", "REAL")):  # when we last found a new show of it (org_seen; stale_report)
         if col not in cols:
             con.execute(f"ALTER TABLE orgs ADD COLUMN {col} {typ}")
 
@@ -387,7 +388,60 @@ def link_events(con) -> None:
             for oid in page_orgs.get(s.get("url"), []):
                 rows.append((oid, e["key"], "organiser"))
     con.executemany("INSERT OR IGNORE INTO org_events VALUES (?,?,?)", rows)
+    _seen(con)
     con.commit()
+
+
+def _seen(con) -> None:
+    """org_seen: when each org's show was first linked to it; orgs.last_new: its newest one (owner,
+    2026-12-14: which organisations went quiet). The first time, the date is estimated from the show's
+    sources: its Instagram post's time, its web page's first read."""
+    con.execute("CREATE TABLE IF NOT EXISTS org_seen (org_id INTEGER NOT NULL, event_key TEXT NOT NULL,"
+                " first_seen REAL NOT NULL, PRIMARY KEY (org_id, event_key))")
+    now = time.time()
+    if not con.execute("SELECT 1 FROM org_seen LIMIT 1").fetchone():
+        posts = {r[0]: r[1] for r in con.execute("SELECT shortcode, taken_at FROM posts WHERE taken_at IS NOT NULL")}
+        pages = {r[0]: r[1] for r in con.execute("SELECT url, fetched FROM venue_pages WHERE fetched IS NOT NULL")}
+        when = {}
+        for e in con.execute("SELECT key, sources FROM events WHERE key IN (SELECT event_key FROM org_events)"):
+            ts = []
+            for src in json.loads(e["sources"]):
+                u = src.get("url") or ""
+                m = re.search(r"instagram\.com/p/([\w-]+)", u)
+                t = posts.get(m[1]) if m else pages.get(u)
+                if t:
+                    ts.append(t / 1000 if t > 1e11 else t)
+            when[e["key"]] = min(ts) if ts else now
+        con.executemany("INSERT OR IGNORE INTO org_seen VALUES (?,?,?)",
+                        [(r[0], r[1], when.get(r[1], now)) for r in
+                         con.execute("SELECT DISTINCT org_id, event_key FROM org_events").fetchall()])
+    else:
+        con.execute("INSERT OR IGNORE INTO org_seen SELECT DISTINCT org_id, event_key, ? FROM org_events", (now,))
+    con.execute("UPDATE orgs SET last_new=(SELECT MAX(first_seen) FROM org_seen WHERE org_id=orgs.id)")
+
+
+STALE_DAYS = 30
+
+
+def stale_report(con, days: int = STALE_DAYS) -> str | None:
+    """The directory's organisations with no new show for `days` (owner, 2026-12-14: a monthly Telegram
+    report of the "rotten" ones), by province; None if there are none."""
+    cut = time.time() - days * 86400
+    rows = con.execute(
+        "SELECT name, kind, province, last_new, found_at FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES'"
+        " AND COALESCE(last_new, found_at, created) < ? ORDER BY province, COALESCE(last_new, 0)", (cut,)).fetchall()
+    if not rows:
+        return None
+    total = con.execute("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES'").fetchone()[0]
+    out = [f"🍂 {len(rows)} de {total} organizaciones del directorio llevan más de {days} días sin un concierto nuevo:"]
+    prov = None
+    for r in rows:
+        if r["province"] != prov:
+            prov = r["province"]
+            out.append(f"\n{prov or 'Sin provincia'}")
+        last = time.strftime("%-d %b %Y", time.localtime(r["last_new"])) if r["last_new"] else "nunca"
+        out.append(f"· {r['name']} ({r['kind'] or '?'}): último {last}")
+    return "\n".join(out)
 
 
 # --- classification of organisations without an Instagram classification ----------------------
@@ -781,3 +835,19 @@ def _add_site(con, o, site: str) -> int:
                 " VALUES (?,?,?,?,?,?,1)", (name, o["province"], site + "/", ig["value"] if ig else None,
                                             o["kind"], o["id"]))
     return 1
+
+
+def monthly_stale(con, log=print) -> bool:
+    """Sends stale_report to the owner's Telegram once every 30 days (daily run)."""
+    from . import telegram
+    con.execute("CREATE TABLE IF NOT EXISTS runs (name TEXT PRIMARY KEY, at REAL)")
+    last = con.execute("SELECT at FROM runs WHERE name='stale_report'").fetchone()
+    if last and time.time() - last[0] < STALE_DAYS * 86400:
+        return False
+    text = stale_report(con)
+    if text and not telegram.notify(text):
+        return False
+    con.execute("INSERT OR REPLACE INTO runs VALUES ('stale_report', ?)", (time.time(),))
+    con.commit()
+    log("informe de organizaciones sin actividad enviado" if text else "ninguna organización sin actividad")
+    return True
