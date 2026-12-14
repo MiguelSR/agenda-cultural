@@ -29,6 +29,11 @@ class Blocked(Exception):
     """Instagram is throttling us; the cooldown has been recorded."""
 
 
+class Unreachable(Exception):
+    """Instagram failed for a moment (5xx, timeout): the account stays as it was and is asked again later
+    (owner, 2026-12-14: @pecho_cuchillo was marked missing after a 503)."""
+
+
 class NotFound(Exception):
     pass
 
@@ -248,6 +253,8 @@ def fetch_anon(username: str) -> Profile:
             _record(False)
             raise Blocked(msg[:200])
         _record(True)
+        if re.search(r"\b5\d\d\b|timed? ?out|temporarily|connection (reset|aborted|refused)", msg, re.I):
+            raise Unreachable(f"{username}: {msg[:200]}")
         raise NotFound(f"{username}: {msg[:200]}")
     _record(True)
     users = [d["xig_user_by_username"] for d in page if isinstance(d.get("xig_user_by_username"), dict)]

@@ -105,6 +105,8 @@ def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
                 con.execute("UPDATE accounts SET status='private', last_fetched=? WHERE username=?", (time.time(), u))
                 stats["private"] += 1
                 log(f"  · {u}: privada")
+            elif isinstance(got, ig.Unreachable):  # stays pending and claimed (2 h): asked again later
+                log(f"  · {u}: Instagram no respondió, se reintentará")
             elif isinstance(got, ig.LoginWall):
                 # stays pending; the claim (2 h) keeps this run from asking again
                 stats["walls"] += 1

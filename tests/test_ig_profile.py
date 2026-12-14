@@ -143,3 +143,15 @@ def test_two_lanes_api_and_anonymous(anon, monkeypatch):
     assert sorted(asked) == ["collective", "salatren"]
     assert got["salatren"].pro is True and got["collective"].pro is False and got["sopajervia"].pro is False
     assert got["collective"].via == "anon"
+
+
+def test_a_503_is_not_a_missing_account(anon, monkeypatch):
+    """Owner, 2026-12-14: @pecho_cuchillo was marked missing after Instagram answered 503."""
+    from instaloader.exceptions import ConnectionException
+
+    class Down:
+        def get_page_data(self, path):
+            raise ConnectionException("503 Service Unavailable when accessing https://www.instagram.com/x/")
+    monkeypatch.setattr(ig, "_context", lambda: Down())
+    with pytest.raises(ig.Unreachable):
+        ig.fetch_anon("pecho_cuchillo")

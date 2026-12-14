@@ -70,8 +70,8 @@ def refresh(con, max_fetch: int) -> None:
             print(f"  · {u}: no encontrada")
         elif isinstance(got, ig.Private):
             print(f"  · {u}: privada")
-        elif isinstance(got, ig.LoginWall):
-            print(f"  · {u}: Instagram pidió login, se reintentará")
+        elif isinstance(got, (ig.LoginWall, ig.Unreachable)):
+            print(f"  · {u}: Instagram no la sirvió ahora, se reintentará")
         elif isinstance(got, (ig.Blocked, budget.Exhausted)):
             if not blocked:  # the anonymous lane stops; the API lane goes on
                 print(f"  ✗ Instagram pide pausa: {got}")

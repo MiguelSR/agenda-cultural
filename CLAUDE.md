@@ -147,6 +147,7 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   only professional accounts, against losing personal ones like CSAs and collectives): anonymous page data has no
   "is_business"/category field (checked on @salatren). A linked Facebook page (`linked_fb_info`) is only possible on
   a professional account, so `accounts.fb_page` ('' none, NULL not read since) gives a lower bound; `status` shows it.
+- **A 5xx or a timeout is not a missing account** (owner, 2026-12-14: @pecho_cuchillo, given by Telegram, was marked missing after a 503): `ig.Unreachable` leaves it as it was, asked again later. 9 others marked missing that way went back to pending.
 - Stories are not available (no login); events announced only in stories are missed.
 - **A redirect to the login page is not a private account** (owner, 2026-12-01: napalmitmorning and
   salaplantabaja, fetched fine the day before, were reported 'Private'). Instagram sends public profiles
