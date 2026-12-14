@@ -42,6 +42,10 @@ TRACK = re.compile(r"^(utm_.*|ref|refid|referral|referrer|ref_id|aff.*|partner.*
                    r"igshid|si|promoter|promo|tracking.*|source|campaign|medium)$", re.I)
 BUTTON = re.compile(r"^\W*(comprar|compra|reserva|reservar)?\s*(tu |las |la )?(entradas?|tickets?|ticket|"
                     r"comprar|buy tickets?|taquilla)\b", re.I)
+# A page that sells its own show (a shop's product page: Quintessence Metal Club's Webador shop, a WooCommerce
+# product): the page itself is where to buy (owner, 2026-12-14).
+CART = re.compile(r"single_add_to_cart_button|name=[\"']add-to-cart[\"']|>\s*(Añadir|Agregar) al carrito\s*<|"
+                  r"<meta[^>]+og:type[^>]+content=[\"']product[\"']", re.I)
 URL = re.compile(r"https?://[^\s<>\"')\]]+")
 # A site's back office, sign-in, account or cart pages: Planta Baja's menu has "Taquilla" → /wp-admin/, its
 # staff's box office (owner, 2026-12-14).
@@ -113,6 +117,8 @@ def from_page(page: str, page_url: str, ev: dict, strict: bool = False) -> str |
         named = [u for u in cands if _names_show(u, ev)]
         if named or (len(cands) == 1 and not strict):
             return (named or cands)[0]
+    if not strict and CART.search(page):
+        return clean(page_url)
     return None
 
 

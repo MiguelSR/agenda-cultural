@@ -140,7 +140,7 @@ border:1.5px solid var(--ink);border-radius:2px;background:var(--bg);color:var(-
 .cal p a:hover{background:var(--chip-on);color:var(--chip-on-ink)}
 .tix{margin:16px 0 0}.tix a{display:inline-block;font-size:14px;font-weight:700;background:var(--pink);color:var(--on-pink);
 border:1.5px solid var(--pink);border-radius:2px;padding:6px 13px;text-decoration:none}.tix a:hover{background:var(--bg);color:var(--ink)}
-.tix span{font-size:13px;color:var(--muted)}
+.tix span{font-size:13px;color:var(--muted);margin-left:8px}
 .btn.main{background:var(--pink);color:var(--on-pink)}.btn.main:hover{box-shadow:3px 3px 0 var(--ink)}
 h2{font:900 32px/.95 var(--cond);font-stretch:62%;color:var(--ink);margin:40px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
 ul.more{list-style:none;margin:0;padding:0}ul.more li{border-bottom:1.5px dotted var(--line);padding:10px 0;display:grid;
@@ -344,6 +344,8 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <link rel="canonical" href="{e(url)}">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Agenda underground">
@@ -404,6 +406,8 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 <link rel="canonical" href="{e(url)}">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Agenda underground">
