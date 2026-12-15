@@ -604,7 +604,8 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   GitHub Pages serves them from Fastly like the rest (cache 10 min, fixed by GitHub).
 - **Nothing loads from other domains** (owner, 2026-12-15, on Google Fonts: "¿no es una cosa un poco alegal?"; LG
   München 2022 fined a site for giving Google its readers' IPs). Archivo's latin and latin-ext woff2 are in `site/`
-  with its licence (OFL); posters are shown only as our own copy, never from the original server. 181 had none: the
+  with its licence (OFL), in the hinted version Google gives Windows and Linux (its Mac/phone one, taken first, wrapped the
+  phone header on GitHub's Linux runner and would look worse on Windows); posters are shown only as our own copy, never from the original server. 181 had none: the
   daily step `carteles` ran before union25 and the press listings (now after every source), and addresses with
   accents or spaces failed (`venues.ascii_url`). An image whose robots.txt refuses us isn't shown. A test checks it.
 - **Which poster** (`db.fix_images`; owner, 2026-12-07: Estado Metal Fest showed a video's frame of a band,
