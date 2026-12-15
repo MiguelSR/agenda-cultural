@@ -88,7 +88,8 @@ def build(con, log=print) -> None:
             "pr": r["price"], "f": r["fit"], "de": r["description"], "im": poster(r["image_url"]),
             "s": [{"t": s["type"], "u": s["url"], "a": s.get("account")} for s in json.loads(r["sources"])],
             **({"sg": sg} if sg else {}),
-            **({"tk": tk} if (tk := tickets.best(r["sources"])) and r["date"] >= dt.date.today().isoformat() else {}),
+            **({"tk": tk} if (tk := tickets.best(r["sources"], r["price"])) and r["date"] >= dt.date.today().isoformat() else {}),
+            **({"fr": 1} if tk and tickets.is_free(r["price"]) else {}),
         })
     from . import orgs
     directory = orgs.directory(con, since)

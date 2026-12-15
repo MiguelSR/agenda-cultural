@@ -28,7 +28,7 @@ SHOPS = re.compile(
     r"taquilla\.com|fourvenues\.com|passline\.com|xceed\.me|shotgun\.live|ticketib\.com|tickentradas\.com|"
     r"elcorteingles\.es|entradasatualcance\.com|yesticket\.org|qtickets\.es|ticketea\.com|"
     r"entradas\.conciertos\.club|kultur\.(eus|es)|ticketsmonster\.es|tiketa\.es|wtickets\.es|"
-    r"ticketsplatform\.com|entradasinaem\.es|bacantix\.com|ticketing\.liveticket\.es|tickettailor\.com)$", re.I)
+    r"ticketsplatform\.com|entradasinaem\.es|bacantix\.com|ticketing\.liveticket\.es|geeticket\.com|tickettailor\.com)$", re.I)
 RESALE = re.compile(r"viagogo|stubhub|ticketswap|seatwave|tixel", re.I)
 # affiliate networks: their redirect carries the target in a parameter; anything else on them is dropped
 AFFILIATE = re.compile(r"(^|\.)(pxf\.io|sjv\.io|evyy\.net|prf\.hn|awin1\.com|tradedoubler\.com|linksynergy\.com|"
@@ -133,14 +133,32 @@ def from_text(text: str | None, ev: dict) -> str | None:
     return named[0] if named else urls[0] if len(urls) == 1 else None
 
 
+# union25's own pages sell nothing: its button on free shows goes to /concierto-gratuito
+UNION25 = re.compile(r"https?://(www\.)?union25\.org(/|$)", re.I)
 RANK = {"web": 0, "aviso": 1, "ig": 2, "radar": 3, "cc": 4}
 
 
-def best(sources) -> str | None:
-    """The link to show: the venue's or promoter's own page first, union25 after them, conciertos.club last."""
+# A shop's page for a venue, a city or a search, not for one show
+GENERAL = re.compile(r"/(venues?|salas?|city|stores|bundles)/|[?&]busqueda=", re.I)
+
+
+def is_free(price: str | None) -> bool:
+    """Free for everyone: not "entrada libre hasta las 00:30", "gratis socios", "14 € (… libre …)"."""
+    p = (price or "").lower()
+    if re.fullmatch(r"\s*0+([.,]0+)?\s*(€|eur(os?)?)?\s*", p):
+        return True
+    return bool(re.search(r"\b(gratis|gratuit[oa]s?|gratuït[ae]?s?|libre|lliure|free)\b", p)) and not re.search(
+        r"[1-9]\d*([.,]\d+)?\s*(€|eur)|hasta (las? )?\d|antes de|soci[oa]s", p)
+
+
+def best(sources, price: str | None = None) -> str | None:
+    """The link to show: the venue's or promoter's own page first, union25 after them, conciertos.club last.
+    A free show has nothing to buy (owner, 2026-12-15): only a ticket shop's page for it, where one books."""
     sources = json.loads(sources) if isinstance(sources, str) else sources
     got = [(RANK.get(s.get("type"), 3) + (0.5 if s.get("account") == "Union 25" else 0), i, s["tickets"])
-           for i, s in enumerate(sources or []) if s.get("tickets")]
+           for i, s in enumerate(sources or []) if s.get("tickets")
+           and not UNION25.match(s["tickets"])
+           and (not is_free(price) or (_is_shop(s["tickets"]) and not GENERAL.search(s["tickets"])))]
     return min(got)[2] if got else None
 
 

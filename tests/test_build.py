@@ -179,3 +179,5 @@ def test_show_page_links_where_to_buy(site):
     page = read(out, f"e/{F.eid(F.HOLLANDER)}.html")
     assert 'href="https://entradium.com/es/events/dub-christmas"' in page and "en entradium.com" in page
     assert "Comprar entradas" not in read(out, f"e/{F.eid(F.AVULSED)}.html")  # none known: no button
+    free = read(out, f"e/{F.eid(F.MEACULPA)}.html")  # free: nothing to buy (owner, 2026-12-15)
+    assert "Comprar entradas" not in free and "Reservar" not in free

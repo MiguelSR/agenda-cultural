@@ -272,7 +272,7 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
         u = H.org_link(H.venue_of[r["key"]]) if H and r["key"] in H.venue_of else None
         ld["organizer"] = {"@type": "Organization", "name": r["venue"], **({"url": u} if u else {})}
     from .tickets import best
-    tk = best(r["sources"])  # where to buy (owner, 2026-12-14), else a source that isn't conciertos.club
+    tk = best(r["sources"], r["price"])  # where to buy (owner, 2026-12-14), else a source that isn't conciertos.club
     offer_url = tk or next((x["url"] for x in json.loads(r["sources"] or "[]")
                             if x.get("url") and x.get("type") != "cc"), url)
     off = _offer(r, offer_url) or ({"@type": "Offer", "url": tk, "priceCurrency": "EUR"} if tk else None)
@@ -307,8 +307,8 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     if r["description"]:
         desc += ". " + r["description"]
     past = r["date"] < today
-    from .tickets import best
-    tix = best(r["sources"])
+    from .tickets import best, is_free
+    tix = best(r["sources"], r["price"])
     tags = H.tag_links(r) if H else [(STYLES.get(g, g), None) for g in json.loads(r["genres"] or "[]") if g != "otros"]
     venue_url = H.org_url(H.venue_of.get(r["key"])) if H else None
     sources, seen = [], set()
@@ -371,7 +371,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
 {more_dates}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
-{"" if past or not tix else f'<p class="tix"><a href="{e(tix)}" rel="noopener nofollow" target="_blank">Comprar entradas ↗</a> <span>en {e((urlparse(tix).hostname or "").removeprefix("www."))}</span></p>'}
+{"" if past or not tix else f'<p class="tix"><a href="{e(tix)}" rel="noopener nofollow" target="_blank">{"Reservar entrada gratis" if is_free(r["price"]) else "Comprar entradas"} ↗</a> <span>en {e((urlparse(tix).hostname or "").removeprefix("www."))}</span></p>'}
 {"" if past else f'<details class="cal"><summary>añadir al calendario</summary><p><a href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a><a href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p></details>'}
 </div>{f'<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.remove()">' if img else ""}</article>
 <nav class="go" aria-label="Más conciertos">

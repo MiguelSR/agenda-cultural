@@ -518,6 +518,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         <p>Del mismo autor: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         un mapa interactivo de unas 200.000 bandas de metal, con un juego para adivinar grupos.</p>`,
       tix: "entradas ↗", tixTitle: (h) => "Comprar entradas en " + h,
+      book: "reservar ↗", bookTitle: (h) => "Entrada gratis: reservar en " + h,
       cal: "añadir al calendario", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
@@ -583,6 +584,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         <p>By the same author: <a href="https://miguelsr.js.org/metal-atlas/" target="_blank" rel="noopener">Metal Atlas</a>,
         an interactive map of some 200,000 metal bands, with a name-that-band game.</p>`,
       tix: "tickets ↗", tixTitle: (h) => "Buy tickets at " + h,
+      book: "book ↗", bookTitle: (h) => "Free entry: book at " + h,
       cal: "add to calendar", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
@@ -1008,7 +1010,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
       ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="e/${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
         title="${esc(SHEET ? T.evShareTitle : T.evLinkTitle)}">${SHEET ? SHARE_ICON + esc(T.evShare) : esc(T.evLink) + " ⧉"}</a></div>
-      ${e.d >= todayStr() ? `<div class="cal">${e.tk ? `<a class="tix" href="${esc(e.tk)}" target="_blank" rel="noopener nofollow" title="${esc(T.tixTitle(host(e.tk)))}">${esc(T.tix)}</a>` : ""}<button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
+      ${e.d >= todayStr() ? `<div class="cal">${e.tk ? `<a class="tix" href="${esc(e.tk)}" target="_blank" rel="noopener nofollow" title="${esc((e.fr ? T.bookTitle : T.tixTitle)(host(e.tk)))}">${esc(e.fr ? T.book : T.tix)}</a>` : ""}<button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
   }
 
   function render() {

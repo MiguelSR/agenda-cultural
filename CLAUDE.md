@@ -664,6 +664,10 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   (`agenda tickets` by hand) reads again the pages of upcoming shows not looked at yet, alternating sites. Shown as a
   pink "entradas ↗" on the opened show (next to the calendar) and "Comprar entradas" on show pages; it is the show's
   schema.org `offers.url` (an Offer with only the url when the price is unknown).
+  **Free shows** (owner, 2026-12-15: "entrada libre" with a link to buy; 60 of them): no link, except a known ticket
+  shop's page for that show, where one books the invitation (Stereolikes, Rei Ortolá), then labelled "reservar ↗" /
+  "Reservar entrada gratis" (`tickets.is_free`, `best(sources, price)`). "Entrada libre hasta las 00:30" or "gratis
+  socios" aren't free. union25.org's own pages (its button on free shows goes to /concierto-gratuito) are never a link.
 - **Shareable URL** (owner, 2026-12-05): the agenda's filters live in the query string, rewritten on
   every change — but the address stays clean on arrival (saved filters included) and with the default
   filters (owner, later that day: params on every visit were annoying); it fills in once a filter

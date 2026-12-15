@@ -81,6 +81,25 @@ def test_offer_url_is_the_ticket_shop():
     assert pages.event_ld({**r, "price": "16 €"})["offers"]["url"] == "https://entradium.com/es/events/buio"
 
 
+def test_a_free_show_has_nothing_to_buy():
+    """Free shows linked to "comprar entradas" (owner, 2026-12-15): only a shop's page to book one stays."""
+    best = lambda url, price: tickets.best([{"type": "web", "url": "https://s.es", "tickets": url}], price)
+    page, shop = "https://plantabaja.club/reyerta/", "https://entradium.com/es/events/stereolikes"
+    for p in ("gratis", "Entrada libre", "0 €", "gratis con invitación", "Entrada libre hasta completar aforo"):
+        assert best(page, p) is None and best(shop, p) == shop, p
+        assert best("https://mobydickclub.seetickets.com/venue/moby-dick-club/23991", p) is None
+    for p in (None, "", "12 €", "14 € (con copa; entrada libre hasta las 00:30)", "Entrada libre hasta 00:30",
+              "gratis socios / 5 €"):
+        assert best(page, p) == page, p
+    assert best("https://union25.org/concierto-gratuito", None) is None
+    r = dict(key="2027-01-23|riff|gruesome", date="2027-01-23", time="20:00", title="Gruesome", artists="[]",
+             venue="Sala Riff", city="Armilla", province="Granada", price="gratis", description=None, genres="[]",
+             tags="[]", image_url=None, updated_at=0,
+             sources=json.dumps([{"type": "web", "url": "https://s.es", "tickets": shop}]))
+    assert "Reservar entrada gratis" in pages._show_page(r, [], "2026-12-15")
+    assert "Comprar entradas" in pages._show_page({**r, "price": "5 €"}, [], "2026-12-15")
+
+
 def test_an_agenda_named_after_a_year_moves_to_the_next_one():
     """Quintessence's 'calendario-2026' gives way to 'calendario-2027' once its menu links it (owner, 2026-12-14)."""
     from agenda import venues
