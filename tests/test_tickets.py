@@ -31,6 +31,10 @@ def test_a_show_page_link_to_a_shop_or_its_buy_button():
     # Planta Baja's menu "Taquilla" is its staff's back office, not a shop (owner, 2026-12-14)
     assert tickets.from_page('<a href="https://plantabaja.club/wp-admin/">Taquilla</a>',
                              "https://plantabaja.club/buio-19-12-26/", EV) is None
+    # the menu's general shop beside the show's own button (Lennon's Club)
+    assert tickets.from_page('<a href="/tienda/">COMPRAR ENTRADAS</a><a href="/product/hola-2027/">Comprar entradas'
+                             ' anticipadas</a>', "https://lennonsclub.com/hola-2027-31-de-diciembre/",
+                             {"title": "DISPËL", "artists": ["DISPËL"]}) == "https://lennonsclub.com/product/hola-2027/"
     # a shop's product page sells its own show (Quintessence Metal Club's ticket shop)
     shop = "https://www.quintessencemetalclub.es/product/24544870/13-02-2027-extreme-lobotomy-party-vol-v"
     assert tickets.from_page('<button>Añadir al carrito</button>', shop, EV) == shop

@@ -115,6 +115,9 @@ def from_page(page: str, page_url: str, ev: dict, strict: bool = False) -> str |
             buttons.append(url)
     for cands in (list(dict.fromkeys(shops)), list(dict.fromkeys(buttons))):
         named = [u for u in cands if _names_show(u, ev)]
+        deep = [u for u in cands if len(urllib.parse.urlsplit(u).path.strip("/").split("/")) > 1]
+        if len(cands) > 1 and len(deep) == 1:  # the menu's "Comprar entradas" → /tienda/ beside the show's own
+            cands = deep                          # product page (Lennon's Club, owner, 2026-12-15)
         if named or (len(cands) == 1 and not strict):
             return (named or cands)[0]
     if not strict and CART.search(page):
