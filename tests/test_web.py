@@ -282,6 +282,8 @@ def test_the_site_says_what_it_stands_for(site, page):
     p = home(page, site[0])
     assert "sin publicidad, sin cookies y sin registro" in p.locator("#claim").inner_text()
     assert p.context.cookies() == []  # and it is true
+    b, t = (p.locator(f"#claim {x}").bounding_box() for x in ("b", "span"))
+    assert t["y"] >= b["y"] + b["height"] - 1  # a line of its own
     p.click("#aboutTop")
     assert not p.locator("#claim").is_visible()
     assert "Por qué «underground»" in p.locator("#aboutText").inner_text()
