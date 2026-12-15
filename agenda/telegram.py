@@ -394,7 +394,7 @@ def answer(msg_id: int | None, text: str) -> None:
     if not c:
         raise SystemExit("Telegram sin configurar")
     send(c, "🤖 " + text.strip(), reply_to=msg_id)
-    rest = [n for n in pending() if n.get("id") != msg_id]
+    rest = [n for n in pending() if n.get("id") != (msg_id or None)]  # --id 0: a note without a message id
     QUEUE.write_text("".join(json.dumps(n, ensure_ascii=False) + "\n" for n in rest))
 
 
