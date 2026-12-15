@@ -6,7 +6,7 @@ import json
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, events, guide, ig, igapi, listings, orgs, posters, site, telegram, tickets, union25, venues
+from . import budget, cc, classify, db, discover, dupes, events, guide, ig, igapi, listings, orgs, posters, site, telegram, tickets, union25, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -129,6 +129,7 @@ def main(argv=None) -> None:
     sub.add_parser("guide")
     sub.add_parser("images")
     sub.add_parser("tickets")
+    sub.add_parser("dupes")
     po = sub.add_parser("posters"); po.add_argument("action", choices=["fetch", "pack", "mark", "repack"])
     po.add_argument("tar", nargs="*")
     ck = sub.add_parser("check"); ck.add_argument("--against")  # publish.sh: the published database
@@ -202,6 +203,8 @@ def main(argv=None) -> None:
         venues.page_images(con, limit=2000)
     elif a.cmd == "guide":
         print(guide.crawl(con))
+    elif a.cmd == "dupes":
+        dupes.judge(con)
     elif a.cmd == "build":
         site.build(con)
     elif a.cmd == "refresh":
@@ -217,11 +220,13 @@ def main(argv=None) -> None:
                  ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
                  ("imágenes de webs", lambda: venues.page_images(con)),
                  ("entradas", lambda: tickets.fill(con)),
-                 ("carteles", lambda: (db.posters_from_posts(con), db.fix_images(con), posters.fetch(con),
-                                       posters.prune(con))),
                  ("agendas de prensa", lambda: print(listings.crawl(con))),
                  ("union25", lambda: (print(union25.crawl(con)), union25.crawl_venues(con))),
                  ("guía del rock", lambda: print(guide.crawl(con))),
+                 ("duplicados", lambda: dupes.judge(con)),  # before publishing (owner, 2026-12-15)
+                 # after every source: union25's new shows waited a day for their copy
+                 ("carteles", lambda: (db.posters_from_posts(con), db.fix_images(con), posters.fetch(con),
+                                       posters.prune(con))),
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
                  ("organizaciones sin actividad", lambda: orgs.monthly_stale(con)),
                  ("web", lambda: (orgs.sync(con), explored(con), site.build(con)))]  # apart: a spent budget must not stop it

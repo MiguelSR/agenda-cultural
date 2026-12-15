@@ -354,6 +354,21 @@ its web page's first read), `orgs.last_new` the newest. Once every 30 days the d
 the directory orgs (fit ≥ 2, Spain) with no new show in 30 days, by province (`orgs.monthly_stale`; 84 of 1,157 on
 the first fill). Orgs that never had a show count from when they entered (`found_at`).
 
+**Duplicates judged before publishing** (`dupes.py`; owner, 2026-12-15: "¿podemos añadir un filtro anti dupe antes de la
+publicación?"). `dedupe_events` already ran on every build, but only joins what its rules know. The daily step `duplicados`
+(`agenda dupes`) lists the suspicious pairs left (same day and province, and the same venue at about the same time or a
+name in common) and Claude (Sonnet) judges each once: a first look, then a second that must give the concrete evidence
+(the first alone joined Sho-Hai with another Apolo night). Verdicts stay in `dupe_pairs`, applied on every build, so a
+source read again doesn't split them; a judged join keeps the fuller bill and adds no names ('Lacosta' is a tour). First
+run: 459 pairs, 86 the same. New rules that day: '&' = 'and' (Hercules & Love Affair), a jam's name found in the other's
+title or page address (Marula's jams), bilingual towns ('Bilbao-Bilbo': Santana 27 = Santanazo). `tidy_title` takes the
+bill out of the name before the colon ('… Nº1Abraham Mateo + …: Abraham Mateo', 'SARRIA [Inverfest]: Sarria');
+`event_name` knows a festival's day ('Descubre la escena… (Día 2/2)').
+
+**Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
+Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
+drops such sentences on insert and in `build` (89 cleaned), directory notes too.
+
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code
 (no Claude) every 30 days: name, type, town, province, Instagram, website. `sync` step 6 makes them
@@ -587,6 +602,11 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   the `posters` release, the deploy downloads every tar into data/posters. Tars older than 130 days are
   deleted after their posters still in use went into the new tar (`repack`: a show announced months ahead).
   GitHub Pages serves them from Fastly like the rest (cache 10 min, fixed by GitHub).
+- **Nothing loads from other domains** (owner, 2026-12-15, on Google Fonts: "¿no es una cosa un poco alegal?"; LG
+  München 2022 fined a site for giving Google its readers' IPs). Archivo's latin and latin-ext woff2 are in `site/`
+  with its licence (OFL); posters are shown only as our own copy, never from the original server. 181 had none: the
+  daily step `carteles` ran before union25 and the press listings (now after every source), and addresses with
+  accents or spaces failed (`venues.ascii_url`). An image whose robots.txt refuses us isn't shown. A test checks it.
 - **Which poster** (`db.fix_images`; owner, 2026-12-07: Estado Metal Fest showed a video's frame of a band,
   then Los Cuervos' European tour poster; Nurcry Sala Riff's December agenda). Among a show's Instagram
   posts: first one we can show (our copy, or a link not expired); then not a week's/month's agenda
@@ -619,7 +639,7 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   `#101639`, the default since 2026-12-11 (owner: "me gusta más"; `<html data-theme="dark">` on every page);
   before, it followed the system until the moon/sun button next to the language one is used (owner,
   2026-12-06): the choice is `agenda.theme` in localStorage, set as `data-theme` by a head script before the
-  CSS on the home and every static page (`pages.THEME`); only the home page has the button. Type: Archivo from Google Fonts (one variable-width file), condensed heavy for logo, days, times,
+  CSS on the home and every static page (`pages.THEME`); only the home page has the button. Type: Archivo (one variable-width file, served from our domain, see below), condensed heavy for logo, days, times,
   titles. Desktop (≥1000 px): filters in a sticky sidebar, each day's number sticks in a gutter beside its shows;
   phones: filters scroll away, the day becomes a thin sticky bar. Posters are pink/blue duotones, colour on hover
   (owner liked it); on touch screens (no hover) the one poster nearest the middle of the screen is in colour (owner, 2026-12-11); full colour on show pages. A click (or Enter) on a show opens it in place as a card with the
@@ -843,6 +863,10 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   ad-free option (owner, 2026-12-06) — not that AI is what makes a site ad-free. The address is the site's own mailbox (owner, 2026-12-06), stored reversed
   and XOR-ed (`MAILX`) and put into the text as a `mailto:` link when the about page opens (no "show"
   button any more), so it is never in the HTML or script as text.
+- **What the site stands for** (owner, 2026-12-15): under the logo, "Tu agenda de conciertos sin publicidad, sin cookies y
+  sin registro." (a test checks there are no cookies) and a line saying any style, any province. The about page explains
+  "underground": the scene is the core, mainstream that turns up is fine; and it also names the site's own ethos, the old
+  internet's: self-managed, non-profit, not everything a business.
 - **No public API** (removed 2026-12-05, owner: "no la necesito"). There was one from 2026-12-01
   (`site/api/events.json` + `places.json` with Nominatim coordinates per town, a JS client and docs).
   Dropped after talking about legal risk: republishing the whole aggregate in bulk, conciertos.club's

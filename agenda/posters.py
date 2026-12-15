@@ -51,8 +51,8 @@ def _have() -> set[str]:
 
 
 class Public:
-    """The image URL the site shows for a show: our copy if we have it; else the original, unless it's an
-    expired Instagram link (a broken image) or not ours to show."""
+    """The image URL the site shows for a show: our copy, or none. Never the original: its server would get
+    every reader's IP (owner, 2026-12-15)."""
 
     def __init__(self, site_url: str):
         self.base, self.have = site_url + "p/", _have()
@@ -61,9 +61,7 @@ class Public:
         if not url or not url.startswith("https://") or NOT_OURS.search(url):
             return None
         f = file_for(url)
-        if f in self.have:
-            return self.base + f
-        return None if expired(url) else url
+        return self.base + f if f in self.have else None
 
 
 def _webp(raw: bytes, dest: Path) -> bool:
@@ -80,6 +78,7 @@ def _webp(raw: bytes, dest: Path) -> bool:
 
 def _get(url: str) -> bytes | None:
     from . import venues
+    url = venues.ascii_url(url)  # 'MÁLAGA_2027-2.jpg', 'Mumbo Jumbo.png': urllib refuses them as they are
     host = urllib.parse.urlsplit(url).netloc
     if "cdninstagram" not in host and "fbcdn" not in host:
         if not venues.allowed(url):  # a venue's or promoter's site: its robots.txt, its pace

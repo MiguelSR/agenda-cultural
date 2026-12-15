@@ -64,6 +64,9 @@ RULES = """Rules:
 - price like "10 €", "gratis", "socios", or ''. artists: real performer names, not handles: turn
   "@wearenoviembre" into "Noviembre" when the post makes the name clear; otherwise the handle without @.
 - title: the bill as people would say it ("Liturgy + Simón del Desierto"), not a description.
+- description is read by the public: what the show is. Never how it was found or rated: nothing about the
+  listing, poster, post or source, about missing data ("sin sala indicada"), or about fit ("fiesta de
+  club, no de escena", "formato comercial"). With nothing to say, ''.
 - artists are only who plays. The name of the night, party, cycle, festival or the crew/collective
   presenting it is not a performer when the post names a line-up ("PULL UP CREW — UK RAVE CULTURE …
   LINE UP: Looeegee, Arrítmico, O-Live"): title "Pull Up Crew: Looeegee + Arrítmico + O-Live",

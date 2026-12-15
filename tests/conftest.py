@@ -66,7 +66,7 @@ class PagesHandler(http.server.SimpleHTTPRequestHandler):
 def site():
     """Build the fixture database into a site and serve it; yields (base_url, site_dir, connection)."""
     from tests import fixture
-    from agenda import site as site_mod
+    from agenda import posters, site as site_mod
     out = TMP / "site"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
@@ -77,6 +77,9 @@ def site():
         shutil.copy(ROOT / f, dst)
     c = fresh_db(TMP / "data" / "agenda.db")
     fixture.load(c)
+    posters.POSTERS.mkdir(parents=True, exist_ok=True)
+    for (u,) in c.execute("SELECT image_url FROM events WHERE image_url IS NOT NULL").fetchall():
+        (posters.POSTERS / posters.file_for(u)).write_bytes(PNG)
     site_mod.build(c, log=lambda *a: None)
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(PagesHandler, directory=str(out)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -87,7 +90,7 @@ def site():
 
 # --- the browser ------------------------------------------------------------------------------------
 
-PNG = bytes.fromhex(  # a 1×1 pink pixel: the posters (fixture URLs under https://img.test/)
+PNG = bytes.fromhex(  # a 1×1 pink pixel: the posters (our copies of the fixture's https://img.test/ images)
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
     "1f15c4890000000d49444154789c63f8ff94fa1f0005ff02fe8a2d6b4d0000000049454e44ae426082")
 
@@ -107,8 +110,8 @@ def _context(browser, mobile: bool):
                                   device_scale_factor=2, locale="es-ES")
     else:
         ctx = browser.new_context(viewport={"width": 1280, "height": 900}, locale="es-ES")
-    # posters are served here; the web font (Google Fonts) loads as for a reader: the layout depends on it
-    ctx.route("https://img.test/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
+    # posters (our copies, absolute URLs) are served here
+    ctx.route("https://agendaunderground.es/p/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
     return ctx
 
 

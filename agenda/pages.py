@@ -165,8 +165,9 @@ ul.provs a{color:var(--ink);text-decoration:none;font-weight:700}ul.provs a:hove
 # The night/day choice made on the home page (agenda.theme), applied before the CSS.
 THEME = ('<script>try{const t=JSON.parse(localStorage.getItem("agenda.theme"));'  # night by default (owner, 2026-12-11)
          'if(t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>')
-FONTS = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">')
+# Served from our own domain: Google Fonts would get every reader's IP (owner, 2026-12-15).
+FONTS = '''<link rel="preload" href="/archivo-latin.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(/archivo-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(/archivo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>'''
 
 
 def _iso(day: str, hm: str | None, plus_h: int = 0) -> str:

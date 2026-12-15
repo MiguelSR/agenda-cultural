@@ -13,9 +13,11 @@
 <link rel="icon" href="/favicon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#1c2b6e">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="preload" href="archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(archivo-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(archivo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Agenda underground">
 <meta property="og:locale" content="es_ES">
@@ -74,6 +76,8 @@ h1 { margin: 0; font: 900 34px/1 var(--cond); font-stretch: 62%; text-transform:
 h1 a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: baseline; gap: .18em; }
 h1 span { color: var(--on-pink); background: var(--pink); padding: .06em .16em .02em; display: inline-block;
   transform: rotate(-1.5deg); box-shadow: 3px 3px 0 var(--ink); }
+.claim { margin: 14px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.claim b { color: var(--ink); font-weight: 700; }
 .built { color: var(--muted); font-size: 12px; }
 nav.tabs { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 nav.tabs button { font: 800 21px/1 var(--cond); font-stretch: 70%; border: 0; cursor: pointer; background: none;
@@ -262,8 +266,8 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 /* Wide screens: filters in a sidebar that stays put; the agenda gets the rest. */
 @media (min-width: 1000px) {
   .wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 40px; }
-  header, .foot { grid-column: 1 / -1; }
-  .filters { grid-column: 1; grid-row: 2 / span 5; align-self: start; position: sticky; top: 0; z-index: 6; padding: 22px 0;
+  header, .claim, .foot { grid-column: 1 / -1; }
+  .filters { grid-column: 1; grid-row: 3 / span 5; align-self: start; position: sticky; top: 0; z-index: 6; padding: 22px 0;
     max-height: 100vh; overflow: visible; }
   .filters .row { flex-direction: column; align-items: stretch; gap: 8px; }
   .filters .prov, .filters input[type=search] { flex: none; }
@@ -381,6 +385,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <button id="theme" class="lang theme" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z" fill="currentColor"/></svg></button>
     </nav>
   </header>
+  <p class="claim" id="claim"><b data-i18n="claim">Tu agenda de conciertos sin publicidad, sin cookies y sin registro.</b>
+    <span data-i18n="claim2">Encuentra conciertos de cualquier estilo en tu ciudad, en todas las provincias de España.</span></p>
 
   <section class="filters" id="filters" data-nosnippet>
     <div class="row">
@@ -486,6 +492,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       loading: "Cargando más…", promoters: "Promotoras", venues: "Salas", collectives: "Colectivos / CSA",
       festivals: "Festivales", media: "Medios / agendas", back: "← Volver",
       updated: "actualizado", allProv: "Todas las provincias", addProv: "Añadir provincia…", noProv: "Ninguna provincia empieza así",
+      claim: "Tu agenda de conciertos sin publicidad, sin cookies y sin registro.",
+      claim2: "Encuentra conciertos de cualquier estilo en tu ciudad, en todas las provincias de España.",
       aboutShort: "Acerca de", homeTitle: "Volver al inicio sin filtros",
       about: "acerca de · contacto", byProv: "conciertos por provincia",
       aboutHtml: `<h2>Agenda underground</h2>
@@ -500,6 +508,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         llenos de anuncios. Esta web está hecha de otra forma: texto sencillo, sin publicidad y pensada para
         quien la usa. Las herramientas de desarrollo con inteligencia artificial de hoy permiten hacer una web
         así con un coste muy bajo, y eso hace posible que quien busca conciertos tenga una opción sin anuncios.</p>
+        <h3>Por qué «underground»</h3>
+        <p>La palabra tiene aquí un doble sentido. El primero es la música: el centro de esta agenda son los
+        conciertos de salas pequeñas, centros sociales y promotoras independientes, que son los más difíciles de
+        encontrar. Si por el camino aparece un artista famoso o un gran recinto, tampoco pasa nada: se queda.</p>
+        <p>El segundo es la propia web. Usamos el término a propósito, porque queremos recuperar el espíritu del
+        internet de antes, cuando mucha gente hacía páginas por gusto, las mantenía por su cuenta y las compartía
+        sin esperar dinero a cambio. Esa forma de hacer las cosas, autogestionada y sin ánimo de lucro, es la misma
+        que la de muchos de los espacios que salen aquí. No todo tiene por qué convertirse en un negocio.</p>
         <h3>De dónde salen los datos</h3>
         <ul><li>Publicaciones públicas de Instagram de salas, promotoras, colectivos y festivales, leídas sin
         cuenta y con mucha pausa entre una y otra.</li>
@@ -509,7 +525,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         <li>Directorios de la escena, como la Guía del Rock de Córdoba Rock, para conocer salas y asociaciones.</li></ul>
         <p>Una inteligencia artificial (Claude) lee esos anuncios, saca la fecha, la sala y el cartel, y escribe
         una descripción breve con sus palabras. Puede equivocarse: confirma siempre en la fuente original, que
-        está enlazada en cada evento. Los carteles son de sus autores y se muestran enlazados desde su origen.</p>
+        está enlazada en cada evento. Los carteles son de sus autores; aquí se muestra una copia pequeña, con el enlace a donde se publicaron.</p>
         <p>La red de salas y promotoras crece sola: parte de unas pocas semillas y sigue a quien mencionan.
         Se puede ver en la pestaña <b>Red</b>; qué se lee de cada una, y cuándo, está en el <a href="#directorio">Directorio</a>.</p>
         <h3>Contacto</h3>
@@ -552,6 +568,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       loading: "Loading more…", promoters: "Promoters", venues: "Venues", collectives: "Collectives / squats",
       festivals: "Festivals", media: "Media / listings", back: "← Back",
       updated: "updated", allProv: "All provinces", addProv: "Add province…", noProv: "No province starts like that",
+      claim: "Your concert listings with no ads, no cookies and no sign-up.",
+      claim2: "Find shows of any style in your city, in every province of Spain.",
       aboutShort: "About", homeTitle: "Back to the start, without filters",
       about: "about · contact", byProv: "shows by province",
       aboutHtml: `<h2>Agenda underground</h2>
@@ -566,6 +584,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         with ads. This site is made differently: plain text, no ads, built for the people who use it. Today's
         AI-assisted development tools make a site like this very cheap to build, and that means people looking
         for concerts can have an option without ads.</p>
+        <h3>Why “underground”</h3>
+        <p>The word has a double meaning here. The first is the music: at the centre of this listing are the shows
+        of small venues, social centres and independent promoters, which are the hardest to find. If a famous
+        artist or a big arena turns up along the way, that's fine too: it stays.</p>
+        <p>The second is the website itself. We use the term on purpose, because we want to bring back the spirit of
+        the old internet, when many people made pages because they enjoyed it, ran them on their own and shared them
+        without expecting money in return. That self-managed, non-profit way of doing things is the same as that of
+        many of the spaces listed here. Not everything has to become a business.</p>
         <h3>Where the data comes from</h3>
         <ul><li>Public Instagram posts by venues, promoters, collectives and festivals, read without an
         account and with long pauses between requests.</li>
@@ -575,7 +601,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         <li>Directories of the scene, such as Córdoba Rock's Guía del Rock, to learn about venues and associations.</li></ul>
         <p>An AI (Claude) reads those announcements, takes the date, venue and bill, and writes a short
         description in its own words. It can be wrong: always check the original source, linked from every
-        event. Posters belong to their authors and are shown linked from where they were published.</p>
+        event. Posters belong to their authors; a small copy is shown here, with a link to where they were published.</p>
         <p>The network of venues and promoters grows by itself: it starts from a few seeds and follows whom
         they mention. See the <b>Network</b> tab; what is read from each one, and when, is in the <a href="#directorio">Directory</a>.</p>
         <h3>Contact</h3>
@@ -1373,7 +1399,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   // About / contact (owner, 2026-12-05). The address is in neither the HTML nor the script as text: it is
   // stored reversed and XOR-ed, and only put together when someone presses the button.
   function showAbout(on) {
-    for (const el of [$("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
+    for (const el of [$("claim"), $("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
       el.hidden = on;
     $("about").hidden = !on;
     if (on) {

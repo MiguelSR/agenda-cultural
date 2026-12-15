@@ -277,6 +277,16 @@ def test_network_tab_loads_its_data(site, page):
     p.wait_for_function("!!window.NETWORK")
 
 
+def test_the_site_says_what_it_stands_for(site, page):
+    # owner, 2026-12-15: a line under the logo, and why it is called underground in the about page
+    p = home(page, site[0])
+    assert "sin publicidad, sin cookies y sin registro" in p.locator("#claim").inner_text()
+    assert p.context.cookies() == []  # and it is true
+    p.click("#aboutTop")
+    assert not p.locator("#claim").is_visible()
+    assert "Por qué «underground»" in p.locator("#aboutText").inner_text()
+
+
 def test_about_builds_the_contact_link(site, page):
     p = home(page, site[0])
     p.click("#aboutTop")
@@ -398,10 +408,10 @@ def test_infinite_scroll_adds_days(site, page):
 
 @pytest.mark.parametrize("width", [360, 375])
 def test_header_never_overlaps_without_the_web_font(site, browser, width):
-    # CI, 2026-12-06: with a wider fallback font (no Google Fonts) the logo and the language button
+    # CI, 2026-12-06: with a wider fallback font (no web font) the logo and the language button
     # covered the night/day button on phones. The tabs may wrap then, never overlap.
     ctx = browser.new_context(viewport={"width": width, "height": 800}, is_mobile=True, has_touch=True)
-    ctx.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+    ctx.route("**/*.woff2", lambda r: r.abort())
     p = ctx.new_page()
     p.goto(site[0])
     p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
@@ -413,6 +423,22 @@ def test_header_never_overlaps_without_the_web_font(site, browser, width):
     p.click("#theme", timeout=3000)
     assert p.evaluate("!!document.documentElement.dataset.theme")
     ctx.close()
+
+
+def test_pages_load_nothing_from_other_domains(site, browser):
+    # owner, 2026-12-15: Google Fonts and other servers' posters got every reader's IP
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+    asked = []
+    ctx.route("https://agendaunderground.es/p/**", lambda r: r.fulfill(body=b"", content_type="image/png"))
+    ctx.on("request", lambda r: asked.append(r.url))
+    p = ctx.new_page()
+    for path in ("", f"e/{AVULSED}.html", "granada/"):
+        p.goto(site[0] + path)
+        p.wait_for_load_state("networkidle")
+        assert p.evaluate("document.fonts.check('700 20px Archivo') && [...document.fonts].some(f => f.status === 'loaded')"), path
+    ctx.close()
+    assert any(u.endswith("archivo-latin.woff2") for u in asked)
+    assert [u for u in asked if not u.startswith((site[0], "https://agendaunderground.es/", "data:", "blob:"))] == []
 
 
 def test_add_to_calendar_from_an_opened_show(site, page):

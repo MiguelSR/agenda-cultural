@@ -81,7 +81,7 @@ def test_show_page(site):
     h = read(out, f"e/{F.eid(F.AVULSED)}.html")
     assert "<title>Avulsed + Carnation en Sala El Tren, Granada · " in h
     assert f'<link rel="canonical" href="https://agendaunderground.es/e/{F.eid(F.AVULSED)}">' in h
-    assert 'og:image" content="https://img.test/avulsed.jpg"' in h
+    assert 'og:image" content="https://agendaunderground.es/p/' in h
     assert 'name="robots"' not in h
     kinds = [x.get("@type") for x in ld(h)]
     assert "MusicEvent" in kinds and "WebPage" in kinds and "BreadcrumbList" in kinds

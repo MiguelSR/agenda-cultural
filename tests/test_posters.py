@@ -20,13 +20,26 @@ def test_one_file_per_picture_and_expired_links():
     assert not posters.expired("https://plantabaja.club/wp-content/uploads/cartel.png")
 
 
-def test_public_url_is_our_copy_else_a_working_original(tmp_path, monkeypatch):
+def test_addresses_with_accents_or_spaces_download(monkeypatch):
+    """La Trinchera's 'MÁLAGA_2027-2.jpg' and Kulturaz's 'Mumbo Jumbo.png' never got a copy (2026-12-15)."""
+    import io
+    from agenda import venues
+    asked = []
+    monkeypatch.setattr(venues, "allowed", lambda u: True)
+    monkeypatch.setattr(venues, "_wait", lambda h: None)
+    monkeypatch.setattr(posters.urllib.request, "urlopen",
+                        lambda req, timeout: asked.append(req.full_url) or io.BytesIO(b"img"))
+    assert posters._get("https://s.es/up/MÁLAGA 1.jpg") == b"img"
+    assert asked == ["https://s.es/up/M%C3%81LAGA%201.jpg"]
+
+
+def test_public_url_is_our_copy_or_none(tmp_path, monkeypatch):
     monkeypatch.setattr(posters, "POSTERS", tmp_path)
     live, dead = ig("1_2_3", 3), ig("4_5_6", -1)
     (tmp_path / posters.file_for(dead)).write_bytes(b"x")
     pub = posters.Public("https://agendaunderground.es/")
     assert pub(dead) == "https://agendaunderground.es/p/" + posters.file_for(dead)
-    assert pub(live) == live
+    assert pub(live) is None   # never another server's image: it would get the reader's IP (owner, 2026-12-15)
     assert pub(ig("7_8_9", -2)) is None                       # expired and no copy: no broken image
     assert pub("https://conciertos.club/img/x.jpg") is None   # never theirs
 

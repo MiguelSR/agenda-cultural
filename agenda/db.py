@@ -161,6 +161,78 @@ NIGHT = re.compile(r"^(?:noche|fiesta|especial|ciclo)\b|\b(?:party|weekend|fiest
                    r"|^jam session$", re.I)
 
 
+# A festival's day, union25's headline given as a performer (owner, 2026-12-15)
+DAY_OF = re.compile(r"\((?:d[ií]a|day|jornada)\s*\d|\b\d/\d\)", re.I)
+
+
+def tidy_title(title: str | None, artists) -> str | None:
+    """'Starlite Festival Billboard Nº1Abraham Mateo + Álvaro de Luna: Abraham Mateo + Álvaro de Luna + …' (two
+    glued lines of conciertos.club) → 'Starlite Festival Billboard Nº1: Abraham Mateo + …'; 'Drugos (Inverfest):
+    Drugos' → 'Inverfest: Drugos'. The name before the colon must not repeat the bill (owner, 2026-12-15)."""
+    head, sep, bill = (title or "").partition(": ")
+    if not sep or not bill:
+        return title
+    names = sorted({_plain(a) for a in artists if len(_plain(a)) >= 3 and _plain(a) in _plain(bill)}, key=len, reverse=True)
+    p = _plain(head)
+    if len(p) != len(head) or not names:
+        return title
+
+    def only_names(s: str) -> bool:
+        for n in names:
+            s = s.replace(n, " ")
+        return not re.sub(r"\b(?:y|and|e|i)\b|[^a-z0-9]", "", s)
+    m = re.fullmatch(r"(.+?)\s*[\[(]([^\[\]()]{3,})[\])]", head)
+    if m and only_names(p[:len(m[1])]):
+        return f"{m[2].strip()}: {bill}"
+    for i in sorted(p.find(n) for n in names if p.find(n) > 3):
+        if only_names(p[i:]):
+            start = re.sub(r"(?:\s+(?:y|i|e|x|and|con|with|presenta|presenta a)|[\s.:+&–-])+$", "", head[:i])
+            return f"{start}: {bill}" if len(start) > 3 and start.count("(") == start.count(")") else title
+    return title
+
+
+# Notes about our own work, not for readers: where the text came from, what it lacked, how it was rated
+# (owner, 2026-12-15: "Fiesta de club, no de escena").
+_SRC = r"(?:listado|cartel|publicaci[oó]n|bio|post|anuncio|t[ií]tulo|calendario|fuente|caption)"
+NOTE_CLAUSE = re.compile(
+    rf",?\s*seg[uú]n (?:el|la|su|una?) {_SRC}\b(?: (?:del|de|de la)\b [^.;,()]*)?"
+    r"|,\s*(?:pero )?sin [^.;,]*\b(?:indicad|especificad|confirmad)[oa]s?\b[^.;,]*"
+    r"|\s*\(sala sin especificar\)|,\s*estilo a confirmar[^.;]*", re.I)
+NOTE = re.compile(
+    rf"\bno de (?:la )?escena\b|\bformato (?:de fiesta )?(?:comercial|generalista)|p[uú]blico generalista"
+    rf"|^(?:pop|rock|pop[- ]rock)\S* (?:comercial|generalista)\b|\b(?:el|en el|del) listado\b|\b(?:en|consultar) la fuente\b"
+    rf"|\best[aá] en el cartel\b|^sin [^.]*\b(?:indicad|especificad)[oa]s?\b|\bno se (?:indica|especifica|menciona)"
+    rf"|\bestilo a confirmar|\bindicad[oa]s en (?:la|el) {_SRC}|^a[nñ]adid[oa] por (?:el|la)\b", re.I)
+
+
+def reader_text(text: str | None) -> str | None:
+    """A description without our working notes; None if nothing else was there."""
+    if not text:
+        return text
+    t = NOTE_CLAUSE.sub("", text)
+    parts = re.split(r"(?<=[.;])\s+", t)
+    keep = [x for x in parts if not NOTE.search(x)]
+    if t == text and len(keep) == len(parts):
+        return text
+    out = " ".join(keep).strip().rstrip(";,")
+    return (out if not out or out[-1] in ".!?»" else out + ".") or None
+
+
+def clean_stored(con) -> int:
+    """Descriptions stored before `reader_text` or by a prompt that ignored the rule; directory notes too."""
+    n = 0
+    for table, col, idc in (("events", "description", "key"), ("orgs", "note", "id"), ("accounts", "note", "username")):
+        cols = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        if col not in cols:
+            continue
+        for k, t in con.execute(f"SELECT {idc}, {col} FROM {table} WHERE {col} IS NOT NULL").fetchall():
+            if (new := reader_text(t)) != t:
+                con.execute(f"UPDATE {table} SET {col}=? WHERE {idc}=?", (new, k))
+                n += 1
+    con.commit()
+    return n
+
+
 def event_name(title: str | None, artists) -> tuple[str | None, list[str]]:
     """Performers without the event's own name, and the title with that name in front ('Noche Punk:
     Alberta + Recreo'). A performer 'Ciclo X: A, B' is the cycle's name and its bill; a performer that
@@ -179,6 +251,14 @@ def event_name(title: str | None, artists) -> tuple[str | None, list[str]]:
             out += names
         else:
             out.append(a)
+    if len(out) > 2:  # 'Descubre la escena de tu Ciudad (Día 2/2)'; '60 ANIVERSARIO - MOCEDADES Y LOS PANCHOS'
+        whole = lambda a: sum(len(_key(x)) >= 5 and _key(x) in _key(a) for x in out if x != a) >= 2
+        day = [a for a in out if DAY_OF.search(a)]
+        keep = [a for a in out if a not in day and not whole(a)]
+        if keep and len(keep) < len(out):
+            name = name or (day[0].strip() if day else None)
+            title = title if name else " + ".join(keep)
+            out = keep
     if len(out) > 1:
         keep = [a for a in out if not NIGHT.search(a.strip())]
         if keep and len(keep) < len(out):
@@ -194,10 +274,14 @@ def event_name(title: str | None, artists) -> tuple[str | None, list[str]]:
     return (f"{name}: {' + '.join(uniq)}" if name else title), uniq
 
 
+# 'Hercules & Love Affair' = 'Hercules and Love Affair' (owner, 2026-12-15)
+AND = re.compile(r"\s+(?:&|and|y|e|i|und|et|eta)\s+", re.I)
+
+
 def _pkey(name: str) -> str:
     """A performer's key without a leading article: 'Les Testarudes' = 'Testarudes' (owner, 2026-12-08),
     'Los Saxos del Averno' = 'Saxos de la Verno'."""
-    k = _key(ART.sub("", name))
+    k = _key(AND.sub(" ", ART.sub("", name)))
     return k if len(k) >= 4 else _key(name)
 
 
@@ -293,7 +377,7 @@ def same_bill_in_town(a, b) -> bool:
     g = lambda r, k: r[k] if k in r.keys() else None
     if not g(a, "province") or g(a, "province") != g(b, "province"):
         return False
-    if not norm(g(a, "city")) or norm(g(a, "city")) != norm(g(b, "city")):
+    if not _town(a) or _town(a) != _town(b):  # 'Bilbao-Bilbo' = 'Bilbao' (owner, 2026-12-15)
         return False
     head = lambda r: (lambda arts: norm(arts[0])[:20] if arts else "")(
         json.loads(g(r, "artists")) if isinstance(g(r, "artists"), str) else (g(r, "artists") or []))
@@ -353,6 +437,18 @@ def same_show(a, b) -> bool:
         own = {w[:6] for w in venue_words if len(w) >= 6} | {w[:6] for w in COMMON if len(w) >= 6}
         cycle = _stems(bare) - own
         if cycle and cycle <= _stems({"title": f"{named['title'] if 'title' in named.keys() else ''} {d(named) or ''}"}):
+            return True
+    # 'The Off Beat Jam' (Marula Café's monthly post) ↔ 'Offbeat Jam (Jill Scott Tribute): …' or a page whose address
+    # is /evento/hit-me-funk-jam-session-3/ (owner, 2026-12-15): a show without performers named in the other.
+    if bool(_performers(a)) != bool(_performers(b)) and _same_time(a, b) and \
+            vetoed(a["title"], a["artists"]) == vetoed(b["title"], b["artists"]):
+        bare, named = (a, b) if not _performers(a) else (b, a)
+        name = _pkey(bare["title"] or "")
+        urls = [s.get("url") or "" for s in json.loads(named["sources"] or "[]") if s.get("type") != "ig"] \
+            if "sources" in named.keys() and isinstance(named["sources"], str) else []
+        hay = [_key(named["title"])] + [_key(x) for x in json.loads(named["artists"])
+                                        ] if isinstance(named["artists"], str) else [_key(named["title"]), *map(_key, named["artists"])]
+        if len(name) >= 8 and any(name in h for h in hay + [_key(u.rstrip("/").rsplit("/", 1)[-1]) for u in urls]):
             return True
     if wa and wb:
         return bool(wa & wb)
@@ -501,42 +597,56 @@ def posters_from_posts(con, log=print) -> int:
     return n
 
 
+def _tidy_bills(con) -> None:
+    """Titles and performers as the rules of today write them (event_name, tidy_title)."""
+    for key, title, arts in con.execute("SELECT key, title, artists FROM events WHERE artists LIKE '% + %'"
+                                        " OR artists LIKE '%: %' OR date >= date('now')").fetchall():
+        t, a = event_name(title, json.loads(arts or "[]"))
+        t = tidy_title(t, a)
+        if t != title or a != json.loads(arts or "[]"):
+            con.execute("UPDATE events SET title=?, artists=? WHERE key=?", (t, json.dumps(a, ensure_ascii=False), key))
+
+
 def dedupe_events(con) -> int:
     """Join upcoming events that `upsert_event` would join today (rules improve; order of arrival
     matters): the one with more non-conciertos.club sources is kept, the other's sources move to it.
     Passes repeat while something joins: a joined show has a fuller bill that may match a third one."""
-    for key, title, arts in con.execute("SELECT key, title, artists FROM events WHERE artists LIKE '% + %'"
-                                        " OR artists LIKE '%: %' OR date >= date('now')").fetchall():
-        t, a = event_name(title, json.loads(arts or "[]"))
-        if a != json.loads(arts or "[]"):
-            con.execute("UPDATE events SET title=?, artists=? WHERE key=?", (t, json.dumps(a, ensure_ascii=False), key))
+    _tidy_bills(con)
     total = 0
     for _ in range(5):
         n = _dedupe_pass(con)
         total += n
         if not n:
             break
+    if total:
+        _tidy_bills(con)  # a joined show's title may repeat its bill
     return total
 
 
 def _dedupe_pass(con) -> int:
     rows = con.execute("SELECT * FROM events WHERE date>=date('now','-1 day') ORDER BY date").fetchall()
+    from .dupes import known_same
+    known = known_same(con)
     rich = lambda r: sum(s["type"] != "cc" for s in json.loads(r["sources"]))
     gone, n = set(), 0
     for i, a in enumerate(rows):
         for b in rows[i + 1:]:
             if b["date"] != a["date"]:
                 break
-            if a["key"] in gone or b["key"] in gone or not same_show(a, b):
+            if a["key"] in gone or b["key"] in gone or not (
+                    same_show(a, b) or frozenset((a["key"], b["key"])) in known):
                 continue
             if rich(a) == 0 and rich(b) == 0:  # two conciertos.club listings: tablaos, pubs
                 continue
-            keep, drop = (a, b) if rich(a) >= rich(b) else (b, a)
+            # A judged pair: its names may be a tour ('Lacosta') or a misspelling, so the fuller bill stays as it is
+            judged = frozenset((a["key"], b["key"])) in known and not same_show(a, b)
+            rank = (lambda r: (len(_performers(r)), bool(r["venue"]), rich(r))) if judged else rich
+            keep, drop = (a, b) if rank(a) >= rank(b) else (b, a)
             gone.update((keep["key"], drop["key"]))  # keep's row is stale now: next pass
             con.execute("DELETE FROM events WHERE key=?", (drop["key"],))
             ev = {k: drop[k] for k in ("date", "time", "title", "venue", "city", "province", "price", "fit",
                                        "description", "image_url")}
-            ev.update(key=keep["key"], artists=json.loads(drop["artists"] or "[]"),
+            ev.update(key=keep["key"], artists=[] if judged else json.loads(drop["artists"] or "[]"),
                       genres=json.loads(drop["genres"] or "[]"), subgenres=json.loads(drop["tags"] or "[]"))
             for src in json.loads(drop["sources"]):
                 upsert_event(con, ev, src)
@@ -572,6 +682,7 @@ def apply_veto(con) -> int:
 def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     """Insert an event or merge a new source into an existing one with the same key.
     Returns (the stored event's key, whether it is new)."""
+    ev = {**ev, "description": reader_text(ev.get("description"))}
     if vetoed(ev.get("title"), ev.get("artists")):
         ev = {**ev, "fit": 0}
     if ev.get("artists"):
