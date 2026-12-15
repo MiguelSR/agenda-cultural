@@ -77,7 +77,7 @@ def test_offer_url_is_the_ticket_shop():
              artists="[]", venue="Sala Riff", city="Armilla", province="Granada", price=None, description=None,
              image_url=None, sources=json.dumps([{"type": "web", "url": "https://sala.es/e",
                                                   "tickets": "https://entradium.com/es/events/buio"}]))
-    assert pages.event_ld(r)["offers"] == {"@type": "Offer", "url": "https://entradium.com/es/events/buio"}
+    assert pages.event_ld(r)["offers"] == {"@type": "Offer", "url": "https://entradium.com/es/events/buio", "priceCurrency": "EUR"}
     assert pages.event_ld({**r, "price": "16 €"})["offers"]["url"] == "https://entradium.com/es/events/buio"
 
 

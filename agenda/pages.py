@@ -275,7 +275,7 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     tk = best(r["sources"])  # where to buy (owner, 2026-12-14), else a source that isn't conciertos.club
     offer_url = tk or next((x["url"] for x in json.loads(r["sources"] or "[]")
                             if x.get("url") and x.get("type") != "cc"), url)
-    off = _offer(r, offer_url) or ({"@type": "Offer", "url": tk} if tk else None)
+    off = _offer(r, offer_url) or ({"@type": "Offer", "url": tk, "priceCurrency": "EUR"} if tk else None)
     if off:
         ld["offers"] = off
     return ld
