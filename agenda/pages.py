@@ -248,7 +248,7 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     title = title or title_of(r)
     prov = r["province"]
     img = poster(r["image_url"]) or SITE_URL + "og-noche.png"
-    place_ = {"@type": "Place", "name": r["venue"] or r["city"] or prov,
+    place_ = {"@type": "Place", "name": r["venue"] or r["city"] or prov or "España",
               "address": {"@type": "PostalAddress", "addressLocality": r["city"] or "",
                           "addressRegion": prov or "", "addressCountry": "ES"}}
     ld = {"@type": "MusicEvent", "name": title, "url": url,

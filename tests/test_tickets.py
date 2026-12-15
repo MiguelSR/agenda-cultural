@@ -93,3 +93,11 @@ def test_an_agenda_named_after_a_year_moves_to_the_next_one():
                                    [('<a href="/programacion-2027/">2027</a>', "https://es.in-edit.org/")]) \
         == "https://es.in-edit.org/programacion-2027/"
     assert venues.next_year_agenda("https://sala.es/agenda/", [(menu, "https://sala.es/")]) is None
+
+
+def test_a_show_without_any_place_still_names_its_location():
+    """Search Console flagged location.name null (Drunk-O-Rama's Record Hop, no venue, town or province)."""
+    r = {"key": "2026-12-26||tvdanger", "title": "Record Hop", "artists": "[]", "venue": "", "city": "",
+         "province": "", "date": "2026-12-26", "time": None, "image_url": None, "price": "", "sources": "[]",
+         "genres": "[]", "description": "", "tags": "[]"}
+    assert pages.event_ld(r)["location"]["name"] == "España"
