@@ -112,3 +112,45 @@ def test_a_yes_without_evidence_is_not_joined(con, monkeypatch):
     monkeypatch.setattr(dupes.llm, "ask", lambda p, schema, **kw: {"same": [0]} if "same" in schema["properties"] else
                         {"pairs": [{"id": 0, "evidence": "same venue", "same": False}]})
     assert dupes.judge(con, log=lambda *a: None) == 0 and len(titles(con)) == 2
+
+
+def test_what_it_is_is_not_who_plays():
+    # owner, 2026-12-16
+    n = db.event_name
+    assert n("Concierto benéfico + Alfredo Piedrafita + Barrena", ["Concierto benéfico", "Alfredo Piedrafita", "Barrena"]) \
+        == ("Concierto benéfico: Alfredo Piedrafita + Barrena", ["Alfredo Piedrafita", "Barrena"])
+    assert n("Espectáculo Flamenco", ["Espectáculo Flamenco"]) == ("Espectáculo Flamenco", [])
+    assert n("Escuela ESMUVA + ESMUVA", ["Escuela ESMUVA", "ESMUVA"]) == ("Escuela ESMUVA", ["Escuela ESMUVA"])
+    assert n("Bambi + Gala", ["Bambi", "Gala"]) == ("Bambi + Gala", ["Bambi", "Gala"])
+
+
+def test_handles_are_shown_as_names():
+    s = db.shown_name
+    assert s("uni.bertsolariak") == "Uni Bertsolariak" and s("pinchadiscos_djs") == "Pinchadiscos DJs"
+    assert all(s(x) == x for x in ("t.r.o.y.a", "spur.71.hc", "aguila.wav", "ofmindmusic", "Mr. Wain", "A.C.A.B."))
+    r = db.shown_row({"title": "Macy Gray + pinchadiscos_djs", "artists": '["Macy Gray", "pinchadiscos_djs"]'})
+    assert r["title"] == "Macy Gray + Pinchadiscos DJs"
+
+
+def test_the_warm_up_is_not_the_headliner(con):
+    add(con, "2099-12-16", "Macy Gray", ["Macy Gray"], "Paral·lel 62", "https://a.es/1", "20:30")
+    add(con, "2099-12-16", "pinchadiscos_djs + Macy Gray", ["pinchadiscos_djs", "Macy Gray"], "Paral·lel 62", "https://i.es/2")
+    assert titles(con) == ["Macy Gray + pinchadiscos_djs"]
+
+
+def ig(con, title, arts, venue, account, code, time=None):
+    ev = {"key": f"2099-12-16|{db._key(venue) or 'bcn'}|{db._key(title)}", "date": "2099-12-16", "time": time, "title": title,
+          "artists": arts, "venue": venue, "city": "Barcelona", "province": "Barcelona", "fit": 1, "genres": ["otros"]}
+    db.upsert_event(con, ev, {"type": "ig", "url": f"https://www.instagram.com/p/{code}/", "account": account})
+
+
+def test_the_nights_own_account_without_the_room(con):
+    add(con, "2099-12-16", "World Groove Session", [], "Marula Café", "https://m.es/w", "22:30")
+    ig(con, "ofmindmusic + Rey Ponce", ["ofmindmusic", "Rey Ponce"], None, "worldgroovesession", "a")
+    ig(con, "Circuito Open Mic: Reitze + Nilus", ["Reitze", "Nilus"], "Cadavra", "circuito_openmic", "b", "20:30")
+    ig(con, "CIRCUITO Open Mic", [], None, "circuito_openmic", "c", "20:30")
+    ig(con, "Otra cosa", ["Alguien Más"], None, "circuito_openmic", "d", "20:30")
+    db.dedupe_events(con)
+    assert len(titles(con)) == 3
+    w = con.execute("SELECT venue, artists FROM events WHERE sources LIKE '%worldgroove%'").fetchone()
+    assert w[0] == "Marula Café" and "Rey Ponce" in w[1]

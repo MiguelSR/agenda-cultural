@@ -56,7 +56,7 @@ def _day(ts: float | None) -> str | None:
 
 
 def build(con, log=print) -> None:
-    from .db import apply_veto, clean_stored, dedupe_events, fix_images
+    from .db import apply_veto, clean_stored, dedupe_events, fix_images, shown_row
     fill_places(con)
     n = apply_veto(con)
     if n:
@@ -79,6 +79,7 @@ def build(con, log=print) -> None:
     log(f"  carteles propios en la web: {n}")
     used = set()
     for r in con.execute("SELECT * FROM events WHERE date>=? AND COALESCE(fit, 1)>0 ORDER BY date, time", (since,)):
+        r = shown_row(r)
         index[r["key"]] = len(events)
         sg = subgenres.of_event(r)
         used.update(sg)

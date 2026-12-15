@@ -365,6 +365,15 @@ title or page address (Marula's jams), bilingual towns ('Bilbao-Bilbo': Santana 
 bill out of the name before the colon ('… Nº1Abraham Mateo + …: Abraham Mateo', 'SARRIA [Inverfest]: Sarria');
 `event_name` knows a festival's day ('Descubre la escena… (Día 2/2)').
 
+**What the event is isn't who plays** (owner, 2026-12-16: 'Concierto benéfico' at Apolo, 'Espectáculo Flamenco' at Café
+Berlín, 'Escuela ESMUVA + ESMUVA', 'pinchadiscos_djs + Macy Gray', 'uni.bertsolariak' listed as artists). `db.GENERIC` takes such whole
+names out of the performers (they stay as the title's prefix); a school is named once; a handle of one source never goes before the
+headliner another source names (a warm-up); handles whose dots and underscores separate words are *shown* as names (`db.shown_row`,
+used by site.py and pages.py; stored as they came, since `_fuller_bill` prefers real names). `db.same_account`: a post without
+the room by the night's own account is that night at its venue ('World Groove Session' at Marula ↔ @worldgroovesession's post;
+'Circuito Open Mic' at Cadavra twice). That post's "FREE PASS de 22.30h a 23h" had become "gratis": the prompt and `tickets.is_free`
+now say a free pass for some hours isn't free.
+
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
 drops such sentences on insert and in `build` (89 cleaned), directory notes too.
@@ -865,7 +874,9 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   and XOR-ed (`MAILX`) and put into the text as a `mailto:` link when the about page opens (no "show"
   button any more), so it is never in the HTML or script as text.
 - **What the site stands for** (owner, 2026-12-15): under the logo, "Tu agenda de conciertos y eventos sin publicidad, sin
-  cookies y sin registro." (a test checks there are no cookies) and a line saying any style, any province. The about page explains
+  cookies y sin registro." (a test checks there are no cookies) and, since 2026-12-16 (owner: "any style,
+  every province" was generic SEO text, and the first line only says what we lack), "Salas pequeñas, centros sociales y
+  autogestión, de todos los estilos y en toda España.". The about page explains
   "underground": the scene is the core, mainstream that turns up is fine; and it also names the site's own ethos, the old
   internet's: self-managed, non-profit, not everything a business.
 - **No public API** (removed 2026-12-05, owner: "no la necesito"). There was one from 2026-12-01

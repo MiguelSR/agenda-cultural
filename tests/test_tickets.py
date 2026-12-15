@@ -120,3 +120,9 @@ def test_a_show_without_any_place_still_names_its_location():
          "province": "", "date": "2026-12-26", "time": None, "image_url": None, "price": "", "sources": "[]",
          "genres": "[]", "description": "", "tags": "[]"}
     assert pages.event_ld(r)["location"]["name"] == "España"
+
+
+def test_a_free_pass_for_some_hours_is_not_free():
+    # owner, 2026-12-16: World Groove at Marula, 'FREE PASS de 22.30h a 23h', 10 €
+    assert not tickets.is_free("gratis de 22:30 a 23:00") and not tickets.is_free("gratis de 22.30h a 23h")
+    assert tickets.is_free("gratis") and tickets.is_free("entrada libre")

@@ -161,6 +161,15 @@ NIGHT = re.compile(r"^(?:noche|fiesta|especial|ciclo)\b|\b(?:party|weekend|fiest
                    r"|^jam session$", re.I)
 
 
+# What the event is, given as who plays (owner, 2026-12-16: 'Concierto benéfico' at Apolo, 'Espectáculo Flamenco' at
+# Café Berlín). Whole names only: 'Gala' and 'JAM' alone may be somebody.
+GENERIC = re.compile(
+    r"^(?:(?:gran )?(?:concierto|concert)(?: (?:tradicional|ben[eé]fico?|solidari[oa]?|especial|extraordinari[oa]?))?"
+    r"(?: (?:de |d['’])(?:navidad|nadal|año nuevo|any nou|reyes|reis|fin de año|bandas sonoras))?"
+    r"|espect[aá]cul[oe] flamenc[oa]?|(?:gran )?fiesta de (?:nochevieja|fin de año|año nuevo)"
+    r"|jam (?:session|funk|jazz|blues|flamenca|session jazz))$", re.I)
+
+
 # A festival's day, union25's headline given as a performer (owner, 2026-12-15)
 DAY_OF = re.compile(r"\((?:d[ií]a|day|jornada)\s*\d|\b\d/\d\)", re.I)
 
@@ -260,10 +269,16 @@ def event_name(title: str | None, artists) -> tuple[str | None, list[str]]:
             title = title if name else " + ".join(keep)
             out = keep
     if len(out) > 1:
-        keep = [a for a in out if not NIGHT.search(a.strip())]
+        night = lambda a: NIGHT.search(a.strip()) or GENERIC.match(a.strip())
+        keep = [a for a in out if not night(a)]
         if keep and len(keep) < len(out):
-            name = name or next(a for a in out if NIGHT.search(a.strip()))
+            name = name or next(a for a in out if night(a))
             out = keep
+        # 'Escuela ESMUVA' + 'ESMUVA': a school once (owner, 2026-12-16)
+        schools = {re.sub(r"^(?:escuela|escola)", "", _key(a)) for a in out if re.match(r"escuela |escola ", a, re.I)}
+        out = [a for a in out if _key(a) not in schools]
+    elif out and GENERIC.match(out[0].strip()):  # nobody named
+        return title or out[0], []
     seen, uniq = set(), []
     for a in out:
         if dj(a) and dj(a) not in seen:
@@ -271,7 +286,31 @@ def event_name(title: str | None, artists) -> tuple[str | None, list[str]]:
             uniq.append(a)
     if uniq == arts or not uniq:
         return title, arts
+    if not name and _key(title) == _key("".join(arts)):  # the title was the bill: without who went
+        title = " + ".join(uniq)
     return (f"{name}: {' + '.join(uniq)}" if name else title), uniq
+
+
+def shown_name(a: str) -> str:
+    """An Instagram handle as a name, for readers ('uni.bertsolariak' → 'Uni Bertsolariak'; owner, 2026-12-16).
+    Only those whose dots and underscores separate words. Stored as it came: `_fuller_bill` prefers real names."""
+    if not re.fullmatch(r"@?[a-z0-9._]+", a) or not re.search(r"[._]", a):
+        return a
+    words = [w for w in re.split(r"[._]+", a.lstrip("@")) if w]
+    if not words or any(len(w) < 2 or not w.isalpha() for w in words) or words[-1] in ("wav", "exe"):
+        return a
+    return " ".join("DJ" if w == "dj" else "DJs" if w == "djs" else w.capitalize() for w in words)
+
+
+def shown_row(r) -> dict:
+    """An event's row with its performers' handles as names, in the title too."""
+    out = dict(r)
+    arts = json.loads(out["artists"] or "[]")
+    for a in arts:
+        if (n := shown_name(a)) != a and out["title"]:
+            out["title"] = out["title"].replace(a, n)
+    out["artists"] = json.dumps([shown_name(a) for a in arts], ensure_ascii=False)
+    return out
 
 
 # 'Hercules & Love Affair' = 'Hercules and Love Affair' (owner, 2026-12-15)
@@ -385,12 +424,26 @@ def same_bill_in_town(a, b) -> bool:
     return len(h) >= 4 and h == head(b)
 
 
+def same_account(a, b) -> bool:
+    """One of the two has no venue, and the account that announced it is the night itself (owner, 2026-12-16):
+    'World Groove Session' at Marula ↔ 'ofmindmusic + …', posted by @worldgroovesession without naming the
+    room; 'CIRCUITO Open Mic' ↔ 'Circuito Open Mic: Reitze + …' at Cadavra, both by @circuito_openmic."""
+    g = lambda r, k: r[k] if k in r.keys() else None
+    if bool(g(a, "venue")) == bool(g(b, "venue")) or not _town(a) or _town(a) != _town(b) or not _same_time(a, b):
+        return False
+    acc = lambda r: {_key(s.get("account")) for s in json.loads(g(r, "sources") or "[]") if s.get("type") == "ig"}
+    placed, loose = (a, b) if g(a, "venue") else (b, a)
+    head = lambda r: _key(re.split(r":\s", g(r, "title") or "")[0])
+    h = head(placed)
+    return len(h) >= 8 and h in acc(loose) and (not _performers(placed) or head(loose) == h)
+
+
 def same_show(a, b) -> bool:
     """Same venue (see same_venue) and the title/artists share a word that isn't the venue's own name:
     'Mea Culpa + Lluvia' ↔ 'Meaculpa + Lluvia', not 'Fuet!' ↔ 'HERDOIL + Chulería Joder!' at one venue.
     An event without usable words (a poster with no names) matches on the venue alone."""
     from .cc import norm
-    if same_bill_in_town(a, b) or same_lineup(a, b) or same_festival(a, b):
+    if same_bill_in_town(a, b) or same_lineup(a, b) or same_festival(a, b) or same_account(a, b):
         return True
     if not same_venue(a, b):
         return False
@@ -768,6 +821,10 @@ def _fuller_bill(con, ev: dict) -> None:
     base, extra = (new, have) if (names(new), len(new)) > (names(have), len(have)) else (have, new)
     union = base + [a for a in extra if not handle(a) and _key(a) not in place  # 'Riff' at Sala Riff
                     and not any(like(_key(a), _key(b)) for b in base)]
+    # who one side calls the headliner, before a handle of the other ('pinchadiscos_djs', Macy Gray's warm-up)
+    if union and handle(union[0]):
+        if head := next((x[0] for x in (have, new) if x and not handle(x[0]) and x[0] in union), None):
+            union = [head] + [a for a in union if a != head]
     # the festival's name, if only the other side had it
     fest = (not FEST.search(row["title"] or "") and ev.get("title") and FEST.search(ev["title"].split(":")[0])
             and ev["title"].split(":")[0].strip())

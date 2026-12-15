@@ -148,7 +148,7 @@ def is_free(price: str | None) -> bool:
     if re.fullmatch(r"\s*0+([.,]0+)?\s*(€|eur(os?)?)?\s*", p):
         return True
     return bool(re.search(r"\b(gratis|gratuit[oa]s?|gratuït[ae]?s?|libre|lliure|free)\b", p)) and not re.search(
-        r"[1-9]\d*([.,]\d+)?\s*(€|eur)|hasta (las? )?\d|antes de|soci[oa]s", p)
+        r"[1-9]\d*([.,]\d+)?\s*(€|eur)|hasta (las? )?\d|\bde \d+([:.h]\d*)? ?h? a \d|antes de|soci[oa]s", p)
 
 
 def best(sources, price: str | None = None) -> str | None:

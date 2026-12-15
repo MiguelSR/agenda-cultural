@@ -577,6 +577,8 @@ def write(con, log=print) -> int:
     since = (dt.date.today() - dt.timedelta(days=PAGE_DAYS_BACK)).isoformat()
     rows = con.execute("SELECT * FROM events WHERE date>=? AND COALESCE(fit, 1)>0 ORDER BY date, time",
                        (since,)).fetchall()
+    from .db import shown_row
+    rows = [shown_row(r) for r in rows]
     from .hubs import Hubs
     H = Hubs(con, rows, today)
     H.write(SITE, log)

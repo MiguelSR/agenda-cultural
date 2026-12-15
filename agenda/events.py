@@ -61,7 +61,8 @@ RULES = """Rules:
 - subgenres: the specific subgenres the text names or makes plain (grindcore, stoner, crust, black
   metal, techno, drum and bass, boom bap, free jazz…), lowercase, as people write them; [] if none.
   Don't guess them from band names you don't know.
-- price like "10 €", "gratis", "socios", or ''. artists: real performer names, not handles: turn
+- price like "10 €", "gratis", "socios", or ''. "gratis" only when it is free for everybody, all the time:
+  a free pass or guest list for some hours ("FREE PASS de 22:30h a 23h") is "gratis de 22:30 a 23:00". artists: real performer names, not handles: turn
   "@wearenoviembre" into "Noviembre" when the post makes the name clear; otherwise the handle without @.
 - title: the bill as people would say it ("Liturgy + Simón del Desierto"), not a description.
 - description is read by the public: what the show is. Never how it was found or rated: nothing about the
@@ -71,6 +72,8 @@ RULES = """Rules:
   presenting it is not a performer when the post names a line-up ("PULL UP CREW — UK RAVE CULTURE …
   LINE UP: Looeegee, Arrítmico, O-Live"): title "Pull Up Crew: Looeegee + Arrítmico + O-Live",
   artists only the three. With no line-up named, the title alone, artists [].
+- What the event is ("Concierto benéfico", "Espectáculo flamenco", "Fiesta de Nochevieja") is never an
+  artist. Who does the warm-up or the DJ set before or after goes last, never before the main act.
 - Collab posts: when image_alt says "Photo by X" and X is not the account, X wrote the post. If X is a
   band and the caption speaks in the first person ("tenemos una cita…", "tocamos…", "junto a @a y
   @b"), X plays too and is the headliner: put X first in title and artists, "junto a" names only the
