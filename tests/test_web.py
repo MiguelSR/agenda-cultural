@@ -9,10 +9,15 @@ from tests import fixture as F
 LATER, AVULSED, MEACULPA = F.eid(F.LATER), F.eid(F.AVULSED), F.eid(F.MEACULPA)
 
 
+# Archivo, waited for explicitly: `fonts.ready` alone can resolve before its download starts (CI, 2026-12-15)
+FONT = """Promise.all(['700 20px Archivo', 'condensed 900 30px Archivo'].map(f => document.fonts.load(f)))
+    .catch(() => 0).then(() => document.fonts.ready).then(() => 1)"""
+
+
 def home(p, base, path=""):
     p.goto(base + path)
     p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
-    p.evaluate("document.fonts.ready.then(() => 1)")
+    p.evaluate(FONT)
     return p
 
 
@@ -381,7 +386,7 @@ def test_first_paint_has_the_final_layout(site, browser, width):
         p.goto(site[0])
         if js:
             p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
-        p.evaluate("document.fonts.ready.then(() => 1)")
+        p.evaluate(FONT)
         pos.append(p.evaluate(POS))
         ctx.close()
     static, final = pos
