@@ -32,7 +32,8 @@ DIR = DATA / "telegram"
 CONF = DIR / "config.json"     # {"token", "owner", "chat", "offset"}: 0600, outside git (data/ is ignored)
 INBOX = DIR / "inbox.jsonl"    # messages waiting for the daily run
 DONE = DIR / "done.jsonl"      # processed ones, with what was done
-NOTES = DIR / "notas.md"       # what isn't an addition, for the next Claude Code session
+NOTES = DIR / "notas.md"       # log of what was passed on to Claude (human-readable)
+QUEUE = DIR / "para-claude.jsonl"  # the same, waiting for the daily Claude Code session (`telegram pending`)
 SITE = "https://agendaunderground.es"
 ABOUT = SITE + "/#acerca"
 HANDLE = re.compile(r"^[a-z0-9_.]{2,30}$")
@@ -250,8 +251,8 @@ Output, each with "post" = the message id it comes from:
    ticket shop or social network).
 4. places: venues, promoters, festivals or collectives the owner names without a handle or address ("mete las
    salas de Úbeda: la tetería y el Café 31"): one each, with its town and province. We look them up.
-5. notes: ONLY a request to change something by hand that 1-4 can't do: a correction ("esto es un tributo",
-   "está duplicado", "la fecha está mal"), a removal, a change to the website; in Spanish, as the owner said it
+5. notes: ONLY what 1-4 can't do, for Claude Code to do later: a correction ("esto es un tributo",
+   "está duplicado", "la fecha está mal"), a removal, a change to the website, a question or request to Claude; in Spanish, as the owner said it
    with what it refers to. Never a description of the message or of what 1-4 already do: a message that only
    gives a handle, a website, a place or a show has no note (owner, 2026-12-14: notes like "comparte el
    Instagram de X; no indica qué es" read as if something had failed). Usually notes is empty.
@@ -368,10 +369,33 @@ KIND_ES = {"venue": "concert venue or bar with live music", "promoter": "concert
            "festival": "music festival", "collective": "cultural collective"}
 
 
-def _note(text: str) -> None:
+def _note(text: str, item: dict | None = None) -> None:
+    """For the daily Claude Code session (owner, 2026-12-15: "solo quiero tener una interfaz con la que
+    comunicarme contigo"): the note, the message it came from and its id, to answer it on Telegram."""
     DIR.mkdir(parents=True, exist_ok=True)
     with NOTES.open("a") as f:
         f.write(f"- {dt.date.today().isoformat()}: {text.strip()}\n")
+    with QUEUE.open("a") as f:
+        f.write(json.dumps({"id": (item or {}).get("id"), "date": (item or {}).get("date"), "note": text.strip(),
+                            "message": (item or {}).get("text", ""), "image": (item or {}).get("image"),
+                            "queued": time.time()}, ensure_ascii=False) + "\n")
+
+
+def pending() -> list[dict]:
+    """Notes waiting for Claude (`python -m agenda telegram pending` prints them as JSON)."""
+    if not QUEUE.exists():
+        return []
+    return [json.loads(l) for l in QUEUE.read_text().splitlines() if l.strip()]
+
+
+def answer(msg_id: int | None, text: str) -> None:
+    """Claude's answer to a queued message, as a reply to it on Telegram; the note leaves the queue."""
+    c = _conf()
+    if not c:
+        raise SystemExit("Telegram sin configurar")
+    send(c, "🤖 " + text.strip(), reply_to=msg_id)
+    rest = [n for n in pending() if n.get("id") != msg_id]
+    QUEUE.write_text("".join(json.dumps(n, ensure_ascii=False) + "\n" for n in rest))
 
 
 def process(con, log=print) -> int:
@@ -436,11 +460,13 @@ def process(con, log=print) -> int:
         say(s_["post"], f"✗ web {s_['url']}: {why}" if why else f"✓ web de {s_['name']}: la leo desde ahora")
     for p in res.get("places", []):
         say(p["post"], f"✓ {p['name']} ({p['town'] or p['province']}) al directorio: {_add_place(con, p)}")
+    item = {str(it["id"]): it for it in items}
     for n in res["notes"]:
-        _note(n["text"])
-        say(n["post"], f"📝 Esto no lo puedo hacer solo; lo dejo apuntado para revisarlo con Claude: {n['text'][:160]}")
-    for n in res["not_understood"]:
-        say(n["post"], f"? No lo entendí: {n['why']}")
+        _note(n["text"], item.get(str(n["post"])))
+        say(n["post"], "📨 Se lo paso a Claude; te contesto por aquí cuando lo vea.")
+    for n in res["not_understood"]:  # Claude, with the repository at hand, may still make sense of it
+        _note(f"No lo entendió el bot ({n['why']})", item.get(str(n["post"])))
+        say(n["post"], "📨 No lo he sacado yo solo; se lo paso a Claude y te contesto por aquí.")
     lines = [l for ls in by_post.values() for l in ls]
     con.commit()
     with DONE.open("a") as f:

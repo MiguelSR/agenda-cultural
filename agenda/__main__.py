@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 
@@ -141,8 +142,10 @@ def main(argv=None) -> None:
     dl.add_argument("--discover", type=int, default=150)
     sub.add_parser("status")
     sub.add_parser("igapi").add_argument("action", choices=["setup"])
-    tg = sub.add_parser("telegram"); tg.add_argument("action", choices=["setup", "poll", "process", "deployed"])
+    tg = sub.add_parser("telegram"); tg.add_argument("action", choices=["setup", "poll", "process", "deployed", "pending", "answer"])
     tg.add_argument("--ok", action="store_true"); tg.add_argument("--url", default="")
+    tg.add_argument("--id", type=int, help="answer: the Telegram message id (from `pending`)")
+    tg.add_argument("--text", default="", help="answer: the reply")
     cl = sub.add_parser("cloud")  # GitHub Actions: no Instagram, no Claude
     cl.add_argument("--fresh-hours", type=float, default=CC_FRESH_HOURS,
                     help="re-read conciertos.club only if its last full read is older than this")
@@ -234,7 +237,9 @@ def main(argv=None) -> None:
         igapi.setup()
     elif a.cmd == "telegram":
         {"setup": telegram.setup, "poll": telegram.poll, "process": lambda: telegram.process(con),
-         "deployed": lambda: telegram.notify(telegram.deployed(a.ok, a.url))}[a.action]()
+         "deployed": lambda: telegram.notify(telegram.deployed(a.ok, a.url)),
+         "pending": lambda: print(json.dumps(telegram.pending(), ensure_ascii=False, indent=1)),
+         "answer": lambda: telegram.answer(a.id, a.text)}[a.action]()
     elif a.cmd == "status":
         status(con)
     elif a.cmd == "cloud":

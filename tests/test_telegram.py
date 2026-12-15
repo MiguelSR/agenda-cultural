@@ -13,7 +13,8 @@ OWNER, CHAT = 111, 111
 def tg(tmp_path, monkeypatch):
     d = tmp_path / "telegram"
     for name, f in (("DIR", d), ("CONF", d / "config.json"), ("INBOX", d / "inbox.jsonl"),
-                    ("DONE", d / "done.jsonl"), ("NOTES", d / "notas.md")):
+                    ("DONE", d / "done.jsonl"), ("NOTES", d / "notas.md"),
+                    ("QUEUE", d / "para-claude.jsonl")):
         monkeypatch.setattr(telegram, name, f)
     telegram._save_conf({"token": "T", "owner": OWNER, "chat": CHAT, "offset": 0})
     sent, updates = [], []
@@ -84,7 +85,12 @@ def test_process_adds_shows_accounts_sites_and_notes(tg, con, monkeypatch):
     first, second = [t for _, t in tg["sent"][-2:]]  # one answer per message (owner, 2026-12-13)
     assert "Nuevo en la agenda: Ósserp + Bocc + Tort" in first and "agendaunderground.es/e/" in first
     assert "✓ @laboitelleida: la sigo" in first and "robots.txt" in first and "próxima publicación" in first
-    assert "📝" in second and "Ósserp" not in second
+    assert "Se lo paso a Claude" in second and "Ósserp" not in second and "no lo puedo" not in second
+    # the note waits for the daily Claude Code session, which answers the message itself (owner, 2026-12-15)
+    [n] = telegram.pending()
+    assert n["id"] == 2 and "tributo" in n["note"] and n["message"]
+    telegram.answer(2, "Quitado: era un tributo.")
+    assert tg["sent"][-1][1] == "🤖 Quitado: era un tributo." and telegram.pending() == []
 
 
 def test_a_spent_budget_keeps_the_messages(tg, con, monkeypatch):
