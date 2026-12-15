@@ -152,10 +152,10 @@ def fill(con, limit: int = 600, log=print) -> int:
     import itertools
     rows = con.execute("SELECT key, title, artists, sources FROM events WHERE date>=date('now')"
                        " AND COALESCE(fit, 1)>0 ORDER BY date").fetchall()
-    one_show = {r[0] for r in con.execute("SELECT url FROM venue_pages WHERE events=1")}
+    one_show = {r[0] for r in con.execute("SELECT url FROM venue_pages WHERE events BETWEEN 1 AND 3")}
     # pages that list many shows: agendas, press listings, pages that gave several shows
     from .listings import load as listings
-    many = {r[0] for r in con.execute("SELECT url FROM venue_pages WHERE events!=1")} | \
+    many = {r[0] for r in con.execute("SELECT url FROM venue_pages WHERE events=0 OR events>3")} | \
         {r[0] for r in con.execute("SELECT agenda_url FROM venue_sites WHERE agenda_url IS NOT NULL")} | \
         {x["url"] for x in listings()}
     caps = {}

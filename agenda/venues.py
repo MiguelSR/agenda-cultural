@@ -374,6 +374,7 @@ def _follow_year(con, v, log) -> None:
 
 # '?page=2', '?7638fa97_page=2' (Webflow), '?pno=2' (Kafe Antzokia), '?pg=2', '?paged=2', '/page/2/', '/pagina/2'
 PAGED = re.compile(r"(?:[?&](?:[\w-]*page(?:-[a-z0-9]+)?|paged|pno|pg|pag|pagina|p)=|/(?:page|pagina|p%C3%A1gina|página)/)(\d+)/?(?:&|$)", re.I)
+FEW_SHOWS = 3             # a page with up to 3 shows (one night's rooms) shares its ticket link
 MORE_PAGES = 4            # further pages of a paginated agenda
 
 
@@ -602,10 +603,11 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
                 ev["province"] = ev["province"] or v["province"]
                 if page.get("image") and len(out["events"]) == 1:  # a page per show: its own image
                     ev["image_url"] = page["image"]
-                if page.get("html") and len(out["events"]) == 1:  # and where to buy
+                s_ = src
+                if page.get("html") and len(out["events"]) <= FEW_SHOWS:  # and where to buy (a night's 2 rooms share it)
                     from .tickets import from_page
-                    src = {**src, "tickets": from_page(page["html"], page["url"], ev) or ""}
-                upsert_event(con, ev, src)
+                    s_ = {**src, "tickets": from_page(page["html"], page["url"], ev) or ""}
+                upsert_event(con, ev, s_)
                 n_ev += 1
         names = []
         for pr in out["promoters"]:
