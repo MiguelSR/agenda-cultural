@@ -864,8 +864,8 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   ad-free option (owner, 2026-12-06) — not that AI is what makes a site ad-free. The address is the site's own mailbox (owner, 2026-12-06), stored reversed
   and XOR-ed (`MAILX`) and put into the text as a `mailto:` link when the about page opens (no "show"
   button any more), so it is never in the HTML or script as text.
-- **What the site stands for** (owner, 2026-12-15): under the logo, "Tu agenda de conciertos sin publicidad, sin cookies y
-  sin registro." (a test checks there are no cookies) and a line saying any style, any province. The about page explains
+- **What the site stands for** (owner, 2026-12-15): under the logo, "Tu agenda de conciertos y eventos sin publicidad, sin
+  cookies y sin registro." (a test checks there are no cookies) and a line saying any style, any province. The about page explains
   "underground": the scene is the core, mainstream that turns up is fine; and it also names the site's own ethos, the old
   internet's: self-managed, non-profit, not everything a business.
 - **No public API** (removed 2026-12-05, owner: "no la necesito"). There was one from 2026-12-01
