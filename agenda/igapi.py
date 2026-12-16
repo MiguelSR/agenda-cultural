@@ -23,6 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from . import metrics
 from .config import DATA
 
 DIR = DATA / "igapi"
@@ -163,6 +164,7 @@ def fetch(username: str):
     if not c or not c.get("token") or not c.get("ig_user"):
         raise Unavailable("sin configurar")
     _wait_turn()
+    metrics.count("ig_api")
     try:
         data = _get(c["ig_user"], c["token"], c.get("version", VERSION),
                     fields=f"business_discovery.username({username}){{{FIELDS}}}")
@@ -170,6 +172,7 @@ def fetch(username: str):
         # 110/2207013 'cannot be found' is what a personal (or missing) account gives; 100 a bad username
         if e.code in (110, 100) or e.subcode == 2207013:
             raise NotPro(str(e)) from None
+        metrics.count("ig_api_errors")
         if e.code == 190:
             _broken(str(e))
         raise Unavailable(str(e)) from None

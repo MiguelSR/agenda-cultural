@@ -1,0 +1,260 @@
+"""Figures about how the project runs, one row per day, for the owner's Grafana (owner, 2026-12-16).
+
+Grafana Cloud's free plan keeps metrics 14 days only, so nothing is sent to it: the history lives here
+(data/metrics.db, apart from agenda.db so counting never waits for its writer) and every publish uploads it
+whole as metrics.json to the repo's `metrics` branch, which Grafana's Infinity data source reads. That file
+is public: counts only, never names, messages or error texts.
+
+`count` and `put` are called from the crawlers and must never break them.
+"""
+from __future__ import annotations
+
+import base64
+import datetime as dt
+import gzip
+import json
+import re
+import sqlite3
+import subprocess
+import tempfile
+import unicodedata
+from collections import Counter, defaultdict
+from contextlib import closing
+from pathlib import Path
+
+from .config import DATA, ROOT
+
+FILE = DATA / "metrics.db"
+LOGS = ROOT / "logs"
+REPO, BRANCH = "MiguelSR/agenda-cultural", "metrics"
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS daily (day TEXT, name TEXT, value REAL, est INTEGER DEFAULT 0, PRIMARY KEY (day, name));
+CREATE TABLE IF NOT EXISTS seen (key TEXT PRIMARY KEY, day TEXT, src TEXT);  -- day '' = there before we counted
+CREATE TABLE IF NOT EXISTS deploys (id INTEGER PRIMARY KEY, at TEXT, event TEXT, minutes REAL, ok INTEGER);
+"""
+EVENT_ES = {"push": "código", "workflow_dispatch": "datos", "schedule": "madrugada"}
+
+
+def _open():
+    FILE.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(FILE, timeout=10)
+    con.row_factory = sqlite3.Row
+    con.executescript(SCHEMA)
+    return con
+
+
+def today() -> str:
+    return dt.date.today().isoformat()
+
+
+def count(name: str, n: float = 1) -> None:
+    """Add n to today's figure (a figure estimated from the logs gives way to the real count)."""
+    try:
+        with closing(_open()) as con, con:
+            con.execute("INSERT INTO daily VALUES (?,?,?,0) ON CONFLICT(day, name) DO UPDATE SET"
+                        " value=CASE est WHEN 1 THEN 0 ELSE value END + excluded.value, est=0", (today(), name, n))
+    except (sqlite3.Error, OSError):
+        pass
+
+
+def put(name: str, value: float, day: str | None = None, est: bool = False) -> None:
+    """Set a day's figure. An estimate never replaces a real one."""
+    try:
+        with closing(_open()) as con, con:
+            con.execute("INSERT INTO daily VALUES (?,?,?,?) ON CONFLICT(day, name) DO UPDATE SET"
+                        " value=excluded.value, est=excluded.est WHERE est=1 OR excluded.est=0",
+                        (day or today(), name, value, int(est)))
+    except (sqlite3.Error, OSError):
+        pass
+
+
+def step(name: str, minutes: float, day: str) -> None:
+    """How long a step of the daily run took ('agendas de prensa' → step_agendas_de_prensa)."""
+    plain = unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode()
+    put("step_" + re.sub(r"\W+", "_", plain), round(minutes, 1), day)
+
+
+# --- gathered when publishing ---------------------------------------------------------------------------------
+
+STAMP = r"(\d{4}-\d\d-\d\d) (\d\d:\d\d)"
+
+
+def from_logs(folder: Path | None = None) -> None:
+    """The daily run's length, from its log; and Instagram's requests for the days before they were counted
+    (estimated: the API gives up to 25 posts, the anonymous page up to 12)."""
+    for f in sorted((folder or LOGS).glob("daily-*.log")):
+        day, text = f.stem.removeprefix("daily-"), f.read_text(errors="replace")
+        start, end = re.search(rf"^== {STAMP}", text, re.M), re.search(rf"^publicado {STAMP}", text, re.M)
+        if start and end:
+            a, b = (dt.datetime.fromisoformat(f"{m[1]} {m[2]}") for m in (start, end))
+            put("run_hours", round((b - a).total_seconds() / 3600, 2), day)
+        posts = [int(n) for n in re.findall(r"^  ✓ \S+: (\d+) posts", text, re.M)]
+        if posts:
+            api = sum(n > 12 for n in posts)
+            put("ig_api", api, day, est=True)
+            put("ig_anon", len(posts) - api, day, est=True)
+
+
+def _shown(con, since: str):
+    for k, sources in con.execute("SELECT key, sources FROM events WHERE date>=? AND COALESCE(fit,1)>=1", (since,)):
+        yield k, (json.loads(sources or "[]") or [{}])[0].get("type") or "web"
+
+
+def note_new(con, day: str, since: str | None = None) -> None:
+    """Upcoming shown shows never seen before become that day's new ones; the very first time, the baseline."""
+    with closing(_open()) as m, m:
+        first = not m.execute("SELECT 1 FROM seen LIMIT 1").fetchone()
+        m.executemany("INSERT OR IGNORE INTO seen VALUES (?,?,?)",
+                      [(k, "" if first else day, src) for k, src in _shown(con, since or day)])
+
+
+def from_backups(folder: Path | None = None) -> None:
+    """Once, when nothing has been counted yet: new shows and size of the last days. A copy is made at the start of the
+    run, so what it has over the previous one came in the day before."""
+    with closing(_open()) as m:
+        if m.execute("SELECT 1 FROM seen LIMIT 1").fetchone():
+            return
+    for f in sorted((folder or DATA / "backups").glob("agenda-*.db.gz")):
+        day = f.name[7:17]
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "a.db"
+            db.write_bytes(gzip.decompress(f.read_bytes()))
+            with closing(sqlite3.connect(db)) as con:
+                before = (dt.date.fromisoformat(day) - dt.timedelta(days=1)).isoformat()
+                note_new(con, before, since=day)
+                snapshot(con, before, est=True)
+
+
+def note_deploys(runs: list[dict]) -> None:
+    """GitHub's finished deploys (`gh run list`): when, why and how long."""
+    with closing(_open()) as m, m:
+        for r in runs:
+            if r.get("conclusion") not in ("success", "failure"):
+                continue
+            a, b = (dt.datetime.fromisoformat(r[k].replace("Z", "+00:00")) for k in ("startedAt", "updatedAt"))
+            m.execute("INSERT OR REPLACE INTO deploys VALUES (?,?,?,?,?)",
+                      (r["databaseId"], r["startedAt"], EVENT_ES.get(r["event"], r["event"]),
+                       round((b - a).total_seconds() / 60, 1), int(r["conclusion"] == "success")))
+
+
+def snapshot(con, day: str | None = None, est: bool = False) -> None:
+    """The state of the agenda and the network at the end of a day (today; `from_backups`: a past one)."""
+    day = day or today()
+    q = lambda sql, *a: con.execute(sql, a).fetchone()[0] or 0
+    save = lambda name, value: put(name, value, day, est)
+    up = "FROM events WHERE date>=? AND COALESCE(fit,1)>=1"
+    save("upcoming", q(f"SELECT COUNT(*) {up}", day))
+    save("with_image", q(f"SELECT COUNT(*) {up} AND COALESCE(image_url,'')<>''", day))
+    save("core", q(f"SELECT COUNT(*) {up} AND fit=3", day))
+    by, also = Counter(), 0
+    for (sources,) in con.execute(f"SELECT sources {up}", (day,)):
+        types = {x.get("type") for x in json.loads(sources or "[]")} - {None}
+        by.update(types)
+        also += "cc" in types and len(types) > 1  # as orgs.cc_coverage
+    for src, n in by.items():
+        save(f"upcoming_{src}", n)
+    if by["cc"]:
+        save("cc_coverage", round(100 * also / by["cc"], 1))
+    for status, n in con.execute("SELECT status, COUNT(*) FROM accounts GROUP BY 1").fetchall():
+        save(f"accounts_{status}", n)
+    save("queue", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND priority>=2"))
+    save("db_mb", round(q("SELECT page_count*page_size FROM pragma_page_count(), pragma_page_size()") / 1e6, 1))
+
+
+def _by_day(con, sql: str) -> dict:
+    try:
+        return {r[0]: r[1] for r in con.execute(sql) if r[0]}
+    except sqlite3.OperationalError:  # a table that isn't there yet
+        return {}
+
+
+def export(con) -> dict:
+    """Everything Grafana reads: one object per day (a figure nobody took that day is missing, not 0)."""
+    days: dict[str, dict] = defaultdict(dict)
+    with closing(_open()) as m:
+        for r in m.execute("SELECT day, name, value FROM daily"):
+            days[r["day"]][r["name"]] = r["value"]
+        for r in m.execute("SELECT day, src, COUNT(*) n FROM seen WHERE day<>'' GROUP BY 1, 2"):
+            days[r["day"]][f"new_{r['src']}"] = r["n"]
+            days[r["day"]]["new_events"] = days[r["day"]].get("new_events", 0) + r["n"]
+        deploys = [{"at": r["at"], "event": r["event"], "minutes": r["minutes"], "ok": r["ok"],
+                    **{f"min_{k}": r["minutes"] for k in ("push", "workflow_dispatch", "schedule")
+                       if EVENT_ES[k] == r["event"]}}
+                   for r in m.execute("SELECT * FROM deploys ORDER BY at")]
+    for name in ("orgs", "directory", "sites_read"):
+        for d, n in _by_day(con, f"SELECT day, {name} FROM growth").items():
+            days[d][name] = n
+    local = "date({}, 'unixepoch', 'localtime')"
+    for name, sql in {
+        "new_accounts": f"SELECT {local.format('classified_at')}, COUNT(*) FROM accounts GROUP BY 1",
+        "new_directory": f"SELECT {local.format('found_at')}, COUNT(*) FROM orgs WHERE fit>=2 GROUP BY 1",
+        "corrections": f"SELECT {local.format('at')}, COUNT(*) FROM review_log WHERE op<>'flag' GROUP BY 1",
+        "dupes": f"SELECT {local.format('at')}, COUNT(*) FROM dupe_pairs WHERE same=1 GROUP BY 1",
+    }.items():
+        for d, n in _by_day(con, sql).items():
+            days[d][name] = n
+    try:
+        lines = (DATA / "llm_usage.jsonl").read_text().splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        try:
+            u = json.loads(line)
+        except ValueError:
+            continue
+        row = days[dt.date.fromtimestamp(u["t"]).isoformat()]
+        row["claude_calls"] = row.get("claude_calls", 0) + 1
+        row["claude_in"] = row.get("claude_in", 0) + (u.get("in") or 0)
+        row["claude_out"] = row.get("claude_out", 0) + (u.get("out") or 0)
+    names = sorted({n for d in days.values() for n in d})
+    # every key in every row: a column is there even when its first days have no figure
+    return {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "days": [{"day": f"{d}T00:00:00Z", **{n: days[d].get(n) for n in names}} for d in sorted(days)],
+            "deploys": deploys}
+
+
+# --- upload -----------------------------------------------------------------------------------------------------
+
+def _gh(*args, body: dict | None = None):
+    cmd = ["gh", *args] + (["--input", "-"] if body is not None else [])
+    r = subprocess.run(cmd, input=json.dumps(body) if body is not None else None, capture_output=True, text=True,
+                       timeout=120)
+    if r.returncode:
+        raise RuntimeError(f"gh {args[0]} {args[1]}: {r.stderr.strip()[:200]}")
+    return json.loads(r.stdout or "null")
+
+
+def upload(data: dict) -> None:
+    """metrics.json in a branch of its own, with no history in common with main (a commit there deploys nothing)."""
+    content, api = json.dumps(data, ensure_ascii=False), f"repos/{REPO}"
+    try:
+        sha = _gh("api", f"{api}/contents/metrics.json?ref={BRANCH}")["sha"]
+    except RuntimeError as e:
+        if "404" not in str(e):
+            raise
+        tree = _gh("api", f"{api}/git/trees", body={"tree": [
+            {"path": "metrics.json", "mode": "100644", "type": "blob", "content": content}]})
+        commit = _gh("api", f"{api}/git/commits", body={"message": "Metrics", "tree": tree["sha"], "parents": []})
+        _gh("api", f"{api}/git/refs", body={"ref": f"refs/heads/{BRANCH}", "sha": commit["sha"]})
+        return
+    _gh("api", "-X", "PUT", f"{api}/contents/metrics.json", body={
+        "message": "Metrics", "branch": BRANCH, "sha": sha,
+        "content": base64.b64encode(content.encode()).decode()})
+
+
+def run(con, publish: bool) -> None:
+    from_logs()
+    from_backups()
+    note_new(con, today())
+    snapshot(con)
+    if publish:
+        try:
+            note_deploys(_gh("run", "list", "-R", REPO, "-w", "daily.yml", "-L", "300", "--json",
+                             "databaseId,event,startedAt,updatedAt,conclusion"))
+        except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as e:
+            print(f"  métricas: sin la lista de despliegues ({e})")
+    data = export(con)
+    (DATA / "metrics.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    if publish:
+        upload(data)
+    print(f"métricas: {len(data['days'])} días, {len(data['deploys'])} despliegues{', publicadas' if publish else ''}")

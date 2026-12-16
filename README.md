@@ -186,3 +186,9 @@ and a number of venue websites) are not read. No paid scraping services are used
 `python -m agenda igapi setup` connects the site's professional Instagram account (linked to a Facebook Page, an
 app in development mode at developers.facebook.com). Professional accounts are then read through Business
 Discovery; personal ones, as before, anonymously. See `agenda/igapi.py`.
+
+## Metrics
+
+`python -m agenda metrics` gathers the figures of each day (requests, new shows, times, Claude calls) into `data/metrics.json`;
+`metrics publish` (last step of `publish.sh`) also uploads it to the `metrics` branch. To see it in Grafana: add the
+Infinity data source, then import `grafana/dashboard.json` (written by `tools/grafana-dashboard.py`).

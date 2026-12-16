@@ -12,6 +12,7 @@ import fcntl
 import json
 import os
 
+from . import metrics
 from .config import DATA
 
 FILE = DATA / "budget.json"
@@ -56,6 +57,8 @@ def take(kind: str, n: int = 1) -> None:
             raise Exhausted(f"tope diario de {NAMES.get(kind, kind)} alcanzado ({limit(kind)})")
         st["used"][kind] = used + n
         FILE.write_text(json.dumps(st))
+    if kind in ("websearch", "new_sites"):  # the others are counted where they happen
+        metrics.count(kind, n)
 
 
 def try_take(kind: str) -> bool:

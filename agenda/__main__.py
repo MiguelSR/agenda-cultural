@@ -6,7 +6,7 @@ import json
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, dupes, events, guide, ig, igapi, listings, orgs, posters, review, site, telegram, tickets, union25, venues
+from . import budget, cc, classify, db, discover, dupes, events, guide, ig, igapi, listings, metrics, orgs, posters, review, site, telegram, tickets, union25, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -164,6 +164,8 @@ def main(argv=None) -> None:
     dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
     dl.add_argument("--discover", type=int, default=150)
     sub.add_parser("status")
+    mt = sub.add_parser("metrics", help="las cifras de cada día, para Grafana")
+    mt.add_argument("action", nargs="?", choices=["publish"])
     sub.add_parser("igapi").add_argument("action", choices=["setup"])
     tg = sub.add_parser("telegram"); tg.add_argument("action", choices=["setup", "poll", "process", "deployed", "pending", "answer"])
     tg.add_argument("--ok", action="store_true"); tg.add_argument("--url", default="")
@@ -266,12 +268,17 @@ def main(argv=None) -> None:
                  ("web", lambda: (orgs.sync(con), explored(con), site.build(con)))]  # apart: a spent budget must not stop it
         for name, fn in steps:  # one failing source (or a spent daily budget) must not stop the rest
             print(f"-- {name}")
+            t0, day = time.time(), metrics.today()
             try:
                 fn()
             except budget.Exhausted as e:
                 print(f"  · {name}: {e}")
             except Exception as e:
                 print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
+                metrics.count("step_errors")
+            metrics.step(name, (time.time() - t0) / 60, day)
+    elif a.cmd == "metrics":
+        metrics.run(con, a.action == "publish")
     elif a.cmd == "igapi":
         igapi.setup()
     elif a.cmd == "telegram":

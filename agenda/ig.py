@@ -18,7 +18,7 @@ import instaloader
 from instaloader.exceptions import (BadResponseException, ConnectionException,
                                     LoginRequiredException, QueryReturnedNotFoundException)
 
-from . import budget
+from . import budget, metrics
 from .config import IG_COOLDOWN, IG_JITTER, IG_MIN_GAP, PACE_FILE
 
 IG_EPOCH_MS = 1314220021721
@@ -234,6 +234,7 @@ def fetch_anon(username: str) -> Profile:
     """One request: profile page data with bio and the latest 12 posts."""
     budget.take("ig")
     _wait_turn()
+    metrics.count("ig_anon")
     try:
         page = _context().get_page_data(f"{username}/")
     except QueryReturnedNotFoundException:
@@ -241,6 +242,7 @@ def fetch_anon(username: str) -> Profile:
         raise NotFound(username)
     except LoginRequiredException:
         st = _read_state()
+        metrics.count("ig_walls")
         st["walls"] = st.get("walls", 0) + 1
         _write_state(st)
         if st["walls"] >= WALLS_TO_BLOCK:

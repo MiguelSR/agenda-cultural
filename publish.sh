@@ -52,3 +52,5 @@ if [[ -n "$RUN" ]]; then
   ./.venv/bin/python -m agenda telegram deployed "${OK[@]}" --url "https://github.com/$R/actions/runs/$RUN" || true
   echo "despliegue terminado $(date '+%F %T') ${OK:-con fallo}"
 fi
+# The owner's Grafana (agenda/metrics.py; owner, 2026-12-16), last: it includes this deploy's time.
+./.venv/bin/python -m agenda metrics publish || true

@@ -578,6 +578,16 @@ in the same change (`test_web.py` for the page, on desktop and phone). Run them 
 Run in parallel (`pytest -n auto`, pytest-xdist; each worker builds its own fixture site) and CI keeps
 Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code deploy). First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, their tests fail. Tests load the real web font (layout depends on it); one checks the phone header without it: on GitHub's Linux runner the wider fallback font made the logo and language button cover the theme button (now the tabs wrap instead).
 
+**Metrics for the owner's Grafana** (`metrics.py`; owner, 2026-12-16: "para que yo pueda trackear las métricas q te pregunto
+siempre"). Grafana Cloud's free plan keeps metrics 14 days, so nothing is sent to it: the history is in `data/metrics.db` (one row
+per day and figure; apart from agenda.db) and `publish.sh`'s last step (`agenda metrics publish`) uploads it whole as metrics.json
+to the `metrics` branch (no common history with main; a commit there deploys nothing), read by Grafana's Infinity data source: no
+keys, nothing to expire. The file is public: counts only, never names or error texts. Counted as they happen: Instagram requests
+by the API and without account, login walls, WebSearch, minutes per daily step; taken at publish: shows, coverage, queue, deploys
+(`gh run list`), Claude calls (llm_usage.jsonl), review corrections. A new show = an upcoming shown key never seen before (`seen`), so
+a show whose venue or headliner is corrected may count again. Days before 2026-12-16 come from the logs and backups (Instagram's
+are estimates). The dashboard is generated: edit `tools/grafana-dashboard.py`, run it, import `grafana/dashboard.json` again.
+
 **Scheduling and hosting**
 - Site: GitHub Pages, repo `MiguelSR/agenda-cultural` (public), **https://agendaunderground.es/** (owner bought
   it 2026-12-05; before: https://miguelsr.js.org/agenda-cultural/, which GitHub now redirects here). The
