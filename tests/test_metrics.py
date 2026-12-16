@@ -97,3 +97,8 @@ def test_dashboard_file_is_the_tools_and_reads_known_figures():
     names = {metrics.unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode().replace(" ", "_").replace(".", "_")
              for n in metrics.re.findall(r'\("([^"]+)", lambda', main)}
     assert set(gd.STEPS) <= names
+    # two series of a panel never share a colour (the first render: two greens in most of them)
+    for p in gd.build()["panels"]:
+        if p["type"] == "timeseries":
+            colors = [o["properties"][0]["value"]["fixedColor"] for o in p["fieldConfig"]["overrides"]]
+            assert len(set(colors)) == len(p["targets"][0]["columns"]) - 1, p["title"]

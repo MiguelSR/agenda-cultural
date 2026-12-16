@@ -26,6 +26,10 @@ STEPS = {"instagram": "Instagram", "descubrimiento": "Descubrimiento", "extracci
 SOURCES = {"ig": "Instagram", "web": "Webs, prensa y union25", "cc": "conciertos.club", "radar": "Radar",
            "aviso": "Tus avisos"}
 
+# A fixed colour per series: Grafana's own palette gave the first two the same green.
+COLORS = ["#ff4aa5", "#5b9bff", "#ffc233", "#3ecf8e", "#ff7a45", "#b48cff", "#35c9d6", "#f25f5c", "#c6d84a", "#8a94b8",
+          "#d98cd9", "#4f7cac", "#e0a96d", "#7fd1ae"]
+
 # row title, or (title, {column: name}, options)
 PANELS = [
     "Ahora mismo",
@@ -92,7 +96,10 @@ def panel(i: int, title: str, cols: dict, o: dict, pos: dict) -> dict:
         p |= {"type": "timeseries", "options": {"legend": {"displayMode": "list", "placement": "bottom",
                                                           "showLegend": len(cols) > 1},
                                                 "tooltip": {"mode": "multi", "sort": "desc"}}}
-    p["fieldConfig"] = {"defaults": field, "overrides": []}
+    p["fieldConfig"] = {"defaults": field, "overrides": [] if kind == "stat" else [
+        {"matcher": {"id": "byName", "options": name},
+         "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
+        for name, c in zip(cols.values(), COLORS)]}
     return p
 
 
