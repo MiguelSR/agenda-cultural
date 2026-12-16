@@ -248,7 +248,7 @@ def test_directory_permalink(site, page):
     p = home(page, site[0])
     p.click("#tabDir")
     assert url(p) == "#directorio"
-    p.click('#directory .chip[data-kind="venue"]')
+    p.click('#kindRow .chip[data-kind="venue"]')
     assert url(p) == "?tipo=salas#directorio"          # no dates: they don't apply there
     p.click("#tabAgenda")
     assert url(p) == ""
@@ -259,14 +259,14 @@ def test_directory_permalink(site, page):
 def test_directory_link_opens_with_its_kind_and_province(site, page):
     p = home(page, site[0], "?prov=granada&tipo=salas#directorio")
     assert p.locator("#directory").is_visible()
-    assert p.locator('#directory .chip[aria-pressed="true"]').get_attribute("data-kind") == "venue"
+    assert p.locator('#kindRow .chip[aria-pressed="true"]').get_attribute("data-kind") == "venue"
     names = p.eval_on_selector_all("#dirList .acc", "as => as.map(a => a.textContent)")
     assert names and all("Granada" in n for n in names)
 
 
 def test_directory_chip_all_is_not_all_dates(site, page):
     p = home(page, site[0], "#directorio")
-    assert p.locator('#directory .chip[data-kind=""]').inner_text() == "Todas"
+    assert p.locator('#kindRow .chip[data-kind=""]').inner_text() == "Todas"
 
 
 def test_directory_lists_each_organisation_once(site, page):
@@ -335,7 +335,7 @@ def test_language_switch(site, page):
     p.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
     assert p.locator("#tabDir").inner_text() == "Directory"
     p.click("#tabDir")
-    assert p.locator('#directory .chip[data-kind=""]').inner_text() == "All"
+    assert p.locator('#kindRow .chip[data-kind=""]').inner_text() == "All"
 
 
 def test_crawlers_get_spanish(site, browser):
@@ -548,3 +548,18 @@ def test_the_map_is_readable_and_does_not_trap_the_wheel(site, page):
     assert p.evaluate(wheel, False) is False and p.locator("#netHint").is_visible()
     assert p.evaluate(wheel, True) is True
     assert "conciertos.club" not in p.locator("#netLog").inner_text()
+
+
+def test_directory_filters_beside_the_list_like_the_agenda(site, page):
+    # owner, 2026-12-16: the filters had gone below the whole directory, leaving an empty column
+    page.set_viewport_size({"width": 1280, "height": 800})
+    p = home(page, site[0])
+    box = lambda sel: p.locator(sel).bounding_box()
+    agenda = box("#provBox")["x"], box("#agenda")["x"], box("#claim")["x"]
+    assert not p.locator("#kindRow").is_visible()
+    p.click("#tabDir")
+    assert (box("#provBox")["x"], box("#directory")["x"], box("#dirIntro")["x"]) == agenda
+    assert abs(box("#filters")["y"] - box("#directory")["y"]) < 2
+    assert box("#kindRow")["x"] == agenda[0]
+    p.click("#aboutTop")
+    assert not p.locator("#dirIntro").is_visible()

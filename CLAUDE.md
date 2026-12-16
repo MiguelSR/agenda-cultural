@@ -917,7 +917,8 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   listings included, is what looks most like extracting their database (EU database right). The
   `places` table is left in the DB, unused. Don't bring the API back without asking.
 - **Directory introduction** (owner, 2026-12-16): "¿Tienes un grupo y buscas dónde tocar? ¿Organizas conciertos y te falta sala?…"
-  takes the claim's place in that tab (the claim shows only in the agenda). It doesn't promise bands to promoters: the directory has none.
+  takes the claim's place in that tab (the claim shows only in the agenda; both across the full width, the filters and, in the directory,
+  the kinds (Salas, Promotoras…) in the left column, so the tabs line up). It doesn't promise bands to promoters: the directory has none.
 - Directory (owner, 2026-11-30): clicking an organisation's name unfolds its upcoming events (all of
   them, as cards; `ev` = positions in `events`, from `org_events`); Instagram and website are separate
   pill links.

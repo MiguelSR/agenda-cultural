@@ -268,7 +268,9 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 @media (min-width: 1000px) {
   .wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 40px; }
   header, .claim, .foot { grid-column: 1 / -1; }
-  .filters { grid-column: 1; grid-row: 3 / span 5; align-self: start; position: sticky; top: 0; z-index: 6; padding: 22px 0;
+  /* explicit rows: without the claim, the filters went below the whole directory (owner, 2026-12-16) */
+  header { grid-row: 1; } .claim { grid-row: 2; } main { grid-row: 3; } .foot { grid-row: 4; }
+  .filters { grid-column: 1; grid-row: 3; align-self: start; position: sticky; top: 0; z-index: 6; padding: 22px 0;
     max-height: 100vh; overflow: visible; }
   .filters .row { flex-direction: column; align-items: stretch; gap: 8px; }
   .filters .prov, .filters input[type=search] { flex: none; }
@@ -277,6 +279,9 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
   .filters #custom input { flex: 1; min-width: 0; padding: 6px 4px; }
   .filters .dd > button { width: 100%; max-width: none; }
   .filters #whenBox { width: 100%; }
+  .filters .kinds { gap: 4px; margin-top: 16px; }
+  .filters .kinds .chip { text-align: left; }
+  #directory .dirh:first-child { margin-top: 22px; }
   .filters .dd > button::after { content: ""; }
   main { grid-column: 2; min-width: 0; }
   .wrap:has(#filters[hidden]) main { grid-column: 1 / -1; }
@@ -402,6 +407,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   <p class="claim" id="claim"><b data-i18n="claim">Tu agenda de conciertos y eventos sin publicidad, sin cookies y sin registro.</b>
     <span data-i18n="claim2">Salas pequeñas, centros sociales y autogestión, de todos los estilos y en toda España.</span></p>
 
+  <p class="claim" id="dirIntro" hidden><b data-i18n="dirIntro">¿Tienes un grupo y buscas dónde tocar? ¿Organizas conciertos y te falta sala?</b>
+    <span data-i18n="dirIntro2">Aquí están las salas, promotoras, colectivos, centros sociales y festivales de la escena en toda España, con su Instagram, su web y lo que programan. Elige tu provincia y escríbeles.</span></p>
+
   <section class="filters" id="filters" data-nosnippet>
     <div class="row">
       <div class="prov" id="provBox">
@@ -433,6 +441,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         <ul id="styleList" role="listbox" aria-multiselectable="true" hidden></ul>
       </div>
     </div>
+    <div class="row kinds" id="kindRow" role="group" aria-label="Tipo" data-i18n-aria="kindLabel" hidden>
+      <button class="chip" data-kind="" aria-pressed="true" data-i18n="kindAll">Todas</button>
+      <button class="chip" data-kind="promoter" aria-pressed="false" data-i18n="promoters">Promotoras</button>
+      <button class="chip" data-kind="venue" aria-pressed="false" data-i18n="venues">Salas</button>
+      <button class="chip" data-kind="collective" aria-pressed="false" data-i18n="collectives">Colectivos / CSA</button>
+      <button class="chip" data-kind="festival" aria-pressed="false" data-i18n="festivals">Festivales</button>
+      <button class="chip" data-kind="media" aria-pressed="false" data-i18n="media">Medios / agendas</button>
+    </div>
     <p class="count" id="count">&nbsp;</p>
   </section>
 
@@ -442,16 +458,6 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   </main>
 
   <main id="directory" hidden>
-    <p class="claim" id="dirIntro"><b data-i18n="dirIntro">¿Tienes un grupo y buscas dónde tocar? ¿Organizas conciertos y te falta sala?</b>
-      <span data-i18n="dirIntro2">Aquí están las salas, promotoras, colectivos, centros sociales y festivales de la escena en toda España, con su Instagram, su web y lo que programan. Elige tu provincia y escríbeles.</span></p>
-    <div class="row" style="margin-top:12px">
-      <button class="chip" data-kind="" aria-pressed="true" data-i18n="kindAll">Todas</button>
-      <button class="chip" data-kind="promoter" aria-pressed="false" data-i18n="promoters">Promotoras</button>
-      <button class="chip" data-kind="venue" aria-pressed="false" data-i18n="venues">Salas</button>
-      <button class="chip" data-kind="collective" aria-pressed="false" data-i18n="collectives">Colectivos / CSA</button>
-      <button class="chip" data-kind="festival" aria-pressed="false" data-i18n="festivals">Festivales</button>
-      <button class="chip" data-kind="media" aria-pressed="false" data-i18n="media">Medios / agendas</button>
-    </div>
     <div id="dirList"></div>
   </main>
 
@@ -556,6 +562,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
+      kindLabel: "Tipo",
       dirIntro: "¿Tienes un grupo y buscas dónde tocar? ¿Organizas conciertos y te falta sala?",
       dirIntro2: "Aquí están las salas, promotoras, colectivos, centros sociales y festivales de la escena en toda España, con su Instagram, su web y lo que programan. Elige tu provincia y escríbeles.",
       dirEmpty: "Aún no hay nada en el directorio con estos filtros.", webOf: (a) => "web de " + a,
@@ -632,6 +639,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
+      kindLabel: "Kind",
       dirIntro: "In a band and looking for somewhere to play? Putting on a show and need a venue?",
       dirIntro2: "Here are the scene's venues, promoters, collectives, social centres and festivals all over Spain, with their Instagram, website and upcoming events. Pick your province and write to them.",
       dirEmpty: "Nothing in the directory with these filters yet.", webOf: (a) => a + " website",
@@ -1169,16 +1177,16 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     $("dirList").innerHTML = parts.join("") || `<p class="empty">${T.dirEmpty}</p>`;
   }
 
-  for (const b of $("directory").querySelectorAll(".chip[data-kind]")) {
+  for (const b of $("kindRow").querySelectorAll(".chip")) {
     b.onclick = () => { st.kind = b.dataset.kind; drawKind(); render(); };
   }
   function drawKind() {
-    for (const o of $("directory").querySelectorAll(".chip[data-kind]")) o.setAttribute("aria-pressed", o.dataset.kind === st.kind);
+    for (const o of $("kindRow").querySelectorAll(".chip")) o.setAttribute("aria-pressed", o.dataset.kind === st.kind);
   }
   drawKind();
   function tab(which) {  // false/"agenda", true/"dir", "net"
     which = which === true ? "dir" : which || "agenda";
-    $("agenda").hidden = which !== "agenda"; $("directory").hidden = which !== "dir"; $("claim").hidden = which !== "agenda"; $("network").hidden = which !== "net";
+    $("agenda").hidden = which !== "agenda"; $("directory").hidden = which !== "dir"; $("claim").hidden = which !== "agenda"; $("dirIntro").hidden = $("kindRow").hidden = which !== "dir"; $("network").hidden = which !== "net";
     $("filters").hidden = which === "net";
     $("tabAgenda").setAttribute("aria-pressed", which === "agenda"); $("tabDir").setAttribute("aria-pressed", which === "dir");
     $("tabNet").setAttribute("aria-pressed", which === "net");
@@ -1453,7 +1461,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   // About / contact (owner, 2026-12-05). The address is in neither the HTML nor the script as text: it is
   // stored reversed and XOR-ed, and only put together when someone presses the button.
   function showAbout(on) {
-    for (const el of [$("claim"), $("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
+    for (const el of [$("claim"), $("dirIntro"), $("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
       el.hidden = on;
     $("about").hidden = !on;
     if (on) {
@@ -1473,7 +1481,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     st.prov = new Set(); st.styles = new Set(); st.range = "30"; st.from = st.to = ""; st.q = ""; st.kind = "";
     $("q").value = ""; focusId = ""; shared = false; $("when").value = "30";
     save(); drawProvChips(); drawStyles(); drawWhen();
-    for (const b of $("directory").querySelectorAll(".chip[data-kind]")) b.setAttribute("aria-pressed", b.dataset.kind === "");
+    for (const b of $("kindRow").querySelectorAll(".chip")) b.setAttribute("aria-pressed", b.dataset.kind === "");
     history.replaceState(null, "", location.pathname);
     if (!$("about").hidden) showAbout(false); else tab("agenda");
     window.scrollTo(0, 0);
