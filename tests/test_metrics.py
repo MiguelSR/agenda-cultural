@@ -94,7 +94,7 @@ def test_shows_by_style_and_province_all_and_new(con):
     event(con, "old", "2099-01-01")
     metrics.note_new(con, metrics.today())  # the first look: nothing is new
     event(con, "new", "2099-01-02"); event(con, "hidden", "2099-01-02", fit=0)
-    con.execute("UPDATE events SET genres='[\"metal\", \"punk\"]', province='Granada' WHERE key='new'")
+    con.execute("UPDATE events SET genres='[\"metal\", \"punk\", \"hardcore\"]', province='Granada' WHERE key='new'")
     con.execute("UPDATE events SET genres='[\"metal\"]', province='Granada' WHERE key='old'")
     metrics.note_new(con, metrics.today())
     event(con, "bare", "2099-01-03")
@@ -102,7 +102,7 @@ def test_shows_by_style_and_province_all_and_new(con):
     assert d["styles"][-1]["name_en"] == "No style"
     for x in [x for k in ("styles", "provinces") for x in d[k]]:
         x.pop("name_en")
-    assert d["styles"] == [{"name": "Metal", "shows": 2}, {"name": "Punk", "shows": 1}, {"name": "Sin estilo", "shows": 1}]
+    assert d["styles"] == [{"name": "Metal", "shows": 2}, {"name": "Punk / Hardcore", "shows": 1}, {"name": "Sin estilo", "shows": 1}]
     *before, today = d["new_by_day"]  # only "new" came in after the first look
     assert len(before) == 6 and not any(v for x in before for k, v in x.items() if k != "day")
     assert {k for k, v in today.items() if v == 1} == {"prov_granada", "style_metal", "style_punk"}

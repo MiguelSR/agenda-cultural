@@ -27,7 +27,7 @@ SOURCES = {"ig": "Instagram", "web": "Webs y prensa", "radar": "Radar",
            "aviso": "Avisos directos"}
 
 # as metrics.DAY_STYLES and DAY_PROVINCES
-DAY_STYLES = {"metal": "Metal", "hardcore": "Hardcore", "punk": "Punk", "rock": "Rock", "indie": "Indie",
+DAY_STYLES = {"metal": "Metal", "punk": "Punk / Hardcore", "rock": "Rock", "indie": "Indie",
               "electronica": "Electrónica", "jazz": "Jazz / Blues", "folk": "Folk", "hiphop": "Hip-hop",
               "flamenco": "Flamenco", "clasica": "Clásica", "rest": "Los demás estilos", "none": "Sin estilo"}
 DAY_PROVINCES = {"madrid": "Madrid", "barcelona": "Barcelona", "zaragoza": "Zaragoza", "valencia": "Valencia",
@@ -134,7 +134,7 @@ EN = {
     "Descubrimiento": "Discovery", "Extracción": "Extraction", "Red": "Network", "Webs": "Websites", "Prensa": "Press",
     "Entradas": "Tickets", "Estilos": "Styles", "Duplicados": "Duplicates", "Carteles": "Posters", "Clasificación": "Classification",
     "Generar la web": "Building the site"}
-SAME = {"Instagram", "Radar", "conciertos.club", "union25", "MB", "Metal", "Hardcore", "Punk", "Rock", "Indie",
+SAME = {"Instagram", "Radar", "conciertos.club", "union25", "MB", "Metal", "Punk / Hardcore", "Rock", "Indie",
         "Jazz / Blues", "Folk", "Hip-hop", "Flamenco", *list(DAY_PROVINCES.values())[:-1]}
 
 

@@ -178,7 +178,13 @@ STYLE_EN = {"Indie / Alternativo": "Indie / Alternative", "Electrónica / Experi
 # The series of the stacked bars: always the same ones, so that each keeps its colour; the others go in "rest".
 DAY_PROVINCES = ["Madrid", "Barcelona", "Zaragoza", "Valencia", "Bizkaia", "Granada", "Málaga", "Sevilla", "A Coruña",
                  "Asturias"]
-DAY_STYLES = ["metal", "hardcore", "punk", "rock", "indie", "electronica", "jazz", "folk", "hiphop", "flamenco", "clasica"]
+DAY_STYLES = ["metal", "punk", "rock", "indie", "electronica", "jazz", "folk", "hiphop", "flamenco", "clasica"]
+
+
+
+def styles_of(genres: str | None) -> set[str]:
+    """A show's styles as the dashboards count them: punk and hardcore are one (owner, 2026-12-16), here only."""
+    return {"punk" if g == "hardcore" else g for g in json.loads(genres or "[]")}
 
 
 def plain(name: str) -> str:
@@ -191,7 +197,7 @@ def spread(con) -> dict[str, list]:
     n = {"styles": Counter(), "provinces": Counter()}
     for genres, province in con.execute("SELECT genres, province FROM events WHERE date>=? AND COALESCE(fit,1)>=1",
                                         (today(),)):
-        n["styles"].update(set([STYLES.get(g, g) for g in json.loads(genres or "[]")] or ["Sin estilo"]))
+        n["styles"].update({"Punk / Hardcore" if g == "punk" else STYLES.get(g, g) for g in styles_of(genres)} or {"Sin estilo"})
         n["provinces"][province or "Sin provincia"] += 1
     return {k: [{"name": a, "name_en": STYLE_EN.get(a, a), "shows": b}
                 for a, b in sorted(c.items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}
@@ -209,7 +215,7 @@ def new_by_day(con) -> list[dict]:
         if (row := rows.get(seen.get(key))) is None:
             continue
         row["prov_" + (plain(province) if province in DAY_PROVINCES else "rest")] += 1
-        styles = set(json.loads(genres or "[]")) - {"otros"} or {"none"}
+        styles = styles_of(genres) - {"otros"} or {"none"}
         row.update({"style_" + (g if g in DAY_STYLES or g == "none" else "rest") for g in styles})
     return [{"day": f"{int(d[8:])}/{int(d[5:7])}", **rows[d]} for d in days]
 

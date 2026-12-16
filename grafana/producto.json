@@ -786,13 +786,8 @@
        "type": "number"
       },
       {
-       "selector": "style_hardcore",
-       "text": "Hardcore",
-       "type": "number"
-      },
-      {
        "selector": "style_punk",
-       "text": "Punk",
+       "text": "Punk / Hardcore",
        "type": "number"
       },
       {
@@ -897,7 +892,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Hardcore"
+       "options": "Punk / Hardcore"
       },
       "properties": [
        {
@@ -912,7 +907,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Punk"
+       "options": "Rock"
       },
       "properties": [
        {
@@ -927,7 +922,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Rock"
+       "options": "Indie"
       },
       "properties": [
        {
@@ -942,7 +937,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Indie"
+       "options": "Electrónica"
       },
       "properties": [
        {
@@ -957,7 +952,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Electrónica"
+       "options": "Jazz / Blues"
       },
       "properties": [
        {
@@ -972,7 +967,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Jazz / Blues"
+       "options": "Folk"
       },
       "properties": [
        {
@@ -987,7 +982,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Folk"
+       "options": "Hip-hop"
       },
       "properties": [
        {
@@ -1002,7 +997,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Hip-hop"
+       "options": "Flamenco"
       },
       "properties": [
        {
@@ -1017,21 +1012,6 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Flamenco"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "mode": "fixed",
-         "fixedColor": "#f7b7d8"
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
        "options": "Clásica"
       },
       "properties": [
@@ -1039,7 +1019,7 @@
         "id": "color",
         "value": {
          "mode": "fixed",
-         "fixedColor": "#d98cd9"
+         "fixedColor": "#f7b7d8"
         }
        }
       ]
