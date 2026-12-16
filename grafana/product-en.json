@@ -745,13 +745,347 @@
   },
   {
    "id": 10,
-   "title": "All upcoming shows, by style",
+   "title": "New each day, by style",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
    },
    "gridPos": {
     "x": 0,
+    "y": 23,
+    "w": 12,
+    "h": 12
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "new_by_day",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "style_metal",
+       "text": "Metal",
+       "type": "number"
+      },
+      {
+       "selector": "style_hardcore",
+       "text": "Hardcore",
+       "type": "number"
+      },
+      {
+       "selector": "style_punk",
+       "text": "Punk",
+       "type": "number"
+      },
+      {
+       "selector": "style_rock",
+       "text": "Rock",
+       "type": "number"
+      },
+      {
+       "selector": "style_indie",
+       "text": "Indie",
+       "type": "number"
+      },
+      {
+       "selector": "style_electronica",
+       "text": "Electronic",
+       "type": "number"
+      },
+      {
+       "selector": "style_jazz",
+       "text": "Jazz / Blues",
+       "type": "number"
+      },
+      {
+       "selector": "style_folk",
+       "text": "Folk",
+       "type": "number"
+      },
+      {
+       "selector": "style_hiphop",
+       "text": "Hip-hop",
+       "type": "number"
+      },
+      {
+       "selector": "style_flamenco",
+       "text": "Flamenco",
+       "type": "number"
+      },
+      {
+       "selector": "style_clasica",
+       "text": "Classical",
+       "type": "number"
+      },
+      {
+       "selector": "style_rest",
+       "text": "Other styles",
+       "type": "number"
+      },
+      {
+       "selector": "style_none",
+       "text": "No style",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Last 7 days. A show of two styles counts in both.",
+   "type": "barchart",
+   "options": {
+    "orientation": "vertical",
+    "xField": "Nombre",
+    "stacking": "normal",
+    "showValue": "never",
+    "barWidth": 0.8,
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 85,
+      "lineWidth": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Metal"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Hardcore"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Punk"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffc233"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Rock"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3ecf8e"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Indie"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff7a45"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Electronic"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#b48cff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Jazz / Blues"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#35c9d6"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Folk"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f25f5c"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Hip-hop"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#c6d84a"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Flamenco"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#8a94b8"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Classical"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d98cd9"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Other styles"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#7a84a8"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "No style"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#454d70"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "title": "All upcoming shows, by style",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 12,
     "y": 23,
     "w": 12,
     "h": 12
@@ -820,17 +1154,30 @@
    }
   },
   {
-   "id": 11,
-   "title": "New in the last 7 days, by style",
+   "id": 12,
+   "type": "row",
+   "title": "By province",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 35,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 13,
+   "title": "New each day, by province",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
    },
    "gridPos": {
-    "x": 12,
-    "y": 23,
-    "w": 12,
-    "h": 12
+    "x": 0,
+    "y": 36,
+    "w": 24,
+    "h": 11
    },
    "targets": [
     {
@@ -848,68 +1195,273 @@
       "method": "GET",
       "data": ""
      },
-     "root_selector": "styles_new",
+     "root_selector": "new_by_day",
      "filters": [],
      "columns": [
       {
-       "selector": "name_en",
+       "selector": "day",
        "text": "Nombre",
        "type": "string"
       },
       {
-       "selector": "shows",
-       "text": "Shows",
+       "selector": "prov_madrid",
+       "text": "Madrid",
+       "type": "number"
+      },
+      {
+       "selector": "prov_barcelona",
+       "text": "Barcelona",
+       "type": "number"
+      },
+      {
+       "selector": "prov_zaragoza",
+       "text": "Zaragoza",
+       "type": "number"
+      },
+      {
+       "selector": "prov_valencia",
+       "text": "Valencia",
+       "type": "number"
+      },
+      {
+       "selector": "prov_bizkaia",
+       "text": "Bizkaia",
+       "type": "number"
+      },
+      {
+       "selector": "prov_granada",
+       "text": "Granada",
+       "type": "number"
+      },
+      {
+       "selector": "prov_malaga",
+       "text": "Málaga",
+       "type": "number"
+      },
+      {
+       "selector": "prov_sevilla",
+       "text": "Sevilla",
+       "type": "number"
+      },
+      {
+       "selector": "prov_a_coruna",
+       "text": "A Coruña",
+       "type": "number"
+      },
+      {
+       "selector": "prov_asturias",
+       "text": "Asturias",
+       "type": "number"
+      },
+      {
+       "selector": "prov_rest",
+       "text": "Other provinces",
        "type": "number"
       }
      ]
     }
    ],
-   "description": "A show of two styles counts in both.",
+   "description": "Last 7 days.",
    "type": "barchart",
    "options": {
-    "orientation": "horizontal",
+    "orientation": "vertical",
     "xField": "Nombre",
-    "showValue": "always",
+    "stacking": "normal",
+    "showValue": "never",
     "barWidth": 0.8,
     "legend": {
-     "showLegend": false
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
     },
     "tooltip": {
-     "mode": "single",
-     "sort": "none"
+     "mode": "multi",
+     "sort": "desc"
     }
    },
    "fieldConfig": {
     "defaults": {
      "unit": "none",
      "color": {
-      "mode": "fixed",
-      "fixedColor": "#ff4aa5"
+      "mode": "palette-classic"
      },
      "min": 0,
      "custom": {
-      "fillOpacity": 80,
+      "fillOpacity": 85,
       "lineWidth": 0
      }
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Madrid"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Barcelona"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Zaragoza"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffc233"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Valencia"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3ecf8e"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Bizkaia"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff7a45"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Granada"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#b48cff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Málaga"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#35c9d6"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Sevilla"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f25f5c"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "A Coruña"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#c6d84a"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Asturias"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#8a94b8"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Other provinces"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#7a84a8"
+        }
+       }
+      ]
+     }
+    ]
    }
   },
   {
-   "id": 12,
-   "type": "row",
-   "title": "By province",
-   "collapsed": false,
-   "panels": [],
-   "gridPos": {
-    "x": 0,
-    "y": 35,
-    "w": 24,
-    "h": 1
-   }
-  },
-  {
-   "id": 13,
+   "id": 14,
    "title": "All upcoming shows, by province",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -917,9 +1469,9 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 36,
-    "w": 12,
-    "h": 32
+    "y": 47,
+    "w": 24,
+    "h": 30
    },
    "targets": [
     {
@@ -984,81 +1536,6 @@
    }
   },
   {
-   "id": 14,
-   "title": "New in the last 7 days, by province",
-   "datasource": {
-    "type": "yesoreyeram-infinity-datasource",
-    "uid": "${DS_INFINITY}"
-   },
-   "gridPos": {
-    "x": 12,
-    "y": 36,
-    "w": 12,
-    "h": 32
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "datasource": {
-      "type": "yesoreyeram-infinity-datasource",
-      "uid": "${DS_INFINITY}"
-     },
-     "type": "json",
-     "source": "url",
-     "format": "table",
-     "parser": "backend",
-     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
-     "url_options": {
-      "method": "GET",
-      "data": ""
-     },
-     "root_selector": "provinces_new",
-     "filters": [],
-     "columns": [
-      {
-       "selector": "name_en",
-       "text": "Nombre",
-       "type": "string"
-      },
-      {
-       "selector": "shows",
-       "text": "Shows",
-       "type": "number"
-      }
-     ]
-    }
-   ],
-   "type": "barchart",
-   "options": {
-    "orientation": "horizontal",
-    "xField": "Nombre",
-    "showValue": "always",
-    "barWidth": 0.8,
-    "legend": {
-     "showLegend": false
-    },
-    "tooltip": {
-     "mode": "single",
-     "sort": "none"
-    }
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "none",
-     "color": {
-      "mode": "fixed",
-      "fixedColor": "#ff4aa5"
-     },
-     "min": 0,
-     "custom": {
-      "fillOpacity": 80,
-      "lineWidth": 0
-     }
-    },
-    "overrides": []
-   }
-  },
-  {
    "id": 15,
    "type": "row",
    "title": "The network",
@@ -1066,7 +1543,7 @@
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 68,
+    "y": 77,
     "w": 24,
     "h": 1
    }
@@ -1080,7 +1557,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 69,
+    "y": 78,
     "w": 12,
     "h": 8
    },
@@ -1196,7 +1673,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 69,
+    "y": 78,
     "w": 12,
     "h": 8
    },

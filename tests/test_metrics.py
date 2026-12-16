@@ -100,12 +100,13 @@ def test_shows_by_style_and_province_all_and_new(con):
     event(con, "bare", "2099-01-03")
     d = metrics.export(con)
     assert d["styles"][-1]["name_en"] == "No style"
-    for x in [x for k in ("styles", "styles_new", "provinces", "provinces_new") for x in d[k]]:
+    for x in [x for k in ("styles", "provinces") for x in d[k]]:
         x.pop("name_en")
     assert d["styles"] == [{"name": "Metal", "shows": 2}, {"name": "Punk", "shows": 1}, {"name": "Sin estilo", "shows": 1}]
-    assert [x["name"] for x in d["styles_new"]] == ["Metal", "Punk"]
+    *before, today = d["new_by_day"]  # only "new" came in after the first look
+    assert len(before) == 6 and not any(v for x in before for k, v in x.items() if k != "day")
+    assert {k for k, v in today.items() if v == 1} == {"prov_granada", "style_metal", "style_punk"}
     assert d["provinces"] == [{"name": "Granada", "shows": 2}, {"name": "Sin provincia", "shows": 1}]
-    assert d["provinces_new"] == [{"name": "Granada", "shows": 1}]
 
 
 def test_dashboard_file_is_the_tools_and_reads_known_figures():
@@ -114,12 +115,14 @@ def test_dashboard_file_is_the_tools_and_reads_known_figures():
     spec.loader.exec_module(gd)
     for name in gd.BOARDS:
         assert json.loads((ROOT / "grafana" / f"{name}.json").read_text()) == gd.build(name)
+    assert list(gd.DAY_STYLES) == [*metrics.DAY_STYLES, "rest", "none"]
+    assert list(gd.DAY_PROVINCES) == [*map(metrics.plain, metrics.DAY_PROVINCES), "rest"]
     main = (ROOT / "agenda" / "__main__.py").read_text()
     names = {metrics.unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode().replace(" ", "_").replace(".", "_")
              for n in metrics.re.findall(r'\("([^"]+)", lambda', main)}
     assert set(gd.STEPS) <= names
     # two series of a panel never share a colour (the first render: two greens in most of them)
     for p in [p for name in gd.BOARDS for p in gd.build(name)["panels"]]:
-        if p["type"] == "timeseries":
+        if p["type"] != "row" and p["fieldConfig"]["overrides"]:
             colors = [o["properties"][0]["value"]["fixedColor"] for o in p["fieldConfig"]["overrides"]]
             assert len(set(colors)) == len(p["targets"][0]["columns"]) - 1, p["title"]

@@ -26,9 +26,18 @@ STEPS = {"instagram": "Instagram", "descubrimiento": "Descubrimiento", "extracci
 SOURCES = {"ig": "Instagram", "web": "Webs y prensa", "radar": "Radar",
            "aviso": "Avisos directos"}
 
+# as metrics.DAY_STYLES and DAY_PROVINCES
+DAY_STYLES = {"metal": "Metal", "hardcore": "Hardcore", "punk": "Punk", "rock": "Rock", "indie": "Indie",
+              "electronica": "Electrónica", "jazz": "Jazz / Blues", "folk": "Folk", "hiphop": "Hip-hop",
+              "flamenco": "Flamenco", "clasica": "Clásica", "rest": "Los demás estilos", "none": "Sin estilo"}
+DAY_PROVINCES = {"madrid": "Madrid", "barcelona": "Barcelona", "zaragoza": "Zaragoza", "valencia": "Valencia",
+                 "bizkaia": "Bizkaia", "granada": "Granada", "malaga": "Málaga", "sevilla": "Sevilla",
+                 "a_coruna": "A Coruña", "asturias": "Asturias", "rest": "Las demás provincias"}
+
 # A fixed colour per series: Grafana's own palette gave the first two the same green.
 COLORS = ["#ff4aa5", "#5b9bff", "#ffc233", "#3ecf8e", "#ff7a45", "#b48cff", "#35c9d6", "#f25f5c", "#c6d84a", "#8a94b8",
           "#d98cd9", "#4f7cac", "#e0a96d", "#7fd1ae", "#f4f4f0"]
+GREY = {"rest": "#7a84a8", "none": "#454d70"}  # what says least stays in the background
 
 # Two dashboards (owner, 2026-12-16): what the site offers, and how the machinery runs.
 # row title, or (title, {column: name}, options)
@@ -44,14 +53,15 @@ PRODUCT = [
     ("Conciertos próximos por fuente", {f"upcoming_{k}": v for k, v in SOURCES.items()}, {"kind": "line", "w": 24,
      "help": "Un concierto que está en varias fuentes cuenta en cada una."}),
     "Por estilo",
+    ("Nuevos cada día, por estilo", {f"style_{k}": v for k, v in DAY_STYLES.items()}, {"kind": "stacked", "h": 12,
+     "root": "new_by_day", "help": "Últimos 7 días. Un concierto de dos estilos cuenta en los dos."}),
     ("Todos los próximos, por estilo", {"shows": "Conciertos"}, {"kind": "ranking", "root": "styles", "h": 12,
      "help": "Un concierto de dos estilos cuenta en los dos."}),
-    ("Nuevos en los últimos 7 días, por estilo", {"shows": "Conciertos"}, {"kind": "ranking", "root": "styles_new",
-     "h": 12, "help": "Un concierto de dos estilos cuenta en los dos."}),
     "Por provincia",
-    ("Todos los próximos, por provincia", {"shows": "Conciertos"}, {"kind": "ranking", "root": "provinces", "h": 32}),
-    ("Nuevos en los últimos 7 días, por provincia", {"shows": "Conciertos"},
-     {"kind": "ranking", "root": "provinces_new", "h": 32}),
+    ("Nuevos cada día, por provincia", {f"prov_{k}": v for k, v in DAY_PROVINCES.items()}, {"kind": "stacked",
+     "w": 24, "h": 11, "root": "new_by_day", "help": "Últimos 7 días."}),
+    ("Todos los próximos, por provincia", {"shows": "Conciertos"}, {"kind": "ranking", "root": "provinces", "w": 24,
+     "h": 30}),
     "La red",
     ("Organizaciones en el directorio", {"directory": "Directorio", "sites_read": "Webs que leemos"}, {"kind": "line"}),
     ("Organizaciones nuevas en el directorio", {"new_directory": "Nuevas"}, {}),
@@ -95,9 +105,12 @@ EN = {
     "Un concierto que está en varias fuentes cuenta en cada una.": "A show found in several sources counts in each.",
     "Por estilo": "By style", "Todos los próximos, por estilo": "All upcoming shows, by style",
     "Un concierto de dos estilos cuenta en los dos.": "A show of two styles counts in both.",
-    "Nuevos en los últimos 7 días, por estilo": "New in the last 7 days, by style", "Por provincia": "By province",
+    "Nuevos cada día, por estilo": "New each day, by style", "Por provincia": "By province",
     "Todos los próximos, por provincia": "All upcoming shows, by province",
-    "Nuevos en los últimos 7 días, por provincia": "New in the last 7 days, by province", "La red": "The network",
+    "Nuevos cada día, por provincia": "New each day, by province", "Últimos 7 días.": "Last 7 days.",
+    "Últimos 7 días. Un concierto de dos estilos cuenta en los dos.": "Last 7 days. A show of two styles counts in both.",
+    "Electrónica": "Electronic", "Clásica": "Classical", "Los demás estilos": "Other styles", "Sin estilo": "No style",
+    "Las demás provincias": "Other provinces", "La red": "The network",
     "Organizaciones en el directorio": "Organisations in the directory", "Directorio": "Directory",
     "Webs que leemos": "Websites we read", "Organizaciones nuevas en el directorio": "New organisations in the directory",
     "Nuevas": "New", "Última actualización diaria": "Last daily update", "Horas": "Hours",
@@ -121,7 +134,8 @@ EN = {
     "Descubrimiento": "Discovery", "Extracción": "Extraction", "Red": "Network", "Webs": "Websites", "Prensa": "Press",
     "Entradas": "Tickets", "Estilos": "Styles", "Duplicados": "Duplicates", "Carteles": "Posters", "Clasificación": "Classification",
     "Generar la web": "Building the site"}
-SAME = {"Instagram", "Radar", "conciertos.club", "union25", "MB"}
+SAME = {"Instagram", "Radar", "conciertos.club", "union25", "MB", "Metal", "Hardcore", "Punk", "Rock", "Indie",
+        "Jazz / Blues", "Folk", "Hip-hop", "Flamenco", *list(DAY_PROVINCES.values())[:-1]}
 
 
 def english(panels: list) -> list:
@@ -132,7 +146,8 @@ def english(panels: list) -> list:
 
 
 def target(cols: dict, root: str, lang: str) -> dict:
-    first = ({"selector": "name_en" if lang == "en" else "name", "text": "Nombre", "type": "string"} if root not in ("days", "deploys") else
+    first = ({"selector": "day", "text": "Nombre", "type": "string"} if root == "new_by_day" else
+             {"selector": "name_en" if lang == "en" else "name", "text": "Nombre", "type": "string"} if root not in ("days", "deploys") else
              {"selector": "at" if root == "deploys" else "day", "text": "Fecha", "type": "timestamp"})
     return {"refId": "A", "datasource": DS, "type": "json", "source": "url", "format": "table", "parser": "backend",
             "url": URL, "url_options": {"method": "GET", "data": ""}, "root_selector": root, "filters": [],
@@ -155,6 +170,12 @@ def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict
         p |= {"type": "barchart", "options": {"orientation": "horizontal", "xField": "Nombre", "showValue": "always",
                                               "barWidth": 0.8, "legend": {"showLegend": False},
                                               "tooltip": {"mode": "single", "sort": "none"}}}
+    elif kind == "stacked":  # a bar per day
+        field |= {"min": 0, "custom": {"fillOpacity": 85, "lineWidth": 0}}
+        p |= {"type": "barchart", "options": {
+            "orientation": "vertical", "xField": "Nombre", "stacking": "normal", "showValue": "never", "barWidth": 0.8,
+            "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+            "tooltip": {"mode": "multi", "sort": "desc"}}}
     else:
         if kind != "points":
             field["min"] = 0
@@ -168,7 +189,8 @@ def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict
     p["fieldConfig"] = {"defaults": field, "overrides": [] if kind in ("stat", "ranking") else [
         {"matcher": {"id": "byName", "options": name},
          "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
-        for name, c in zip(cols.values(), COLORS)]}
+        for (key, name), c in zip(cols.items(), COLORS)
+        for c in [GREY.get(key.split("_", 1)[-1], c)]]}
     return p
 
 

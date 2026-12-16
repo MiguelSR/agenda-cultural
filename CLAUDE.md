@@ -599,7 +599,8 @@ by the API and without account, login walls, WebSearch, minutes per daily step; 
 same day: no longer interested in tracking it; `status` still prints it), and it counts among the websites, not as a source apart (owner). A new show = an upcoming shown key never seen before (`seen`), so
 a show whose venue or headliner is corrected may count again. Days before 2026-12-16 come from the logs and backups (Instagram's
 are estimates). Two dashboards, product and technical (owner, same day), the first with
-shows by style and by province, all upcoming and new in 7 days (`metrics.spread`); each also in English (`EN` in the tool; owner, same day). The owner shares
+shows by style and by province, all upcoming (`metrics.spread`) and new on each of the last 7 days (stacked bars, the same
+series every day, the others together: `metrics.new_by_day`); each also in English (`EN` in the tool; owner, same day). The owner shares
 them with everybody as they are, Instagram's requests included; only a Grafana admin can (the token is an Editor), from Share → Share externally. Done that
 day; the about page links them in the reader's language and says why: the site updates itself, isn't after money, hides nothing
 (owner's idea); it links the repo too. **Licence**: MIT (owner, same day: "me importa poco lo q haga cada uno… siempre q no me

@@ -70,8 +70,7 @@ def put(name: str, value: float, day: str | None = None, est: bool = False) -> N
 
 def step(name: str, minutes: float, day: str) -> None:
     """How long a step of the daily run took ('agendas de prensa' → step_agendas_de_prensa)."""
-    plain = unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode()
-    put("step_" + re.sub(r"\W+", "_", plain), round(minutes, 1), day)
+    put("step_" + plain(name), round(minutes, 1), day)
 
 
 def source(kind: str | None) -> str:
@@ -176,20 +175,43 @@ STYLE_EN = {"Indie / Alternativo": "Indie / Alternative", "Electrónica / Experi
             "Sin provincia": "No province"}
 
 
+# The series of the stacked bars: always the same ones, so that each keeps its colour; the others go in "rest".
+DAY_PROVINCES = ["Madrid", "Barcelona", "Zaragoza", "Valencia", "Bizkaia", "Granada", "Málaga", "Sevilla", "A Coruña",
+                 "Asturias"]
+DAY_STYLES = ["metal", "hardcore", "punk", "rock", "indie", "electronica", "jazz", "folk", "hiphop", "flamenco", "clasica"]
+
+
+def plain(name: str) -> str:
+    """'A Coruña' → a_coruna: the figures' keys."""
+    return re.sub(r"\W+", "_", unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode())
+
+
 def spread(con) -> dict[str, list]:
-    """Upcoming shown shows by style and by province, the most first: all of them, and those new in the last 7 days.
-    A show of two styles counts in both."""
-    since = (dt.date.today() - dt.timedelta(days=NEW_DAYS - 1)).isoformat()
+    """Upcoming shown shows by style and by province, the most first. A show of two styles counts in both."""
+    n = {"styles": Counter(), "provinces": Counter()}
+    for genres, province in con.execute("SELECT genres, province FROM events WHERE date>=? AND COALESCE(fit,1)>=1",
+                                        (today(),)):
+        n["styles"].update(set([STYLES.get(g, g) for g in json.loads(genres or "[]")] or ["Sin estilo"]))
+        n["provinces"][province or "Sin provincia"] += 1
+    return {k: [{"name": a, "name_en": STYLE_EN.get(a, a), "shows": b}
+                for a, b in sorted(c.items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}
+
+
+def new_by_day(con) -> list[dict]:
+    """The shows that came in on each of the last 7 days, by province and by style (owner, 2026-12-16). Those already
+    past count too, or the older days would shrink."""
+    days = [(dt.date.today() - dt.timedelta(days=i)).isoformat() for i in reversed(range(NEW_DAYS))]
+    rows = {d: Counter({f"prov_{plain(p)}": 0 for p in [*DAY_PROVINCES, "rest"]}
+                       | {f"style_{g}": 0 for g in [*DAY_STYLES, "rest", "none"]}) for d in days}
     with closing(_open()) as m:
-        new = {r["key"] for r in m.execute("SELECT key FROM seen WHERE day>=?", (since,))}
-    n = {k: Counter() for k in ("styles", "styles_new", "provinces", "provinces_new")}
-    for key, genres, province in con.execute("SELECT key, genres, province FROM events WHERE date>=?"
-                                             " AND COALESCE(fit,1)>=1", (today(),)):
-        styles = [STYLES.get(g, g) for g in json.loads(genres or "[]")] or ["Sin estilo"]
-        for which in ("", "_new") if key in new else ("",):
-            n["styles" + which].update(set(styles))
-            n["provinces" + which][province or "Sin provincia"] += 1
-    return {k: [{"name": a, "name_en": STYLE_EN.get(a, a), "shows": b} for a, b in sorted(c.items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}
+        seen = {r["key"]: r["day"] for r in m.execute("SELECT key, day FROM seen WHERE day>=?", (days[0],))}
+    for key, genres, province in con.execute("SELECT key, genres, province FROM events WHERE COALESCE(fit,1)>=1"):
+        if (row := rows.get(seen.get(key))) is None:
+            continue
+        row["prov_" + (plain(province) if province in DAY_PROVINCES else "rest")] += 1
+        styles = set(json.loads(genres or "[]")) - {"otros"} or {"none"}
+        row.update({"style_" + (g if g in DAY_STYLES or g == "none" else "rest") for g in styles})
+    return [{"day": f"{int(d[8:])}/{int(d[5:7])}", **rows[d]} for d in days]
 
 
 def export(con) -> dict:
@@ -234,7 +256,7 @@ def export(con) -> dict:
     # every key in every row: a column is there even when its first days have no figure
     return {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "days": [{"day": f"{d}T00:00:00Z", **{n: days[d].get(n) for n in names}} for d in sorted(days)],
-            "deploys": deploys, **spread(con)}
+            "deploys": deploys, "new_by_day": new_by_day(con), **spread(con)}
 
 
 # --- upload -----------------------------------------------------------------------------------------------------
