@@ -43,8 +43,6 @@ PANELS = [
      {"kind": "line"}),
     ("Conciertos próximos por fuente", {f"upcoming_{k}": v for k, v in SOURCES.items()}, {"kind": "line",
      "help": "Un concierto que está en varias fuentes cuenta en cada una."}),
-    ("Conciertos de conciertos.club que también tenemos por otra fuente", {"cc_coverage": "Cubiertos"},
-     {"kind": "line", "unit": "percent", "help": "El objetivo es un 85 %."}),
     "Instagram",
     ("Peticiones a Instagram", {"ig_api": "Por la API", "ig_anon": "Sin cuenta"}, {"stack": True,
      "help": "Hasta el 16 de diciembre, estimadas con los registros: solo cuentan las que salieron bien."}),

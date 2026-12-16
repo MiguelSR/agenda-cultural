@@ -583,8 +583,9 @@ siempre"). Grafana Cloud's free plan keeps metrics 14 days, so nothing is sent t
 per day and figure; apart from agenda.db) and `publish.sh`'s last step (`agenda metrics publish`) uploads it whole as metrics.json
 to the `metrics` branch (no common history with main; a commit there deploys nothing), read by Grafana's Infinity data source: no
 keys, nothing to expire. The file is public: counts only, never names or error texts. Counted as they happen: Instagram requests
-by the API and without account, login walls, WebSearch, minutes per daily step; taken at publish: shows, coverage, queue, deploys
-(`gh run list`), Claude calls (llm_usage.jsonl), review corrections. A new show = an upcoming shown key never seen before (`seen`), so
+by the API and without account, login walls, WebSearch, minutes per daily step; taken at publish: shows, queue, deploys
+(`gh run list`), Claude calls (llm_usage.jsonl), review corrections. Not conciertos.club's coverage (owner,
+same day: no longer interested in tracking it; `status` still prints it). A new show = an upcoming shown key never seen before (`seen`), so
 a show whose venue or headliner is corrected may count again. Days before 2026-12-16 come from the logs and backups (Instagram's
 are estimates). The dashboard is generated: edit `tools/grafana-dashboard.py` and run it with
 `push`, which puts it in the owner's Grafana and checks every panel gets data. Its address and a service account's token (Editor) are

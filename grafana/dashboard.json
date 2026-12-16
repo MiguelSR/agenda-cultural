@@ -826,103 +826,6 @@
   },
   {
    "id": 10,
-   "title": "Conciertos de conciertos.club que también tenemos por otra fuente",
-   "datasource": {
-    "type": "yesoreyeram-infinity-datasource",
-    "uid": "${DS_INFINITY}"
-   },
-   "gridPos": {
-    "x": 12,
-    "y": 14,
-    "w": 12,
-    "h": 8
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "datasource": {
-      "type": "yesoreyeram-infinity-datasource",
-      "uid": "${DS_INFINITY}"
-     },
-     "type": "json",
-     "source": "url",
-     "format": "table",
-     "parser": "backend",
-     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
-     "url_options": {
-      "method": "GET",
-      "data": ""
-     },
-     "root_selector": "days",
-     "filters": [],
-     "columns": [
-      {
-       "selector": "day",
-       "text": "Fecha",
-       "type": "timestamp"
-      },
-      {
-       "selector": "cc_coverage",
-       "text": "Cubiertos",
-       "type": "number"
-      }
-     ]
-    }
-   ],
-   "description": "El objetivo es un 85 %.",
-   "type": "timeseries",
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": false
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "percent",
-     "color": {
-      "mode": "palette-classic"
-     },
-     "min": 0,
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 2,
-      "fillOpacity": 8,
-      "pointSize": 5,
-      "showPoints": "auto",
-      "spanNulls": true,
-      "stacking": {
-       "mode": "none",
-       "group": "A"
-      }
-     }
-    },
-    "overrides": [
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "Cubiertos"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "mode": "fixed",
-         "fixedColor": "#ff4aa5"
-        }
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "id": 11,
    "type": "row",
    "title": "Instagram",
    "collapsed": false,
@@ -935,7 +838,7 @@
    }
   },
   {
-   "id": 12,
+   "id": 11,
    "title": "Peticiones a Instagram",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1052,7 +955,7 @@
    }
   },
   {
-   "id": 13,
+   "id": 12,
    "title": "Problemas con Instagram",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1168,7 +1071,7 @@
    }
   },
   {
-   "id": 14,
+   "id": 13,
    "title": "Cuentas leídas por primera vez",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1264,7 +1167,7 @@
    }
   },
   {
-   "id": 15,
+   "id": 14,
    "title": "Cuentas en cola que parecen salas o promotoras",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1360,7 +1263,7 @@
    }
   },
   {
-   "id": 16,
+   "id": 15,
    "type": "row",
    "title": "La red",
    "collapsed": false,
@@ -1373,7 +1276,7 @@
    }
   },
   {
-   "id": 17,
+   "id": 16,
    "title": "Organizaciones en el directorio",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1489,7 +1392,7 @@
    }
   },
   {
-   "id": 18,
+   "id": 17,
    "title": "Organizaciones nuevas en el directorio",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1585,7 +1488,7 @@
    }
   },
   {
-   "id": 19,
+   "id": 18,
    "type": "row",
    "title": "Tiempos",
    "collapsed": false,
@@ -1598,7 +1501,7 @@
    }
   },
   {
-   "id": 20,
+   "id": 19,
    "title": "Actualización diaria, de principio a publicada",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1694,7 +1597,7 @@
    }
   },
   {
-   "id": 21,
+   "id": 20,
    "title": "En qué se va el tiempo",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2051,7 +1954,7 @@
    }
   },
   {
-   "id": 22,
+   "id": 21,
    "title": "Despliegue en GitHub",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2186,7 +2089,7 @@
    }
   },
   {
-   "id": 23,
+   "id": 22,
    "title": "Pasos que fallaron",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2282,7 +2185,7 @@
    }
   },
   {
-   "id": 24,
+   "id": 23,
    "type": "row",
    "title": "Claude y calidad",
    "collapsed": false,
@@ -2295,7 +2198,7 @@
    }
   },
   {
-   "id": 25,
+   "id": 24,
    "title": "Llamadas a Claude",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2391,7 +2294,7 @@
    }
   },
   {
-   "id": 26,
+   "id": 25,
    "title": "Tokens de Claude",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2507,7 +2410,7 @@
    }
   },
   {
-   "id": 27,
+   "id": 26,
    "title": "Correcciones antes de publicar",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2623,7 +2526,7 @@
    }
   },
   {
-   "id": 28,
+   "id": 27,
    "title": "Tamaño de la base de datos",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",

@@ -60,12 +60,12 @@ def test_run_length_and_requests_from_the_log(con, tmp_path):
     assert (r["run_hours"], r["ig_api"], r["ig_anon"]) == (5.5, 1, 2)
 
 
-def test_coverage_and_sources(con):
+def test_upcoming_by_source(con):
     event(con, "a", "2099-01-01", sources='[{"type": "cc"}, {"type": "ig"}]')
     event(con, "b", "2099-01-01", sources='[{"type": "cc"}]')
     metrics.snapshot(con)
     r = row(con)
-    assert (r["upcoming"], r["upcoming_cc"], r["upcoming_ig"], r["cc_coverage"]) == (2, 2, 1, 50)
+    assert (r["upcoming"], r["upcoming_cc"], r["upcoming_ig"]) == (2, 2, 1)
 
 
 def test_deploys_skip_the_cancelled_ones(con):

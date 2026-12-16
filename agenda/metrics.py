@@ -146,15 +146,11 @@ def snapshot(con, day: str | None = None, est: bool = False) -> None:
     save("upcoming", q(f"SELECT COUNT(*) {up}", day))
     save("with_image", q(f"SELECT COUNT(*) {up} AND COALESCE(image_url,'')<>''", day))
     save("core", q(f"SELECT COUNT(*) {up} AND fit=3", day))
-    by, also = Counter(), 0
+    by = Counter()
     for (sources,) in con.execute(f"SELECT sources {up}", (day,)):
-        types = {x.get("type") for x in json.loads(sources or "[]")} - {None}
-        by.update(types)
-        also += "cc" in types and len(types) > 1  # as orgs.cc_coverage
+        by.update({x.get("type") for x in json.loads(sources or "[]")} - {None})
     for src, n in by.items():
         save(f"upcoming_{src}", n)
-    if by["cc"]:
-        save("cc_coverage", round(100 * also / by["cc"], 1))
     for status, n in con.execute("SELECT status, COUNT(*) FROM accounts GROUP BY 1").fetchall():
         save(f"accounts_{status}", n)
     save("queue", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND priority>=2"))
