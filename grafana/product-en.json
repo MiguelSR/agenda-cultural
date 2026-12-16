@@ -1,0 +1,1327 @@
+{
+ "__inputs": [
+  {
+   "name": "DS_INFINITY",
+   "label": "Infinity",
+   "type": "datasource",
+   "pluginId": "yesoreyeram-infinity-datasource",
+   "pluginName": "Infinity"
+  }
+ ],
+ "__requires": [
+  {
+   "type": "datasource",
+   "id": "yesoreyeram-infinity-datasource",
+   "name": "Infinity",
+   "version": "2.0.0"
+  }
+ ],
+ "uid": "agenda-product-en",
+ "title": "Agenda underground · product",
+ "tags": [
+  "agenda"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": true,
+ "refresh": "",
+ "time": {
+  "from": "now-30d",
+  "to": "now"
+ },
+ "links": [
+  {
+   "type": "link",
+   "title": "Technical",
+   "url": "/d/agenda-technical-en",
+   "icon": "dashboard",
+   "targetBlank": false,
+   "keepTime": true,
+   "tags": [],
+   "asDropdown": false,
+   "includeVars": false,
+   "tooltip": ""
+  }
+ ],
+ "templating": {
+  "list": []
+ },
+ "annotations": {
+  "list": []
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "row",
+   "title": "Right now",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 2,
+   "title": "Upcoming shows",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 8,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "upcoming",
+       "text": "Shows",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 3,
+   "title": "New on the last day",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 1,
+    "w": 8,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "new_events",
+       "text": "New",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 4,
+   "title": "In the directory",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 1,
+    "w": 8,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "directory",
+       "text": "Organisations",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 5,
+   "type": "row",
+   "title": "Shows",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 6,
+   "title": "New shows each day, by source",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "new_ig",
+       "text": "Instagram",
+       "type": "number"
+      },
+      {
+       "selector": "new_web",
+       "text": "Websites, press and union25",
+       "type": "number"
+      },
+      {
+       "selector": "new_cc",
+       "text": "conciertos.club",
+       "type": "number"
+      },
+      {
+       "selector": "new_radar",
+       "text": "Radar",
+       "type": "number"
+      },
+      {
+       "selector": "new_aviso",
+       "text": "Tips",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 1,
+      "fillOpacity": 80,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Instagram"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Websites, press and union25"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "conciertos.club"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffc233"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Radar"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3ecf8e"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tips"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff7a45"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "title": "Upcoming shows on the site",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 6,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "upcoming",
+       "text": "All",
+       "type": "number"
+      },
+      {
+       "selector": "with_image",
+       "text": "With a poster",
+       "type": "number"
+      },
+      {
+       "selector": "core",
+       "text": "Core scene",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "All"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "With a poster"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Core scene"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffc233"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "title": "Upcoming shows by source",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "upcoming_ig",
+       "text": "Instagram",
+       "type": "number"
+      },
+      {
+       "selector": "upcoming_web",
+       "text": "Websites, press and union25",
+       "type": "number"
+      },
+      {
+       "selector": "upcoming_cc",
+       "text": "conciertos.club",
+       "type": "number"
+      },
+      {
+       "selector": "upcoming_radar",
+       "text": "Radar",
+       "type": "number"
+      },
+      {
+       "selector": "upcoming_aviso",
+       "text": "Tips",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "A show found in several sources counts in each.",
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Instagram"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Websites, press and union25"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "conciertos.club"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffc233"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Radar"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3ecf8e"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tips"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff7a45"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "type": "row",
+   "title": "By style",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 10,
+   "title": "All upcoming shows, by style",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 23,
+    "w": 12,
+    "h": 12
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "styles",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name_en",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Shows",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "A show of two styles counts in both.",
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 11,
+   "title": "New in the last 7 days, by style",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 23,
+    "w": 12,
+    "h": 12
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "styles_new",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name_en",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Shows",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "A show of two styles counts in both.",
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 12,
+   "type": "row",
+   "title": "By province",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 35,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 13,
+   "title": "All upcoming shows, by province",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 36,
+    "w": 12,
+    "h": 32
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "provinces",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name_en",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Shows",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 14,
+   "title": "New in the last 7 days, by province",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 36,
+    "w": 12,
+    "h": 32
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "provinces_new",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name_en",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Shows",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 15,
+   "type": "row",
+   "title": "The network",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 68,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 16,
+   "title": "Organisations in the directory",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 69,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "directory",
+       "text": "Directory",
+       "type": "number"
+      },
+      {
+       "selector": "sites_read",
+       "text": "Websites we read",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Directory"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Websites we read"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "title": "New organisations in the directory",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 69,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "new_directory",
+       "text": "New",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 1,
+      "fillOpacity": 80,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "New"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

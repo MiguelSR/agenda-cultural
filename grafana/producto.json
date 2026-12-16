@@ -340,7 +340,7 @@
       },
       {
        "selector": "new_aviso",
-       "text": "Tus avisos",
+       "text": "Avisos directos",
        "type": "number"
       }
      ]
@@ -442,7 +442,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Tus avisos"
+       "options": "Avisos directos"
       },
       "properties": [
        {
@@ -652,7 +652,7 @@
       },
       {
        "selector": "upcoming_aviso",
-       "text": "Tus avisos",
+       "text": "Avisos directos",
        "type": "number"
       }
      ]
@@ -755,7 +755,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Tus avisos"
+       "options": "Avisos directos"
       },
       "properties": [
        {

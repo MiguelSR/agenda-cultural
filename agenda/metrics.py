@@ -165,6 +165,10 @@ def _by_day(con, sql: str) -> dict:
 
 
 NEW_DAYS = 7
+# as the site's English version (STYLE_EN in the template); provinces keep their names
+STYLE_EN = {"Indie / Alternativo": "Indie / Alternative", "Electrónica / Experimental": "Electronic / Experimental",
+            "Folk / Cantautor": "Folk / Singer-songwriter", "Otros": "Other", "Sin estilo": "No style",
+            "Sin provincia": "No province"}
 
 
 def spread(con) -> dict[str, list]:
@@ -180,7 +184,7 @@ def spread(con) -> dict[str, list]:
         for which in ("", "_new") if key in new else ("",):
             n["styles" + which].update(set(styles))
             n["provinces" + which][province or "Sin provincia"] += 1
-    return {k: [{"name": a, "shows": b} for a, b in sorted(c.items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}
+    return {k: [{"name": a, "name_en": STYLE_EN.get(a, a), "shows": b} for a, b in sorted(c.items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}
 
 
 def export(con) -> dict:

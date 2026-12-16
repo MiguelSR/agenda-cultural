@@ -97,6 +97,9 @@ def test_shows_by_style_and_province_all_and_new(con):
     metrics.note_new(con, metrics.today())
     event(con, "bare", "2099-01-03")
     d = metrics.export(con)
+    assert d["styles"][-1]["name_en"] == "No style"
+    for x in [x for k in ("styles", "styles_new", "provinces", "provinces_new") for x in d[k]]:
+        x.pop("name_en")
     assert d["styles"] == [{"name": "Metal", "shows": 2}, {"name": "Punk", "shows": 1}, {"name": "Sin estilo", "shows": 1}]
     assert [x["name"] for x in d["styles_new"]] == ["Metal", "Punk"]
     assert d["provinces"] == [{"name": "Granada", "shows": 2}, {"name": "Sin provincia", "shows": 1}]

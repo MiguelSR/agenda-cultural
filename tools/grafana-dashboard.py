@@ -1,5 +1,5 @@
-"""Writes grafana/producto.json and grafana/tecnico.json, the owner's two dashboards, from the lists of panels
-below. They read metrics.json (agenda/metrics.py) through the Infinity data source.
+"""Writes grafana/*.json, the owner's two dashboards (product and technical) in Spanish and English, from the
+lists of panels below. They read metrics.json (agenda/metrics.py) through the Infinity data source.
     python tools/grafana-dashboard.py          write the files
     python tools/grafana-dashboard.py setup    (the owner, in a terminal) save the address and token of their Grafana
     python tools/grafana-dashboard.py push     write them, put them in that Grafana and ask every panel for its data
@@ -24,7 +24,7 @@ STEPS = {"instagram": "Instagram", "descubrimiento": "Descubrimiento", "extracci
          "conciertos_club": "conciertos.club", "duplicados": "Duplicados", "revision": "Revisión",
          "carteles": "Carteles", "clasificacion": "Clasificación", "web": "Generar la web"}
 SOURCES = {"ig": "Instagram", "web": "Webs, prensa y union25", "cc": "conciertos.club", "radar": "Radar",
-           "aviso": "Tus avisos"}
+           "aviso": "Avisos directos"}
 
 # A fixed colour per series: Grafana's own palette gave the first two the same green.
 COLORS = ["#ff4aa5", "#5b9bff", "#ffc233", "#3ecf8e", "#ff7a45", "#b48cff", "#35c9d6", "#f25f5c", "#c6d84a", "#8a94b8",
@@ -80,21 +80,68 @@ TECHNICAL = [
     ("Correcciones antes de publicar", {"corrections": "Revisión", "dupes": "Duplicados juntados"}, {"stack": True}),
     ("Tamaño de la base de datos", {"db_mb": "MB"}, {"kind": "line", "unit": "decmbytes"}),
 ]
-BOARDS = {"producto": ("agenda-underground", "Agenda underground · producto", PRODUCT),
-          "tecnico": ("agenda-tecnico", "Agenda underground · técnico", TECHNICAL)}
+BOARDS = {  # file: (uid, title, panels, language); the English ones are translated with EN
+    "producto": ("agenda-underground", "Agenda underground · producto", PRODUCT, "es"),
+    "tecnico": ("agenda-tecnico", "Agenda underground · técnico", TECHNICAL, "es"),
+    "product-en": ("agenda-product-en", "Agenda underground · product", PRODUCT, "en"),
+    "technical-en": ("agenda-technical-en", "Agenda underground · technical", TECHNICAL, "en")}
+EN = {
+    "Ahora mismo": "Right now", "Conciertos próximos": "Upcoming shows", "Conciertos": "Shows",
+    "Nuevos el último día": "New on the last day", "Nuevos": "New", "En el directorio": "In the directory",
+    "Organizaciones": "Organisations", "Conciertos nuevos cada día, por fuente": "New shows each day, by source",
+    "Webs, prensa y union25": "Websites, press and union25", "Avisos directos": "Tips",
+    "Conciertos próximos en la web": "Upcoming shows on the site", "Todos": "All", "Con cartel": "With a poster",
+    "De la escena": "Core scene", "Conciertos próximos por fuente": "Upcoming shows by source",
+    "Un concierto que está en varias fuentes cuenta en cada una.": "A show found in several sources counts in each.",
+    "Por estilo": "By style", "Todos los próximos, por estilo": "All upcoming shows, by style",
+    "Un concierto de dos estilos cuenta en los dos.": "A show of two styles counts in both.",
+    "Nuevos en los últimos 7 días, por estilo": "New in the last 7 days, by style", "Por provincia": "By province",
+    "Todos los próximos, por provincia": "All upcoming shows, by province",
+    "Nuevos en los últimos 7 días, por provincia": "New in the last 7 days, by province", "La red": "The network",
+    "Organizaciones en el directorio": "Organisations in the directory", "Directorio": "Directory",
+    "Webs que leemos": "Websites we read", "Organizaciones nuevas en el directorio": "New organisations in the directory",
+    "Nuevas": "New", "Última actualización diaria": "Last daily update", "Horas": "Hours",
+    "Último despliegue": "Last deploy", "Minutos": "Minutes", "Cuentas en cola": "Accounts waiting",
+    "En cola": "Waiting", "Tiempos": "Times",
+    "Actualización diaria, de principio a publicada": "Daily update, from start to published",
+    "En qué se va el tiempo": "Where the time goes",
+    "Minutos de cada paso. Desde el 17 de diciembre.": "Minutes of each step. Since 17 December.",
+    "Despliegue en GitHub": "Deploy on GitHub", "Datos": "Data", "Código": "Code", "Madrugada": "Nightly",
+    "Pasos que fallaron": "Steps that failed", "Fallos": "Failures", "Peticiones a Instagram": "Requests to Instagram",
+    "Por la API": "Through the API", "Sin cuenta": "Without an account",
+    "Hasta el 16 de diciembre, estimadas con los registros: solo cuentan las que salieron bien.":
+        "Until 16 December, estimated from the logs: only the ones that worked count.",
+    "Problemas con Instagram": "Trouble with Instagram", "Muros de login": "Login walls",
+    "Errores de la API": "API errors", "Cuentas leídas por primera vez": "Accounts read for the first time",
+    "Cuentas": "Accounts", "Cuentas en cola que parecen salas o promotoras": "Accounts waiting that look like venues or promoters",
+    "Claude y calidad": "Claude and quality", "Llamadas a Claude": "Calls to Claude", "Llamadas": "Calls",
+    "Tokens de Claude": "Claude tokens", "Entrada": "Input", "Salida": "Output",
+    "Correcciones antes de publicar": "Corrections before publishing", "Revisión": "Review",
+    "Duplicados juntados": "Duplicates joined", "Tamaño de la base de datos": "Size of the database",
+    "Descubrimiento": "Discovery", "Extracción": "Extraction", "Red": "Network", "Webs": "Websites", "Prensa": "Press",
+    "Entradas": "Tickets", "Duplicados": "Duplicates", "Carteles": "Posters", "Clasificación": "Classification",
+    "Generar la web": "Building the site"}
+SAME = {"Instagram", "Radar", "conciertos.club", "union25", "MB"}
 
 
-def target(cols: dict, root: str) -> dict:
-    first = ({"selector": "name", "text": "Nombre", "type": "string"} if root not in ("days", "deploys") else
+def english(panels: list) -> list:
+    tr = lambda t: t if t in SAME else EN[t]  # a text without translation stops here
+    return [tr(it) if isinstance(it, str) else
+            (tr(it[0]), {k: tr(v) for k, v in it[1].items()},
+             {k: tr(v) if k == "help" else v for k, v in it[2].items()}) for it in panels]
+
+
+def target(cols: dict, root: str, lang: str) -> dict:
+    first = ({"selector": "name_en" if lang == "en" else "name", "text": "Nombre", "type": "string"} if root not in ("days", "deploys") else
              {"selector": "at" if root == "deploys" else "day", "text": "Fecha", "type": "timestamp"})
     return {"refId": "A", "datasource": DS, "type": "json", "source": "url", "format": "table", "parser": "backend",
             "url": URL, "url_options": {"method": "GET", "data": ""}, "root_selector": root, "filters": [],
             "columns": [first] + [{"selector": k, "text": v, "type": "number"} for k, v in cols.items()]}
 
 
-def panel(i: int, title: str, cols: dict, o: dict, pos: dict) -> dict:
+def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict:
     kind = o.get("kind", "bars")
-    p = {"id": i, "title": title, "datasource": DS, "gridPos": pos, "targets": [target(cols, o.get("root", "days"))]}
+    p = {"id": i, "title": title, "datasource": DS, "gridPos": pos, "targets": [target(cols, o.get("root", "days"), lang)]}
     if o.get("help"):
         p["description"] = o["help"]
     field = {"unit": o.get("unit", "none"), "color": {"mode": "palette-classic"}}
@@ -125,8 +172,11 @@ def panel(i: int, title: str, cols: dict, o: dict, pos: dict) -> dict:
     return p
 
 
-def build(name: str) -> dict:
-    uid, title_, panels = BOARDS[name]
+def build(name: str, public: dict | None = None) -> dict:
+    """`public`: the address of each dashboard anyone can open; the button to the other one goes there."""
+    uid, title_, panels, lang = BOARDS[name]
+    if lang == "en":
+        panels = english(panels)
     out, x, y, h = [], 0, 0, 0
     for i, it in enumerate(panels, 1):
         if isinstance(it, str):
@@ -140,7 +190,7 @@ def build(name: str) -> dict:
         if x + w > 24:
             x, y = 0, y + h
         h = ph
-        out.append(panel(i, title, cols, o, {"x": x, "y": y, "w": w, "h": h}))
+        out.append(panel(i, title, cols, o, {"x": x, "y": y, "w": w, "h": h}, lang))
         x += w
     return {
         "__inputs": [{"name": "DS_INFINITY", "label": "Infinity", "type": "datasource",
@@ -149,9 +199,9 @@ def build(name: str) -> dict:
         "uid": uid, "title": title_, "tags": ["agenda"], "timezone": "utc",
         "schemaVersion": 39, "version": 1, "editable": True, "refresh": "", "time": {"from": "now-30d", "to": "now"},
         # a button to the other one
-        "links": [{"type": "link", "title": BOARDS[k][1].split(" · ")[1].capitalize(), "url": f"/d/{BOARDS[k][0]}",
+        "links": [{"type": "link", "title": BOARDS[k][1].split(" · ")[1].capitalize(), "url": (public or {}).get(k) or f"/d/{BOARDS[k][0]}",
                    "icon": "dashboard", "targetBlank": False, "keepTime": True, "tags": [], "asDropdown": False,
-                   "includeVars": False, "tooltip": ""} for k in BOARDS if k != name],
+                   "includeVars": False, "tooltip": ""} for k in BOARDS if k != name and BOARDS[k][3] == lang],
         "templating": {"list": []}, "annotations": {"list": []}, "panels": out}
 
 
@@ -201,13 +251,22 @@ def push() -> None:
     if not CONF.exists():
         raise SystemExit("Falta la configuración: python tools/grafana-dashboard.py setup")
     conf = json.loads(CONF.read_text())
-    uid = source_uid(conf)
+    uid, public = source_uid(conf), public_urls(conf)
     for name in BOARDS:
-        push_one(conf, name, uid)
+        push_one(conf, name, uid, public)
+        print("  para todo el mundo:", public.get(name) or "no (Share → Share externally, en Grafana)")
 
 
-def push_one(conf: dict, name: str, uid: str) -> None:
-    board = json.loads(json.dumps(build(name)).replace("${DS_INFINITY}", uid))
+def public_urls(conf: dict) -> dict[str, str]:
+    """The dashboards the owner has shared with everybody (only an admin can share them: the token can't)."""
+    by_uid = {v[0]: k for k, v in BOARDS.items()}
+    return {by_uid[d["dashboardUid"]]: f"{conf['url']}/public-dashboards/{d['accessToken']}"
+            for d in call(conf, "/api/dashboards/public-dashboards?perpage=100").get("publicDashboards") or []
+            if d.get("isEnabled") and d.get("dashboardUid") in by_uid}
+
+
+def push_one(conf: dict, name: str, uid: str, public: dict) -> None:
+    board = json.loads(json.dumps(build(name, public)).replace("${DS_INFINITY}", uid))
     del board["__inputs"], board["__requires"]
     r = call(conf, "/api/dashboards/db", {"dashboard": board, "overwrite": True, "message": "tools/grafana-dashboard.py"})
     print("panel:", conf["url"] + r["url"])
