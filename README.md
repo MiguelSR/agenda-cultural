@@ -59,7 +59,10 @@ site or in the Spanish messages.
 ### The short version
 
 1. A name turns up: somebody @mentions it on Instagram, a website names it, or a show takes place there.
-2. If it passes a minimum, it becomes an **organisation**.
+2. It becomes an **organisation** when, depending on how it turned up:
+   - *mentioned on Instagram*: we have read its account and it is a venue, promoter, collective, festival or media, not a band or a person;
+   - *named on a website as the organiser of a show*: at once;
+   - *a place where shows happen*: it has had 2 shows with fit 2 or 3, or 1 with fit 3, or has 2 upcoming shows on the site.
 3. Claude gives it a **fit** from 0 to 3. With 2 or 3 it is in the **directory**.
 4. If it has an Instagram account or a website we can read, it becomes a **source we read**: we go back to it regularly.
 5. What it publishes becomes **shows**. Those with fit 1 to 3 are on the site.
@@ -155,8 +158,8 @@ upcoming shows first. A website is accepted if it loads, `robots.txt` lets us re
 - **An organisation is in the directory but has no shows. Why?** It has none upcoming, we can't read its website or account, or it
   only announces them in stories, which we can't see. Its entry says what is read and when.
 - **I added a venue and its shows don't appear.** Its account or website has to be read first: usually the next daily run.
-- **A venue has had shows on the site for a while and isn't in the directory.** It hasn't reached the minimum above, it is waiting
-  for its fit, or its fit is 0 or 1.
+- **A venue has had shows on the site for a while and isn't in the directory.** It has too few shows to become an
+  organisation (see the table above), it is waiting for its fit, or its fit is 0 or 1.
 - **What counts as a new show in the figures?** A show on the site, counted once, on the day it came in and for the source that
   brought it first. Duplicates joined later stop counting.
 
