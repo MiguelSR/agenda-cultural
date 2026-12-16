@@ -415,7 +415,11 @@ drops such sentences on insert and in `build` (89 cleaned), directory notes too.
 shows agree on (two at least; one listing alone gave Malú 'indie'), then Claude (Sonnet) once per bill (`bill_styles`), only from
 the show's words or from a band it really knows; "unknown" stays as it was and is asked again after 60 days. A "DJ session" alone
 is not electronica. `build` repeats both with code only (`styles.apply`). First run: 540 got one. Of the 1,451 left, ~760 unknown,
-~430 are music our 13 styles lack (classical 185, pop 93, reggae/ska 52, latin 50…; `bill_styles.other`) and ~260 aren't concerts.
+~430 were music our 13 styles lacked and ~260 aren't concerts.
+**Four more styles** (owner, same day: "Sip!"): Pop, Reggae / Ska, Latina, Clásica, 17 in all; urbana and trap stay in Hip-hop. Claude's
+earlier answers become them by code (`styles.WAS_OTHER`); conciertos.club's and union25's categories map to them.
+Theatre, comedy, talks and workshops in the agenda stay for now (owner: "si vemos q va pesando demasiado lo mandamos a la mierda"), and
+so does God Save the Queen, a Queen tribute ("no los vetes").
 
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code
@@ -597,7 +601,8 @@ a show whose venue or headliner is corrected may count again. Days before 2026-1
 are estimates). Two dashboards, product and technical (owner, same day), the first with
 shows by style and by province, all upcoming and new in 7 days (`metrics.spread`); each also in English (`EN` in the tool; owner, same day). The owner shares
 them with everybody as they are, Instagram's requests included; only a Grafana admin can (the token is an Editor), from Share → Share externally. Done that
-day; the about page links them in the reader's language. Deleting a dashboard or its sharing changes its public address. They are generated: edit `tools/grafana-dashboard.py` and run it with
+day; the about page links them in the reader's language and says why: the site updates itself, isn't after money, hides nothing
+(owner's idea); it links the repo too. Deleting a dashboard or its sharing changes its public address. They are generated: edit `tools/grafana-dashboard.py` and run it with
 `push`, which puts them in the owner's Grafana and checks every panel gets data. Its address and a service account's token (Editor) are
 typed by the owner with `setup` and kept in `data/grafana/config.json` (0600), never printed or committed (owner, same day: "no puedo
 pasarte un token y tú lo haces?").

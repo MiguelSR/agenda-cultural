@@ -41,7 +41,7 @@ SUB: dict[str, tuple[str, str, str]] = {
     "anarcopunk": ("anarcopunk", "punk", r"\banarco[ -]?punk\b"),
     "skate-punk": ("skate punk", "punk", r"\bskate ?punk\b|\bmelodic hardcore\b|\bhardcore melodico\b"),
     "pop-punk": ("pop punk", "punk", r"\bpop[ -]?punk\b"),
-    "ska": ("ska", "otros", r"\bska\b"),
+    "ska": ("ska", "reggae", r"\bska\b"),
     "hardcore-punk": ("hardcore punk", "hardcore", r"\bhardcore punk\b|\bhc ?punk\b|\bnyhc\b|\bbeatdown\b|\byouth crew\b"),
     "screamo": ("screamo", "emo", r"\bscreamo\b|\bskramz\b"),
     "post-hardcore": ("post-hardcore", "emo", r"\bpost[ -]?hardcore\b"),
@@ -91,8 +91,8 @@ SUB: dict[str, tuple[str, str, str]] = {
     "boom-bap": ("boom bap", "hiphop", r"\bboom ?bap\b"),
     "freestyle": ("freestyle", "hiphop", r"\bfreestyle\b|\bbatalla de gallos\b"),
     # others
-    "reggae": ("reggae", "otros", r"\breggae\b|\broots\b(?= reggae)|\bdub\b"),
-    "cumbia": ("cumbia", "otros", r"\bcumbia\b"),
+    "reggae": ("reggae", "reggae", r"\breggae\b|\broots\b(?= reggae)|\bdub\b"),
+    "cumbia": ("cumbia", "latina", r"\bcumbia\b"),
     "afrobeat": ("afrobeat", "otros", r"\bafro ?beat\b"),
     "rumba": ("rumba", "flamenco", r"\brumba\b"),
 }

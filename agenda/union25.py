@@ -33,11 +33,12 @@ STYLE = [
     (r"metal|heavy|hard.?rock", ["metal"], 2),
     (r"hardcore", ["hardcore", "punk"], 2),
     (r"punk|post.?punk", ["punk"], 2),
-    (r"ska", ["punk"], 2),
+    (r"\bska\b|reggae(?!t)", ["reggae"], 2),
     (r"garage|rock and roll|rock&roll|rockabilly", ["rock"], 2),
     (r"experimental|noise", ["electronica"], 2),
     (r"tributo|versiones", ["otros"], 0),
-    (r"trap|reggaet|urbana|latin", ["hiphop"], 1),
+    (r"trap|reggaet|urban[ao]", ["hiphop"], 1),
+    (r"latin|salsa|cumbia", ["latina"], 1),
     (r"hip.?hop|rap", ["hiphop"], 1),
     (r"electr|techno|house|dj", ["electronica"], 1),
     (r"jazz|blues|soul|funk|swing", ["jazz"], 1),
@@ -45,7 +46,8 @@ STYLE = [
     (r"folk|cantautor|tradicional|country|americana", ["folk"], 1),
     (r"indie|alternativ|pop.?rock|rock", ["indie", "rock"], 1),
     (r"musical", ["otros"], 0),
-    (r"pop|ligera|cl[aá]sica|l[ií]rica|orquesta", ["otros"], 1),
+    (r"cl[aá]sica|l[ií]rica|[oó]pera|orquesta", ["clasica"], 1),
+    (r"pop|ligera", ["pop"], 1),
 ]
 
 

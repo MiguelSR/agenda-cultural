@@ -167,7 +167,7 @@ def _by_day(con, sql: str) -> dict:
 NEW_DAYS = 7
 # as the site's English version (STYLE_EN in the template); provinces keep their names
 STYLE_EN = {"Indie / Alternativo": "Indie / Alternative", "Electrónica / Experimental": "Electronic / Experimental",
-            "Folk / Cantautor": "Folk / Singer-songwriter", "Otros": "Other", "Sin estilo": "No style",
+            "Folk / Cantautor": "Folk / Singer-songwriter", "Otros": "Other", "Latina": "Latin", "Clásica": "Classical", "Sin estilo": "No style",
             "Sin provincia": "No province"}
 
 

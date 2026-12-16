@@ -572,6 +572,7 @@ def test_about_links_the_public_dashboards_in_the_readers_language(site, page):
     p.click("#aboutTop")
     assert "Las cifras, a la vista" in p.locator("#aboutText").inner_text()
     es = links()
+    assert p.locator('#aboutText a[href="https://github.com/MiguelSR/agenda-cultural"]').count() == 1  # why: all in the open
     p.evaluate("localStorage.setItem('agenda.lang', JSON.stringify('en'))")
     p.reload()
     if not p.locator("#aboutText").is_visible():

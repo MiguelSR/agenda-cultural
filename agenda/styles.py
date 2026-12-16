@@ -4,7 +4,8 @@ nobody filtering by style found them).
 First with code: the style of the same band's other shows, when at least two agree. The rest are asked to Claude in
 batches, one question per bill: from the show's own words, or from what it knows of the band; saying it doesn't know
 is a good answer, and the show stays in 'Otros'. Each bill is asked once (`bill_styles`), the unknown ones again after
-RETRY_DAYS. What isn't in our styles (pop, reggae, classical…) is kept in `other`, to see what the list lacks.
+RETRY_DAYS. What isn't in our styles is kept in `other`, to see what the list lacks: pop, reggae, latina and clasica
+entered it that way.
 """
 from __future__ import annotations
 
@@ -17,17 +18,18 @@ from .config import STYLES
 
 BATCH, MAX_CALLS, RETRY_DAYS = 40, 15, 60
 OURS = [s for s in STYLES if s != "otros"]
-OTHER = ["pop", "urbana", "reggae_ska", "latina", "clasica", "otra_musica", "no_concierto", "ninguno"]
+OTHER = ["otra_musica", "no_concierto", "ninguno"]
+# Answers from before pop, reggae, latina and clasica were styles of ours (owner, 2026-12-16)
+WAS_OTHER = {"pop": "pop", "reggae_ska": "reggae", "latina": "latina", "clasica": "clasica", "urbana": "hiphop"}
 PROMPT = """Concerts of a Spanish agenda that have no music style. For each one give its style, from:
 {styles}
 
 - styles: 1 or 2 of those keys, the main ones of the headliner (of the bill, if it is one scene). Broad fits are fine:
   garage, rock and roll, stoner, classic or psychedelic rock → rock; alternative, dream or indie pop → indie;
   singer-songwriter, folk, americana, traditional music → folk; blues, soul, funk, swing → jazz; techno, house, DJ of
-  electronic music, ambient → electronica; rap → hiphop; rumba, copla, flamenco fusion → flamenco.
-- other: when none of those fits, styles is [] and other says what it is: pop (mainstream pop), urbana (reggaeton, trap,
-  latin urban), reggae_ska, latina (salsa, cumbia, bolero…), clasica (classical, choirs, orchestras, soundtracks),
-  otra_musica, no_concierto (comedy, theatre, dance, talk, exhibition). Else "ninguno".
+  electronic music, ambient → electronica; rap, trap, reggaeton, latin urban → hiphop; mainstream pop → pop; reggae,
+  ska, rocksteady, dub → reggae; salsa, cumbia, bolero → latina; classical, opera, choirs, orchestras → clasica; rumba, copla, flamenco fusion → flamenco.
+- other: when none of those fits, styles is [] and other says what it is: otra_musica, no_concierto (comedy, theatre, dance, talk, exhibition). Else "ninguno".
 - basis: "text" when the title or text says or clearly shows it; "known" when you really know this band or artist (you
   could name a record or a song of theirs); "unknown" otherwise, with styles [] and other "ninguno".
 - A DJ or a "DJ session" alone is not electronica: they may play soul, punk or pop. Without the music named, "unknown".
@@ -95,7 +97,8 @@ def apply(con) -> int:
     """With code only, on every build: what the band's other shows or an earlier answer say."""
     ensure_schema(con)
     known = votes(con)
-    asked = {b: json.loads(s) for b, s in con.execute("SELECT bill, styles FROM bill_styles WHERE styles<>'[]'")}
+    asked = {b: json.loads(s) or [WAS_OTHER[o]] for b, s, o in con.execute("SELECT bill, styles, other FROM bill_styles")
+             if s != "[]" or o in WAS_OTHER}
     n = 0
     for r in pending(con):
         if got := by_band(r, known) or asked.get(bill(r)):

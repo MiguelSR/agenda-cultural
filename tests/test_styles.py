@@ -33,7 +33,7 @@ def test_claude_is_asked_once_per_bill_and_may_not_know(con, monkeypatch):
         shows = json.loads(prompt[prompt.index("[{"):])
         asked.append(len(shows))
         say = {"Pothamus": ("known", ["metal"], "ninguno"), "Los Sexys": ("unknown", ["rock"], "ninguno"),
-               "Concierto de órgano": ("text", [], "clasica")}
+               "Concierto de órgano": ("text", [], "no_concierto")}
         return {"shows": [dict(zip(("basis", "styles", "other"), say[s["title"]]), id=s["id"]) for s in shows]}
 
     monkeypatch.setattr(styles.llm, "ask", ask)
@@ -42,4 +42,29 @@ def test_claude_is_asked_once_per_bill_and_may_not_know(con, monkeypatch):
     assert asked == [3]
     assert genres(con, "a1") == genres(con, "a2") == ["metal"]
     assert genres(con, "b") == ["otros"]  # a guess it says it can't back isn't taken
-    assert dict(con.execute("SELECT bill, other FROM bill_styles"))["t:conciertodeorgano"] == "clasica"
+    assert dict(con.execute("SELECT bill, other FROM bill_styles"))["t:conciertodeorgano"] == "no_concierto"
+
+
+def test_answers_from_before_the_new_styles_are_used(con):
+    # owner, 2026-12-16: classical, pop, reggae/ska and latin, out of "Otros"; urbana with hip-hop
+    for key, other in (("Coral", "clasica"), ("Skatalà", "reggae_ska"), ("Trapero", "urbana"), ("Humorista", "no_concierto")):
+        event(con, key, [key], ["otros"])
+        styles.ensure_schema(con)
+        con.execute("INSERT INTO bill_styles VALUES (?,'[]',?,'text',0)", (styles.db._pkey(key), other))
+    styles.apply(con)
+    assert [genres(con, k) for k in ("Coral", "Skatalà", "Trapero", "Humorista")] == [
+        ["clasica"], ["reggae"], ["hiphop"], ["otros"]]
+
+
+def test_listing_categories_reach_the_new_styles():
+    from agenda import config, union25
+    assert [config.CC_STYLE[c][0] for c in ("Reggae/Ska", "Pop", "Música Latina", "Clásica")] == [
+        ["reggae"], ["pop"], ["latina"], ["clasica"]]
+    got = [union25.styles(c)[0] for c in ("Reggae", "Reggaeton", "Ska", "Latina", "Ópera", "Pop", "Pop-Rock", "Punk")]
+    assert got == [["reggae"], ["hiphop"], ["reggae"], ["latina"], ["clasica"], ["pop"], ["indie", "rock"], ["punk"]]
+
+
+def test_every_style_has_its_page_names():
+    from agenda import config, hubs
+    ours = set(config.STYLES) - {"otros"}
+    assert ours == set(hubs.STYLE_SLUG) == set(hubs.STYLE_TITLE) == set(hubs.STYLE_SHORT)

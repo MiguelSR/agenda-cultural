@@ -37,14 +37,16 @@ LIST_MAX = 150        # shows listed on a hub page
 
 STYLE_SLUG = {"metal": "metal", "hardcore": "hardcore", "punk": "punk", "postpunk": "post-punk",
               "emo": "emo", "indie": "indie", "rock": "rock", "flamenco": "flamenco", "jazz": "jazz",
-              "electronica": "electronica", "folk": "folk", "hiphop": "hip-hop"}
+              "electronica": "electronica", "folk": "folk", "hiphop": "hip-hop",
+              "pop": "pop", "reggae": "reggae-ska", "latina": "latina", "clasica": "clasica"}
 STYLE_TITLE = {"metal": "metal", "hardcore": "hardcore", "punk": "punk", "postpunk": "post-punk y noise",
                "emo": "emo y post-hardcore", "indie": "indie", "rock": "rock y garage", "flamenco": "flamenco",
                "jazz": "jazz y blues", "electronica": "electrónica", "folk": "folk y cantautor",
-               "hiphop": "hip hop"}
+               "hiphop": "hip hop", "pop": "pop", "reggae": "reggae y ska", "latina": "música latina",
+               "clasica": "música clásica"}
 STYLE_SHORT = {"metal": "metal", "hardcore": "hardcore", "punk": "punk", "postpunk": "post-punk", "emo": "emo",
                "indie": "indie", "rock": "rock", "flamenco": "flamenco", "jazz": "jazz", "electronica": "electrónica",
-               "folk": "folk", "hiphop": "hip hop"}
+               "folk": "folk", "hiphop": "hip hop", "pop": "pop", "reggae": "reggae", "latina": "latina", "clasica": "clásica"}
 KIND_ES = {"venue": "Sala", "promoter": "Promotora", "collective": "Colectivo / centro social",
            "festival": "Festival", "media": "Medio / agenda"}
 ORG_KINDS = ("promoter", "venue", "collective", "festival", "media")

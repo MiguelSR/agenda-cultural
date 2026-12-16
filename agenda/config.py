@@ -72,7 +72,11 @@ STYLES: dict[str, str] = {
     "jazz": "Jazz / Blues",
     "electronica": "Electrónica / Experimental",
     "folk": "Folk / Cantautor",
-    "hiphop": "Hip-hop",
+    "hiphop": "Hip-hop",      # and urbana: too few for one of its own (owner, 2026-12-16)
+    "pop": "Pop",             # these four since 2026-12-16: they were in "Otros"
+    "reggae": "Reggae / Ska",
+    "latina": "Latina",
+    "clasica": "Clásica",
     "otros": "Otros",
 }
 
@@ -85,8 +89,8 @@ CC_STYLE = {
     "Flamenco/Copla": (["flamenco"], 1), "Jazz/Swing": (["jazz"], 1), "Blues/RNB": (["jazz"], 1),
     "Electrónica": (["electronica"], 1), "Experimental": (["electronica"], 2),
     "Folk": (["folk"], 1), "Cantautores": (["folk"], 1), "Americana/Folk Rock/Country": (["folk", "rock"], 1),
-    "Mestizaje/Fusión": (["otros"], 1), "Reggae/Ska": (["otros"], 1), "Soul/Funk": (["jazz"], 1),
-    "Hip-Hop": (["hiphop"], 1), "Urbana/Reggaeton/Trap": (["hiphop"], 1), "Pop": (["otros"], 1),
-    "Música ligera": (["otros"], 1), "Versiones/Tributos": (["otros"], 0), "Música Latina": (["otros"], 1),
-    "Musicales/Teatro musical": (["otros"], 0), "Clásica": (["otros"], 1),
+    "Mestizaje/Fusión": (["otros"], 1), "Reggae/Ska": (["reggae"], 1), "Soul/Funk": (["jazz"], 1),
+    "Hip-Hop": (["hiphop"], 1), "Urbana/Reggaeton/Trap": (["hiphop"], 1), "Pop": (["pop"], 1),
+    "Música ligera": (["pop"], 1), "Versiones/Tributos": (["otros"], 0), "Música Latina": (["latina"], 1),
+    "Musicales/Teatro musical": (["otros"], 0), "Clásica": (["clasica"], 1),
 }
