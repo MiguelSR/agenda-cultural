@@ -103,6 +103,8 @@ def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]
         price_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(pw.group(1)))).strip() if pw else ""
         if price_text and not re.search(r"comprar", price_text, re.I):
             price = None
+        if re.search(r"comprar", price_text, re.I) and not re.search(r"\d", price_text):
+            price_text = ""  # the button's text (2026-12-16)
         buy = re.search(r'class="comprarentradas" href="([^"]+)"', li)
         from .tickets import clean
         date, _, hour = start.partition("T")
@@ -111,7 +113,7 @@ def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]
             "key": event_key(date, venue, (performers or bill)[0]), "date": date, "time": hour[:5] or None,
             "title": title, "artists": performers or bill, "venue": venue, "city": city,
             "province": province, "genres": genres, "price": f"{price} €" if price else (price_text or None), "fit": fit,
-            "description": style, "url": url, "tickets": (buy and clean(buy[1])) or "",  # no image: theirs isn't ours to show (owner, 2026-12-06)
+            "description": None, "url": url, "tickets": (buy and clean(buy[1])) or "",  # no image: theirs isn't ours to show (owner, 2026-12-06)
         })
         if venue and loc:
             venues[venue] = {"name": venue, "city": city, "cc_slug": loc.group(1).rsplit("/", 1)[-1]}

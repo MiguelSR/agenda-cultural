@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from . import llm
 from .config import STYLES
-from .db import upsert_event
+from .db import save_text, upsert_event
 from .events import RULES, _clean
 
 BATCH = 40
@@ -201,6 +201,7 @@ def read(con, v: dict, page: str, page_url: str, today: str, fetch, log=print) -
                     tk = clean(it.get("tickets") or "")
                     upsert_event(con, ev, {"type": "web", "url": it["url"] or page_url, "account": v["name"],
                                            **({"tickets": tk} if tk and _is_shop(tk) else {})})
+                    save_text(con, it["url"], f"{it['title']}\n{it['desc'] or ''}")
                     n_ev += 1
             con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)",
                         (key(it), v["name"], time.time(), int(bool(x and not x["skip"])), "[]"))

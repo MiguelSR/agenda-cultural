@@ -295,8 +295,8 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 }
 /* Network page. Series colours: validated set (light on white, dark on the dark panel). */
 :root { --s-ig: #2a78d6; --s-web: #eb6834; --s-list: #1baf7a; --s-seed: var(--ink); --s-pick: var(--muted); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s-ig: #3987e5; --s-web: #d95926; --s-list: #199e70; } }
-:root[data-theme="dark"] { --s-ig: #3987e5; --s-web: #d95926; --s-list: #199e70; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s-ig: #5bbcff; --s-web: #ff7a45; --s-list: #2fd39a; } }
+:root[data-theme="dark"] { --s-ig: #5bbcff; --s-web: #ff7a45; --s-list: #2fd39a; }
 .netintro { color: var(--muted); font-size: 14px; max-width: 70ch; margin: 16px 0 10px; }
 .netctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .netctl input[type=range] { flex: 1; min-width: 160px; accent-color: var(--ink); }
@@ -304,14 +304,27 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .netlegend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); margin: 8px 0; }
 .netlegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .netlegend i.ring { box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3px var(--ink); width: 8px; height: 8px; margin-right: 7px; }
+.netlegend .lines { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.netmap.picked circle.new { opacity: .2; }
+.netlegend button { all: unset; cursor: pointer; padding: 1px 8px; border: 1px solid var(--line); border-radius: 2px; }
+.netlegend button[aria-pressed="true"] { background: var(--chip); color: var(--ink); border-color: var(--muted); }
+.netlegend button:focus-visible { outline: 2px solid var(--accent); }
 .netlegend s { display: inline-block; width: 18px; border-top: 1.5px solid var(--muted); margin-right: 5px; vertical-align: 3px; }
 .netlegend s.m { border-top-style: dashed; } .netlegend s.e { border-top-style: dotted; border-top-width: 2px; }
-.netmap { position: relative; background: var(--panel); border: 1.5px solid var(--ink); border-radius: 3px; overflow: hidden; touch-action: none; }
-.netmap svg { display: block; width: 100%; height: auto; cursor: grab; user-select: none; }
+.netmap { position: relative; background: var(--panel); border: 1.5px solid var(--ink); border-radius: 3px; overflow: hidden; touch-action: pan-y; }
+.netmap.zoomed { touch-action: none; }  /* whole map: a finger scrolls the page; zoomed in, it moves the map */
+.netload { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+.netload[hidden] { display: none; }
+.nethint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: var(--ink); color: var(--bg); font-size: 13px; padding: 4px 12px; border-radius: 2px; pointer-events: none; white-space: nowrap; }
+.netmap svg { display: block; width: 100%; height: auto; min-height: 260px; cursor: grab; user-select: none; }
 .netmap svg.drag { cursor: grabbing; }
 .netmap .prov { fill: var(--bg); stroke: var(--line); stroke-width: .8; vector-effect: non-scaling-stroke; }
 .netmap .inset { fill: none; stroke: var(--line); vector-effect: non-scaling-stroke; }
-.netmap line { stroke: var(--muted); vector-effect: non-scaling-stroke; }
+.netmap line { stroke: var(--muted); vector-effect: non-scaling-stroke; display: none; pointer-events: none; }
+/* Lines only of the kinds switched on, or of the selected organisation (2026-12-16: all at once hid the dots) */
+.netmap.show-d line.d, .netmap.show-m line.m, .netmap.show-e line.e, .netmap line.on, .netmap line.hl { display: inline; }
+.netmap line.on { stroke: var(--ink); stroke-opacity: .75; }
+.netmap.picked circle.n:not(.near) { opacity: .3; }
 .netmap line.d { stroke-opacity: .55; stroke-width: 1; }
 .netmap line.m { stroke-opacity: .35; stroke-width: 1; stroke-dasharray: 3 3; }
 .netmap line.e { stroke-opacity: .4; stroke-width: 1.2; stroke-dasharray: 1 3; }
@@ -321,8 +334,8 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .netmap circle.n.minor { fill-opacity: .45; }
 .netmap circle.new { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: .7; pointer-events: none; }
 .netmap circle.n.sel { stroke: var(--ink); stroke-width: 3; }
-.netmap text { font-size: 10px; fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; pointer-events: none; }
-.netmap .gone { display: none; }
+.netmap text { fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: .28em; pointer-events: none; }
+.netmap .gone, .netmap line.gone { display: none !important; }
 .netmap text.maplbl { fill: var(--muted); font-size: 11px; stroke-width: 0; }
 .netzoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .netzoom button { font: inherit; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--ink); cursor: pointer; }
@@ -429,6 +442,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   </main>
 
   <main id="directory" hidden>
+    <p class="claim" id="dirIntro"><b data-i18n="dirIntro">¿Tienes un grupo y buscas dónde tocar? ¿Organizas conciertos y te falta sala?</b>
+      <span data-i18n="dirIntro2">Aquí están las salas, promotoras, colectivos, centros sociales y festivales de la escena en toda España, con su Instagram, su web y lo que programan. Elige tu provincia y escríbeles.</span></p>
     <div class="row" style="margin-top:12px">
       <button class="chip" data-kind="" aria-pressed="true" data-i18n="kindAll">Todas</button>
       <button class="chip" data-kind="promoter" aria-pressed="false" data-i18n="promoters">Promotoras</button>
@@ -450,7 +465,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     <p class="count" id="netStat"></p>
     <div class="netlegend" id="netLegend"></div>
     <div class="netmap" id="netMap">
-      <svg id="netSvg" role="img"></svg>
+      <svg id="netSvg" role="img" viewBox="0 0 1000 800"></svg>
+      <div class="netload" id="netLoad" role="status" data-i18n="netLoading">Cargando el mapa…</div>
+      <div class="nethint" id="netHint" hidden></div>
       <div class="netzoom"><button id="zIn" aria-label="+">+</button><button id="zOut" aria-label="−">−</button><button id="zReset">⟲</button></div>
       <div class="tip" id="netTip" hidden></div>
     </div>
@@ -539,24 +556,27 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
+      dirIntro: "¿Tienes un grupo y buscas dónde tocar? ¿Organizas conciertos y te falta sala?",
+      dirIntro2: "Aquí están las salas, promotoras, colectivos, centros sociales y festivales de la escena en toda España, con su Instagram, su web y lo que programan. Elige tu provincia y escríbeles.",
       dirEmpty: "Aún no hay nada en el directorio con estos filtros.", webOf: (a) => "web de " + a,
       read: "leída", emptyAgenda: "agenda sin eventos", webPending: "web: aún sin buscar", webWhy: (w) => "web: " + w,
       other: "English", otherShort: "EN", darkMode: "Modo noche", lightMode: "Modo día",
       net: "Red", growth: "Organizaciones en la red, por día", table: "Ver los datos en tabla",
-      netIntro: "Cómo ha ido creciendo la red de salas, promotoras, colectivos y festivales. Unas pocas semillas, elegidas a mano o por Claude; cada una lleva a otras: las que menciona en Instagram (a veces a través de un grupo), las que su web nombra como organizadoras, las salas donde tocan. Mueve la barra para verlo día a día; toca un punto para ver de dónde salió.",
+      netIntro: "Cómo ha ido creciendo la red de salas, promotoras, colectivos y festivales. Unas pocas semillas, elegidas a mano o por Claude; cada una lleva a otras: las que menciona en Instagram (a veces a través de un grupo), las que su web nombra como organizadoras, las salas donde tocan. Mueve la barra para verlo día a día; toca un punto para ver de dónde salió y con quién conecta.",
+      netLoading: "Cargando el mapa…", showLines: "Ver líneas de:", wheel: (mac) => `${mac ? "⌘" : "Ctrl"} + rueda para acercar`,
       play: "▶ Reproducir", pause: "❚❚ Pausa", netStat: (n, k) => `${n} organizaciones${k ? ` · ${k} nuevas ese día` : ""}`,
       gseed: "Semillas elegidas a mano", gpick: "Semillas elegidas por Claude", gig: "Instagram (menciones)", gweb: "Webs (organizadores)", glist: "Agendas y salas de eventos",
       ld: "descubrimiento", lm: "mención", le: "eventos compartidos", reset: "Ver todo",
-      entered: "entró el", via_seed: "Semilla: punto de partida elegido a mano.", via_pick: "Semilla elegida por Claude: una de las salas con más conciertos relevantes de Granada, Málaga y Madrid, para empezar a leer webs (30 nov).",
+      entered: "entró el", via_seed: "Semilla: punto de partida elegido a mano.", via_pick: "Semilla elegida por Claude: una de las salas con más conciertos de Granada, Málaga y Madrid.",
       via_ig: "Mencionada en Instagram por", via_web: "Nombrada como organizadora en la web de", via_list: "Con conciertos anunciados por",
       via_none: "Llegó desde las agendas generales (conciertos.club, radar.squat.net, prensa musical).", path: "Camino desde la semilla",
       day: "Día", total: "Total", netMissing: "No se pudo cargar la red.", through: "a través de", mentionedBy: "Mencionada por", mentions: "Menciona a",
       hostedBy: "Conciertos anunciados u organizados por", playsAt: "Anuncia u organiza conciertos en",
       namedBy: "Nombrada como organizadora en la web de", names: "Su web nombra como organizadora a", listing: "agenda",
-      explored: (d) => `Red explorada por última vez el ${d}. Crece una vez al día, cuando termina la ejecución diaria (varias horas); el «actualizado» de arriba puede ser más reciente porque solo refresca conciertos.club.`,
+      explored: (d) => `Última actualización de la red: ${d}. Crece una vez al día.`,
       log: "Bitácora: qué entró cada día", logNew: (n) => `${n} nueva${n === 1 ? "" : "s"}`,
       lseed: "semilla elegida a mano", lpick: "semilla elegida por Claude", lig: "mencionada por", lweb: "nombrada en la web de", llist: "con conciertos de", lnone: "desde las agendas generales",
-      logNote: "Las organizaciones que llegaron por Instagram tienen su fecha real desde el 27 nov. Las de webs y agendas se reconstruyeron el 30 nov, así que todas las anteriores aparecen ese día.",
+      logNote: "Las fechas anteriores al 30 de noviembre son aproximadas.",
     },
     en: {
       dir: "Directory", provinces: "Provinces", province: "Province", search: "Search band, venue, city…",
@@ -612,24 +632,27 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
+      dirIntro: "In a band and looking for somewhere to play? Putting on a show and need a venue?",
+      dirIntro2: "Here are the scene's venues, promoters, collectives, social centres and festivals all over Spain, with their Instagram, website and upcoming events. Pick your province and write to them.",
       dirEmpty: "Nothing in the directory with these filters yet.", webOf: (a) => a + " website",
       read: "read", emptyAgenda: "agenda with no events", webPending: "website: not looked for yet", webWhy: (w) => "website: " + w,
       other: "Español", otherShort: "ES", darkMode: "Dark mode", lightMode: "Light mode",
       net: "Network", growth: "Organisations in the network, by day", table: "Show the data as a table",
-      netIntro: "How the network of venues, promoters, collectives and festivals has grown. A few seeds, hand-picked or picked by Claude; each leads to others: the ones it mentions on Instagram (sometimes through a band), the ones its website names as organisers, the venues where they play. Move the bar to see it day by day; tap a dot to see where it came from.",
+      netIntro: "How the network of venues, promoters, collectives and festivals has grown. A few seeds, hand-picked or picked by Claude; each leads to others: the ones it mentions on Instagram (sometimes through a band), the ones its website names as organisers, the venues where they play. Move the bar to see it day by day; tap a dot to see where it came from and what it connects to.",
+      netLoading: "Loading the map…", showLines: "Show lines:", wheel: (mac) => `${mac ? "⌘" : "Ctrl"} + scroll to zoom`,
       play: "▶ Play", pause: "❚❚ Pause", netStat: (n, k) => `${n} organisations${k ? ` · ${k} new that day` : ""}`,
       gseed: "Hand-picked seeds", gpick: "Seeds picked by Claude", gig: "Instagram (mentions)", gweb: "Websites (organisers)", glist: "Listings and event venues",
       ld: "discovery", lm: "mention", le: "shared events", reset: "Show all",
-      entered: "joined on", via_seed: "Seed: a hand-picked starting point.", via_pick: "Seed picked by Claude: one of the venues with the most relevant shows in Granada, Málaga and Madrid, to start reading websites (30 Nov).",
+      entered: "joined on", via_seed: "Seed: a hand-picked starting point.", via_pick: "Seed picked by Claude: one of the venues with the most shows in Granada, Málaga and Madrid.",
       via_ig: "Mentioned on Instagram by", via_web: "Named as organiser on the website of", via_list: "With shows announced by",
       via_none: "Came from general listings (conciertos.club, radar.squat.net, music press).", path: "Path from the seed",
       day: "Day", total: "Total", netMissing: "The network could not be loaded.", through: "through", mentionedBy: "Mentioned by", mentions: "Mentions",
       hostedBy: "Shows announced or organised by", playsAt: "Announces or organises shows at",
       namedBy: "Named as organiser on the website of", names: "Its website names as organiser", listing: "listing",
-      explored: (d) => `Network last explored on ${d}. It grows once a day, when the daily run ends (several hours); the "updated" date above can be newer because it only refreshes conciertos.club.`,
+      explored: (d) => `Network last updated on ${d}. It grows once a day.`,
       log: "Log: what joined each day", logNew: (n) => `${n} new`,
       lseed: "hand-picked seed", lpick: "seed picked by Claude", lig: "mentioned by", lweb: "named on the website of", llist: "with shows by", lnone: "from general listings",
-      logNote: "Organisations that came through Instagram have their real date since 27 Nov. Those from websites and listings were rebuilt on 30 Nov, so all earlier ones show on that day.",
+      logNote: "Dates before 30 November are approximate.",
     },
   };
   const T = I18N[LANG];
@@ -1155,7 +1178,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   drawKind();
   function tab(which) {  // false/"agenda", true/"dir", "net"
     which = which === true ? "dir" : which || "agenda";
-    $("agenda").hidden = which !== "agenda"; $("directory").hidden = which !== "dir"; $("network").hidden = which !== "net";
+    $("agenda").hidden = which !== "agenda"; $("directory").hidden = which !== "dir"; $("claim").hidden = which !== "agenda"; $("network").hidden = which !== "net";
     $("filters").hidden = which === "net";
     $("tabAgenda").setAttribute("aria-pressed", which === "agenda"); $("tabDir").setAttribute("aria-pressed", which === "dir");
     $("tabNet").setAttribute("aria-pressed", which === "net");
@@ -1187,7 +1210,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     if (window.NETWORK) return initNet();
     const sc = document.createElement("script");
     sc.src = "network.js?v=" + encodeURIComponent(D.built || "");
-    sc.onload = initNet; sc.onerror = () => { $("netStat").textContent = T.netMissing; };
+    sc.onload = initNet; sc.onerror = () => { $("netLoad").textContent = T.netMissing; };
     document.head.appendChild(sc);
   }
   function initNet() {
@@ -1228,6 +1251,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     gn.addEventListener("pointerover", (e) => { const id = e.target.dataset?.id; if (id) tipFor(byId[id], e); });
     gn.addEventListener("pointerout", () => { $("netTip").hidden = true; });
     panZoom(svg);
+    $("netLoad").hidden = true;
     drawLegend(); drawNet(); drawChart(); drawLog();
   }
   // Log: the organisations that joined each day, newest day first (from each node's day `t`).
@@ -1276,18 +1300,47 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   function drawLegend() {
     const cnt = {}; for (const n of N.nodes) if (visible(n)) cnt[n.g] = (cnt[n.g] || 0) + 1;
     $("netLegend").innerHTML = G.map((g) => `<span><i class="${isSeed(g) ? "ring" : ""}" style="background:${GCOL[g]}"></i>${esc(T["g" + g])} · ${cnt[g] || 0}</span>`).join("") +
-      `<span><s></s>${T.ld}</span><span><s class="m"></s>${T.lm}</span><span><s class="e"></s>${T.le}</span>`;
+      `<div class="lines"><span>${T.showLines}</span>` + [["d", T.ld], ["m", T.lm], ["e", T.le]].map(([k, t]) =>
+        `<button data-line="${k}" aria-pressed="${$("netMap").classList.contains("show-" + k)}"><s class="${k}"></s>${t}</button>`).join("") + "</div>";
   }
+  $("netLegend").addEventListener("click", (e) => { const b = e.target.closest("button[data-line]"); if (!b) return;
+    b.setAttribute("aria-pressed", $("netMap").classList.toggle("show-" + b.dataset.line)); });
   function pathTo(id) { const out = []; const seen = new Set(); let n = byId[id];
     while (n && !seen.has(n.id)) { seen.add(n.id); out.unshift(n); n = byId[n.par]; } return out; }
   function highlight() {
     const path = netSel ? pathTo(netSel) : [];
     const onPath = new Set(path.map((n) => n.id));
-    for (const [l, line] of linkEls) line.classList.toggle("hl", onPath.has(l.s) && onPath.has(l.t) && byId[l.t].par === l.s);
-    for (const [id, c] of Object.entries(nodeEls)) c.classList.toggle("sel", id === netSel);
+    const near = new Set(onPath);
+    for (const [l, line] of linkEls) {
+      const own = !!netSel && (l.s === netSel || l.t === netSel);
+      if (own) { near.add(l.s); near.add(l.t); }
+      line.classList.toggle("on", own);
+      line.classList.toggle("hl", onPath.has(l.s) && onPath.has(l.t) && byId[l.t].par === l.s);
+    }
+    $("netMap").classList.toggle("picked", !!netSel);
+    for (const [id, c] of Object.entries(nodeEls)) { c.classList.toggle("sel", id === netSel); c.classList.toggle("near", near.has(id)); }
+    drawLabels();
+  }
+  // Names along the path, always 12 px on screen, inside the map and not over each other.
+  function drawLabels() {
+    if (!N.labels) return;
     N.labels.innerHTML = "";
-    for (const n of path) if (visible(n)) {
-      const t = el("text", { x: n.x + n.r + 3, y: n.y + 3.5 }, N.labels); t.textContent = n.n; }
+    const px = vb[2] / ($("netSvg").clientWidth || 1000), fs = 12 * px, put = [];
+    const path = (netSel ? pathTo(netSel) : []).filter(visible).reverse();  // the selected one first
+    for (const n of path) {
+      if (n.x < vb[0] || n.x > vb[0] + vb[2] || n.y < vb[1] || n.y > vb[1] + vb[3]) continue;
+      const t = el("text", { "font-size": fs }, N.labels); t.textContent = n.n;
+      const w = t.getComputedTextLength(), g = n.r + 4 * px, h = fs * 1.15;
+      const spots = [];
+      for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4]) spots.push([n.x + g, n.y + k * h], [n.x - g - w, n.y + k * h]);
+      for (const k of [1, -1, 2, -2, 3, -3]) spots.push([n.x - w / 2, n.y + k * (h + n.r)]);
+      const m = 3 * px;
+      const ok = ([x, y]) => x >= vb[0] + m && x + w <= vb[0] + vb[2] - m && y - h / 2 >= vb[1] + m && y + h / 2 <= vb[1] + vb[3] - m &&
+        put.every((q) => x > q[0] + q[2] + m || x + w + m < q[0] || Math.abs(y - q[1]) >= h);
+      const at = spots.find(ok);
+      if (!at) { t.remove(); continue; }
+      put.push([...at, w]); t.setAttribute("x", at[0]); t.setAttribute("y", at[1] + fs * .35);
+    }
   }
   function linkRow(l, other, dir) {
     const o = byId[other];
@@ -1320,7 +1373,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const x = Math.min(ev.clientX - box.left + 12, box.width - tip.offsetWidth - 4);
     tip.style.left = Math.max(4, x) + "px"; tip.style.top = (ev.clientY - box.top + 14) + "px";
   }
-  function setVB() { $("netSvg").setAttribute("viewBox", vb.map((v) => v.toFixed(1)).join(" ")); }
+  function setVB() { $("netSvg").setAttribute("viewBox", vb.map((v) => v.toFixed(1)).join(" "));
+    $("netMap").classList.toggle("zoomed", vb[2] < full[2] - 1); if (N && N.labels && netSel) drawLabels(); }
   function zoomAt(f, cx, cy) {
     const w = Math.min(full[2], Math.max(full[2] / 12, vb[2] * f)), h = w * full[3] / full[2];
     cx ??= vb[0] + vb[2] / 2; cy ??= vb[1] + vb[3] / 2;
@@ -1330,7 +1384,12 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     vb[1] = Math.max(-vb[3] * .3, Math.min(full[3] - vb[3] * .7, vb[1])); }
   function panZoom(svg) {
     const pt = (e) => { const r = svg.getBoundingClientRect(); return [vb[0] + (e.clientX - r.left) / r.width * vb[2], vb[1] + (e.clientY - r.top) / r.height * vb[3]]; };
-    svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = pt(e); zoomAt(e.deltaY > 0 ? 1.2 : 1 / 1.2, x, y); }, { passive: false });
+    // The wheel alone moves the page; with Ctrl or Cmd (and a trackpad's pinch, which sends Ctrl) it zooms
+    let hint = null;
+    svg.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey) { $("netHint").textContent = T.wheel(/Mac/.test(navigator.platform)); $("netHint").hidden = false;
+        clearTimeout(hint); hint = setTimeout(() => { $("netHint").hidden = true; }, 1200); return; }
+      e.preventDefault(); const [x, y] = pt(e); zoomAt(e.deltaY > 0 ? 1.2 : 1 / 1.2, x, y); }, { passive: false });
     const ptrs = new Map(); let last = null, pinch = null, moved = 0;
     svg.addEventListener("pointerdown", (e) => { ptrs.set(e.pointerId, e); moved = 0; last = [e.clientX, e.clientY];
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });

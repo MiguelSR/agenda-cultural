@@ -6,7 +6,7 @@ import json
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, dupes, events, guide, ig, igapi, listings, orgs, posters, site, telegram, tickets, union25, venues
+from . import budget, cc, classify, db, discover, dupes, events, guide, ig, igapi, listings, orgs, posters, review, site, telegram, tickets, union25, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -31,16 +31,27 @@ def seed(con) -> None:
     print(f"semillas nuevas: {n}")
 
 
+def by_turn(due: list, places: int) -> list:
+    """`due` ((turn, -overdue), username) in the order to fetch: see `refresh`."""
+    due = sorted(due)
+    if len(due) <= places:
+        return due
+    first = due[:places - places // 3]
+    rest = sorted(due[len(first):], key=lambda d: d[0][1])
+    return first + rest
+
+
 def refresh(con, max_fetch: int) -> None:
     """Re-fetch tracked accounts (relevant promoters/venues/collectives/festivals/media, and seeds) when
     due: daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly.
     Bands are not refreshed: they only serve discovery, and venues/promoters announce their shows.
-    When more are due than `max_fetch`, the owner's seeds and promoters/festivals go first (they announce
-    shows that may be nowhere else; owner, 2026-12-11: Cavernal's new show waited while 272 were due),
-    then the most overdue."""
+    When more are due than `max_fetch`, two thirds of the places go by `turn` (the owner's seeds and the core
+    scene's organisers, who announce shows that may be nowhere else; then other organisers and core venues; then the rest; owner, 2026-12-11:
+    Cavernal's new show waited while 272 were due; 2026-12-16: the small before the big), and one third to the
+    most overdue, whatever they are, so nobody waits for ever."""
     now = time.time()
     rows = con.execute(
-        "SELECT username, last_fetched, last_post, source, kind FROM accounts WHERE status='ok' AND (source='seed' OR"
+        "SELECT username, last_fetched, last_post, source, kind, fit FROM accounts WHERE status='ok' AND (source='seed' OR"
         " (fit>=2 AND country='ES' AND kind IN ('promoter','venue','collective','festival','media')))").fetchall()
     due = []
     for r in rows:
@@ -48,9 +59,10 @@ def refresh(con, max_fetch: int) -> None:
         every = 20 * 3600 if age < 10 * 86400 else 3 * 86400 if age < 45 * 86400 else 7 * 86400
         overdue = now - (r["last_fetched"] or 0) - every
         if overdue >= 0:
-            first = r["source"] == "seed" or r["kind"] in ("promoter", "festival")
-            due.append(((not first, -overdue), r["username"]))
-    due.sort()
+            core, organiser = (r["fit"] or 0) >= 3, r["kind"] in ("promoter", "festival", "collective")
+            turn = 0 if r["source"] == "seed" or (core and organiser) else 1 if core or organiser else 2
+            due.append(((turn, -overdue), r["username"]))
+    due = by_turn(due, max_fetch)
     # accounts whose post has the poster a show should show, but its link expired before we kept a copy
     # (db.fix_images): first, at most 30 a day; a new fetch brings new links for its latest 12 posts
     con.execute("CREATE TABLE IF NOT EXISTS poster_refetch (username TEXT PRIMARY KEY, at REAL)")
@@ -130,6 +142,16 @@ def main(argv=None) -> None:
     sub.add_parser("images")
     sub.add_parser("tickets")
     sub.add_parser("dupes")
+    rv = sub.add_parser("review", help="relee la agenda por día y provincia y corrige incoherencias")
+    rv.add_argument("--days", type=int, default=review.DAYS)
+    rv.add_argument("--max", type=int, default=review.MAX_CALLS)
+    rv.add_argument("--dry", action="store_true", help="solo enseña los cambios")
+    rv.add_argument("--log", action="store_true", help="los últimos cambios")
+    rv.add_argument("--flags", action="store_true", help="las dudas sin resolver, en JSON")
+    rv.add_argument("--settle", type=int, nargs="+", metavar="ID", help="dudas resueltas")
+    rv.add_argument("--asked", type=int, nargs="+", metavar="ID", help="dudas preguntadas al dueño")
+    rv.add_argument("--set", nargs=3, metavar=("KEY", "CAMPO", "VALOR"), help="corrige un dato (fit 0: no mostrar)")
+    rv.add_argument("--why", default="a mano")
     po = sub.add_parser("posters"); po.add_argument("action", choices=["fetch", "pack", "mark", "repack"])
     po.add_argument("tar", nargs="*")
     ck = sub.add_parser("check"); ck.add_argument("--against")  # publish.sh: the published database
@@ -205,6 +227,17 @@ def main(argv=None) -> None:
         print(guide.crawl(con))
     elif a.cmd == "dupes":
         dupes.judge(con)
+    elif a.cmd == "review":
+        if a.log:
+            review.show_log(con)
+        elif a.flags:
+            print(json.dumps(review.open_flags(con), ensure_ascii=False, indent=1))
+        elif a.settle or a.asked:
+            print(review.settle(con, a.settle or a.asked, asked=bool(a.asked)))
+        elif a.set:
+            review.fix(con, *a.set, why=a.why)
+        else:
+            review.run(con, days=a.days, max_calls=a.max, dry=a.dry)
     elif a.cmd == "build":
         site.build(con)
     elif a.cmd == "refresh":
@@ -224,6 +257,7 @@ def main(argv=None) -> None:
                  ("union25", lambda: (print(union25.crawl(con)), union25.crawl_venues(con))),
                  ("guía del rock", lambda: print(guide.crawl(con))),
                  ("duplicados", lambda: dupes.judge(con)),  # before publishing (owner, 2026-12-15)
+                 ("revisión", lambda: review.run(con)),  # whole days, compared (owner, 2026-12-16)
                  # after every source: union25's new shows waited a day for their copy
                  ("carteles", lambda: (db.posters_from_posts(con), db.fix_images(con), posters.fetch(con),
                                        posters.prune(con))),

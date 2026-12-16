@@ -509,3 +509,42 @@ def test_opened_show_links_where_to_buy(site, page):
     assert a.is_visible() and a.get_attribute("href") == "https://entradium.com/es/events/dub-christmas"
     assert a.get_attribute("target") == "_blank"
     assert p.locator(card(AVULSED)).locator("a.tix").count() == 0
+
+
+def test_the_directory_says_what_it_is_for(site, page):
+    # owner, 2026-12-16: an introduction for bands and promoters, instead of the agenda's line
+    p = home(page, site[0], "#directorio")
+    assert "Tienes un grupo y buscas dónde tocar" in p.locator("#dirIntro").inner_text()
+    assert not p.locator("#claim").is_visible()
+    p.click("#tabNet")
+    assert not p.locator("#claim").is_visible()  # the agenda's line, only there
+    p.click("#tabAgenda")
+    assert p.locator("#claim").is_visible() and not p.locator("#dirIntro").is_visible()
+    p.click("nav.tabs button >> nth=1")
+    p.click("#aboutTop")
+    assert not p.locator("#dirIntro").is_visible() and not p.locator("#claim").is_visible()
+
+
+def test_the_map_is_readable_and_does_not_trap_the_wheel(site, page):
+    # feedback the owner passed on, 2026-12-16
+    p = home(page, site[0], "#red")
+    p.wait_for_function("document.getElementById('netLoad').hidden")
+    lines = lambda: p.evaluate("[...document.querySelectorAll('#netSvg line')].filter(l => getComputedStyle(l).display !== 'none').length")
+    assert p.evaluate("document.querySelectorAll('#netSvg line').length") > 0 and lines() == 0  # only the dots
+    for b in p.locator("#netLegend button").all():
+        b.click()
+    assert lines() > 0
+    for b in p.locator("#netLegend button").all():
+        b.click()
+    p.evaluate("""() => { const l = document.querySelector('#netSvg line'); window.NID = NETWORK.links[0].t;
+        document.querySelector(`#netSvg circle[data-id="${NID}"]`).dispatchEvent(new MouseEvent('click', {bubbles: true})); }""")
+    assert lines() > 0  # the selected one's
+    box = p.evaluate("""() => { const m = document.getElementById('netMap').getBoundingClientRect();
+        return [...document.querySelectorAll('#netSvg g text:not(.maplbl)')].map(t => { const r = t.getBoundingClientRect();
+            return r.left >= m.left && r.right <= m.right; }); }""")
+    assert box and all(box)
+    wheel = """(ctrl) => { const e = new WheelEvent('wheel', {deltaY: 100, ctrlKey: ctrl, bubbles: true, cancelable: true});
+        document.getElementById('netSvg').dispatchEvent(e); return e.defaultPrevented; }"""
+    assert p.evaluate(wheel, False) is False and p.locator("#netHint").is_visible()
+    assert p.evaluate(wheel, True) is True
+    assert "conciertos.club" not in p.locator("#netLog").inner_text()

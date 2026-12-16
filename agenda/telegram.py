@@ -185,6 +185,8 @@ def _poll(log) -> int:
             if not from_owner(c, m):
                 continue
             item = {"id": m["message_id"], "date": m.get("date"), "text": m.get("text") or m.get("caption") or ""}
+            if said := (m.get("reply_to_message") or {}).get("text"):  # 'la de 20:45', answering one of our questions
+                item["text"] = f"[Responde a este mensaje del bot: «{said[:600]}»] {item['text']}"
             origin = m.get("forward_origin") or {}
             who = (origin.get("sender_user") or {}).get("first_name") or origin.get("sender_user_name") or \
                 (origin.get("chat") or {}).get("title")
@@ -251,6 +253,8 @@ Output, each with "post" = the message id it comes from:
    ticket shop or social network).
 4. places: venues, promoters, festivals or collectives the owner names without a handle or address ("mete las
    salas de Úbeda: la tetería y el Café 31"): one each, with its town and province. We look them up.
+   A message starting "[Responde a este mensaje del bot: …]" answers a question about a listed show: always one
+   note with the question's show and the owner's answer, never an event.
 5. notes: ONLY what 1-4 can't do, for Claude Code to do later: a correction ("esto es un tributo",
    "está duplicado", "la fecha está mal"), a removal, a change to the website, a question or request to Claude; in Spanish, as the owner said it
    with what it refers to. Never a description of the message or of what 1-4 already do: a message that only

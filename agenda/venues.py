@@ -24,7 +24,7 @@ import urllib.robotparser
 from . import budget, llm
 from .cc import norm
 from .config import PROVINCES, ROOT, USER_AGENT_CC
-from .db import add_account, upsert_event
+from .db import add_account, save_text, upsert_event
 from .events import EVENT, RULES, _clean
 
 HOST_DELAY = 5.0
@@ -609,6 +609,8 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
                     s_ = {**src, "tickets": from_page(page["html"], page["url"], ev) or ""}
                 upsert_event(con, ev, s_)
                 n_ev += 1
+        if 0 < len(out["events"]) <= FEW_SHOWS:
+            save_text(con, page["url"], f"{page.get('listing') or ''}\n{page['text']}")
         names = []
         for pr in out["promoters"]:
             name = pr["name"].strip()

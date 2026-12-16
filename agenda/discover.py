@@ -63,15 +63,21 @@ CLAIM_TTL = 2 * 3600  # a claim left by a crashed or blocked run expires after t
 
 def next_pending(con, min_priority: int = 1):
     """Claim the next account to fetch: seeds first, then what triage thinks are promoters/venues/
-    collectives, then Spanish bands. Priority 0 (designers, brands, foreign acts…) is never fetched
+    collectives, then Spanish bands; among equals, those the scene mentions (seeds, fit 3) before those only
+    generalists do, however often (owner, 2026-12-16: an hour spent on a big festival's siblings is an hour
+    less for the CSO nobody else finds). It only changes the order. Priority 0 (designers, brands, foreign acts…) is never fetched
     unless 3+ accounts mention it. The claim is committed at once, so a second discover running at the
     same time (e.g. the daily run) takes the next account instead of fetching the same one again."""
     now = time.time()
+    con.execute(EDGES)
+    con.execute("CREATE INDEX IF NOT EXISTS edges_dst ON edges(dst)")
     row = con.execute(
         "UPDATE accounts SET claimed=? WHERE username=("
         " SELECT username FROM accounts WHERE status='pending' AND (claimed IS NULL OR claimed<?)"
         " AND (source<>'mention' OR priority>=? OR mentions>=3)"
         " ORDER BY CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END, COALESCE(priority, 1) DESC,"
+        " (SELECT COUNT(*) FROM edges e JOIN accounts b ON b.username=e.src WHERE e.dst=accounts.username"
+        "  AND (b.source='seed' OR (b.fit>=3 AND b.country='ES'))) DESC,"
         " mentions DESC, rowid LIMIT 1) RETURNING username",
         (now, now - CLAIM_TTL, min_priority)).fetchone()
     con.commit()

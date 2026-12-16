@@ -214,10 +214,18 @@ NOTE = re.compile(
     rf"|\bestilo a confirmar|\bindicad[oa]s en (?:la|el) {_SRC}|^a[nñ]adid[oa] por (?:el|la)\b", re.I)
 
 
+def _categories() -> set[str]:
+    """conciertos.club's categories, stored as the description until 2026-12-16 ("Pop-rock/Indie": a genre, not a text)."""
+    from .config import CC_STYLE
+    return {*CC_STYLE, "Danza/Ballet", "Otros", "World Music/Música Étnica", "Pop electrónico", "Electrónica/Dance", "Varios"}
+
+
 def reader_text(text: str | None) -> str | None:
     """A description without our working notes; None if nothing else was there."""
     if not text:
         return text
+    if text.strip() in _categories():
+        return None
     t = NOTE_CLAUSE.sub("", text)
     parts = re.split(r"(?<=[.;])\s+", t)
     keep = [x for x in parts if not NOTE.search(x)]
@@ -701,8 +709,9 @@ def _dedupe_pass(con) -> int:
                                        "description", "image_url")}
             ev.update(key=keep["key"], artists=[] if judged else json.loads(drop["artists"] or "[]"),
                       genres=json.loads(drop["genres"] or "[]"), subgenres=json.loads(drop["tags"] or "[]"))
-            for src in json.loads(drop["sources"]):
-                upsert_event(con, ev, src)
+            srcs = json.loads(drop["sources"])
+            for src in srcs:  # a joined show's values aren't each source's own
+                upsert_event(con, ev, src if "says" in src or len(srcs) == 1 else {**src, "says": {}})
             n += 1
     con.commit()
     return n
@@ -732,9 +741,24 @@ def apply_veto(con) -> int:
     return len(keys)
 
 
+def save_text(con, url: str | None, text: str | None) -> None:
+    """A page's own words, kept for the review (review.py; owner, 2026-12-16). Instagram's are in `posts`."""
+    con.execute("CREATE TABLE IF NOT EXISTS source_text (url TEXT PRIMARY KEY, text TEXT, at REAL)")
+    if url and text and text.strip():
+        con.execute("INSERT OR REPLACE INTO source_text VALUES (?,?,?)", (url, text.strip()[:2500], time.time()))
+
+
+def source_text(con, url: str | None) -> str | None:
+    con.execute("CREATE TABLE IF NOT EXISTS source_text (url TEXT PRIMARY KEY, text TEXT, at REAL)")
+    r = con.execute("SELECT text FROM source_text WHERE url=?", (url,)).fetchone()
+    return r[0] if r else None
+
+
 def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     """Insert an event or merge a new source into an existing one with the same key.
     Returns (the stored event's key, whether it is new)."""
+    if "says" not in source:  # what this very source gave, before joining others (review.py compares them)
+        source = {**source, "says": {k: ev[k] for k in ("time", "price", "venue", "title") if ev.get(k)}}
     ev = {**ev, "description": reader_text(ev.get("description"))}
     if vetoed(ev.get("title"), ev.get("artists")):
         ev = {**ev, "fit": 0}
@@ -782,7 +806,9 @@ def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     same = next((s for s in sources if s.get("url") == source.get("url")), None)
     if same is None:
         sources.append(source)
-    elif source.get("tickets"):  # where to buy, found on a later read (tickets.py)
+    elif source["says"]:
+        same["says"] = source["says"]
+    if same is not None and source.get("tickets"):  # where to buy, found on a later read (tickets.py)
         same["tickets"] = source["tickets"]
     # Instagram text is usually richer than a listing; keep what is missing, prefer IG descriptions.
     con.execute(

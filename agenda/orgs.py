@@ -252,6 +252,10 @@ def sync(con, log=print) -> None:
     ensure_schema(con)
     n0 = con.execute("SELECT COUNT(*) FROM orgs").fetchone()[0]
 
+    # 0. A venue's town as union25's page labels it, over our guess from its bio.
+    from .union25 import fix_places
+    fix_places(con, log)
+
     # 1. Instagram accounts classified as organisations (their classification wins).
     for a in con.execute("SELECT * FROM accounts WHERE status='ok' AND kind IN (%s)" %
                          ",".join("?" * len(ORG_KINDS)), ORG_KINDS).fetchall():

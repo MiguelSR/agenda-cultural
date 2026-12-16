@@ -12,6 +12,7 @@ import datetime as dt
 import json
 from zoneinfo import ZoneInfo
 
+from . import review
 from .config import PROVINCES, ROOT, SITE, STYLES
 
 NEAR_DAYS = 21          # shows in data.js; the rest come in data-more.js
@@ -62,6 +63,7 @@ def build(con, log=print) -> None:
     if n:
         log(f"  {n} eventos vetados (veto.txt)")
     clean_stored(con)
+    review.reapply(con)
     n = dedupe_events(con)
     if n:
         log(f"  {n} eventos duplicados juntados")

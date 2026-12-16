@@ -218,3 +218,30 @@ def crawl_venues(con, log=print, fetch=fetch) -> int:
         n += 1
     log(f"  {NAME} salas: {len(urls)} fichas, {n} leídas")
     return n
+
+
+def fix_places(con, log=print) -> int:
+    """Towns by union25's venue pages, which label them, over our guess from an Instagram bio (2026-12-16: Fun
+    House, C/ Palafox 8, Madrid, had gone to Zaragoza and its shows appeared there, some twice; El Veintiuno,
+    VOL, Zulú Klub… too). The account, its site, its organisation and its upcoming shows at that venue."""
+    from .db import same_venue
+    con.executescript(VENUES_SQL)
+    n = 0
+    for v in con.execute("SELECT name, city, province, lower(instagram) ig FROM u25_venues WHERE instagram<>''"
+                         " AND province IS NOT NULL AND province<>''").fetchall():
+        a = con.execute("SELECT province, org_id FROM accounts WHERE username=? AND kind='venue'", (v["ig"],)).fetchone()
+        if a and a["province"] and a["province"] != v["province"]:
+            con.execute("UPDATE accounts SET province=?, city=? WHERE username=?", (v["province"], v["city"], v["ig"]))
+            con.execute("UPDATE orgs SET province=?, city=? WHERE id=?", (v["province"], v["city"], a["org_id"]))
+            log(f"  {v['name']}: {a['province']} → {v['province']}")
+        con.execute("UPDATE venue_sites SET province=? WHERE lower(ig)=? AND province<>?", (v["province"], v["ig"], v["province"]))
+        by = [v["ig"], *(r[0] for r in con.execute("SELECT name FROM venue_sites WHERE lower(ig)=?", (v["ig"],)))]
+        for r in con.execute("SELECT key, venue FROM events WHERE date>=date('now') AND province<>? AND ("
+                             + " OR ".join(["sources LIKE ?"] * len(by)) + ")",
+                             (v["province"], *(f'%"account": "{x}"%' for x in by))).fetchall():
+            if same_venue({"venue": r["venue"], "city": "", "province": "", "title": ""},
+                          {"venue": v["name"], "city": "", "province": "", "title": ""}):
+                con.execute("UPDATE events SET province=?, city=? WHERE key=?", (v["province"], v["city"], r["key"]))
+                n += 1
+    con.commit()
+    return n

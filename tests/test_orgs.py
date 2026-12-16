@@ -143,3 +143,19 @@ def test_organisations_without_new_shows_go_in_a_monthly_report(con, monkeypatch
     monkeypatch.setattr(telegram, "notify", lambda t: sent.append(t) or True)
     assert orgs.monthly_stale(con, log=lambda *a: None) and len(sent) == 1
     assert not orgs.monthly_stale(con, log=lambda *a: None) and len(sent) == 1  # not again within the month
+
+
+def test_a_venues_labelled_town_wins_over_the_guess_from_its_bio(con):
+    # 2026-12-16: Fun House (Madrid) classified in Zaragoza
+    from agenda import union25
+    con.executescript(union25.VENUES_SQL)
+    con.execute("INSERT INTO u25_venues(url, name, city, province, instagram) VALUES ('u', 'Fun House', 'Madrid', 'Madrid', 'funhousemusicbar')")
+    con.execute("INSERT INTO accounts(username, full_name, status, source, kind, fit, country, province, city)"
+                " VALUES ('funhousemusicbar', 'FUN HOUSE', 'ok', 'mention', 'venue', 2, 'ES', 'Zaragoza', 'Zaragoza')")
+    for k, venue in (("a", "FUN HOUSE"), ("b", "Sala Otra")):  # the second: announced by it, elsewhere
+        con.execute("INSERT INTO events(key, date, title, artists, venue, city, province, fit, sources) VALUES"
+                    " (?, date('now', '+3 day'), 'Doom', '[]', ?, 'Zaragoza', 'Zaragoza', 1, ?)",
+                    (k, venue, '[{"type": "ig", "url": "x", "account": "funhousemusicbar"}]'))
+    orgs.sync(con, log=lambda *a: None)
+    assert dict(con.execute("SELECT key, province FROM events").fetchall()) == {"a": "Madrid", "b": "Zaragoza"}
+    assert con.execute("SELECT province FROM orgs WHERE name LIKE 'fun%'").fetchone()[0] == "Madrid"

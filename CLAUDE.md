@@ -166,6 +166,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   promotoras / salas?"). Claude guesses each pending handle from the caption text around the mention
   (no Instagram request) → priority 3 promoter/venue/collective/festival … 0 designer/brand/foreign.
   Priority 0 is never fetched unless 3+ accounts mention it.
+- **The scene's mentions first** (owner, 2026-12-16): among pending accounts of one priority, those mentioned by seeds and fit-3
+  accounts go before those only generalists mention; until then the most mentioned went first, which favours the big. Of accounts
+  mentioned by the scene 33% turned out fit 3, by the others 8%. Only the order changes: a wrong fit costs a delay, not an entry.
+  The daily refresh follows the same idea (420 due, 150 read that day): two thirds of the places to seeds and fit-3 organisers
+  (promoters, festivals, collectives), then other organisers and fit-3 venues, then the rest; one third to the most overdue of all.
 - **Pending accounts are claimed before fetching** (`accounts.claimed`, committed at once, expires
   after 2 h): on 2026-11-28 a manual discover and the daily run worked at the same time and both fetched
   every account, wasting half the paced requests.
@@ -364,6 +369,29 @@ run: 459 pairs, 86 the same. New rules that day: '&' = 'and' (Hercules & Love Af
 title or page address (Marula's jams), bilingual towns ('Bilbao-Bilbo': Santana 27 = Santanazo). `tidy_title` takes the
 bill out of the name before the colon ('… Nº1Abraham Mateo + …: Abraham Mateo', 'SARRIA [Inverfest]: Sarria');
 `event_name` knows a festival's day ('Descubre la escena… (Día 2/2)').
+
+**A second reading before publishing** (`review.py`; owner, 2026-12-16: another Claude session shown the site's days found
+duplicates and slips ours missed: "ahora cuando actualizas cada evento no tienes todo el contexto"). The daily step `revisión`
+(after `duplicados`; `agenda review [--dry] [--log]`) gives Claude (Sonnet) whole days of a province for the next 30 days, with
+each show's source texts, what each source said (`sources[].says`, stored by `upsert_event`) and suspicions found by code
+(`hints`). It returns changes only: merge, set, drop, flag. Code refuses any whose quote isn't in the show's own texts or whose
+value doesn't come from them (`refuse`); merges need `dupes`' second look and go to `dupe_pairs`. A batch wanting to merge or drop
+over 5 shows and 20% applies none of those and tells the owner on Telegram. Only shows new or changed (fields or sources) are
+read again (`reviewed`). `review_log` keeps every change; `reapply` (each build) repeats one when a re-read source brings the old
+value back. **Look at `agenda review --log` now and then: an error that repeats is to be fixed in the extraction, not here.**
+Doubts (`flag`) go to the daily Claude session (owner, same day: "cómo lo voy a revisar yo?"): the scheduled task
+`telegram-claude` reads `agenda review --flags`, opens the sources, corrects with `--set KEY FIELD VALUE --why …`, `--settle ID`,
+and asks the owner only what the sources don't settle, in one Telegram message (`--asked ID`); the owner's reply carries the
+question (`telegram.poll`) and reaches the same session as a note. Unanswered, the show stays as it is.
+Web pages' text is kept from that day on (`source_text`, pages with few shows); before, only Instagram's captions were. Fixed at
+the origin that day: conciertos.club's category ("Pop-rock/Indie") was stored as the description (2,372 cleaned) and its button
+"Comprar entradas" as the price.
+
+**A venue's town from its bio was a guess** (2026-12-16, found by the review's doubts): Fun House (C/ Palafox 8, Madrid, "sin
+ciudad" in its bio) had been classified in Zaragoza, so its Instagram's shows appeared there beside the website's in Madrid; also
+El Veintiuno (Huesca), VOL (Barcelona), Zulú Klub (Aldaya), Lo Submarino (Reus), Clavicémbalo (Lugo). `union25.fix_places`
+(first step of `orgs.sync`) takes the town labelled on union25's venue page for that Instagram. The review had believed our own
+description ("FUN HOUSE, Zaragoza") and dropped a real show: descriptions are no proof now, and a wrong town is never a reason to drop.
 
 **What the event is isn't who plays** (owner, 2026-12-16: 'Concierto benéfico' at Apolo, 'Espectáculo Flamenco' at Café
 Berlín, 'Escuela ESMUVA + ESMUVA', 'pinchadiscos_djs + Macy Gray', 'uni.bertsolariak' listed as artists). `db.GENERIC` takes such whole
@@ -762,6 +790,10 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   listings in the validated categorical slots 1–3 (no 4th hue: conciertos.club and event venues share
   "listings"). `orgs.found_at` is when an org entered: real history exists only for Instagram
   (classification time, from 2026-11-27); everything else was rebuilt on 2026-11-30.
+- **The map without its tangle** (feedback the owner passed on, 2026-12-16): only dots by default; each kind of line has a switch in the
+  legend, and a selected organisation shows its own lines, the rest faded. The wheel moves the page (Ctrl/⌘ + wheel zooms); on phones one
+  finger scrolls the page until zoomed in. Names keep 12 px, stay inside the map and don't overlap. "Cargando el mapa…" while
+  network.js arrives. Brighter series colours in the dark theme (blue on navy was hard to see). No internal notes in the log's texts.
 - **Nodes stay inside their province** (owner, 2026-12-05: crowded ones spilled into neighbours; owner
   chose packing over clustering, which would have hidden the growth animation): the spiral keeps only
   points inside the province's polygon (`geo.load()["_rings"]`) at a margin from its border; if they
@@ -884,6 +916,8 @@ Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code 
   Dropped after talking about legal risk: republishing the whole aggregate in bulk, conciertos.club's
   listings included, is what looks most like extracting their database (EU database right). The
   `places` table is left in the DB, unused. Don't bring the API back without asking.
+- **Directory introduction** (owner, 2026-12-16): "¿Tienes un grupo y buscas dónde tocar? ¿Organizas conciertos y te falta sala?…"
+  takes the claim's place in that tab (the claim shows only in the agenda). It doesn't promise bands to promoters: the directory has none.
 - Directory (owner, 2026-11-30): clicking an organisation's name unfolds its upcoming events (all of
   them, as cards; `ev` = positions in `events`, from `org_events`); Instagram and website are separate
   pill links.

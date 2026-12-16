@@ -152,3 +152,13 @@ def test_each_message_gets_its_own_reply(tg, con, monkeypatch):
     telegram.process(con, log=lambda *a: None)
     assert replies[-2][0] == 5 and "no saqué nada" in replies[-2][1]
     assert replies[-1][0] == 6 and "@salatren: la sigo" in replies[-1][1]
+
+
+def test_an_answer_to_the_bot_carries_the_question(tg):
+    # owner, 2026-12-16: doubts of the review are asked on Telegram; 'la de 20:45' alone means nothing a day later
+    m = msg(1, "la de 20:45")
+    m["message"]["reply_to_message"] = {"text": "Chuck Ragan en La Deskomunal: ¿20:00 o 20:45?"}
+    tg["updates"].append(m)
+    telegram.poll(log=lambda *a: None)
+    t = json.loads(telegram.INBOX.read_text().splitlines()[-1])["text"]
+    assert "Chuck Ragan" in t and t.endswith("la de 20:45")
