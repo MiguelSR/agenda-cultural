@@ -22,7 +22,7 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
 
-from .config import DATA, ROOT
+from .config import DATA, ROOT, STYLES
 
 FILE = DATA / "metrics.db"
 LOGS = ROOT / "logs"
@@ -164,6 +164,25 @@ def _by_day(con, sql: str) -> dict:
         return {}
 
 
+NEW_DAYS = 7
+
+
+def spread(con) -> dict[str, list]:
+    """Upcoming shown shows by style and by province, the most first: all of them, and those new in the last 7 days.
+    A show of two styles counts in both."""
+    since = (dt.date.today() - dt.timedelta(days=NEW_DAYS - 1)).isoformat()
+    with closing(_open()) as m:
+        new = {r["key"] for r in m.execute("SELECT key FROM seen WHERE day>=?", (since,))}
+    n = {k: Counter() for k in ("styles", "styles_new", "provinces", "provinces_new")}
+    for key, genres, province in con.execute("SELECT key, genres, province FROM events WHERE date>=?"
+                                             " AND COALESCE(fit,1)>=1", (today(),)):
+        styles = [STYLES.get(g, g) for g in json.loads(genres or "[]")] or ["Sin estilo"]
+        for which in ("", "_new") if key in new else ("",):
+            n["styles" + which].update(set(styles))
+            n["provinces" + which][province or "Sin provincia"] += 1
+    return {k: [{"name": a, "shows": b} for a, b in sorted(c.items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}
+
+
 def export(con) -> dict:
     """Everything Grafana reads: one object per day (a figure nobody took that day is missing, not 0)."""
     days: dict[str, dict] = defaultdict(dict)
@@ -206,7 +225,7 @@ def export(con) -> dict:
     # every key in every row: a column is there even when its first days have no figure
     return {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "days": [{"day": f"{d}T00:00:00Z", **{n: days[d].get(n) for n in names}} for d in sorted(days)],
-            "deploys": deploys}
+            "deploys": deploys, **spread(con)}
 
 
 # --- upload -----------------------------------------------------------------------------------------------------

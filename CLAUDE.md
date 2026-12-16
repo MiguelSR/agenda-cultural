@@ -587,8 +587,9 @@ by the API and without account, login walls, WebSearch, minutes per daily step; 
 (`gh run list`), Claude calls (llm_usage.jsonl), review corrections. Not conciertos.club's coverage (owner,
 same day: no longer interested in tracking it; `status` still prints it). A new show = an upcoming shown key never seen before (`seen`), so
 a show whose venue or headliner is corrected may count again. Days before 2026-12-16 come from the logs and backups (Instagram's
-are estimates). The dashboard is generated: edit `tools/grafana-dashboard.py` and run it with
-`push`, which puts it in the owner's Grafana and checks every panel gets data. Its address and a service account's token (Editor) are
+are estimates). Two dashboards, product and technical (owner, same day), the first with
+shows by style and by province, all upcoming and new in 7 days (`metrics.spread`). They are generated: edit `tools/grafana-dashboard.py` and run it with
+`push`, which puts them in the owner's Grafana and checks every panel gets data. Its address and a service account's token (Editor) are
 typed by the owner with `setup` and kept in `data/grafana/config.json` (0600), never printed or committed (owner, same day: "no puedo
 pasarte un token y tú lo haces?").
 
