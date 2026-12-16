@@ -74,6 +74,11 @@ def step(name: str, minutes: float, day: str) -> None:
     put("step_" + re.sub(r"\W+", "_", plain), round(minutes, 1), day)
 
 
+def source(kind: str | None) -> str:
+    """conciertos.club is one more website, not a source apart (owner, 2026-12-16)."""
+    return "web" if kind in (None, "", "cc") else kind
+
+
 # --- gathered when publishing ---------------------------------------------------------------------------------
 
 STAMP = r"(\d{4}-\d\d-\d\d) (\d\d:\d\d)"
@@ -97,7 +102,7 @@ def from_logs(folder: Path | None = None) -> None:
 
 def _shown(con, since: str):
     for k, sources in con.execute("SELECT key, sources FROM events WHERE date>=? AND COALESCE(fit,1)>=1", (since,)):
-        yield k, (json.loads(sources or "[]") or [{}])[0].get("type") or "web"
+        yield k, source((json.loads(sources or "[]") or [{}])[0].get("type"))
 
 
 def note_new(con, day: str, since: str | None = None) -> None:
@@ -148,7 +153,7 @@ def snapshot(con, day: str | None = None, est: bool = False) -> None:
     save("core", q(f"SELECT COUNT(*) {up} AND fit=3", day))
     by = Counter()
     for (sources,) in con.execute(f"SELECT sources {up}", (day,)):
-        by.update({x.get("type") for x in json.loads(sources or "[]")} - {None})
+        by.update({source(x.get("type")) for x in json.loads(sources or "[]")})
     for src, n in by.items():
         save(f"upcoming_{src}", n)
     for status, n in con.execute("SELECT status, COUNT(*) FROM accounts GROUP BY 1").fetchall():

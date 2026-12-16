@@ -61,11 +61,13 @@ def test_run_length_and_requests_from_the_log(con, tmp_path):
 
 
 def test_upcoming_by_source(con):
+    # owner, 2026-12-16: conciertos.club counts as one more website
     event(con, "a", "2099-01-01", sources='[{"type": "cc"}, {"type": "ig"}]')
     event(con, "b", "2099-01-01", sources='[{"type": "cc"}]')
+    event(con, "c", "2099-01-01", sources='[{"type": "cc"}, {"type": "web"}]')  # once, not twice
     metrics.snapshot(con)
     r = row(con)
-    assert (r["upcoming"], r["upcoming_cc"], r["upcoming_ig"]) == (2, 2, 1)
+    assert (r["upcoming"], r["upcoming_web"], r["upcoming_ig"], "upcoming_cc" in r) == (3, 3, 1, False)
 
 
 def test_deploys_skip_the_cancelled_ones(con):

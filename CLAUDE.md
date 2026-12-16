@@ -596,7 +596,7 @@ to the `metrics` branch (no common history with main; a commit there deploys not
 keys, nothing to expire. The file is public: counts only, never names or error texts. Counted as they happen: Instagram requests
 by the API and without account, login walls, WebSearch, minutes per daily step; taken at publish: shows, queue, deploys
 (`gh run list`), Claude calls (llm_usage.jsonl), review corrections. Not conciertos.club's coverage (owner,
-same day: no longer interested in tracking it; `status` still prints it). A new show = an upcoming shown key never seen before (`seen`), so
+same day: no longer interested in tracking it; `status` still prints it), and it counts among the websites, not as a source apart (owner). A new show = an upcoming shown key never seen before (`seen`), so
 a show whose venue or headliner is corrected may count again. Days before 2026-12-16 come from the logs and backups (Instagram's
 are estimates). Two dashboards, product and technical (owner, same day), the first with
 shows by style and by province, all upcoming and new in 7 days (`metrics.spread`); each also in English (`EN` in the tool; owner, same day). The owner shares

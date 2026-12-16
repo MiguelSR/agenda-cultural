@@ -23,7 +23,7 @@ STEPS = {"instagram": "Instagram", "descubrimiento": "Descubrimiento", "extracci
          "webs": "Webs", "union25": "union25", "agendas_de_prensa": "Prensa", "entradas": "Entradas",
          "conciertos_club": "conciertos.club", "estilos": "Estilos", "duplicados": "Duplicados", "revision": "Revisión",
          "carteles": "Carteles", "clasificacion": "Clasificación", "web": "Generar la web"}
-SOURCES = {"ig": "Instagram", "web": "Webs, prensa y union25", "cc": "conciertos.club", "radar": "Radar",
+SOURCES = {"ig": "Instagram", "web": "Webs y prensa", "radar": "Radar",
            "aviso": "Avisos directos"}
 
 # A fixed colour per series: Grafana's own palette gave the first two the same green.
@@ -89,7 +89,7 @@ EN = {
     "Ahora mismo": "Right now", "Conciertos próximos": "Upcoming shows", "Conciertos": "Shows",
     "Nuevos el último día": "New on the last day", "Nuevos": "New", "En el directorio": "In the directory",
     "Organizaciones": "Organisations", "Conciertos nuevos cada día, por fuente": "New shows each day, by source",
-    "Webs, prensa y union25": "Websites, press and union25", "Avisos directos": "Tips",
+    "Webs y prensa": "Websites and press", "Avisos directos": "Tips",
     "Conciertos próximos en la web": "Upcoming shows on the site", "Todos": "All", "Con cartel": "With a poster",
     "De la escena": "Core scene", "Conciertos próximos por fuente": "Upcoming shows by source",
     "Un concierto que está en varias fuentes cuenta en cada una.": "A show found in several sources counts in each.",

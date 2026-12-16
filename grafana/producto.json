@@ -325,12 +325,7 @@
       },
       {
        "selector": "new_web",
-       "text": "Webs, prensa y union25",
-       "type": "number"
-      },
-      {
-       "selector": "new_cc",
-       "text": "conciertos.club",
+       "text": "Webs y prensa",
        "type": "number"
       },
       {
@@ -397,7 +392,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Webs, prensa y union25"
+       "options": "Webs y prensa"
       },
       "properties": [
        {
@@ -412,7 +407,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "conciertos.club"
+       "options": "Radar"
       },
       "properties": [
        {
@@ -427,21 +422,6 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Radar"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "mode": "fixed",
-         "fixedColor": "#3ecf8e"
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
        "options": "Avisos directos"
       },
       "properties": [
@@ -449,7 +429,7 @@
         "id": "color",
         "value": {
          "mode": "fixed",
-         "fixedColor": "#ff7a45"
+         "fixedColor": "#3ecf8e"
         }
        }
       ]
@@ -637,12 +617,7 @@
       },
       {
        "selector": "upcoming_web",
-       "text": "Webs, prensa y union25",
-       "type": "number"
-      },
-      {
-       "selector": "upcoming_cc",
-       "text": "conciertos.club",
+       "text": "Webs y prensa",
        "type": "number"
       },
       {
@@ -710,7 +685,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Webs, prensa y union25"
+       "options": "Webs y prensa"
       },
       "properties": [
        {
@@ -725,7 +700,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "conciertos.club"
+       "options": "Radar"
       },
       "properties": [
        {
@@ -740,21 +715,6 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Radar"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "mode": "fixed",
-         "fixedColor": "#3ecf8e"
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
        "options": "Avisos directos"
       },
       "properties": [
@@ -762,7 +722,7 @@
         "id": "color",
         "value": {
          "mode": "fixed",
-         "fixedColor": "#ff7a45"
+         "fixedColor": "#3ecf8e"
         }
        }
       ]
