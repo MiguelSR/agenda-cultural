@@ -62,8 +62,7 @@ PROVINCES: dict[str, str] = {
 # Styles the site filters by. The LLM and the conciertos.club mapping both use these keys.
 STYLES: dict[str, str] = {
     "metal": "Metal",
-    "hardcore": "Hardcore",
-    "punk": "Punk",
+    "punk": "Punk / Hardcore",  # one style since 2026-12-16 (owner)
     "postpunk": "Post-punk / Noise",
     "emo": "Emo / Post-hardcore",
     "indie": "Indie / Alternativo",
@@ -80,10 +79,12 @@ STYLES: dict[str, str] = {
     "otros": "Otros",
 }
 
+MERGED_STYLES = {"hardcore": "punk"}  # a style that went into another; its name stays as a subgenre
+
 # conciertos.club "estilo" → (styles, fit). fit 0 is hidden: since 2026-12-10 (owner: "quitemos la restricción de
 # urban / hip hop… simplemente dejemos fuera los tributos") only tributes and musicals; every other concert shows.
 CC_STYLE = {
-    "Metal/Rock duro": (["metal"], 2), "Punk/Hardcore": (["punk", "hardcore"], 2),
+    "Metal/Rock duro": (["metal"], 2), "Punk/Hardcore": (["punk"], 2),
     "Post-Punk": (["postpunk"], 2), "Rock and roll/Garage": (["rock"], 2),
     "Rock/Rock Alternativo": (["rock", "indie"], 1), "Pop-rock/Indie": (["indie"], 1),
     "Flamenco/Copla": (["flamenco"], 1), "Jazz/Swing": (["jazz"], 1), "Blues/RNB": (["jazz"], 1),

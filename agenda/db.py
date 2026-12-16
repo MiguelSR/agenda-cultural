@@ -235,6 +235,28 @@ def reader_text(text: str | None) -> str | None:
     return (out if not out or out[-1] in ".!?»" else out + ".") or None
 
 
+def merge_styles(con) -> int:
+    """Stored styles that went into another one (config.MERGED_STYLES): hardcore is punk since 2026-12-16 (owner).
+    A show keeps the old name as a subgenre, so it is still shown and found by it."""
+    from .config import MERGED_STYLES
+    n, tables = 0, {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for old, new in MERGED_STYLES.items():
+        for table, col in (("events", "genres"), ("accounts", "genres"), ("orgs", "genres"), ("bill_styles", "styles")):
+            if table not in tables:
+                continue
+            for r in con.execute(f"SELECT rowid AS id, * FROM {table} WHERE {col} LIKE ?", (f'%"{old}"%',)).fetchall():
+                got = list(dict.fromkeys(new if g == old else g for g in json.loads(r[col])))
+                con.execute(f"UPDATE {table} SET {col}=? WHERE rowid=?", (json.dumps(got), r["id"]))
+                if table == "events":
+                    tags = json.loads(r["tags"] or "[]")
+                    if not any(old in t for t in tags):
+                        con.execute("UPDATE events SET tags=? WHERE rowid=?",
+                                    (json.dumps(tags + [old], ensure_ascii=False), r["id"]))
+                n += 1
+    con.commit()
+    return n
+
+
 def clean_stored(con) -> int:
     """Descriptions stored before `reader_text` or by a prompt that ignored the rule; directory notes too."""
     n = 0

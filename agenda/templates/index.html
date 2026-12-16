@@ -729,9 +729,12 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+  // hardcore went into punk (owner, 2026-12-16): saved filters and shared links from before still work
+  const nowStyle = (s) => s === "hardcore" ? "punk" : s;
+
   const st = {
     prov: new Set(store.get("prov", [])),         // empty = all
-    styles: new Set(store.get("styles", [])),
+    styles: new Set(store.get("styles", []).map(nowStyle)),
     range: store.get("range", "30"), from: "", to: "",
     q: "", kind: "",
   };
@@ -758,7 +761,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       const bySlug = Object.fromEntries(D.provinces.map((p) => [slug(p), p]));
       const list = (k) => (qs.get(k) || "").split(",").filter(Boolean);
       st.prov = new Set(list("prov").map((s) => bySlug[s]).filter(Boolean));
-      st.styles = new Set(list("estilo").filter((s) => s in D.styles));
+      st.styles = new Set(list("estilo").map(nowStyle).filter((s) => s in D.styles));
       st.from = qs.get("desde") || ""; st.to = qs.get("hasta") || "";
       if (!st.from && !st.to) st.range = "all";
       $("q").value = qs.get("q") || ""; st.q = norm($("q").value);

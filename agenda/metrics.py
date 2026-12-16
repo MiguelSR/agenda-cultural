@@ -22,7 +22,7 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
 
-from .config import DATA, ROOT, STYLES
+from .config import DATA, MERGED_STYLES, ROOT, STYLES
 
 FILE = DATA / "metrics.db"
 LOGS = ROOT / "logs"
@@ -183,8 +183,9 @@ DAY_STYLES = ["metal", "punk", "rock", "indie", "electronica", "jazz", "folk", "
 
 
 def styles_of(genres: str | None) -> set[str]:
-    """A show's styles as the dashboards count them: punk and hardcore are one (owner, 2026-12-16), here only."""
-    return {"punk" if g == "hardcore" else g for g in json.loads(genres or "[]")}
+    """A show's styles as the dashboards count them: punk and hardcore are one (owner, 2026-12-16), also before the
+    stored ones are joined (db.merge_styles)."""
+    return {MERGED_STYLES.get(g, g) for g in json.loads(genres or "[]")}
 
 
 def plain(name: str) -> str:
@@ -197,7 +198,7 @@ def spread(con) -> dict[str, list]:
     n = {"styles": Counter(), "provinces": Counter()}
     for genres, province in con.execute("SELECT genres, province FROM events WHERE date>=? AND COALESCE(fit,1)>=1",
                                         (today(),)):
-        n["styles"].update({"Punk / Hardcore" if g == "punk" else STYLES.get(g, g) for g in styles_of(genres)} or {"Sin estilo"})
+        n["styles"].update({STYLES.get(g, g) for g in styles_of(genres)} or {"Sin estilo"})
         n["provinces"][province or "Sin provincia"] += 1
     return {k: [{"name": a, "name_en": STYLE_EN.get(a, a), "shows": b}
                 for a, b in sorted(c.items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}

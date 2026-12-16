@@ -31,8 +31,7 @@ URL_DATE = re.compile(r"-(\d{1,2})-(" + "|".join(MONTHS) + r")-(20\d\d)/?$")
 # union25's style categories → (our styles, fit), like config.CC_STYLE. Matched by regex: the first that fits.
 STYLE = [
     (r"metal|heavy|hard.?rock", ["metal"], 2),
-    (r"hardcore", ["hardcore", "punk"], 2),
-    (r"punk|post.?punk", ["punk"], 2),
+    (r"punk|post.?punk|hardcore", ["punk"], 2),
     (r"\bska\b|reggae(?!t)", ["reggae"], 2),
     (r"garage|rock and roll|rock&roll|rockabilly", ["rock"], 2),
     (r"experimental|noise", ["electronica"], 2),

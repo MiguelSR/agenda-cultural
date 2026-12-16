@@ -68,3 +68,19 @@ def test_every_style_has_its_page_names():
     from agenda import config, hubs
     ours = set(config.STYLES) - {"otros"}
     assert ours == set(hubs.STYLE_SLUG) == set(hubs.STYLE_TITLE) == set(hubs.STYLE_SHORT)
+
+
+def test_hardcore_goes_into_punk_and_stays_as_a_subgenre(con):
+    from agenda import db, subgenres
+    event(con, "a", ["Noviembre"], ["hardcore", "punk"]); event(con, "b", ["Otro"], ["metal"])
+    db.merge_styles(con); db.merge_styles(con)
+    r = con.execute("SELECT * FROM events WHERE key='a'").fetchone()
+    assert (genres(con, "a"), genres(con, "b")) == (["punk"], ["metal"])
+    assert json.loads(r["tags"]) == ["hardcore"] and "hardcore" in subgenres.of_event(r)
+    assert "hardcore" not in subgenres.find("post-hardcore, melodic hardcore y hardcore punk")
+
+
+def test_an_old_style_page_sends_to_the_new_one():
+    from agenda import hubs
+    page = hubs.moved("granada/punk/")
+    assert 'url=/granada/punk/"' in page and 'rel="canonical" href="https://agendaunderground.es/granada/punk/"' in page

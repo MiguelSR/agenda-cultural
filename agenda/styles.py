@@ -118,6 +118,7 @@ def _brief(i: int, r, known: dict) -> dict:
 
 
 def fill(con, log=print, max_calls: int = MAX_CALLS) -> int:
+    db.merge_styles(con)
     first = apply(con)
     log(f"  estilos: {first} conciertos con el estilo de otras fechas del grupo")
     again = time.time() - RETRY_DAYS * 86400

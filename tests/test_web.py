@@ -579,3 +579,13 @@ def test_about_links_the_public_dashboards_in_the_readers_language(site, page):
         p.click("#aboutTop")
     assert "The figures, in the open" in p.locator("#aboutText").inner_text()
     assert len(es) == 2 and len(set(es + links())) == 4
+
+
+def test_hardcore_links_and_saved_filters_lead_to_punk(site, page):
+    # owner, 2026-12-16: one style, "Punk / Hardcore"; a show stored as hardcore is in it
+    p = home(page, site[0], "?prov=malaga&estilo=hardcore&desde=" + F.LASVEGAS[1].split("|")[0])
+    assert p.locator("#list article.ev", has_text="Noviembre").count() == 1
+    p.evaluate("localStorage.setItem('agenda.styles', JSON.stringify(['hardcore']))")
+    home(p, site[0])
+    assert "Punk / Hardcore" in p.locator("#filters").inner_text()
+    assert len(shown(p)) > 0

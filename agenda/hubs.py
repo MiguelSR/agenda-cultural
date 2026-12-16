@@ -28,23 +28,23 @@ import json
 import time
 
 from . import subgenres
-from .config import STYLES
+from .config import MERGED_STYLES, STYLES
 
 HORIZON = 90          # days ahead counted for style and subgenre pages
 ENTER, STAY = 5, 3    # shows in HORIZON to enter the index / to stay in it
 ORG_PAST = 180        # an organisation with 3+ shows in these past days stays indexed
 LIST_MAX = 150        # shows listed on a hub page
 
-STYLE_SLUG = {"metal": "metal", "hardcore": "hardcore", "punk": "punk", "postpunk": "post-punk",
+STYLE_SLUG = {"metal": "metal", "punk": "punk", "postpunk": "post-punk",
               "emo": "emo", "indie": "indie", "rock": "rock", "flamenco": "flamenco", "jazz": "jazz",
               "electronica": "electronica", "folk": "folk", "hiphop": "hip-hop",
               "pop": "pop", "reggae": "reggae-ska", "latina": "latina", "clasica": "clasica"}
-STYLE_TITLE = {"metal": "metal", "hardcore": "hardcore", "punk": "punk", "postpunk": "post-punk y noise",
+STYLE_TITLE = {"metal": "metal", "punk": "punk y hardcore", "postpunk": "post-punk y noise",
                "emo": "emo y post-hardcore", "indie": "indie", "rock": "rock y garage", "flamenco": "flamenco",
                "jazz": "jazz y blues", "electronica": "electrónica", "folk": "folk y cantautor",
                "hiphop": "hip hop", "pop": "pop", "reggae": "reggae y ska", "latina": "música latina",
                "clasica": "música clásica"}
-STYLE_SHORT = {"metal": "metal", "hardcore": "hardcore", "punk": "punk", "postpunk": "post-punk", "emo": "emo",
+STYLE_SHORT = {"metal": "metal", "punk": "punk", "postpunk": "post-punk", "emo": "emo",
                "indie": "indie", "rock": "rock", "flamenco": "flamenco", "jazz": "jazz", "electronica": "electrónica",
                "folk": "folk", "hiphop": "hip hop", "pop": "pop", "reggae": "reggae", "latina": "latina", "clasica": "clásica"}
 KIND_ES = {"venue": "Sala", "promoter": "Promotora", "collective": "Colectivo / centro social",
@@ -55,6 +55,14 @@ ART_STOP = {"candlelight", "the-jazz-room", "varios", "varios-artistas", "invita
             "artista-invitado", "artistas-invitados", "sorpresa", "tba", "por-confirmar", "dj", "djs", "dj-set",
             "dj-residente", "djs-residentes", "residentes", "jam-session", "jam", "open-mic", "micro-abierto",
             "musicos-invitados", "banda-invitada", "y-mas", "mas"}
+
+
+def moved(to: str) -> str:
+    """A page that sends to another at once; search engines take it as a redirect."""
+    from .pages import SITE_URL
+    u = SITE_URL + to
+    return (f'<!doctype html><html lang="es"><meta charset="utf-8"><title>Agenda underground</title>'
+            f'<link rel="canonical" href="{u}"><meta http-equiv="refresh" content="0; url=/{to}"><a href="/{to}">{u}</a></html>\n')
 
 
 def deeper(s: str) -> str:
@@ -227,6 +235,18 @@ class Hubs:
                 shows = by_ps.get((prov, g), [])
                 if (shows or path in known) and self._decide(path, "style", len(shows), ENTER, STAY) is not None:
                     style_pages.append((prov, g, path, shows))
+        # the pages of a style that went into another (/granada/hardcore/) send their readers to it
+        for path in known:
+            prov_slug, _, old = path.strip("/").partition("/")
+            if old not in MERGED_STYLES:
+                continue
+            to = f"{prov_slug}/{STYLE_SLUG[MERGED_STYLES[old]]}/"
+            to = to if any(p == to for _, _, p, _ in style_pages) else f"{prov_slug}/"
+            if self.state[path]["indexed"]:
+                con.execute("UPDATE seo_pages SET indexed=0, changed=? WHERE path=?", (self.now, path))
+            self.indexed[path] = False
+            (site / path).mkdir(parents=True, exist_ok=True)
+            (site / path / "index.html").write_text(moved(to))
         sub_pages = []
         known = {p for p, s in self.state.items() if s["kind"] == "sub"}
         for k in subgenres.SUB:
@@ -464,7 +484,7 @@ class Hubs:
         subs: dict[str, int] = {}
         for r in shows:
             for k in self.sub[r["key"]]:
-                fam = {"metal", "punk", "hardcore", "emo"}
+                fam = {"metal", "punk", "emo"}
                 if subgenres.SUB[k][1] == g or (g in fam and subgenres.SUB[k][1] in fam):
                     subs[k] = subs.get(k, 0) + 1
         sg = [subgenres.label(k) for k, _ in sorted(subs.items(), key=lambda x: -x[1])[:6]]

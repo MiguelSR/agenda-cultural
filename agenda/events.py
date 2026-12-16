@@ -58,7 +58,7 @@ RULES = """Rules:
   jazz, experimental, independent hip hop), 1 any other concert or DJ set, mainstream pop, urbana,
   reggaeton and trap included, 0 only tribute/cover bands and what isn't a concert (comedy, theatre,
   musicals, talks, workshops, themed disco/party nights with no named artist).
-- genres: 1-3 of the keys. pop: mainstream pop; reggae: also ska, rocksteady, dub; latina: salsa, cumbia,
+- genres: 1-3 of the keys. punk: also hardcore (with subgenre hardcore); pop: mainstream pop; reggae: also ska, rocksteady, dub; latina: salsa, cumbia,
   bolero, son; clasica: classical, opera, choirs, orchestras; hiphop: also trap, reggaeton, urbana.
   otros only when you know the style and none fits; [] when you don't know it.
 - subgenres: the specific subgenres the text names or makes plain (grindcore, stoner, crust, black
