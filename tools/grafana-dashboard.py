@@ -35,7 +35,7 @@ DAY_PROVINCES = {"madrid": "Madrid", "barcelona": "Barcelona", "zaragoza": "Zara
                  "a_coruna": "A Coruña", "asturias": "Asturias", "rest": "Las demás provincias"}
 
 # A fixed colour per series: Grafana's own palette gave the first two the same green.
-COLORS = ["#ff4aa5", "#5b9bff", "#ffc233", "#3ecf8e", "#ff7a45", "#b48cff", "#35c9d6", "#f25f5c", "#c6d84a", "#8a94b8",
+COLORS = ["#ff4aa5", "#5b9bff", "#ffc233", "#3ecf8e", "#ff7a45", "#b48cff", "#35c9d6", "#f25f5c", "#c6d84a", "#f7b7d8",
           "#d98cd9", "#4f7cac", "#e0a96d", "#7fd1ae", "#f4f4f0"]
 GREY = {"rest": "#7a84a8", "none": "#454d70"}  # what says least stays in the background
 
