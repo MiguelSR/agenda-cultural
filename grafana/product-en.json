@@ -291,7 +291,7 @@
    "gridPos": {
     "x": 0,
     "y": 6,
-    "w": 12,
+    "w": 24,
     "h": 8
    },
    "targets": [
@@ -319,8 +319,8 @@
        "type": "timestamp"
       },
       {
-       "selector": "new_ig",
-       "text": "Instagram",
+       "selector": "new_ig_api",
+       "text": "Instagram (API)",
        "type": "number"
       },
       {
@@ -337,10 +337,16 @@
        "selector": "new_aviso",
        "text": "Tips",
        "type": "number"
+      },
+      {
+       "selector": "new_ig_anon",
+       "text": "Instagram (no account)",
+       "type": "number"
       }
      ]
     }
    ],
+   "description": "Each show counts once, for the source that brought it first. Duplicates, past shows and tributes don't count. Until 16 December, the split between the API and no account is an estimate.",
    "type": "timeseries",
    "options": {
     "legend": {
@@ -377,7 +383,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Instagram"
+       "options": "Instagram (API)"
       },
       "properties": [
        {
@@ -433,6 +439,21 @@
         }
        }
       ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Instagram (no account)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffb0d8"
+        }
+       }
+      ]
      }
     ]
    }
@@ -445,8 +466,8 @@
     "uid": "${DS_INFINITY}"
    },
    "gridPos": {
-    "x": 12,
-    "y": 6,
+    "x": 0,
+    "y": 14,
     "w": 12,
     "h": 8
    },
@@ -582,7 +603,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 14,
+    "y": 22,
     "w": 24,
     "h": 8
    },
@@ -738,7 +759,7 @@
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 22,
+    "y": 30,
     "w": 24,
     "h": 1
    }
@@ -752,7 +773,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 23,
+    "y": 31,
     "w": 12,
     "h": 12
    },
@@ -1066,7 +1087,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 23,
+    "y": 31,
     "w": 12,
     "h": 12
    },
@@ -1141,7 +1162,7 @@
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 35,
+    "y": 43,
     "w": 24,
     "h": 1
    }
@@ -1155,7 +1176,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 36,
+    "y": 44,
     "w": 24,
     "h": 11
    },
@@ -1449,7 +1470,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 47,
+    "y": 55,
     "w": 24,
     "h": 30
    },
@@ -1523,7 +1544,7 @@
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 77,
+    "y": 85,
     "w": 24,
     "h": 1
    }
@@ -1537,7 +1558,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 78,
+    "y": 86,
     "w": 12,
     "h": 8
    },
@@ -1653,7 +1674,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 78,
+    "y": 86,
     "w": 12,
     "h": 8
    },

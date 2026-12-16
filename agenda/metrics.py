@@ -11,12 +11,10 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
-import gzip
 import json
 import re
 import sqlite3
 import subprocess
-import tempfile
 import unicodedata
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -29,7 +27,6 @@ LOGS = ROOT / "logs"
 REPO, BRANCH = "MiguelSR/agenda-cultural", "metrics"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily (day TEXT, name TEXT, value REAL, est INTEGER DEFAULT 0, PRIMARY KEY (day, name));
-CREATE TABLE IF NOT EXISTS seen (key TEXT PRIMARY KEY, day TEXT, src TEXT);  -- day '' = there before we counted
 CREATE TABLE IF NOT EXISTS deploys (id INTEGER PRIMARY KEY, at TEXT, event TEXT, minutes REAL, ok INTEGER);
 """
 EVENT_ES = {"push": "código", "workflow_dispatch": "datos", "schedule": "madrugada"}
@@ -99,36 +96,6 @@ def from_logs(folder: Path | None = None) -> None:
             put("ig_anon", len(posts) - api, day, est=True)
 
 
-def _shown(con, since: str):
-    for k, sources in con.execute("SELECT key, sources FROM events WHERE date>=? AND COALESCE(fit,1)>=1", (since,)):
-        yield k, source((json.loads(sources or "[]") or [{}])[0].get("type"))
-
-
-def note_new(con, day: str, since: str | None = None) -> None:
-    """Upcoming shown shows never seen before become that day's new ones; the very first time, the baseline."""
-    with closing(_open()) as m, m:
-        first = not m.execute("SELECT 1 FROM seen LIMIT 1").fetchone()
-        m.executemany("INSERT OR IGNORE INTO seen VALUES (?,?,?)",
-                      [(k, "" if first else day, src) for k, src in _shown(con, since or day)])
-
-
-def from_backups(folder: Path | None = None) -> None:
-    """Once, when nothing has been counted yet: new shows and size of the last days. A copy is made at the start of the
-    run, so what it has over the previous one came in the day before."""
-    with closing(_open()) as m:
-        if m.execute("SELECT 1 FROM seen LIMIT 1").fetchone():
-            return
-    for f in sorted((folder or DATA / "backups").glob("agenda-*.db.gz")):
-        day = f.name[7:17]
-        with tempfile.TemporaryDirectory() as tmp:
-            db = Path(tmp) / "a.db"
-            db.write_bytes(gzip.decompress(f.read_bytes()))
-            with closing(sqlite3.connect(db)) as con:
-                before = (dt.date.fromisoformat(day) - dt.timedelta(days=1)).isoformat()
-                note_new(con, before, since=day)
-                snapshot(con, before, est=True)
-
-
 def note_deploys(runs: list[dict]) -> None:
     """GitHub's finished deploys (`gh run list`): when, why and how long."""
     with closing(_open()) as m, m:
@@ -142,7 +109,7 @@ def note_deploys(runs: list[dict]) -> None:
 
 
 def snapshot(con, day: str | None = None, est: bool = False) -> None:
-    """The state of the agenda and the network at the end of a day (today; `from_backups`: a past one)."""
+    """The state of the agenda and the network at the end of a day."""
     day = day or today()
     q = lambda sql, *a: con.execute(sql, a).fetchone()[0] or 0
     save = lambda name, value: put(name, value, day, est)
@@ -169,6 +136,9 @@ def _by_day(con, sql: str) -> dict:
 
 
 NEW_DAYS = 7
+# The shows that came in (db.upsert_event writes the day and what brought them), shown and not past already. A duplicate
+# joined later goes; a venue or name corrected doesn't make a show new again. Without `born`: there before 2026-12-07.
+NEW = "FROM events WHERE born<>'' AND date>=born AND COALESCE(fit,1)>=1"
 # as the site's English version (STYLE_EN in the template); provinces keep their names
 STYLE_EN = {"Indie / Alternativo": "Indie / Alternative", "Electrónica / Experimental": "Electronic / Experimental",
             "Folk / Cantautor": "Folk / Singer-songwriter", "Otros": "Other", "Latina": "Latin", "Clásica": "Classical", "Sin estilo": "No style",
@@ -210,10 +180,8 @@ def new_by_day(con) -> list[dict]:
     days = [(dt.date.today() - dt.timedelta(days=i)).isoformat() for i in reversed(range(NEW_DAYS))]
     rows = {d: Counter({f"prov_{plain(p)}": 0 for p in [*DAY_PROVINCES, "rest"]}
                        | {f"style_{g}": 0 for g in [*DAY_STYLES, "rest", "none"]}) for d in days}
-    with closing(_open()) as m:
-        seen = {r["key"]: r["day"] for r in m.execute("SELECT key, day FROM seen WHERE day>=?", (days[0],))}
-    for key, genres, province in con.execute("SELECT key, genres, province FROM events WHERE COALESCE(fit,1)>=1"):
-        if (row := rows.get(seen.get(key))) is None:
+    for born, genres, province in con.execute(f"SELECT born, genres, province {NEW}"):
+        if (row := rows.get(born)) is None:
             continue
         row["prov_" + (plain(province) if province in DAY_PROVINCES else "rest")] += 1
         styles = styles_of(genres) - {"otros"} or {"none"}
@@ -227,13 +195,13 @@ def export(con) -> dict:
     with closing(_open()) as m:
         for r in m.execute("SELECT day, name, value FROM daily"):
             days[r["day"]][r["name"]] = r["value"]
-        for r in m.execute("SELECT day, src, COUNT(*) n FROM seen WHERE day<>'' GROUP BY 1, 2"):
-            days[r["day"]][f"new_{r['src']}"] = r["n"]
-            days[r["day"]]["new_events"] = days[r["day"]].get("new_events", 0) + r["n"]
         deploys = [{"at": r["at"], "event": r["event"], "minutes": r["minutes"], "ok": r["ok"],
                     **{f"min_{k}": r["minutes"] for k in ("push", "workflow_dispatch", "schedule")
                        if EVENT_ES[k] == r["event"]}}
                    for r in m.execute("SELECT * FROM deploys ORDER BY at")]
+    for day, by, n in con.execute(f"SELECT born, born_by, COUNT(*) {NEW} GROUP BY 1, 2"):
+        days[day][f"new_{by}"] = n
+        days[day]["new_events"] = days[day].get("new_events", 0) + n
     for name in ("orgs", "directory", "sites_read"):
         for d, n in _by_day(con, f"SELECT day, {name} FROM growth").items():
             days[d][name] = n
@@ -297,8 +265,6 @@ def upload(data: dict) -> None:
 
 def run(con, publish: bool) -> None:
     from_logs()
-    from_backups()
-    note_new(con, today())
     snapshot(con)
     if publish:
         try:

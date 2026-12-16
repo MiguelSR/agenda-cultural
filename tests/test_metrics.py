@@ -40,14 +40,31 @@ def test_a_broken_metrics_file_never_stops_the_crawler(tmp_path, monkeypatch):
     metrics.put("upcoming", 1)
 
 
-def test_new_shows_leave_out_the_first_look_past_and_hidden(con):
-    event(con, "a", "2099-01-01")
-    metrics.note_new(con, "2026-12-16")
-    event(con, "b", "2099-01-02"); event(con, "c", "2099-01-03", fit=0); event(con, "d", "2020-01-01")
-    metrics.note_new(con, "2026-12-17")
-    metrics.note_new(con, "2026-12-18")
-    days = {d["day"][:10]: d["new_events"] for d in metrics.export(con)["days"]}
-    assert days == {"2026-12-17": 1}
+def test_new_shows_by_what_brought_them(con):
+    """Owner, 2026-12-16: how many shows the API, the reads without an account and the rest really give."""
+    from agenda import db
+    con.execute("INSERT INTO posts(shortcode, username, via) VALUES ('AAA','x','api'), ('BBB','y','anon'), ('OLD','z',NULL)")
+    con.execute("INSERT INTO accounts(username, pro) VALUES ('z', 1)")
+    new = lambda day, name, src: db.upsert_event(con, {"key": f"{day}|{name}", "date": day, "fit": 2, "artists": [name],
+                                                       "venue": f"Sala {name}", "title": name, "province": "Granada"}, src)
+    ig = lambda code, who: {"type": "ig", "url": f"https://www.instagram.com/p/{code}/", "account": who}
+    new("2099-01-01", "Avulsed", ig("AAA", "x")); new("2099-01-02", "Saratoga", ig("BBB", "y"))
+    new("2099-01-03", "Nurcry", ig("OLD", "z")); new("2099-01-04", "Haemorrhage", {"type": "cc", "url": "u"})
+    new("2020-01-01", "Pasado", ig("AAA", "x"))  # past already: not a new show on the site
+    new("2099-01-01", "Avulsed", {"type": "web", "url": "w"})  # a second source doesn't make it new again
+    event(con, "before", "2099-01-05")
+    r = row(con)
+    assert (r["new_events"], r["new_ig_api"], r["new_ig_anon"], r["new_web"]) == (4, 2, 1, 1)
+
+
+def test_a_joined_duplicate_is_as_old_as_the_first(con):
+    from agenda import db
+    for key, born, src in (("2099-01-01|a", "2026-12-10", "web"), ("2099-01-01|b", "2026-12-16", "ig")):
+        con.execute("INSERT INTO events(key, date, title, artists, venue, province, genres, fit, sources, born, born_by) VALUES"
+                    " (?,'2099-01-01','Avulsed','[\"Avulsed\"]','Sala X','Granada','[]',2,?,?,?)",
+                    (key, json.dumps([{"type": src, "url": key}] * (2 if src == "ig" else 1)), born, src))
+    assert db.dedupe_events(con) == 1
+    assert [tuple(r) for r in con.execute("SELECT born, born_by FROM events")] == [("2026-12-10", "web")]
 
 
 def test_run_length_and_requests_from_the_log(con, tmp_path):
@@ -92,18 +109,17 @@ def test_steps_have_plain_names(con):
 
 def test_shows_by_style_and_province_all_and_new(con):
     event(con, "old", "2099-01-01")
-    metrics.note_new(con, metrics.today())  # the first look: nothing is new
     event(con, "new", "2099-01-02"); event(con, "hidden", "2099-01-02", fit=0)
     con.execute("UPDATE events SET genres='[\"metal\", \"punk\", \"hardcore\"]', province='Granada' WHERE key='new'")
     con.execute("UPDATE events SET genres='[\"metal\"]', province='Granada' WHERE key='old'")
-    metrics.note_new(con, metrics.today())
+    con.execute("UPDATE events SET born=?, born_by='web' WHERE key IN ('new','hidden')", (metrics.today(),))
     event(con, "bare", "2099-01-03")
     d = metrics.export(con)
     assert d["styles"][-1]["name_en"] == "No style"
     for x in [x for k in ("styles", "provinces") for x in d[k]]:
         x.pop("name_en")
     assert d["styles"] == [{"name": "Metal", "shows": 2}, {"name": "Punk / Hardcore", "shows": 1}, {"name": "Sin estilo", "shows": 1}]
-    *before, today = d["new_by_day"]  # only "new" came in after the first look
+    *before, today = d["new_by_day"]  # only "new" came in since we note it
     assert len(before) == 6 and not any(v for x in before for k, v in x.items() if k != "day")
     assert {k for k, v in today.items() if v == 1} == {"prov_granada", "style_metal", "style_punk"}
     assert d["provinces"] == [{"name": "Granada", "shows": 2}, {"name": "Sin provincia", "shows": 1}]

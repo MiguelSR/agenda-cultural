@@ -1117,7 +1117,7 @@
   },
   {
    "id": 12,
-   "title": "Trouble with Instagram",
+   "title": "New shows Instagram brings",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -1125,6 +1125,123 @@
    "gridPos": {
     "x": 12,
     "y": 23,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "new_ig_api",
+       "text": "Through the API",
+       "type": "number"
+      },
+      {
+       "selector": "new_ig_anon",
+       "text": "Without an account",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Those Instagram brought first. Until 16 December, the split is an estimate.",
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 1,
+      "fillOpacity": 80,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Through the API"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Without an account"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffb0d8"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "title": "Trouble with Instagram",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 31,
     "w": 12,
     "h": 8
    },
@@ -1232,14 +1349,14 @@
    }
   },
   {
-   "id": 13,
+   "id": 14,
    "title": "Accounts read for the first time",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
    },
    "gridPos": {
-    "x": 0,
+    "x": 12,
     "y": 31,
     "w": 12,
     "h": 8
@@ -1328,15 +1445,15 @@
    }
   },
   {
-   "id": 14,
+   "id": 15,
    "title": "Accounts waiting that look like venues or promoters",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
    },
    "gridPos": {
-    "x": 12,
-    "y": 31,
+    "x": 0,
+    "y": 39,
     "w": 12,
     "h": 8
    },
@@ -1424,20 +1541,20 @@
    }
   },
   {
-   "id": 15,
+   "id": 16,
    "type": "row",
    "title": "Claude and quality",
    "collapsed": false,
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 39,
+    "y": 47,
     "w": 24,
     "h": 1
    }
   },
   {
-   "id": 16,
+   "id": 17,
    "title": "Calls to Claude",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1445,7 +1562,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 40,
+    "y": 48,
     "w": 12,
     "h": 8
    },
@@ -1533,7 +1650,7 @@
    }
   },
   {
-   "id": 17,
+   "id": 18,
    "title": "Claude tokens",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1541,7 +1658,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 40,
+    "y": 48,
     "w": 12,
     "h": 8
    },
@@ -1649,7 +1766,7 @@
    }
   },
   {
-   "id": 18,
+   "id": 19,
    "title": "Corrections before publishing",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1657,7 +1774,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 48,
+    "y": 56,
     "w": 12,
     "h": 8
    },
@@ -1765,7 +1882,7 @@
    }
   },
   {
-   "id": 19,
+   "id": 20,
    "title": "Size of the database",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1773,7 +1890,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 48,
+    "y": 56,
     "w": 12,
     "h": 8
    },

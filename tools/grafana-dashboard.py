@@ -26,6 +26,10 @@ STEPS = {"instagram": "Instagram", "descubrimiento": "Descubrimiento", "extracci
 SOURCES = {"ig": "Instagram", "web": "Webs y prensa", "radar": "Radar",
            "aviso": "Avisos directos"}
 
+# What brought each new show (db.born_by): Instagram apart, by how it was read (owner, 2026-12-16)
+BORN = {"ig_api": "Instagram (API)", "web": "Webs y prensa", "radar": "Radar", "aviso": "Avisos directos",
+        "ig_anon": "Instagram (sin cuenta)"}
+
 # as metrics.DAY_STYLES and DAY_PROVINCES
 DAY_STYLES = {"metal": "Metal", "punk": "Punk / Hardcore", "rock": "Rock", "indie": "Indie",
               "electronica": "Electrónica", "jazz": "Jazz / Blues", "folk": "Folk", "hiphop": "Hip-hop",
@@ -37,7 +41,7 @@ DAY_PROVINCES = {"madrid": "Madrid", "barcelona": "Barcelona", "zaragoza": "Zara
 # A fixed colour per series: Grafana's own palette gave the first two the same green.
 COLORS = ["#ff4aa5", "#5b9bff", "#ffc233", "#3ecf8e", "#ff7a45", "#b48cff", "#35c9d6", "#f25f5c", "#c6d84a", "#f7b7d8",
           "#d98cd9", "#4f7cac", "#e0a96d", "#7fd1ae", "#f4f4f0"]
-GREY = {"rest": "#7a84a8", "none": "#454d70"}  # what says least stays in the background
+GREY = {"rest": "#7a84a8", "none": "#454d70", "ig_anon": "#ffb0d8"}  # what says least stays in the background; Instagram, both pink
 
 # Two dashboards (owner, 2026-12-16): what the site offers, and how the machinery runs.
 # row title, or (title, {column: name}, options)
@@ -47,7 +51,9 @@ PRODUCT = [
     ("Nuevos el último día", {"new_events": "Nuevos"}, {"kind": "stat"}),
     ("En el directorio", {"directory": "Organizaciones"}, {"kind": "stat"}),
     "Conciertos",
-    ("Conciertos nuevos cada día, por fuente", {f"new_{k}": v for k, v in SOURCES.items()}, {"stack": True}),
+    ("Conciertos nuevos cada día, por fuente", {f"new_{k}": v for k, v in BORN.items()}, {"stack": True, "w": 24,
+     "help": "Cada concierto cuenta una vez, en la fuente que lo trajo primero. Los repetidos, los ya pasados y los tributos no "
+             "cuentan. Hasta el 16 de diciembre, el reparto entre la API y sin cuenta es una estimación."}),
     ("Conciertos próximos en la web", {"upcoming": "Todos", "with_image": "Con cartel", "core": "De la escena"},
      {"kind": "line"}),
     ("Conciertos próximos por fuente", {f"upcoming_{k}": v for k, v in SOURCES.items()}, {"kind": "line", "w": 24,
@@ -81,6 +87,8 @@ TECHNICAL = [
     "Instagram",
     ("Peticiones a Instagram", {"ig_api": "Por la API", "ig_anon": "Sin cuenta"}, {"stack": True,
      "help": "Hasta el 16 de diciembre, estimadas con los registros: solo cuentan las que salieron bien."}),
+    ("Conciertos nuevos que trae Instagram", {"new_ig_api": "Por la API", "new_ig_anon": "Sin cuenta"}, {"stack": True,
+     "help": "Los que Instagram trajo primero. Hasta el 16 de diciembre, el reparto es una estimación."}),
     ("Problemas con Instagram", {"ig_walls": "Muros de login", "ig_api_errors": "Errores de la API"}, {"stack": True}),
     ("Cuentas leídas por primera vez", {"new_accounts": "Cuentas"}, {}),
     ("Cuentas en cola que parecen salas o promotoras", {"queue": "En cola"}, {"kind": "line"}),
@@ -100,6 +108,11 @@ EN = {
     "Nuevos el último día": "New on the last day", "Nuevos": "New", "En el directorio": "In the directory",
     "Organizaciones": "Organisations", "Conciertos nuevos cada día, por fuente": "New shows each day, by source",
     "Webs y prensa": "Websites and press", "Avisos directos": "Tips",
+    "Instagram (API)": "Instagram (API)", "Instagram (sin cuenta)": "Instagram (no account)",
+    "Cada concierto cuenta una vez, en la fuente que lo trajo primero. Los repetidos, los ya pasados y los tributos no "
+    "cuentan. Hasta el 16 de diciembre, el reparto entre la API y sin cuenta es una estimación.":
+        "Each show counts once, for the source that brought it first. Duplicates, past shows and tributes don't count. "
+        "Until 16 December, the split between the API and no account is an estimate.",
     "Conciertos próximos en la web": "Upcoming shows on the site", "Todos": "All", "Con cartel": "With a poster",
     "De la escena": "Core scene", "Conciertos próximos por fuente": "Upcoming shows by source",
     "Un concierto que está en varias fuentes cuenta en cada una.": "A show found in several sources counts in each.",
@@ -124,6 +137,9 @@ EN = {
     "Por la API": "Through the API", "Sin cuenta": "Without an account",
     "Hasta el 16 de diciembre, estimadas con los registros: solo cuentan las que salieron bien.":
         "Until 16 December, estimated from the logs: only the ones that worked count.",
+    "Conciertos nuevos que trae Instagram": "New shows Instagram brings",
+    "Los que Instagram trajo primero. Hasta el 16 de diciembre, el reparto es una estimación.":
+        "Those Instagram brought first. Until 16 December, the split is an estimate.",
     "Problemas con Instagram": "Trouble with Instagram", "Muros de login": "Login walls",
     "Errores de la API": "API errors", "Cuentas leídas por primera vez": "Accounts read for the first time",
     "Cuentas": "Accounts", "Cuentas en cola que parecen salas o promotoras": "Accounts waiting that look like venues or promoters",

@@ -24,11 +24,11 @@ def store_profile(con, prof: ig.Profile) -> None:
     for p in prof.posts:
         if not p["shortcode"]:
             continue
-        con.execute("INSERT INTO posts(shortcode, username, taken_at, caption, alt, image_url, mentions)"
-                    " VALUES (?,?,?,?,?,?,?) ON CONFLICT(shortcode) DO UPDATE SET caption=excluded.caption,"
+        con.execute("INSERT INTO posts(shortcode, username, taken_at, caption, alt, image_url, mentions, via)"
+                    " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(shortcode) DO UPDATE SET caption=excluded.caption,"
                     " image_url=excluded.image_url",
                     (p["shortcode"], prof.username, p["taken_at"], p["caption"], p["alt"], p["image_url"],
-                     json.dumps(p["mentions"])))
+                     json.dumps(p["mentions"]), getattr(prof, "via", None)))  # via: who brought it first
 
 
 def expand(con) -> int:

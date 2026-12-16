@@ -62,8 +62,10 @@ def connect() -> sqlite3.Connection:
         if col not in cols:
             con.execute(f"ALTER TABLE accounts ADD COLUMN {col} {typ}")
     # tags: subgenres Claude named (see subgenres.py); seo_pages: which generated pages are indexed
-    if "tags" not in {r[1] for r in con.execute("PRAGMA table_info(events)")}:
-        con.execute("ALTER TABLE events ADD COLUMN tags TEXT")
+    # born, born_by: the day a show came in and what brought it (metrics.py); posts.via: api | anon (ig.py)
+    for table, col in (("events", "tags"), ("events", "born"), ("events", "born_by"), ("posts", "via")):
+        if col not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
     con.execute("CREATE TABLE IF NOT EXISTS seo_pages (path TEXT PRIMARY KEY, kind TEXT, indexed INTEGER,"
                 " first REAL, changed REAL)")
     return con
@@ -728,6 +730,9 @@ def _dedupe_pass(con) -> int:
             keep, drop = (a, b) if rank(a) >= rank(b) else (b, a)
             gone.update((keep["key"], drop["key"]))  # keep's row is stale now: next pass
             con.execute("DELETE FROM events WHERE key=?", (drop["key"],))
+            if (drop["born"] or "") < (keep["born"] or ""):  # the show is as old as the first of the two
+                con.execute("UPDATE events SET born=?, born_by=? WHERE key=?",
+                            (drop["born"], drop["born_by"], keep["key"]))
             ev = {k: drop[k] for k in ("date", "time", "title", "venue", "city", "province", "price", "fit",
                                        "description", "image_url")}
             ev.update(key=keep["key"], artists=[] if judged else json.loads(drop["artists"] or "[]"),
@@ -777,6 +782,21 @@ def source_text(con, url: str | None) -> str | None:
     return r[0] if r else None
 
 
+def born_by(con, source: dict) -> str:
+    """What brought a new show: ig_api | ig_anon (how its post was read first), web (conciertos.club is one more
+    website), radar, aviso… (owner, 2026-12-16: how many shows each way of reading Instagram really gives)."""
+    kind = source.get("type") or "web"
+    if kind != "ig":
+        return "web" if kind == "cc" else kind
+    code = re.search(r"/(?:p|reel|tv)/([\w-]+)", source.get("url") or "")
+    r = con.execute("SELECT via FROM posts WHERE shortcode=?", (code[1],)).fetchone() if code else None
+    if r and r["via"]:
+        return "ig_" + r["via"]
+    # a post stored before `via`: by its account
+    r = con.execute("SELECT pro FROM accounts WHERE username=?", ((source.get("account") or "").lower(),)).fetchone()
+    return "ig_api" if r and r["pro"] else "ig_anon"
+
+
 def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     """Insert an event or merge a new source into an existing one with the same key.
     Returns (the stored event's key, whether it is new)."""
@@ -817,11 +837,12 @@ def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     if row is None:
         con.execute(
             "INSERT INTO events(key,date,time,title,artists,venue,city,province,genres,price,fit,"
-            "description,image_url,sources,updated_at,tags) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "description,image_url,sources,updated_at,tags,born,born_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (ev["key"], ev["date"], ev.get("time"), ev.get("title"), json.dumps(ev.get("artists") or [], ensure_ascii=False),
              ev.get("venue"), ev.get("city"), ev.get("province"), json.dumps(ev.get("genres") or []),
              ev.get("price"), ev.get("fit"), ev.get("description"), ev.get("image_url"),
-             json.dumps([source], ensure_ascii=False), now, json.dumps(subs, ensure_ascii=False) if subs else None))
+             json.dumps([source], ensure_ascii=False), now, json.dumps(subs, ensure_ascii=False) if subs else None,
+             time.strftime("%Y-%m-%d"), born_by(con, source)))
         return ev["key"], True
     sources = json.loads(row["sources"])
     old = json.loads(row["tags"] or "[]")
