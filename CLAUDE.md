@@ -418,8 +418,8 @@ is not electronica. `build` repeats both with code only (`styles.apply`). First 
 ~430 were music our 13 styles lacked and ~260 aren't concerts.
 **Four more styles** (owner, same day: "Sip!"): Pop, Reggae / Ska, Latina, Clásica; urbana and trap stay in Hip-hop. Claude's
 earlier answers become them by code (`styles.WAS_OTHER`); conciertos.club's and union25's categories map to them.
-**Punk and hardcore are one style**, "Punk / Hardcore" (key `punk`; owner, same day; 16 in all): `config.MERGED_STYLES`, joined in the
-database by `db.merge_styles` (each build and the daily step), the shows keep "hardcore" as a subgenre. Old links (?estilo=hardcore), saved
+**Punk and hardcore are one style**, "Punk / Hardcore" (key `punk`; owner, same day), and Emo / Post-hardcore (4 upcoming shows) went in too; 15 in all: `config.MERGED_STYLES`, joined in the
+database by `db.merge_styles` (each build and the daily step), the shows keep "hardcore" or "emo" as a subgenre. Old links (?estilo=hardcore, emo), saved
 filters and /granada/hardcore/ lead to punk. Theatre, comedy, talks and workshops in the agenda stay for now (owner: "si vemos q va pesando demasiado lo mandamos a la mierda"), and
 so does God Save the Queen, a Queen tribute ("no los vetes").
 

@@ -236,7 +236,8 @@ def reader_text(text: str | None) -> str | None:
 
 
 def merge_styles(con) -> int:
-    """Stored styles that went into another one (config.MERGED_STYLES): hardcore is punk since 2026-12-16 (owner).
+    """Stored styles that went into another one (config.MERGED_STYLES): hardcore and emo are punk since
+    2026-12-16 (owner).
     A show keeps the old name as a subgenre, so it is still shown and found by it."""
     from .config import MERGED_STYLES
     n, tables = 0, {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}

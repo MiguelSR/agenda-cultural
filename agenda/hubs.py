@@ -36,15 +36,15 @@ ORG_PAST = 180        # an organisation with 3+ shows in these past days stays i
 LIST_MAX = 150        # shows listed on a hub page
 
 STYLE_SLUG = {"metal": "metal", "punk": "punk", "postpunk": "post-punk",
-              "emo": "emo", "indie": "indie", "rock": "rock", "flamenco": "flamenco", "jazz": "jazz",
+              "indie": "indie", "rock": "rock", "flamenco": "flamenco", "jazz": "jazz",
               "electronica": "electronica", "folk": "folk", "hiphop": "hip-hop",
               "pop": "pop", "reggae": "reggae-ska", "latina": "latina", "clasica": "clasica"}
 STYLE_TITLE = {"metal": "metal", "punk": "punk y hardcore", "postpunk": "post-punk y noise",
-               "emo": "emo y post-hardcore", "indie": "indie", "rock": "rock y garage", "flamenco": "flamenco",
+               "indie": "indie", "rock": "rock y garage", "flamenco": "flamenco",
                "jazz": "jazz y blues", "electronica": "electrónica", "folk": "folk y cantautor",
                "hiphop": "hip hop", "pop": "pop", "reggae": "reggae y ska", "latina": "música latina",
                "clasica": "música clásica"}
-STYLE_SHORT = {"metal": "metal", "punk": "punk", "postpunk": "post-punk", "emo": "emo",
+STYLE_SHORT = {"metal": "metal", "punk": "punk", "postpunk": "post-punk",
                "indie": "indie", "rock": "rock", "flamenco": "flamenco", "jazz": "jazz", "electronica": "electrónica",
                "folk": "folk", "hiphop": "hip hop", "pop": "pop", "reggae": "reggae", "latina": "latina", "clasica": "clásica"}
 KIND_ES = {"venue": "Sala", "promoter": "Promotora", "collective": "Colectivo / centro social",
@@ -484,7 +484,7 @@ class Hubs:
         subs: dict[str, int] = {}
         for r in shows:
             for k in self.sub[r["key"]]:
-                fam = {"metal", "punk", "emo"}
+                fam = {"metal", "punk"}
                 if subgenres.SUB[k][1] == g or (g in fam and subgenres.SUB[k][1] in fam):
                     subs[k] = subs.get(k, 0) + 1
         sg = [subgenres.label(k) for k, _ in sorted(subs.items(), key=lambda x: -x[1])[:6]]

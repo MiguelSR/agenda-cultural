@@ -729,8 +729,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-  // hardcore went into punk (owner, 2026-12-16): saved filters and shared links from before still work
-  const nowStyle = (s) => s === "hardcore" ? "punk" : s;
+  // hardcore and emo went into punk (owner, 2026-12-16): saved filters and shared links from before still work
+  const nowStyle = (s) => ["hardcore", "emo"].includes(s) ? "punk" : s;
 
   const st = {
     prov: new Set(store.get("prov", [])),         // empty = all

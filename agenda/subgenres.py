@@ -44,9 +44,10 @@ SUB: dict[str, tuple[str, str, str]] = {
     "ska": ("ska", "reggae", r"\bska\b"),
     "hardcore": ("hardcore", "punk", r"(?<!post )(?<!post-)(?<!melodic )\bhardcore\b(?! (punk|techno|melodico))"),
     "hardcore-punk": ("hardcore punk", "punk", r"\bhardcore punk\b|\bhc ?punk\b|\bnyhc\b|\bbeatdown\b|\byouth crew\b"),
-    "screamo": ("screamo", "emo", r"\bscreamo\b|\bskramz\b"),
-    "post-hardcore": ("post-hardcore", "emo", r"\bpost[ -]?hardcore\b"),
-    "math-rock": ("math rock", "emo", r"\bmath[ -]?rock\b"),
+    "emo": ("emo", "punk", r"\bemo\b"),
+    "screamo": ("screamo", "punk", r"\bscreamo\b|\bskramz\b"),
+    "post-hardcore": ("post-hardcore", "punk", r"\bpost[ -]?hardcore\b"),
+    "math-rock": ("math rock", "indie", r"\bmath[ -]?rock\b"),
     # post-punk and noise
     "post-punk": ("post-punk", "postpunk", r"\bpost[ -]?punk\b"),
     "noise": ("noise", "postpunk", r"\bnoise( rock)?\b"),

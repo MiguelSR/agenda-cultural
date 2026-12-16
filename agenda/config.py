@@ -64,7 +64,6 @@ STYLES: dict[str, str] = {
     "metal": "Metal",
     "punk": "Punk / Hardcore",  # one style since 2026-12-16 (owner)
     "postpunk": "Post-punk / Noise",
-    "emo": "Emo / Post-hardcore",
     "indie": "Indie / Alternativo",
     "rock": "Rock / Garage",
     "flamenco": "Flamenco",
@@ -79,7 +78,7 @@ STYLES: dict[str, str] = {
     "otros": "Otros",
 }
 
-MERGED_STYLES = {"hardcore": "punk"}  # a style that went into another; its name stays as a subgenre
+MERGED_STYLES = {"hardcore": "punk", "emo": "punk"}  # a style that went into another; its name stays as a subgenre
 
 # conciertos.club "estilo" → (styles, fit). fit 0 is hidden: since 2026-12-10 (owner: "quitemos la restricción de
 # urban / hip hop… simplemente dejemos fuera los tributos") only tributes and musicals; every other concert shows.

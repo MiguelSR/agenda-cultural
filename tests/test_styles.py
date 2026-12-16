@@ -77,6 +77,10 @@ def test_hardcore_goes_into_punk_and_stays_as_a_subgenre(con):
     r = con.execute("SELECT * FROM events WHERE key='a'").fetchone()
     assert (genres(con, "a"), genres(con, "b")) == (["punk"], ["metal"])
     assert json.loads(r["tags"]) == ["hardcore"] and "hardcore" in subgenres.of_event(r)
+    event(con, "c", ["Otra"], ["emo"])  # emo too, later that day
+    db.merge_styles(con)
+    assert genres(con, "c") == ["punk"]
+    assert "emo" in subgenres.of_event(con.execute("SELECT * FROM events WHERE key='c'").fetchone())
     assert "hardcore" not in subgenres.find("post-hardcore, melodic hardcore y hardcore punk")
 
 
