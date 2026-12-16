@@ -563,3 +563,18 @@ def test_directory_filters_beside_the_list_like_the_agenda(site, page):
     assert box("#kindRow")["x"] == agenda[0]
     p.click("#aboutTop")
     assert not p.locator("#dirIntro").is_visible()
+
+
+def test_about_links_the_public_dashboards_in_the_readers_language(site, page):
+    # owner, 2026-12-16: the figures open to everybody, linked from the about page
+    p = home(page, site[0])
+    links = lambda: [a.get_attribute("href") for a in p.locator('#aboutText a[href*="/public-dashboards/"]').all()]
+    p.click("#aboutTop")
+    assert "Las cifras, a la vista" in p.locator("#aboutText").inner_text()
+    es = links()
+    p.evaluate("localStorage.setItem('agenda.lang', JSON.stringify('en'))")
+    p.reload()
+    if not p.locator("#aboutText").is_visible():
+        p.click("#aboutTop")
+    assert "The figures, in the open" in p.locator("#aboutText").inner_text()
+    assert len(es) == 2 and len(set(es + links())) == 4
