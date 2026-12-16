@@ -602,7 +602,8 @@ are estimates). Two dashboards, product and technical (owner, same day), the fir
 shows by style and by province, all upcoming and new in 7 days (`metrics.spread`); each also in English (`EN` in the tool; owner, same day). The owner shares
 them with everybody as they are, Instagram's requests included; only a Grafana admin can (the token is an Editor), from Share → Share externally. Done that
 day; the about page links them in the reader's language and says why: the site updates itself, isn't after money, hides nothing
-(owner's idea); it links the repo too. Deleting a dashboard or its sharing changes its public address. They are generated: edit `tools/grafana-dashboard.py` and run it with
+(owner's idea); it links the repo too. **Licence**: MIT (owner, same day: "me importa poco lo q haga cada uno… siempre q no me
+perjudique"; AGPL was offered), for the code only: posters and data come from others. Deleting a dashboard or its sharing changes its public address. They are generated: edit `tools/grafana-dashboard.py` and run it with
 `push`, which puts them in the owner's Grafana and checks every panel gets data. Its address and a service account's token (Editor) are
 typed by the owner with `setup` and kept in `data/grafana/config.json` (0600), never printed or committed (owner, same day: "no puedo
 pasarte un token y tú lo haces?").

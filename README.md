@@ -192,3 +192,8 @@ Discovery; personal ones, as before, anonymously. See `agenda/igapi.py`.
 `python -m agenda metrics` gathers the figures of each day (requests, new shows, times, Claude calls) into `data/metrics.json`;
 `metrics publish` (last step of `publish.sh`) also uploads it to the `metrics` branch. To see it in Grafana (it needs the
 Infinity data source): `python tools/grafana-dashboard.py setup` once, then `… push`; or import `grafana/*.json` by hand.
+
+## Licence
+
+The code is under the MIT licence (see `LICENSE`). It doesn't cover what comes from others: the posters and the shows' data
+(each show links its sources), the Archivo typeface (`site/archivo-OFL.txt`) and the map (es-atlas, MIT).
