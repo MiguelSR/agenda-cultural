@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Context for working on Agenda Cultural from scratch. README.md describes layout and commands; this
-file holds decisions, the owner's preferences and pitfalls. **Keep it current**: when a decision is
+file holds decisions, the owner's preferences and pitfalls. README's **Glossary** (owner, 2026-12-16: "nunca me entero") says in plain words
+what each term means, its thresholds and when each source is read: change it with the rule it describes. **Keep it current**: when a decision is
 taken, add it here in the same change, with the reason.
 
 ## The project in one paragraph

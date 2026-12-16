@@ -41,8 +41,7 @@ turns it into one filterable agenda (province, style, dates) plus a directory of
 - **Claude does the reading.** Classification, event extraction from captions, posters and web
   pages, and picking event links from an agenda page all go through `claude -p` (the Claude Code
   CLI) with a JSON schema and no tools beyond what each step needs. Scraped text is treated as data.
-- **Relevance (`fit`)**: 3 core underground, 2 independent/niche, 1 generalist, 0 mainstream,
-  tributes or party nights (hidden by default on the site).
+- **Relevance (`fit`)** goes from 3 (the core scene) to 0 (never shown). See the [glossary](#glossary).
 - **Polite by design.** Instagram is fetched without an account, one profile at a time, at least
   90 s apart, with long back-offs when it pushes back. Websites are read only if `robots.txt`
   allows both this client and Anthropic's crawlers, 5 s apart per host, and only new pages.
@@ -51,6 +50,115 @@ turns it into one filterable agenda (province, style, dates) plus a directory of
   and the latest 12 Instagram posts of a venue miss.
 - **Daily budgets** (`agenda/budget.py`) cap Claude calls, web searches, Instagram requests and new
   websites per day, shared by every run; when one is spent, only that step stops.
+
+## Glossary
+
+What each word means here, what something must meet to be called that, and when it is read. In brackets, the word used on the
+site or in the Spanish messages.
+
+### The short version
+
+1. A name turns up: somebody @mentions it on Instagram, a website names it, or a show takes place there.
+2. If it passes a minimum, it becomes an **organisation**.
+3. Claude gives it a **fit** from 0 to 3. With 2 or 3 it is in the **directory**.
+4. If it has an Instagram account or a website we can read, it becomes a **source we read**: we go back to it regularly.
+5. What it publishes becomes **shows**. Those with fit 1 to 3 are on the site.
+
+Being in the directory and being read are two different things. An organisation can be in the directory with nothing to read
+(no website found, a private account), and a big auditorium can be read without ever being in the directory.
+
+### Things
+
+| Term | What it is | What it must meet |
+|---|---|---|
+| **Show, event** (concierto, evento) | One performance: a date, a place, who plays. Found in several places, it is still one show with several sources. | A known date, in Spain. Without a date it isn't stored. |
+| **Organisation** (organización) | Anybody who puts on or announces shows. There are five kinds, below. | One of the [ways in](#how-something-becomes-an-organisation). |
+| **Venue** (sala) | A place with shows: a club, a bar, a theatre. | |
+| **Promoter** (promotora) | Organises concerts, usually in other people's venues. | |
+| **Collective** (colectivo) | A social centre, squat, ateneo or cultural association that programmes shows. It may have its own space. | |
+| **Festival** (festival) | A festival, also the small ones. | |
+| **Media** (medio) | A blog, radio, fanzine or agenda that announces other people's shows. | |
+| **Band, artist** (grupo) | Who plays. Never an organisation: their accounts are read once, to find the promoters and venues they mention. | A page of its own: 1 upcoming show, and 2 counting the last 120 days. |
+| **Account** (cuenta) | An Instagram profile, of anybody. Most accounts we know are only a name somebody mentioned. | |
+| **Channel** (canal) | A way to reach an organisation: its Instagram, its website, its agenda page, its page on conciertos.club or another name it goes by. An organisation may have several. Instagram is never required. | |
+| **Seed** (semilla) | A starting point chosen by hand: an account in `seeds.txt` or a website in `venues.txt`. An account in `seeds.txt` is always in the directory, whatever its fit. | |
+| **Source** (fuente) | Where a show was found: a post, a page of a website, a listing. Each show links its own. | |
+| **Listing** (agenda de prensa) | A website that lists other people's shows (`listings.txt`, union25.org, conciertos.club). It gives us shows; it is not an organisation. | |
+| **Network** (red) | All the organisations and how each was found. | |
+| **Directory** (directorio) | The part of the network shown on the site. | One of the five kinds, in Spain, with fit 2 or 3. |
+
+### Fit
+
+How close something is to what the site is about. Claude gives it, to organisations and to shows separately.
+
+| Fit | An organisation | A show |
+|---|---|---|
+| **3** | Core scene: metal, hardcore, punk, self-managed spaces. | The same. |
+| **2** | Any small or independent place or organiser with original live music, of any style. | Independent or niche. |
+| **1** | Big or institutional: arenas, auditoriums, chains, big tour promoters. Not in the directory. | Any other concert. It is shown. |
+| **0** | Mostly tributes, covers or party nights, or not about music. Not in the directory. | Tributes and cover bands, and what isn't a concert. **Never shown.** Nor is anything that matches `veto.txt`. |
+
+So a show can be on the site although its venue isn't in the directory. That is normal with big venues.
+
+### How something becomes an organisation
+
+| Way in | Condition |
+|---|---|
+| **Its Instagram account** | We have read the account and Claude says it is one of the five kinds. |
+| **Its website** | It is in `venues.txt`, or the owner sent it. |
+| **Named as organiser on a website** ("X presenta…") | Once is enough. |
+| **Venue of shows we already have** | One of these: **2 shows with fit 2 or 3**, or **1 show with fit 3**, or **2 upcoming shows** that are on the site. With fewer, it is only the name of a place on a show. |
+| **Venue in conciertos.club** | Being listed there. |
+| **Guía del Rock** (Córdoba Rock's directory) | Being listed there. Its associations start with fit 2. |
+| **The owner** | Told to the Telegram bot. It starts with fit 2. |
+
+Two names that mean the same place are joined: same Instagram, same website, or nearly the same name in the same province.
+
+**How its fit is decided.** With an Instagram account, from its bio and latest posts. Without one, from its shows: an organiser
+needs one show, a venue needs one show with fit 2 or 3. Until then it has no fit and isn't in the directory. A fit decided from
+shows is looked at again every 30 days.
+
+### Where we read shows, and when
+
+This is what "an organisation we read" means: at least one of the first two rows applies to it.
+
+| What we read | Which ones | How often |
+|---|---|---|
+| **Followed account** (cuenta seguida) | Seeds, and accounts of the five kinds, in Spain, with fit 2 or 3. | Every day if it posted in the last 10 days, every 3 days if in the last 45, every week otherwise. At most 150 a day: when more are due, seeds and the core scene go first and the rest wait. |
+| **Read website** (web que leemos) | The site of a relevant organisation, or of **any venue with 1 upcoming show**. `robots.txt` must let us in. | Every 3 days, only its new pages. If no shows are found twice in a row, once every 30 days. At most 25 websites a day are read for the first time. |
+| **Listings** | `listings.txt`, union25.org, conciertos.club. | Every day, only what is new. |
+| **Radar** | radar.squat.net, the next 21 days. | Every day. |
+| **The owner's messages** | What is sent to the Telegram bot. | Stored every hour, read in the daily run. |
+
+**Accounts not known yet** wait in a queue (pendientes). Claude guesses what each one is from the text around the mention, and
+likely promoters, venues, collectives and festivals go first. Up to 150 are read each day. An account is only followed after
+that first reading. Names enter the queue from the mentions of seeds and of accounts in Spain with fit 2 or
+3, and from websites and directories that give an account.
+
+**Websites not known yet** are looked up: first in the links of the Instagram bio, then with a web search, the venues with most
+upcoming shows first. A website is accepted if it loads, `robots.txt` lets us read it and it names the organisation.
+
+### From a post or a page to a show
+
+1. **Read.** Instagram's official API if the account is professional; if not, the public page, without an account. Posts from the
+   last 60 days count. Websites: each show's own page, or the agenda itself if it has none.
+2. **Extract** (extracción). Claude takes the shows out of the text. It looks at the poster only when the text lacks the date or
+   the place. This applies to accounts with fit 1 or more, and to seeds.
+3. **Join** (duplicados). The same day and place with a name in common is the same show: its sources are added up. Doubtful pairs
+   are judged by Claude.
+4. **Style** (estilos). Shows that came without one get the band's usual style, if known.
+5. **Review** (revisión). Claude reads whole days of the next 30 again and corrects slips. Doubts it can't settle are kept for a person.
+6. **Publish.** The site is built and deployed. A show leaves the agenda after its date; its page stays 120 days.
+
+### Questions that come up
+
+- **An organisation is in the directory but has no shows. Why?** It has none upcoming, we can't read its website or account, or it
+  only announces them in stories, which we can't see. Its entry says what is read and when.
+- **I added a venue and its shows don't appear.** Its account or website has to be read first: usually the next daily run.
+- **A venue has had shows on the site for a while and isn't in the directory.** It hasn't reached the minimum above, it is waiting
+  for its fit, or its fit is 0 or 1.
+- **What counts as a new show in the figures?** A show on the site, counted once, on the day it came in and for the source that
+  brought it first. Duplicates joined later stop counting.
 
 ## Running it
 
