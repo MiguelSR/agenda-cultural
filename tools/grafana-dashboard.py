@@ -21,14 +21,14 @@ CONF = ROOT / "data" / "grafana" / "config.json"
 
 STEPS = {"instagram": "Instagram", "descubrimiento": "Descubrimiento", "extraccion": "Extracción", "red": "Red",
          "webs": "Webs", "union25": "union25", "agendas_de_prensa": "Prensa", "entradas": "Entradas",
-         "conciertos_club": "conciertos.club", "duplicados": "Duplicados", "revision": "Revisión",
+         "conciertos_club": "conciertos.club", "estilos": "Estilos", "duplicados": "Duplicados", "revision": "Revisión",
          "carteles": "Carteles", "clasificacion": "Clasificación", "web": "Generar la web"}
 SOURCES = {"ig": "Instagram", "web": "Webs, prensa y union25", "cc": "conciertos.club", "radar": "Radar",
            "aviso": "Avisos directos"}
 
 # A fixed colour per series: Grafana's own palette gave the first two the same green.
 COLORS = ["#ff4aa5", "#5b9bff", "#ffc233", "#3ecf8e", "#ff7a45", "#b48cff", "#35c9d6", "#f25f5c", "#c6d84a", "#8a94b8",
-          "#d98cd9", "#4f7cac", "#e0a96d", "#7fd1ae"]
+          "#d98cd9", "#4f7cac", "#e0a96d", "#7fd1ae", "#f4f4f0"]
 
 # Two dashboards (owner, 2026-12-16): what the site offers, and how the machinery runs.
 # row title, or (title, {column: name}, options)
@@ -119,7 +119,7 @@ EN = {
     "Correcciones antes de publicar": "Corrections before publishing", "Revisión": "Review",
     "Duplicados juntados": "Duplicates joined", "Tamaño de la base de datos": "Size of the database",
     "Descubrimiento": "Discovery", "Extracción": "Extraction", "Red": "Network", "Webs": "Websites", "Prensa": "Press",
-    "Entradas": "Tickets", "Duplicados": "Duplicates", "Carteles": "Posters", "Clasificación": "Classification",
+    "Entradas": "Tickets", "Estilos": "Styles", "Duplicados": "Duplicates", "Carteles": "Posters", "Clasificación": "Classification",
     "Generar la web": "Building the site"}
 SAME = {"Instagram", "Radar", "conciertos.club", "union25", "MB"}
 

@@ -460,6 +460,11 @@
        "type": "number"
       },
       {
+       "selector": "step_estilos",
+       "text": "Estilos",
+       "type": "number"
+      },
+      {
        "selector": "step_duplicados",
        "text": "Duplicados",
        "type": "number"
@@ -659,7 +664,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Duplicados"
+       "options": "Estilos"
       },
       "properties": [
        {
@@ -674,7 +679,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Revisión"
+       "options": "Duplicados"
       },
       "properties": [
        {
@@ -689,7 +694,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Carteles"
+       "options": "Revisión"
       },
       "properties": [
        {
@@ -704,7 +709,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Clasificación"
+       "options": "Carteles"
       },
       "properties": [
        {
@@ -719,7 +724,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Generar la web"
+       "options": "Clasificación"
       },
       "properties": [
        {
@@ -727,6 +732,21 @@
         "value": {
          "mode": "fixed",
          "fixedColor": "#7fd1ae"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Generar la web"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f4f4f0"
         }
        }
       ]

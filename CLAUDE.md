@@ -410,6 +410,13 @@ now say a free pass for some hours isn't free.
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
 drops such sentences on insert and in `build` (89 cleaned), directory notes too.
 
+**A style for the shows without one** (`styles.py`; owner, 2026-12-16, after the dashboard showed 1,991 of 6,068 upcoming shows as
+'Otros' or nothing: nobody filtering by style found them). Daily step `estilos`: first the style most of the same band's own other
+shows agree on (two at least; one listing alone gave Malú 'indie'), then Claude (Sonnet) once per bill (`bill_styles`), only from
+the show's words or from a band it really knows; "unknown" stays as it was and is asked again after 60 days. A "DJ session" alone
+is not electronica. `build` repeats both with code only (`styles.apply`). First run: 540 got one. Of the 1,451 left, ~760 unknown,
+~430 are music our 13 styles lack (classical 185, pop 93, reggae/ska 52, latin 50…; `bill_styles.other`) and ~260 aren't concerts.
+
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code
 (no Claude) every 30 days: name, type, town, province, Instagram, website. `sync` step 6 makes them

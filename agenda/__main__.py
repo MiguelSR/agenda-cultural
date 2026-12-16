@@ -6,7 +6,7 @@ import json
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, dupes, events, guide, ig, igapi, listings, metrics, orgs, posters, review, site, telegram, tickets, union25, venues
+from . import budget, cc, classify, db, discover, dupes, events, guide, ig, igapi, listings, metrics, orgs, posters, review, site, styles, telegram, tickets, union25, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -142,6 +142,7 @@ def main(argv=None) -> None:
     sub.add_parser("images")
     sub.add_parser("tickets")
     sub.add_parser("dupes")
+    sub.add_parser("styles")
     rv = sub.add_parser("review", help="relee la agenda por día y provincia y corrige incoherencias")
     rv.add_argument("--days", type=int, default=review.DAYS)
     rv.add_argument("--max", type=int, default=review.MAX_CALLS)
@@ -258,6 +259,7 @@ def main(argv=None) -> None:
                  ("agendas de prensa", lambda: print(listings.crawl(con))),
                  ("union25", lambda: (print(union25.crawl(con)), union25.crawl_venues(con))),
                  ("guía del rock", lambda: print(guide.crawl(con))),
+                 ("estilos", lambda: styles.fill(con)),  # the shows that came without one (owner, 2026-12-16)
                  ("duplicados", lambda: dupes.judge(con)),  # before publishing (owner, 2026-12-15)
                  ("revisión", lambda: review.run(con)),  # whole days, compared (owner, 2026-12-16)
                  # after every source: union25's new shows waited a day for their copy
@@ -277,6 +279,8 @@ def main(argv=None) -> None:
                 print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
                 metrics.count("step_errors")
             metrics.step(name, (time.time() - t0) / 60, day)
+    elif a.cmd == "styles":
+        styles.fill(con)
     elif a.cmd == "metrics":
         metrics.run(con, a.action == "publish")
     elif a.cmd == "igapi":

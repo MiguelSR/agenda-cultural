@@ -67,6 +67,10 @@ def build(con, log=print) -> None:
     n = dedupe_events(con)
     if n:
         log(f"  {n} eventos duplicados juntados")
+    from . import styles
+    n = styles.apply(con)
+    if n:
+        log(f"  {n} conciertos con el estilo de otras fechas del grupo o ya preguntado")
     n = fix_images(con)
     if n:
         log(f"  {n} carteles cambiados por el de un post sobre ese concierto")
