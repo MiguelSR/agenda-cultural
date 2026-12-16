@@ -1,12 +1,23 @@
 """Writes grafana/dashboard.json, the owner's dashboard (Grafana > Dashboards > New > Import), from the list of
 panels below. It reads metrics.json (agenda/metrics.py) through the Infinity data source.
-    python tools/grafana-dashboard.py"""
+    python tools/grafana-dashboard.py          write the file
+    python tools/grafana-dashboard.py setup    (the owner, in a terminal) save the address and token of their Grafana
+    python tools/grafana-dashboard.py push     write it, put it in that Grafana and ask every panel for its data
+The token (a service account's, role Editor) is typed there and kept in data/grafana/config.json, 0600."""
+import getpass
 import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 URL = "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json"
 DS = {"type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}"}
-OUT = Path(__file__).resolve().parent.parent / "grafana" / "dashboard.json"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "grafana" / "dashboard.json"
+CONF = ROOT / "data" / "grafana" / "config.json"
 
 STEPS = {"instagram": "Instagram", "descubrimiento": "Descubrimiento", "extraccion": "Extracción", "red": "Red",
          "webs": "Webs", "union25": "union25", "agendas_de_prensa": "Prensa", "entradas": "Entradas",
@@ -110,7 +121,74 @@ def build() -> dict:
         "templating": {"list": []}, "annotations": {"list": []}, "panels": out}
 
 
+def call(conf: dict, path: str, body: dict | None = None) -> dict:
+    req = urllib.request.Request(conf["url"] + path, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": f"Bearer {conf['token']}", "Content-Type": "application/json",
+                                          "Accept": "application/json", "User-Agent": "AgendaUnderground/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        text = e.read().decode(errors="replace")
+        if e.code == 400 and path == "/api/ds/query":  # a failed query answers with its error in the body
+            try:
+                return json.loads(text)
+            except ValueError:
+                pass
+        raise SystemExit(f"Grafana responde {e.code} en {path}: {text[:300]}") from None
+    except OSError as e:
+        raise SystemExit(f"No se pudo conectar con {conf['url']}: {e}") from None
+
+
+def source_uid(conf: dict) -> str:
+    """The Infinity data source (Grafana Cloud brings one); these settings are readable without being admin."""
+    for d in call(conf, "/api/frontend/settings").get("datasources", {}).values():
+        if d.get("type") == DS["type"]:
+            return d["uid"]
+    raise SystemExit("Ese Grafana no tiene la fuente de datos Infinity")
+
+
+def setup() -> None:
+    m = re.match(r"(?:https://)?([\w-]+\.grafana\.net)\b", input("Dirección de tu Grafana (https://….grafana.net): ").strip())
+    if not m:
+        raise SystemExit("Tiene que ser una dirección https://….grafana.net")
+    conf = {"url": f"https://{m[1]}",
+            "token": getpass.getpass("Token de la cuenta de servicio (no se muestra al pegarlo): ").strip()}
+    source_uid(conf)
+    call(conf, "/api/search?limit=1")  # refused when the token is wrong
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    with open(os.open(CONF, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(conf, f)
+    os.chmod(CONF, 0o600)
+    print("✓ Guardado. Ya se puede subir el panel.")
+
+
+def push() -> None:
+    if not CONF.exists():
+        raise SystemExit("Falta la configuración: python tools/grafana-dashboard.py setup")
+    conf = json.loads(CONF.read_text())
+    board = json.loads(json.dumps(build()).replace("${DS_INFINITY}", source_uid(conf)))
+    del board["__inputs"], board["__requires"]
+    r = call(conf, "/api/dashboards/db", {"dashboard": board, "overwrite": True, "message": "tools/grafana-dashboard.py"})
+    print("panel:", conf["url"] + r["url"])
+    for p in board["panels"]:
+        if p["type"] == "row":
+            continue
+        got = call(conf, "/api/ds/query", {"from": "now-30d", "to": "now", "queries": [
+            {**p["targets"][0], "intervalMs": 3600000, "maxDataPoints": 1000}]}).get("results", {}).get("A", {})
+        filled = {}
+        for fr in got.get("frames", []):
+            for f, vals in zip(fr["schema"]["fields"], fr["data"]["values"]):
+                filled[f"{f['name']}:{f['type']}"] = sum(v is not None for v in vals)
+        print(f"  {'✗' if got.get('error') or not filled else '✓'} {p['title']}: {got.get('error') or filled}")
+
+
 if __name__ == "__main__":
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps(build(), ensure_ascii=False, indent=1) + "\n")
-    print(OUT)
+    if sys.argv[1:] == ["setup"]:
+        setup()
+    else:
+        OUT.parent.mkdir(exist_ok=True)
+        OUT.write_text(json.dumps(build(), ensure_ascii=False, indent=1) + "\n")
+        print(OUT)
+        if sys.argv[1:] == ["push"]:
+            push()

@@ -190,5 +190,5 @@ Discovery; personal ones, as before, anonymously. See `agenda/igapi.py`.
 ## Metrics
 
 `python -m agenda metrics` gathers the figures of each day (requests, new shows, times, Claude calls) into `data/metrics.json`;
-`metrics publish` (last step of `publish.sh`) also uploads it to the `metrics` branch. To see it in Grafana: add the
-Infinity data source, then import `grafana/dashboard.json` (written by `tools/grafana-dashboard.py`).
+`metrics publish` (last step of `publish.sh`) also uploads it to the `metrics` branch. To see it in Grafana (it needs the
+Infinity data source): `python tools/grafana-dashboard.py setup` once, then `… push`; or import `grafana/dashboard.json` by hand.
