@@ -84,7 +84,7 @@ TECHNICAL = [
     ("Conciertos nuevos hoy", {"new_events": "Nuevos"}, {"kind": "stat", "root": "now", "w": 4}),
     ("Dato de las", {"updated": "Hora"}, {"kind": "text", "root": "now", "w": 4}),
     ("Pasos", {"step": "Paso", "state": "Estado", "part": "Va por", "minutes": "Minutos", "usual": "Lo habitual"},
-     {"kind": "table", "root": "steps", "w": 24, "h": 22,
+     {"kind": "table", "root": "steps", "w": 24, "h": 25,
       "help": "Lo habitual es la mediana de los últimos 7 días."}),
     "Ahora mismo",
     ("Última actualización diaria", {"run_hours": "Horas"}, {"kind": "stat", "unit": "h"}),
@@ -222,7 +222,10 @@ def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict
                                            "showThresholdLabels": False, "showThresholdMarkers": False}}
     elif kind == "table":
         field = {"custom": {"align": "left"}, "decimals": 0}
-        p |= {"type": "table", "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}}
+        p |= {"type": "table", "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
+              # Infinity gives the columns in alphabetical order
+              "transformations": [{"id": "organize", "options": {"excludeByName": {}, "renameByName": {}, "indexByName": {
+                  name: i for i, name in enumerate(cols.values())}}}]}
     elif kind == "ranking":  # horizontal bars, the most first
         field |= {"color": {"mode": "fixed", "fixedColor": COLORS[0]}, "min": 0,
                   "custom": {"fillOpacity": 80, "lineWidth": 0}}
