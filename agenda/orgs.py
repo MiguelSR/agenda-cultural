@@ -205,10 +205,11 @@ FIELDS = ("kind", "province", "city", "country", "genres", "fit", "note", "class
           "site_checked", "site_note", "origin")
 
 
-def merge(con, apply: bool = False, log=print, only: str | None = None) -> int:
+def merge(con, apply: bool = False, log=print, only: str | None = None, exact: bool = False) -> int:
     """Pairs of organisations that `by_name` would match today (same province). The one classified
     from Instagram (else the older) is kept; the other's channels and links move to it. Pairs with two
-    different Instagram accounts or websites are left apart: they may really be two organisations."""
+    different Instagram accounts or websites are left apart: they may really be two organisations.
+    `exact` (each sync): only the very same name, as when a corrected province meets an older entry (La Bohemia)."""
     ensure_schema(con)
     merged, seen = 0, set()
     for o in con.execute("SELECT * FROM orgs WHERE province IS NOT NULL ORDER BY id").fetchall():
@@ -216,6 +217,8 @@ def merge(con, apply: bool = False, log=print, only: str | None = None) -> int:
             continue  # already merged into another one
         oid = by_name(con, o["key"], o["province"], exclude=o["id"], name=o["name"])
         other = oid and con.execute("SELECT * FROM orgs WHERE id=?", (oid,)).fetchone()
+        if exact and other and other["key"] != o["key"]:
+            continue
         if not other or other["province"] != o["province"] or frozenset((o["id"], oid)) in seen:
             continue
         seen.add(frozenset((o["id"], oid)))
@@ -342,6 +345,7 @@ def sync(con, log=print) -> None:
     place_by_shows(con, log)
     from . import review
     review.reapply_orgs(con)  # what the owner or a session corrected wins over all the above
+    merge(con, apply=True, log=log, exact=True)
     review.org_doubts(con)
     n1 = con.execute("SELECT COUNT(*) FROM orgs").fetchone()[0]
     log(f"  red: {n1} organizaciones ({n1 - n0} nuevas)")

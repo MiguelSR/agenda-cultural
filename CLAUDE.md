@@ -427,6 +427,7 @@ the shows' doubts: `review --flags` (key `org:<id>`), the daily Claude session l
 province …`, kept by `reapply_orgs`), and asks on Telegram only what it can't find. First day: 26 without a province and La Bohemia
 (Castellón, was in Valencia); 22 settled by their own posts or websites, 4 are region-wide
 networks; Rubihaus by its website (Alcalá de Henares), which the owner found.
+A corrected province can meet an older entry of the same name: each sync joins them (`merge(exact=True)`; 5 that day).
 `place_by_shows` now counts for a venue only shows at itself (Rainbow, Granada, had gone to Armilla, where it announced one).
 
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):

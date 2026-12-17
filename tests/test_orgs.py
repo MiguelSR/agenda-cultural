@@ -238,3 +238,17 @@ def test_a_venue_is_placed_only_by_its_own_shows_and_doubted_when_they_are_elsew
     doubts = {f["name"]: f["doubt"] for f in review.open_flags(con) if f["key"].startswith("org:")}
     assert doubts["Rainbow"] == review.NO_PLACE and "Tronkobar" not in doubts
     assert doubts["La Bohemia"] == "Está en Valencia, pero todos sus conciertos son en Castellón."
+
+
+def test_a_corrected_province_joins_the_entry_already_there(con):
+    # La Bohemia, moved from Valencia to Castellón on 2026-12-17, was there twice
+    add_org(con, "La Bohemia", "Castellón")
+    con.execute("INSERT INTO accounts(username, full_name, status, kind, country, province, fit, genres, note, source) VALUES"
+                " ('bohemia', 'La Bohemia', 'ok', 'venue', 'ES', 'Valencia', 2, '[]', 'Sala.', 'mention')")
+    from agenda import review
+    orgs.sync(con, lambda *a: None)
+    i = con.execute("SELECT org_id FROM accounts WHERE username='bohemia'").fetchone()[0]
+    review.fix(con, f"org:{i}", "province", "Castellón", "su dirección")
+    orgs.sync(con, lambda *a: None)
+    orgs.sync(con, lambda *a: None)
+    assert [tuple(r) for r in con.execute("SELECT id, province FROM orgs WHERE name='La Bohemia'")] == [(i, "Castellón")]
