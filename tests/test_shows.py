@@ -341,3 +341,33 @@ def test_taberna_j_and_j_is_jj_taberna_and_a_cycle_named_as_performer():
     g = {**f, "title": "XI Ciclo Flamenco: Silvia de Lolo", "artists": ["XI Ciclo Flamenco: Silvia de Lolo"],
          "venue": "Taberna J&J"}
     assert db.same_show(f, g) and not db.same_show(f, {**g, "time": "20:30"})
+
+
+def _palante(con, *shows):
+    from agenda import db
+    for i, (title, arts, venue, account) in enumerate(shows):
+        db.upsert_event(con, {"key": f"2099-12-26|{i}|x", "date": "2099-12-26", "title": title, "artists": arts, "venue": venue,
+                              "city": "Jerez de la Frontera", "province": "Cádiz", "genres": ["rock"] if i else ["indie"], "fit": 2},
+                        {"type": "ig", "url": f"https://www.instagram.com/p/{i}/", "account": account})
+    return [(r["title"], json.loads(r["artists"])) for r in con.execute("SELECT * FROM events WHERE date='2099-12-26'")]
+
+
+def test_a_festivals_line_up_given_by_accounts_is_kept(con):
+    # owner, 2026-12-17: Palante Fest stayed 'Parquesvr' alone, its other bands were '@maddeningflames'…
+    bill = ["parquesvr", "maddeningflames", "zeroazucarband", "nomamutband"]
+    (got,) = _palante(con, ("Palante Fest: Parquesvr", ["Parquesvr"], "La Bodega Skate Center", "labodegaskate"),
+                      ("Palante Fest", bill, "La Bodega Skate", "palantefest"))
+    assert got == ("Palante Fest: Parquesvr + maddeningflames + zeroazucarband + nomamutband", ["Parquesvr", *bill[1:]])
+
+
+def test_a_band_announced_alone_by_the_festival_plays_at_it(con):
+    # owner, 2026-12-17: 'Maddening Flames' was a show apart from Palante Fest
+    fest = ("Palante Fest: Parquesvr", ["Parquesvr"], "La Bodega Skate Center", "labodegaskate")
+    (got,) = _palante(con, fest, ("Maddening Flames", ["Maddening Flames"], "La Bodega Skate", "palantefest"))
+    assert got == ("Palante Fest: Parquesvr + Maddening Flames", ["Parquesvr", "Maddening Flames"])
+
+
+def test_another_show_at_the_festivals_venue_stays_apart(con):
+    fest = ("Palante Fest: Parquesvr", ["Parquesvr"], "La Bodega Skate Center", "palantefest")
+    assert len(_palante(con, fest, ("Otra Banda", ["Otra Banda"], "La Bodega Skate", "labodegaskate"),
+                        ("DJ Crocket", ["DJ Crocket"], "La Librería", "palantefest"))) == 3

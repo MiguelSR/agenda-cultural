@@ -471,12 +471,31 @@ def same_account(a, b) -> bool:
     return len(h) >= 8 and h in acc(loose) and (not _performers(placed) or head(loose) == h)
 
 
+def same_fest_account(a, b) -> bool:
+    """A band announced alone by the festival's own account, at the festival's venue that day, plays at the festival
+    (owner, 2026-12-17: 'Maddening Flames' at La Bodega Skate, posted by @palantefest, beside 'Palante Fest:
+    Parquesvr' at La Bodega Skate Center)."""
+    g = lambda r, k: r[k] if k in r.keys() else None
+    if not g(a, "province") or g(a, "province") != g(b, "province") or not _near_venue(a, b):
+        return False
+
+    def fests(r):  # the names of festivals among who announced it
+        src = g(r, "sources")
+        src = json.loads(src) if isinstance(src, str) else (src or [])
+        return {k for s in src if s.get("type") == "ig" and len(k := _key(s.get("account"))) >= 8 and "fest" in k}
+    for fest, act in ((a, b), (b, a)):
+        head = re.split(r":\s", g(fest, "title") or "")[0]
+        if FEST.search(head) and len(_key(head)) >= 8 and any(k.startswith(_key(head)) for k in fests(act)):
+            return True
+    return False
+
+
 def same_show(a, b) -> bool:
     """Same venue (see same_venue) and the title/artists share a word that isn't the venue's own name:
     'Mea Culpa + Lluvia' ↔ 'Meaculpa + Lluvia', not 'Fuet!' ↔ 'HERDOIL + Chulería Joder!' at one venue.
     An event without usable words (a poster with no names) matches on the venue alone."""
     from .cc import norm
-    if same_bill_in_town(a, b) or same_lineup(a, b) or same_festival(a, b) or same_account(a, b):
+    if same_bill_in_town(a, b) or same_lineup(a, b) or same_festival(a, b) or same_account(a, b) or same_fest_account(a, b):
         return True
     if not same_venue(a, b):
         return False
@@ -815,7 +834,7 @@ def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
         # event. Two listings from conciertos.club at one venue on one day stay separate (tablaos, pubs).
         for other in con.execute("SELECT key, venue, city, province, title, artists, sources, genres, time FROM events"
                                  " WHERE date=?", (ev["date"],)):
-            if same_show(ev, other) and not (
+            if same_show({**ev, "sources": json.dumps([source])}, other) and not (
                     source.get("type") == "cc" and all(s["type"] == "cc" for s in json.loads(other["sources"]))):
                 ev = {**ev, "key": other["key"]}
                 row = con.execute("SELECT sources, description, image_url, time, price, tags FROM events WHERE key=?",
@@ -889,7 +908,15 @@ def _fuller_bill(con, ev: dict) -> None:
     handle = lambda a: bool(re.search(r"[._@]", a)) or (a == a.lower() and " " not in a and len(a) > 8)
     names = lambda arts: sum(not handle(a) for a in arts)
     base, extra = (new, have) if (names(new), len(new)) > (names(have), len(have)) else (have, new)
-    union = base + [a for a in extra if not handle(a) and _key(a) not in place  # 'Riff' at Sala Riff
+    # The whole bill given by its accounts (owner, 2026-12-17: Palante Fest stayed 'Parquesvr' alone; its line-up post
+    # named the other seven as '@maddeningflames @zeroazucarband…'): a longer list with every band of the shorter one
+    # is the bill, so its handles are bands too, not other spellings of those already named.
+    within = lambda few, many: few and len(many) > len(few) and all(any(like(_key(a), _key(b)) for b in many) for a in few)
+    if within(base, extra):
+        handles = [a for a in extra if handle(a) and not any(like(_key(a), _key(b)) for b in base)]
+    else:
+        handles = []
+    union = base + handles + [a for a in extra if not handle(a) and _key(a) not in place  # 'Riff' at Sala Riff
                     and not any(like(_key(a), _key(b)) for b in base)]
     # who one side calls the headliner, before a handle of the other ('pinchadiscos_djs', Macy Gray's warm-up)
     if union and handle(union[0]):
