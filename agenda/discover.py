@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import time
 
-from . import budget, classify, ig, triage
+from . import budget, classify, ig, metrics, triage
 
 EDGES = """CREATE TABLE IF NOT EXISTS edges (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst))"""
 
@@ -92,6 +92,7 @@ def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
     personal = {r[0] for r in con.execute("SELECT username FROM accounts WHERE pro=0")}
     while stats["fetched"] < max_fetch and not stats["blocked"]:
         # a batch of 12, read by both lanes at once (ig.fetch_many), then classified and expanded
+        metrics.progress(stats["fetched"], max_fetch)
         batch = []
         while len(batch) < min(12, max_fetch - stats["fetched"]) and (row := next_pending(con, min_priority)):
             batch.append(row["username"])

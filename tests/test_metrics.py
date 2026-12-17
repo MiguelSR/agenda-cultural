@@ -139,6 +139,6 @@ def test_dashboard_file_is_the_tools_and_reads_known_figures():
     assert set(gd.STEPS) <= names
     # two series of a panel never share a colour (the first render: two greens in most of them)
     for p in [p for name in gd.BOARDS for p in gd.build(name)["panels"]]:
-        if p["type"] != "row" and p["fieldConfig"]["overrides"]:
+        if p["type"] not in ("row", "table") and p["fieldConfig"]["overrides"]:
             colors = [o["properties"][0]["value"]["fixedColor"] for o in p["fieldConfig"]["overrides"]]
             assert len(set(colors)) == len(p["targets"][0]["columns"]) - 1, p["title"]

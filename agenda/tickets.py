@@ -19,6 +19,8 @@ import json
 import re
 import urllib.parse
 
+from . import metrics
+
 # ticket shops (not resale: viagogo, stubhub, ticketswap)
 SHOPS = re.compile(
     r"(^|\.)(entradium\.com|ticketmaster\.(es|com)|eventbrite\.(es|com)|wegow\.com|dice\.fm|feverup\.com|"
@@ -203,7 +205,8 @@ def fill(con, limit: int = 600, log=print) -> int:
     con.commit()
     order = [x for batch in itertools.zip_longest(*todo.values()) for x in batch if x][:limit]
     n_web = 0
-    for key, url, strict in order:
+    for i, (key, url, strict) in enumerate(order):
+        metrics.progress(i, len(order))
         try:
             got = fetch(url)
         except Exception as e:

@@ -75,7 +75,8 @@ def refresh(con, max_fetch: int) -> None:
           f" se revisan {min(len(due), max_fetch)}")
     personal = {r[0] for r in con.execute("SELECT username FROM accounts WHERE pro=0")}
     blocked = False
-    for u, got in ig.fetch_many([u for _, u in due[:max_fetch]], personal):
+    for i, (u, got) in enumerate(ig.fetch_many([u for _, u in due[:max_fetch]], personal)):
+        metrics.progress(i, min(len(due), max_fetch))
         if isinstance(got, ig.Profile):
             discover.store_profile(con, got)
             con.commit()
@@ -176,7 +177,13 @@ def main(argv=None) -> None:
     cl.add_argument("--fresh-hours", type=float, default=CC_FRESH_HOURS,
                     help="re-read conciertos.club only if its last full read is older than this")
     cl.add_argument("--no-cc", action="store_true", help="never re-read conciertos.club: only rebuild")
+    lv = sub.add_parser("live", help="cómo va la actualización de hoy, para Grafana")
+    lv.add_argument("--pid", type=int, help="la sigue hasta que acabe ese proceso")
     a = ap.parse_args(argv)
+    if a.cmd == "live":  # before connecting: it never writes to the database the daily run is using
+        from . import live
+        print(live.once()) if a.pid is None else live.follow(a.pid)
+        return
     con = db.connect()
     if a.cmd == "seed":
         seed(con)
@@ -271,6 +278,7 @@ def main(argv=None) -> None:
         for name, fn in steps:  # one failing source (or a spent daily budget) must not stop the rest
             print(f"-- {name}")
             t0, day = time.time(), metrics.today()
+            metrics.progress(0, 0)
             try:
                 fn()
             except budget.Exhausted as e:

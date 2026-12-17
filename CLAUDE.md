@@ -615,6 +615,14 @@ perjudique"; AGPL was offered), for the code only: posters and data come from ot
 typed by the owner with `setup` and kept in `data/grafana/config.json` (0600), never printed or committed (owner, same day: "no puedo
 pasarte un token y tú lo haces?").
 
+**Today's run, live** (`live.py`; owner, 2026-12-17: "métricas en tiempo real de cómo va el proceso de cada día"): the technical
+dashboard's first row: the step it is at, how far, when it should end, each step's minutes against its median of 7 days.
+`run-daily.sh` starts `agenda live --pid` beside the run; it only reads (the log, metrics.db, agenda.db read-only), so it can't
+disturb it, and sends live.json every 5 minutes to the `live` branch, a single commit replaced each time. GitHub serves it up
+to 5 minutes old, so "live" is ~10 minutes at worst. Long steps say how far they are with `metrics.progress(done, total)`.
+A step added to the daily run goes in `live.STEPS` too (a test checks). **Edit run-daily.sh by replacing the file, not in
+place, while it runs**: zsh reads a script as it goes.
+
 **Scheduling and hosting**
 - Site: GitHub Pages, repo `MiguelSR/agenda-cultural` (public), **https://agendaunderground.es/** (owner bought
   it 2026-12-05; before: https://miguelsr.js.org/agenda-cultural/, which GitHub now redirects here). The

@@ -17,6 +17,7 @@ import html
 import re
 import time
 
+from . import metrics
 from .db import upsert_event
 from .listings import listing_text
 from .venues import fetch
@@ -148,7 +149,8 @@ def crawl(con, log=print, limit: int = MAX_PAGES) -> dict:
         return {"pages": 0, "events": 0}
     new = [u for u in urls if not con.execute("SELECT 1 FROM venue_pages WHERE url=?", (u,)).fetchone()][:limit]
     n = 0
-    for u in new:
+    for i, u in enumerate(new):
+        metrics.progress(i, len(new))
         try:
             got = fetch(u)
         except Exception as e:

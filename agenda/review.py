@@ -19,7 +19,7 @@ import json
 import re
 import time
 
-from . import budget, db, dupes, llm
+from . import budget, db, dupes, llm, metrics
 from .config import CC_STYLE, PROVINCES
 
 DAYS = 30        # how far ahead: later shows get their turn as they come closer
@@ -317,7 +317,8 @@ def run(con, log=print, days: int = DAYS, max_calls: int = MAX_CALLS, dry: bool 
     batches = todo(con, days)
     n = {"shows": 0, "applied": 0, "refused": 0, "flag": 0, "held": 0}
     held = []
-    for batch in batches[:max_calls]:
+    for i, batch in enumerate(batches[:max_calls]):
+        metrics.progress(i, min(len(batches), max_calls))
         shows = sum(len(part) for _, part in batch)
         try:
             changes, ids = _ask(con, batch)

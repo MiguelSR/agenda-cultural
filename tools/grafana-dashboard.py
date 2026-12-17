@@ -14,6 +14,7 @@ import urllib.request
 from pathlib import Path
 
 URL = "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json"
+LIVE = URL.replace("metrics/metrics.json", "live/live.json")  # today's run (agenda/live.py)
 DS = {"type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}"}
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "grafana"  # a file per dashboard
@@ -73,6 +74,18 @@ PRODUCT = [
     ("Organizaciones nuevas en el directorio", {"new_directory": "Nuevas"}, {}),
 ]
 TECHNICAL = [
+    "La actualización de hoy",
+    ("Ahora", {"now": "Paso"}, {"kind": "text", "root": "now", "w": 8,
+     "help": "La actualización diaria empieza a las 5:30. Se publica cada 5 minutos y puede tardar otros 5 en verse."}),
+    ("Hecho", {"percent": "Hecho"}, {"kind": "gauge", "root": "now", "w": 4, "unit": "percent",
+     "help": "Según lo que tarda cada paso otros días."}),
+    ("Acabará hacia las", {"end": "Hora"}, {"kind": "text", "root": "now", "w": 4,
+     "help": "Estimada con lo que tarda cada paso otros días y lo que falta del paso actual."}),
+    ("Conciertos nuevos hoy", {"new_events": "Nuevos"}, {"kind": "stat", "root": "now", "w": 4}),
+    ("Dato de las", {"updated": "Hora"}, {"kind": "text", "root": "now", "w": 4}),
+    ("Pasos", {"step": "Paso", "state": "Estado", "part": "Va por", "minutes": "Minutos", "usual": "Lo habitual"},
+     {"kind": "table", "root": "steps", "w": 24, "h": 22,
+      "help": "Lo habitual es la mediana de los últimos 7 días."}),
     "Ahora mismo",
     ("Última actualización diaria", {"run_hours": "Horas"}, {"kind": "stat", "unit": "h"}),
     ("Último despliegue", {"minutes": "Minutos"}, {"kind": "stat", "root": "deploys", "unit": "m"}),
@@ -104,6 +117,16 @@ BOARDS = {  # file: (uid, title, panels, language); the English ones are transla
     "product-en": ("agenda-product-en", "Agenda underground · product", PRODUCT, "en"),
     "technical-en": ("agenda-technical-en", "Agenda underground · technical", TECHNICAL, "en")}
 EN = {
+    "La actualización de hoy": "Today's update", "Ahora": "Now", "Paso": "Step", "Hecho": "Done",
+    "La actualización diaria empieza a las 5:30. Se publica cada 5 minutos y puede tardar otros 5 en verse.":
+        "The daily update starts at 5:30 (Madrid). Published every 5 minutes; it can take another 5 to show.",
+    "Según lo que tarda cada paso otros días.": "From what each step takes on other days.",
+    "Acabará hacia las": "Expected to end at", "Hora": "Time",
+    "Estimada con lo que tarda cada paso otros días y lo que falta del paso actual.":
+        "Estimated from what each step takes on other days and what is left of the current one.",
+    "Conciertos nuevos hoy": "New shows today", "Dato de las": "As of", "Pasos": "Steps", "Estado": "State",
+    "Va por": "At", "Lo habitual": "Usual", "Lo habitual es la mediana de los últimos 7 días.":
+        "Usual is the median of the last 7 days.",
     "Ahora mismo": "Right now", "Conciertos próximos": "Upcoming shows", "Conciertos": "Shows",
     "Nuevos el último día": "New on the last day", "Nuevos": "New", "En el directorio": "In the directory",
     "Organizaciones": "Organisations", "Conciertos nuevos cada día, por fuente": "New shows each day, by source",
@@ -154,6 +177,12 @@ SAME = {"Instagram", "Radar", "conciertos.club", "union25", "MB", "Metal", "Punk
         "Jazz / Blues", "Folk", "Hip-hop", "Flamenco", *list(DAY_PROVINCES.values())[:-1]}
 
 
+TEXT = {"now", "end", "updated", "step", "state", "part"}  # live.json's columns that aren't numbers
+TEXT_EN = {"now", "end", "step", "state"}  # and have their English version beside
+STATES = {"hecho": "#3ecf8e", "done": "#3ecf8e", "en marcha": "#ff4aa5", "running": "#ff4aa5", "falló": "#f25f5c",
+          "failed": "#f25f5c", "a medias": "#ffc233", "cut short": "#ffc233", "pendiente": "#7a84a8", "waiting": "#7a84a8"}
+
+
 def english(panels: list) -> list:
     tr = lambda t: t if t in SAME else EN[t]  # a text without translation stops here
     return [tr(it) if isinstance(it, str) else
@@ -162,12 +191,15 @@ def english(panels: list) -> list:
 
 
 def target(cols: dict, root: str, lang: str) -> dict:
-    first = ({"selector": "day", "text": "Nombre", "type": "string"} if root == "new_by_day" else
+    live = root in ("now", "steps")
+    first = ({} if live else {"selector": "day", "text": "Nombre", "type": "string"} if root == "new_by_day" else
              {"selector": "name_en" if lang == "en" else "name", "text": "Nombre", "type": "string"} if root not in ("days", "deploys") else
              {"selector": "at" if root == "deploys" else "day", "text": "Fecha", "type": "timestamp"})
     return {"refId": "A", "datasource": DS, "type": "json", "source": "url", "format": "table", "parser": "backend",
-            "url": URL, "url_options": {"method": "GET", "data": ""}, "root_selector": root, "filters": [],
-            "columns": [first] + [{"selector": k, "text": v, "type": "number"} for k, v in cols.items()]}
+            "url": LIVE if live else URL, "url_options": {"method": "GET", "data": ""}, "root_selector": root, "filters": [],
+            "columns": ([] if live else [first]) + [
+                {"selector": k + "_en" if live and lang == "en" and k in TEXT_EN else k, "text": v,
+                 "type": "string" if live and k in TEXT else "number"} for k, v in cols.items()]}
 
 
 def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict:
@@ -180,6 +212,17 @@ def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict
         field["color"] = {"mode": "fixed", "fixedColor": "#ff4aa5"}
         p |= {"type": "stat", "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
                                           "graphMode": "area", "colorMode": "value"}}
+    elif kind == "text":
+        field["color"] = {"mode": "fixed", "fixedColor": "#ff4aa5"}
+        p |= {"type": "stat", "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": False},
+                                          "graphMode": "none", "colorMode": "value", "textMode": "value"}}
+    elif kind == "gauge":
+        field |= {"color": {"mode": "fixed", "fixedColor": "#ff4aa5"}, "min": 0, "max": 100}
+        p |= {"type": "gauge", "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                                           "showThresholdLabels": False, "showThresholdMarkers": False}}
+    elif kind == "table":
+        field = {"custom": {"align": "left"}, "decimals": 0}
+        p |= {"type": "table", "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}}
     elif kind == "ranking":  # horizontal bars, the most first
         field |= {"color": {"mode": "fixed", "fixedColor": COLORS[0]}, "min": 0,
                   "custom": {"fillOpacity": 80, "lineWidth": 0}}
@@ -202,7 +245,12 @@ def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict
         p |= {"type": "timeseries", "options": {"legend": {"displayMode": "list", "placement": "bottom",
                                                           "showLegend": len(cols) > 1},
                                                 "tooltip": {"mode": "multi", "sort": "desc"}}}
-    p["fieldConfig"] = {"defaults": field, "overrides": [] if kind in ("stat", "ranking") else [
+    p["fieldConfig"] = {"defaults": field, "overrides": [
+        {"matcher": {"id": "byName", "options": cols["state"]}, "properties": [
+            {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+            {"id": "mappings", "value": [{"type": "value", "options": {
+                s: {"color": c, "index": i} for i, (s, c) in enumerate(STATES.items())}}]}]}] if kind == "table" else
+        [] if kind in ("stat", "ranking", "text", "gauge") else [
         {"matcher": {"id": "byName", "options": name},
          "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
         for (key, name), c in zip(cols.items(), COLORS)
@@ -224,7 +272,7 @@ def build(name: str, public: dict | None = None) -> dict:
             y += 1
             continue
         title, cols, o = it
-        w, ph = (8, 4) if o.get("kind") == "stat" else (o.get("w", 12), o.get("h", 8))
+        w, ph = (o.get("w", 8), 4) if o.get("kind") in ("stat", "text", "gauge") else (o.get("w", 12), o.get("h", 8))
         if x + w > 24:
             x, y = 0, y + h
         h = ph
@@ -235,7 +283,7 @@ def build(name: str, public: dict | None = None) -> dict:
                       "pluginId": DS["type"], "pluginName": "Infinity"}],
         "__requires": [{"type": "datasource", "id": DS["type"], "name": "Infinity", "version": "2.0.0"}],
         "uid": uid, "title": title_, "tags": ["agenda"], "timezone": "utc",
-        "schemaVersion": 39, "version": 1, "editable": True, "refresh": "", "time": {"from": "now-30d", "to": "now"},
+        "schemaVersion": 39, "version": 1, "editable": True, "refresh": "5m" if panels[0] in ("La actualización de hoy", "Today's update") else "", "time": {"from": "now-30d", "to": "now"},
         # a button to the other one
         "links": [{"type": "link", "title": BOARDS[k][1].split(" · ")[1].capitalize(), "url": (public or {}).get(k) or f"/d/{BOARDS[k][0]}",
                    "icon": "dashboard", "targetBlank": False, "keepTime": True, "tags": [], "asDropdown": False,

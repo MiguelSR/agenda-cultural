@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 import urllib.robotparser
 
-from . import budget, llm
+from . import budget, llm, metrics
 from .cc import norm
 from .config import PROVINCES, ROOT, USER_AGENT_CC
 from .db import add_account, save_text, upsert_event
@@ -490,6 +490,7 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
     load(con)
     today = dt.date.today().isoformat()
     stats = {"venues": 0, "pages": 0, "events": 0, "promoters": 0, "new_accounts": 0}
+    due = []
     for row in con.execute("SELECT * FROM venue_sites ORDER BY auto, province, name").fetchall():
         v = dict(row)
         if only and v["name"].lower() != only.lower():
@@ -497,7 +498,13 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
         age = time.time() - (v["last_crawled"] or 0)
         if not force and (age < RECRAWL_DAYS * 86400 or (v["empty_runs"] >= 2 and age < EMPTY_DAYS * 86400)):
             continue
+        due.append(v)
+    news = sum(v["last_crawled"] is None for v in due)  # only as many as today's budget allows are read
+    skipped, total = 0, len(due) - news + min(news, budget.usage()["new_sites"][1] - budget.usage()["new_sites"][0])
+    for i, v in enumerate(due):
+        metrics.progress(i - skipped, total)
         if v["last_crawled"] is None and not only and not budget.try_take("new_sites"):  # a venue named by hand isn't growth
+            skipped += 1
             continue
         # Structured data (JSON-LD events, iCal feed) is read with code; Claude only judges (structured.py)
         try:

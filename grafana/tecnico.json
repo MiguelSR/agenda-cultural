@@ -25,7 +25,7 @@
  "schemaVersion": 39,
  "version": 1,
  "editable": true,
- "refresh": "",
+ "refresh": "5m",
  "time": {
   "from": "now-30d",
   "to": "now"
@@ -54,7 +54,7 @@
   {
    "id": 1,
    "type": "row",
-   "title": "Ahora mismo",
+   "title": "La actualización de hoy",
    "collapsed": false,
    "panels": [],
    "gridPos": {
@@ -66,7 +66,7 @@
   },
   {
    "id": 2,
-   "title": "Última actualización diaria",
+   "title": "Ahora",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -74,6 +74,486 @@
    "gridPos": {
     "x": 0,
     "y": 1,
+    "w": 8,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/live/live.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "now",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "now",
+       "text": "Paso",
+       "type": "string"
+      }
+     ]
+    }
+   ],
+   "description": "La actualización diaria empieza a las 5:30. Se publica cada 5 minutos y puede tardar otros 5 en verse.",
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/",
+     "values": false
+    },
+    "graphMode": "none",
+    "colorMode": "value",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 3,
+   "title": "Hecho",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/live/live.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "now",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "percent",
+       "text": "Hecho",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Según lo que tarda cada paso otros días.",
+   "type": "gauge",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showThresholdLabels": false,
+    "showThresholdMarkers": false
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "max": 100
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 4,
+   "title": "Acabará hacia las",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/live/live.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "now",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "end",
+       "text": "Hora",
+       "type": "string"
+      }
+     ]
+    }
+   ],
+   "description": "Estimada con lo que tarda cada paso otros días y lo que falta del paso actual.",
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/",
+     "values": false
+    },
+    "graphMode": "none",
+    "colorMode": "value",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 5,
+   "title": "Conciertos nuevos hoy",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/live/live.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "now",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "new_events",
+       "text": "Nuevos",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 6,
+   "title": "Dato de las",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/live/live.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "now",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "updated",
+       "text": "Hora",
+       "type": "string"
+      }
+     ]
+    }
+   ],
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/",
+     "values": false
+    },
+    "graphMode": "none",
+    "colorMode": "value",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 7,
+   "title": "Pasos",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 22
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/live/live.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "steps",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "step",
+       "text": "Paso",
+       "type": "string"
+      },
+      {
+       "selector": "state",
+       "text": "Estado",
+       "type": "string"
+      },
+      {
+       "selector": "part",
+       "text": "Va por",
+       "type": "string"
+      },
+      {
+       "selector": "minutes",
+       "text": "Minutos",
+       "type": "number"
+      },
+      {
+       "selector": "usual",
+       "text": "Lo habitual",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Lo habitual es la mediana de los últimos 7 días.",
+   "type": "table",
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left"
+     },
+     "decimals": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Estado"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "hecho": {
+            "color": "#3ecf8e",
+            "index": 0
+           },
+           "done": {
+            "color": "#3ecf8e",
+            "index": 1
+           },
+           "en marcha": {
+            "color": "#ff4aa5",
+            "index": 2
+           },
+           "running": {
+            "color": "#ff4aa5",
+            "index": 3
+           },
+           "falló": {
+            "color": "#f25f5c",
+            "index": 4
+           },
+           "failed": {
+            "color": "#f25f5c",
+            "index": 5
+           },
+           "a medias": {
+            "color": "#ffc233",
+            "index": 6
+           },
+           "cut short": {
+            "color": "#ffc233",
+            "index": 7
+           },
+           "pendiente": {
+            "color": "#7a84a8",
+            "index": 8
+           },
+           "waiting": {
+            "color": "#7a84a8",
+            "index": 9
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "type": "row",
+   "title": "Ahora mismo",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 27,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 9,
+   "title": "Última actualización diaria",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 28,
     "w": 8,
     "h": 4
    },
@@ -133,7 +613,7 @@
    }
   },
   {
-   "id": 3,
+   "id": 10,
    "title": "Último despliegue",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -141,7 +621,7 @@
    },
    "gridPos": {
     "x": 8,
-    "y": 1,
+    "y": 28,
     "w": 8,
     "h": 4
    },
@@ -201,7 +681,7 @@
    }
   },
   {
-   "id": 4,
+   "id": 11,
    "title": "Cuentas en cola",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -209,7 +689,7 @@
    },
    "gridPos": {
     "x": 16,
-    "y": 1,
+    "y": 28,
     "w": 8,
     "h": 4
    },
@@ -269,20 +749,20 @@
    }
   },
   {
-   "id": 5,
+   "id": 12,
    "type": "row",
    "title": "Tiempos",
    "collapsed": false,
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 5,
+    "y": 32,
     "w": 24,
     "h": 1
    }
   },
   {
-   "id": 6,
+   "id": 13,
    "title": "Actualización diaria, de principio a publicada",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -290,7 +770,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 6,
+    "y": 33,
     "w": 12,
     "h": 8
    },
@@ -378,7 +858,7 @@
    }
   },
   {
-   "id": 7,
+   "id": 14,
    "title": "En qué se va el tiempo",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -386,7 +866,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 6,
+    "y": 33,
     "w": 12,
     "h": 8
    },
@@ -755,7 +1235,7 @@
    }
   },
   {
-   "id": 8,
+   "id": 15,
    "title": "Despliegue en GitHub",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -763,7 +1243,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 14,
+    "y": 41,
     "w": 12,
     "h": 8
    },
@@ -890,7 +1370,7 @@
    }
   },
   {
-   "id": 9,
+   "id": 16,
    "title": "Pasos que fallaron",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -898,7 +1378,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 14,
+    "y": 41,
     "w": 12,
     "h": 8
    },
@@ -986,20 +1466,20 @@
    }
   },
   {
-   "id": 10,
+   "id": 17,
    "type": "row",
    "title": "Instagram",
    "collapsed": false,
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 22,
+    "y": 49,
     "w": 24,
     "h": 1
    }
   },
   {
-   "id": 11,
+   "id": 18,
    "title": "Peticiones a Instagram",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1007,7 +1487,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 23,
+    "y": 50,
     "w": 12,
     "h": 8
    },
@@ -1116,7 +1596,7 @@
    }
   },
   {
-   "id": 12,
+   "id": 19,
    "title": "Conciertos nuevos que trae Instagram",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1124,7 +1604,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 23,
+    "y": 50,
     "w": 12,
     "h": 8
    },
@@ -1233,7 +1713,7 @@
    }
   },
   {
-   "id": 13,
+   "id": 20,
    "title": "Problemas con Instagram",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1241,7 +1721,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 31,
+    "y": 58,
     "w": 12,
     "h": 8
    },
@@ -1349,7 +1829,7 @@
    }
   },
   {
-   "id": 14,
+   "id": 21,
    "title": "Cuentas leídas por primera vez",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1357,7 +1837,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 31,
+    "y": 58,
     "w": 12,
     "h": 8
    },
@@ -1445,7 +1925,7 @@
    }
   },
   {
-   "id": 15,
+   "id": 22,
    "title": "Cuentas en cola que parecen salas o promotoras",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1453,7 +1933,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 39,
+    "y": 66,
     "w": 12,
     "h": 8
    },
@@ -1541,20 +2021,20 @@
    }
   },
   {
-   "id": 16,
+   "id": 23,
    "type": "row",
    "title": "Claude y calidad",
    "collapsed": false,
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 47,
+    "y": 74,
     "w": 24,
     "h": 1
    }
   },
   {
-   "id": 17,
+   "id": 24,
    "title": "Llamadas a Claude",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1562,7 +2042,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 48,
+    "y": 75,
     "w": 12,
     "h": 8
    },
@@ -1650,7 +2130,7 @@
    }
   },
   {
-   "id": 18,
+   "id": 25,
    "title": "Tokens de Claude",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1658,7 +2138,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 48,
+    "y": 75,
     "w": 12,
     "h": 8
    },
@@ -1766,7 +2246,7 @@
    }
   },
   {
-   "id": 19,
+   "id": 26,
    "title": "Correcciones antes de publicar",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1774,7 +2254,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 56,
+    "y": 83,
     "w": 12,
     "h": 8
    },
@@ -1882,7 +2362,7 @@
    }
   },
   {
-   "id": 20,
+   "id": 27,
    "title": "Tamaño de la base de datos",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1890,7 +2370,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 56,
+    "y": 83,
     "w": 12,
     "h": 8
    },

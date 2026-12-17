@@ -7,7 +7,7 @@ import re
 import time
 import urllib.request
 
-from . import llm
+from . import llm, metrics
 from .cc import event_key
 from .config import IMG, PROVINCES, STYLES, USER_AGENT_CC
 from .db import upsert_event
@@ -155,7 +155,7 @@ def extract_ig(con, days: int = 60, batch: int = 8, log=print) -> int:
     """Posts not yet processed, from relevant accounts (or seeds), posted in the last `days`."""
     since = time.time() - days * 86400
     today = dt.date.today().isoformat()
-    total = 0
+    total = done = 0
     while True:
         rows = con.execute(
             "SELECT p.*, a.full_name, a.kind, a.province, a.city, a.note FROM posts p JOIN accounts a"
@@ -163,6 +163,12 @@ def extract_ig(con, days: int = 60, batch: int = 8, log=print) -> int:
             " AND COALESCE(a.country,'ES')='ES' ORDER BY p.taken_at DESC LIMIT ?", (since, batch)).fetchall()
         if not rows:
             return total
+        if not done:
+            waiting = con.execute("SELECT COUNT(*) FROM posts p JOIN accounts a USING(username) WHERE p.extracted=0 AND"
+                                  " p.taken_at>=? AND (a.fit>=1 OR a.source='seed') AND COALESCE(a.country,'ES')='ES'",
+                                  (since,)).fetchone()[0]
+        metrics.progress(done, waiting)
+        done += len(rows)
         data = [{"post": r["shortcode"], "account": r["username"], "account_name": r["full_name"],
                  "account_kind": r["kind"], "account_place": ", ".join(x for x in (r["city"], r["province"]) if x),
                  "posted": _date_label(r["taken_at"]), "caption": (r["caption"] or "")[:1800],

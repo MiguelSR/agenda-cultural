@@ -15,6 +15,7 @@ import json
 import re
 import sqlite3
 import subprocess
+import time
 import unicodedata
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -28,6 +29,7 @@ REPO, BRANCH = "MiguelSR/agenda-cultural", "metrics"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily (day TEXT, name TEXT, value REAL, est INTEGER DEFAULT 0, PRIMARY KEY (day, name));
 CREATE TABLE IF NOT EXISTS deploys (id INTEGER PRIMARY KEY, at TEXT, event TEXT, minutes REAL, ok INTEGER);
+CREATE TABLE IF NOT EXISTS progress (id INTEGER PRIMARY KEY CHECK (id=1), done INTEGER, total INTEGER, at REAL);
 """
 EVENT_ES = {"push": "código", "workflow_dispatch": "datos", "schedule": "madrugada"}
 
@@ -68,6 +70,15 @@ def put(name: str, value: float, day: str | None = None, est: bool = False) -> N
 def step(name: str, minutes: float, day: str) -> None:
     """How long a step of the daily run took ('agendas de prensa' → step_agendas_de_prensa)."""
     put("step_" + plain(name), round(minutes, 1), day)
+
+
+def progress(done: int, total: int) -> None:
+    """How far the step under way is (live.py). 0 of 0: a step that doesn't say."""
+    try:
+        with closing(_open()) as con, con:
+            con.execute("INSERT OR REPLACE INTO progress VALUES (1,?,?,?)", (done, total, time.time()))
+    except (sqlite3.Error, OSError):
+        pass
 
 
 def source(kind: str | None) -> str:

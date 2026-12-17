@@ -24,7 +24,12 @@ echo "== inicio $(date '+%F %T')" >> "$LOG"
 # caffeinate: no idle sleep while it runs (-s: no system sleep on AC power). With the lid closed on
 # battery the Mac sleeps anyway and the run only creeps along in brief wakes (2026-12-04).
 ./backup.sh >> "$LOG" 2>&1 || echo "copia de seguridad fallida" >> "$LOG"
+# Beside it, how it is going for the owner's Grafana (agenda/live.py; owner, 2026-12-17): it only reads.
+./.venv/bin/python -m agenda live --pid $$ >> "$LOG" 2>&1 &
+LIVE=$!
 caffeinate -i -s ./.venv/bin/python -m agenda daily >> "$LOG" 2>&1
 if [[ -x ./publish.sh ]]; then ./publish.sh >> "$LOG" 2>&1; fi
+kill $LIVE 2>/dev/null  # launchd ends what is left of the job: the last word is said here
+./.venv/bin/python -m agenda live >> "$LOG" 2>&1
 # keep two weeks of logs
 find logs -name 'daily-*.log' -mtime +14 -delete
