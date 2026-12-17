@@ -462,7 +462,19 @@ def same_bill_in_town(a, b) -> bool:
     head = lambda r: (lambda arts: norm(arts[0])[:20] if arts else "")(
         json.loads(g(r, "artists")) if isinstance(g(r, "artists"), str) else (g(r, "artists") or []))
     h = head(a)
-    return len(h) >= 4 and h == head(b)
+    return len(h) >= 4 and h == head(b) and not played_twice(a, b)
+
+
+def played_twice(a, b) -> bool:
+    """One act at two named places the same day, over 3 h apart: two shows, not one that moved (2026-12-17: DJ
+    Joaquín at Planta Baja at 16:30 and at Lemon Rock at 22:45, joined by the review)."""
+    g = lambda r, k: r[k] if k in r.keys() else None
+    if not g(a, "venue") or not g(b, "venue") or same_venue(a, b) or _near_venue(a, b):
+        return False
+    if not all(re.match(r"\d\d:\d\d", g(r, "time") or "") for r in (a, b)):
+        return False
+    ta, tb = (int(g(r, "time")[:2]) * 60 + int(g(r, "time")[3:5]) for r in (a, b))
+    return min(abs(ta - tb), 1440 - abs(ta - tb)) > 180
 
 
 def same_account(a, b) -> bool:

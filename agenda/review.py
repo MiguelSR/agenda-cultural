@@ -189,6 +189,8 @@ def refuse(con, c: dict, r, other=None) -> str | None:
     if c["op"] == "merge":
         if other is None or other["key"] == r["key"] or other["date"] != r["date"]:
             return "no son dos eventos del mismo día"
+        if db.played_twice(r, other):
+            return "el mismo artista en dos sitios a horas muy distintas: son dos"
         return None  # the second look decides
     quote = db._key(c.get("quote"))
     # pieces: Claude shortens with "…"

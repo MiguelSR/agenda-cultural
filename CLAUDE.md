@@ -398,6 +398,12 @@ El Veintiuno (Huesca), VOL (Barcelona), Zulú Klub (Aldaya), Lo Submarino (Reus)
 (first step of `orgs.sync`) takes the town labelled on union25's venue page for that Instagram. The review had believed our own
 description ("FUN HOUSE, Zaragoza") and dropped a real show: descriptions are no proof now, and a wrong town is never a reason to drop.
 
+**One act, two places, hours apart** (2026-12-17): DJ Joaquín played Planta Baja at 16:30 and Lemon Rock at 22:45, and the review joined them.
+`db.played_twice` (two named places, both times known, over 3 h apart) keeps such a pair apart in the rules, in `dupes` and in the review.
+
+**A local hour labelled as UTC** (2026-12-17): Fórum Evolución's structured data says 19:30+00:00 for a show its page gives at 19:30, stored
+as 20:30. `structured._local_as_utc`: with +00:00, the hour the reader sees on the page decides.
+
 **What the event is isn't who plays** (owner, 2026-12-16: 'Concierto benéfico' at Apolo, 'Espectáculo Flamenco' at Café
 Berlín, 'Escuela ESMUVA + ESMUVA', 'pinchadiscos_djs + Macy Gray', 'uni.bertsolariak' listed as artists). `db.GENERIC` takes such whole
 names out of the performers (they stay as the title's prefix); a school is named once; a handle of one source never goes before the
@@ -419,7 +425,8 @@ its doubts in a field of their own (`doubt`), never in the public note; `review.
 what code sees: a venue, collective or festival without a province, or a venue whose shows are all in another one. They go the way of
 the shows' doubts: `review --flags` (key `org:<id>`), the daily Claude session looks for proof and corrects it itself (`review --set org:ID
 province …`, kept by `reapply_orgs`), and asks on Telegram only what it can't find. First day: 26 without a province and La Bohemia
-(Castellón, was in Valencia); 22 settled by their own posts or websites, 4 are region-wide networks, 1 (Rubihaus) asked.
+(Castellón, was in Valencia); 22 settled by their own posts or websites, 4 are region-wide
+networks; Rubihaus by its website (Alcalá de Henares), which the owner found.
 `place_by_shows` now counts for a venue only shows at itself (Rainbow, Granada, had gone to Armilla, where it announced one).
 
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):

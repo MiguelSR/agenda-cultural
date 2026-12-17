@@ -143,3 +143,13 @@ def test_event_page_structured_data_goes_with_its_text():
     page = ('<script type="application/ld+json">{"@context":"https://schema.org","@type":"Event","name":"NON SERVIUM",'
             '"startDate":"2027-01-23"}</script><p>Girona y Santurtzi</p>')
     assert "NON SERVIUM, 2027-01-23" in venues._listing({}, "https://x/events/non-servium/", page)
+
+
+def test_local_hour_labelled_as_utc():
+    # Fórum Evolución, Burgos (2026-12-17): '18/12/26 - 19:30' on the page, 19:30+00:00 in its data, stored as 20:30
+    from agenda import structured
+    page = """<script type="application/ld+json">{"@type": "Event", "name": "Estrella Morente",
+      "startDate": "2026-12-18T19:30:00+00:00"}</script><p>18/12/26 - %s</p>"""
+    assert structured._jsonld(page % "19:30")[0]["time"] == "19:30"
+    assert structured._jsonld(page % "20:30 h")[0]["time"] == "20:30"  # really UTC
+    assert structured._jsonld(page % "")[0]["time"] == "20:30"  # nothing seen: what the data says

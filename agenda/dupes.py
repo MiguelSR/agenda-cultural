@@ -64,6 +64,8 @@ def suspicious(a, b) -> bool:
         return False  # two conciertos.club listings are two shows
     if (db.same_venue(a, b) or db._near_venue(a, b)) and db._same_time(a, b):
         return True
+    if db.played_twice(a, b):
+        return False
     near = lambda x, y, r: min(len(x), len(y)) > 5 and SequenceMatcher(None, x, y).ratio() > r
     return near(db._key(a["title"]), db._key(b["title"]), 0.8) or any(
         x == y or near(x, y, 0.85) for x in db._performers(a) for y in db._performers(b))

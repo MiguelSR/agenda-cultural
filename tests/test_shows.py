@@ -371,3 +371,17 @@ def test_another_show_at_the_festivals_venue_stays_apart(con):
     fest = ("Palante Fest: Parquesvr", ["Parquesvr"], "La Bodega Skate Center", "palantefest")
     assert len(_palante(con, fest, ("Otra Banda", ["Otra Banda"], "La Bodega Skate", "labodegaskate"),
                         ("DJ Crocket", ["DJ Crocket"], "La Librería", "palantefest"))) == 3
+
+
+def test_one_act_at_two_places_hours_apart_is_two_shows(con):
+    # DJ Joaquín at Planta Baja in the afternoon and at Lemon Rock at night (2026-12-17)
+    from agenda import dupes, review
+    place = dict(city="Granada", province="Granada", sources='[{"type": "web", "url": "https://a.es"}]')
+    a = ev(title="PLANTARDE con Joaquin2edicion", artists=["Joaquin2edicion"], venue="Planta Baja", time="16:30", **place)
+    b = ev(title="Joaquin2edicion", artists=["Joaquin2edicion"], venue="Lemon Rock", time="22:45", **place)
+    assert not db.same_show(a, b) and not dupes.suspicious(a, b)
+    a["price"] = a["description"] = b["price"] = b["description"] = None
+    assert "dos sitios" in (review.refuse(con, {"op": "merge"}, {**a, "artists": "[]"}, b) or "")
+    moved = {**b, "time": "17:30"}
+    assert db.same_show(a, moved) and dupes.suspicious(a, moved)
+    assert not db.played_twice(a, {**b, "time": None})

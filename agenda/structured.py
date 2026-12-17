@@ -76,8 +76,20 @@ def _when(value: str) -> tuple[str | None, str | None]:
     return day, (hm if hm and hm != "00:00" else None)
 
 
+def _local_as_utc(page: str) -> bool:
+    """Some WordPress themes write the local hour with a '+00:00' that isn't true (Fórum Evolución's page says
+    '18/12/26 - 19:30' and its data 19:30+00:00, stored as 20:30; 2026-12-17). The hour the reader sees decides."""
+    starts = re.findall(r'"startDate"\s*:\s*"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|\+00:?00)"', page)
+    if not starts:
+        return False
+    text = re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", page))
+    seen = {f"{int(h):02d}:{m}" for h, m in re.findall(r"(?<![\d:.])(\d{1,2})[:.](\d{2})(?![\d])", text)}
+    return sum(s[11:] in seen for s in starts) > sum(_when(s + "Z")[1] in seen for s in starts)
+
+
 def _jsonld(page: str) -> list[dict]:
     out = []
+    local = _local_as_utc(page)
 
     def walk(o):
         if isinstance(o, list):
@@ -87,7 +99,10 @@ def _jsonld(page: str) -> list[dict]:
             types = o.get("@type")
             types = types if isinstance(types, list) else [types]
             if any(isinstance(t, str) and t.endswith("Event") for t in types) and o.get("startDate"):
-                day, hm = _when(o["startDate"])
+                start = o["startDate"]
+                if local and isinstance(start, str):
+                    start = re.sub(r"(?:Z|\+00:?00)$", "", start)
+                day, hm = _when(start)
                 loc = o.get("location") or {}
                 loc = loc[0] if isinstance(loc, list) and loc else loc
                 offers = o.get("offers") or {}
