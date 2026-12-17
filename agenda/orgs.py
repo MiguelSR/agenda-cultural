@@ -262,11 +262,11 @@ def sync(con, log=print) -> None:
         oid = upsert(con, account_name(a["full_name"], a["username"]), a["province"], a["kind"],
                      [("instagram", a["username"]), ("web", bio_site(a["external_url"]))], "instagram")
         con.execute("UPDATE orgs SET kind=?, province=COALESCE(?, province), city=COALESCE(?, city), country=?,"
-                    " genres=?, fit=?, note=?, class_src='ig', classified_at=? WHERE id=?",
+                    " genres=?, fit=?, note=?, doubt=?, class_src='ig', classified_at=? WHERE id=?",
                     (a["kind"], a["province"], a["city"], a["country"], a["genres"],
                      # the owner's seeds are in the directory whatever their tributes or covers say
                      # (owner, 2026-12-08: La Casa del Loco "hace también conciertos normales")
-                     max(a["fit"] or 0, 2) if a["source"] == "seed" else a["fit"], a["note"],
+                     max(a["fit"] or 0, 2) if a["source"] == "seed" else a["fit"], a["note"], a["doubt"],
                      a["classified_at"], oid))
         con.execute("UPDATE accounts SET org_id=? WHERE username=?", (oid, a["username"]))
         name = con.execute("SELECT name FROM orgs WHERE id=?", (oid,)).fetchone()["name"]
@@ -340,6 +340,9 @@ def sync(con, log=print) -> None:
 
     link_events(con)
     place_by_shows(con, log)
+    from . import review
+    review.reapply_orgs(con)  # what the owner or a session corrected wins over all the above
+    review.org_doubts(con)
     n1 = con.execute("SELECT COUNT(*) FROM orgs").fetchone()[0]
     log(f"  red: {n1} organizaciones ({n1 - n0} nuevas)")
 
@@ -348,12 +351,18 @@ def place_by_shows(con, log=print) -> int:
     """A festival is where its shows are, not where the promoter whose website names it is (owner, 2026-12-17:
     Okkult Session and Rock The Sun, both at Barcelona's Poble Espanyol, in Madrid because Madness Live! is). Also
     the venues and collectives without a province. Only when all their shows are in one; never over the province
-    of an Instagram account, nor for promoters, who work anywhere."""
+    of an Instagram account, nor for promoters, who work anywhere. A venue is only placed by shows at itself, not by
+    one it announces elsewhere (Rainbow, a pub in Granada, went to Armilla for a show at Sala Riff)."""
     n = 0
+    own = lambda o, r: r["role"] == "venue" or db.same_venue(*({"venue": v, "city": "", "province": "", "title": ""}
+                                                               for v in (r["venue"], o["name"])))
     for o in con.execute("SELECT * FROM orgs WHERE kind='festival' AND (class_src IS NOT 'ig' OR province IS NULL)"
                          " OR kind IN ('venue','collective') AND province IS NULL").fetchall():
-        at = con.execute("SELECT e.province, e.city, COUNT(*) AS n FROM org_events oe JOIN events e ON e.key=oe.event_key"
-                         " WHERE oe.org_id=? AND e.province IS NOT NULL GROUP BY 1, 2 ORDER BY n DESC", (o["id"],)).fetchall()
+        at = con.execute("SELECT e.province, e.city, oe.role, e.venue, COUNT(*) AS n FROM org_events oe JOIN events e"
+                         " ON e.key=oe.event_key WHERE oe.org_id=? AND e.province IS NOT NULL GROUP BY 1, 2, 3, 4"
+                         " ORDER BY n DESC", (o["id"],)).fetchall()
+        if o["kind"] == "venue":
+            at = [r for r in at if own(o, r)]
         if len({r["province"] for r in at}) != 1 or at[0]["province"] == o["province"]:
             continue
         con.execute("UPDATE orgs SET province=?, city=? WHERE id=?", (at[0]["province"], at[0]["city"], o["id"]))
@@ -376,6 +385,7 @@ def ensure_schema(con) -> None:
     for col, typ in (("site_checked", "REAL"), ("site_note", "TEXT"),  # find_sites
                      ("origin", "TEXT"),  # how it entered: instagram | site | organiser | cc | event
                      ("found_at", "REAL"),  # when it entered (network page); see network.backfill_found
+                     ("doubt", "TEXT"),  # what the classification wasn't sure of (review.org_doubts)
                      ("last_new", "REAL")):  # when we last found a new show of it (org_seen; stale_report)
         if col not in cols:
             con.execute(f"ALTER TABLE orgs ADD COLUMN {col} {typ}")
@@ -485,8 +495,9 @@ SCHEMA = {
             "genres": {"type": "array", "items": {"type": "string", "enum": list(STYLES)}},
             "fit": {"type": "integer", "minimum": 0, "maximum": 3},
             "note": {"type": "string", "description": "max 12 words, Spanish"},
+            "doubt": {"type": "string", "description": "Spanish, '' if none"},
         },
-        "required": ["id", "kind", "province", "city", "genres", "fit", "note"]}}},
+        "required": ["id", "kind", "province", "city", "genres", "fit", "note", "doubt"]}}},
     "required": ["items"],
 }
 
@@ -519,6 +530,9 @@ For each organisation give:
   party/perreo nights, majors, not culture
 - note: very short description in Spanish, read by the public: never your doubts or what is missing
   ("verificar provincia", "ubicación no indicada")
+- doubt: for the site's owner, never public: what you weren't sure of and would mislead a reader if wrong (the
+  town or province, whether it is one place or another, whether it still exists), with what made you doubt, in
+  one short Spanish sentence; '' if none. A promoter, label or media without a known town is not a doubt
 
 Organisations (JSON):
 {data}
@@ -574,9 +588,9 @@ def classify(con, batch: int = 15, limit: int = 120, log=print) -> int:
                 con.execute("UPDATE orgs SET classified_at=? WHERE id=?", (now, o["id"]))
                 continue
             con.execute("UPDATE orgs SET kind=?, province=COALESCE(?, province), city=?, country='ES', genres=?,"
-                        " fit=?, note=?, class_src='events', classified_at=? WHERE id=?",
+                        " fit=?, note=?, doubt=?, class_src='events', classified_at=? WHERE id=?",
                         (it["kind"], it["province"] or None, it["city"] or None, json.dumps(it["genres"]),
-                         it["fit"], it["note"], now, o["id"]))
+                         it["fit"], it["note"], it.get("doubt") or None, now, o["id"]))
         con.commit()
         done += len(part)
     if done:

@@ -397,7 +397,82 @@ def open_flags(con) -> list[dict]:
         out.append({"id": f["id"], "key": f["key"], "doubt": f["why"], "asked": f["status"] == "asked", "quote": f["quote"],
                     "date": f["date"], **{k: f[k] for k in FIELDS if f[k]},
                     "pages": [s.get("url") for s in json.loads(f["sources"] or "[]")]})
+    return out + _org_flags(con)
+
+
+# --- doubts about the directory --------------------------------------------------------------------------
+# (owner, 2026-12-17: Claude had written "verificar provincia" in a note nobody read: "yo no voy verificando ficha
+# por ficha, en estos casos mándame telegram"). They share `review_log` and its way to the owner; key = "org:<id>".
+
+NO_PLACE = "No sabemos en qué provincia está: no sale al filtrar por provincia."
+ELSEWHERE = "Está en {0}, pero todos sus conciertos son en {1}."
+ORG_FIELDS = ("province", "city", "kind", "note", "fit")
+
+
+def org_doubts(con) -> int:
+    """Each directory organisation's doubt, once: what the classification wasn't sure of; a place, collective or
+    festival without a province; a venue whose shows (3+) are all in another one (La Bohemia, Castellón, was in
+    Valencia). Run by `orgs.sync`."""
+    ensure_schema(con)
+    n = 0
+    away = {r["id"]: ELSEWHERE.format(r["here"], r["there"]) for r in con.execute(
+        "SELECT o.id, o.province AS here, MIN(e.province) AS there FROM orgs o JOIN org_events oe ON oe.org_id=o.id"
+        " JOIN events e ON e.key=oe.event_key WHERE o.kind='venue' AND e.province IS NOT NULL GROUP BY o.id"
+        " HAVING COUNT(DISTINCT e.key)>=3 AND MIN(e.province)=MAX(e.province) AND MIN(e.province)<>o.province")}
+    for o in con.execute("SELECT * FROM orgs WHERE fit>=2 AND COALESCE(country, 'ES')='ES'"
+                         " AND kind IN ('venue', 'collective', 'festival', 'promoter', 'media')"
+                         " AND (COALESCE(doubt, '')<>'' OR province IS NULL AND kind IN ('venue', 'collective', 'festival')"
+                         f" OR id IN ({','.join(map(str, away)) or 0}))"
+                         " AND NOT EXISTS (SELECT 1 FROM review_log l WHERE l.key='org:' || orgs.id AND l.op='flag')").fetchall():
+        con.execute("INSERT INTO review_log VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (time.time(), f"org:{o['id']}", "flag", None, None, None, None, "", o["doubt"] or away.get(o["id"]) or NO_PLACE, "flag", o["name"]))
+        n += 1
+    con.commit()
+    return n
+
+
+def _org_flags(con) -> list[dict]:
+    out = []
+    for f in con.execute("SELECT l.rowid AS flag, l.why, l.status, o.* FROM review_log l JOIN orgs o ON l.key='org:' || o.id"
+                         " WHERE l.op='flag' AND l.status IN ('flag', 'asked') AND o.fit>=2 ORDER BY l.rowid").fetchall():
+        if f["why"] == NO_PLACE and f["province"]:
+            continue  # its shows or another source said it since
+        out.append({"id": f["flag"], "key": f"org:{f['id']}", "doubt": f["why"], "asked": f["status"] == "asked", "name": f["name"],
+                    **{k: f[k] for k in ("kind", "province", "city", "note") if f[k]},
+                    "channels": [c[0] for c in con.execute("SELECT value FROM channels WHERE org_id=?", (f["id"],))],
+                    "shows": [" · ".join(x for x in r if x) for r in con.execute(
+                        "SELECT e.date, e.title, e.venue, e.city FROM org_events oe JOIN events e ON e.key=oe.event_key"
+                        " WHERE oe.org_id=? ORDER BY e.date DESC LIMIT 5", (f["id"],))]})
     return out
+
+
+def _set_org(con, oid: int, field: str, value: str) -> None:
+    """In the organisation and where `orgs.sync` takes it from: its Instagram account, its site, its promoter row."""
+    con.execute(f"UPDATE orgs SET {field}=? WHERE id=?", (value, oid))
+    con.execute(f"UPDATE accounts SET {field}=? WHERE org_id=?", (value, oid))
+    if field == "province":
+        con.execute("UPDATE venue_sites SET province=? WHERE org_id=?", (value, oid))
+        con.execute("UPDATE promoters SET province=? WHERE key=(SELECT key FROM orgs WHERE id=?)", (value, oid))
+
+
+def _fix_org(con, key: str, field: str, value: str, why: str) -> None:
+    o = con.execute("SELECT * FROM orgs WHERE 'org:' || id=?", (key,)).fetchone()
+    if o is None or field not in ORG_FIELDS:
+        raise SystemExit(f"no existe esa ficha o ese campo ({', '.join(ORG_FIELDS)})")
+    if field == "province" and value not in PROVINCES or field == "fit" and value not in "0123":
+        raise SystemExit("ese valor no vale")
+    _set_org(con, o["id"], field, value)
+    con.execute("INSERT INTO review_log VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (time.time(), key, "org", None, field, o[field], value, "", why, "applied", o["name"]))
+    con.commit()
+
+
+def reapply_orgs(con) -> None:
+    """A correction of an organisation stays, whatever a later classification or sync says."""
+    ensure_schema(con)
+    for c in con.execute("SELECT key, field, new FROM review_log WHERE op='org' AND status='applied' ORDER BY at").fetchall():
+        _set_org(con, int(c["key"][4:]), c["field"], c["new"])
+    con.commit()
 
 
 def settle(con, ids: list[int], asked: bool = False) -> int:
@@ -411,6 +486,8 @@ def settle(con, ids: list[int], asked: bool = False) -> int:
 def fix(con, key: str, field: str, value: str, why: str) -> None:
     """A correction by a person or a Claude session, logged like the review's so that `reapply` keeps it."""
     ensure_schema(con)
+    if key.startswith("org:"):
+        return _fix_org(con, key, field, value, why)
     r = con.execute("SELECT * FROM events WHERE key=?", (key,)).fetchone()
     if r is None or field not in (*FIELDS, "fit"):
         raise SystemExit("no existe ese evento o ese campo")

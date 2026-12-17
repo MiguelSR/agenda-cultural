@@ -413,6 +413,15 @@ promoter's (Madness Live!, Madrid). Now from a promoter's site it takes the show
 sync) puts a festival, and a venue or collective without a province, where all its shows are. Instagram's own province wins;
 promoters are left alone. Directory notes lose our doubts ("verificar provincia", "ubicación no indicada": 32).
 
+**Doubts about the directory reach the owner** (owner, 2026-12-17, on "verificar provincia": "yo no voy verificando ficha por ficha, en
+estos casos mándame telegram"; and "si tú mismo has podido ver q es en Barcelona, pónselo directamente"). Classification writes
+its doubts in a field of their own (`doubt`), never in the public note; `review.org_doubts` (each sync) lists them once, plus
+what code sees: a venue, collective or festival without a province, or a venue whose shows are all in another one. They go the way of
+the shows' doubts: `review --flags` (key `org:<id>`), the daily Claude session looks for proof and corrects it itself (`review --set org:ID
+province …`, kept by `reapply_orgs`), and asks on Telegram only what it can't find. First day: 26 without a province and La Bohemia
+(Castellón, was in Valencia); 22 settled by their own posts or websites, 4 are region-wide networks, 1 (Rubihaus) asked.
+`place_by_shows` now counts for a venue only shows at itself (Rainbow, Granada, had gone to Armilla, where it announced one).
+
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
 drops such sentences on insert and in `build` (89 cleaned), directory notes too.

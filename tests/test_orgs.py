@@ -193,3 +193,48 @@ def test_a_venue_with_de_or_del_is_one_but_another_room_is_not():
     v = lambda n: {"venue": n, "city": "Barcelona", "province": "Barcelona"}
     assert same_venue(v("La Carpa de Poble Espanyol"), v("La Carpa del Poble Espanyol"))
     assert not same_venue(v("Movistar Arena"), v("La del Movistar Arena"))
+
+
+def test_a_doubt_about_an_organisation_is_listed_once_and_its_correction_stays(con):
+    # owner, 2026-12-17: "verificar provincia" was written in a public note and nobody read it
+    from agenda import review
+    con.execute("INSERT INTO accounts(username, full_name, status, kind, country, province, fit, genres, note, doubt, source)"
+                " VALUES ('salax', 'Sala Equis', 'ok', 'venue', 'ES', 'Madrid', 2, '[]', 'Sala.', 'La bio no dice la ciudad.', 'mention'),"
+                " ('fest', 'Fest Perdido', 'ok', 'festival', 'ES', NULL, 2, '[]', 'Festival.', NULL, 'mention'),"
+                " ('booker', 'Booker', 'ok', 'promoter', 'ES', NULL, 2, '[]', 'Agencia.', NULL, 'mention')")
+    quiet = lambda *a: None
+    orgs.sync(con, quiet)
+    orgs.sync(con, quiet)
+    flags = {f["name"]: f for f in review.open_flags(con)}
+    assert {n: f["doubt"] for n, f in flags.items()} == {"Sala Equis": "La bio no dice la ciudad.", "Fest Perdido": review.NO_PLACE}
+    sala = flags["Sala Equis"]
+    review.settle(con, [sala["id"]], asked=True)
+    assert {f["name"]: f["asked"] for f in review.open_flags(con)}["Sala Equis"]
+    review.fix(con, sala["key"], "province", "Murcia", "lo dice el dueño")
+    review.settle(con, [sala["id"]])
+    con.execute("UPDATE accounts SET province='Madrid' WHERE username='salax'")  # classified again
+    orgs.sync(con, quiet)
+    assert con.execute("SELECT province FROM orgs WHERE name='Sala Equis'").fetchone()[0] == "Murcia"
+    assert con.execute("SELECT COUNT(*) FROM orgs WHERE name='Sala Equis'").fetchone()[0] == 1
+    review.fix(con, flags["Fest Perdido"]["key"], "province", "Lugo", "su web")
+    assert review.open_flags(con) == []
+
+
+def test_a_venue_is_placed_only_by_its_own_shows_and_doubted_when_they_are_elsewhere(con):
+    # 2026-12-17: Rainbow (Granada) went to Armilla for announcing a show at Sala Riff; La Bohemia (Castellón) was in Valencia
+    from agenda import review
+    con.execute("INSERT INTO accounts(username, full_name, status, kind, country, province, fit, genres, note, source) VALUES"
+                " ('rainbowpub', 'Rainbow', 'ok', 'venue', 'ES', NULL, 3, '[]', 'Pub.', 'mention'),"
+                " ('tronko', 'Tronkobar', 'ok', 'venue', 'ES', NULL, 3, '[]', 'Bar.', 'mention'),"
+                " ('bohemia', 'La Bohemia', 'ok', 'venue', 'ES', 'Valencia', 2, '[]', 'Sala.', 'mention')")
+    src = lambda who: [{"type": "ig", "url": "https://www.instagram.com/p/x/", "account": who}]
+    _event(con, "r1", "Sala Riff", "Granada", sources=src("rainbowpub"))
+    _event(con, "t1", "Tronkobar", "Pontevedra", sources=src("tronko"))
+    for i in range(3):
+        _event(con, f"b{i}", "La Bohemia", "Castellón", sources=src("bohemia"))
+    orgs.sync(con, lambda *a: None)
+    at = dict(con.execute("SELECT name, province FROM orgs WHERE name IN ('Rainbow', 'Tronkobar')").fetchall())
+    assert at == {"Rainbow": None, "Tronkobar": "Pontevedra"}
+    doubts = {f["name"]: f["doubt"] for f in review.open_flags(con) if f["key"].startswith("org:")}
+    assert doubts["Rainbow"] == review.NO_PLACE and "Tronkobar" not in doubts
+    assert doubts["La Bohemia"] == "Está en Valencia, pero todos sus conciertos son en Castellón."

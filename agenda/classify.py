@@ -22,8 +22,9 @@ SCHEMA = {
             "genres": {"type": "array", "items": {"type": "string", "enum": list(STYLES)}},
             "fit": {"type": "integer", "minimum": 0, "maximum": 3},
             "note": {"type": "string", "description": "max 12 words, Spanish"},
+            "doubt": {"type": "string", "description": "Spanish, '' if none"},
         },
-        "required": ["username", "kind", "country", "province", "city", "genres", "fit", "note"]}}},
+        "required": ["username", "kind", "country", "province", "city", "genres", "fit", "note", "doubt"]}}},
     "required": ["items"],
 }
 
@@ -46,7 +47,10 @@ For each account give:
   electronic, folk) and even with mixed programming; 1 = big commercial or institutional infrastructure
   (arenas, auditoriums, big theatres, chains and franchises, big tour promoters); 0 = mostly tribute/cover
   bands, party or nightclub nights, not music/culture, personal account, unrelated business
-- note: very short description in Spanish
+- note: very short description in Spanish, read by the public: never your doubts or what is missing
+- doubt: for the site's owner, never public: what you weren't sure of and would mislead a reader if wrong (the
+  town or province, whether it is one place or another, whether it still exists), with what made you doubt, in
+  one short Spanish sentence; '' if none. A promoter, label or media without a known town is not a doubt
 
 Accounts (JSON):
 {data}
@@ -79,8 +83,8 @@ def classify_pending(con, batch: int = 12, limit: int | None = None) -> int:
                             (now, r["username"]))
                 continue
             con.execute("UPDATE accounts SET kind=?, country=?, province=?, city=?, genres=?, fit=?, note=?,"
-                        " classified_at=? WHERE username=?",
+                        " doubt=?, classified_at=? WHERE username=?",
                         (i["kind"], i["country"].upper(), i["province"] or None, i["city"] or None,
-                         json.dumps(i["genres"]), i["fit"], i["note"], now, r["username"]))
+                         json.dumps(i["genres"]), i["fit"], i["note"], i.get("doubt") or None, now, r["username"]))
         con.commit()
         done += len(rows)
