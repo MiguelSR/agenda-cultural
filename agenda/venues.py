@@ -618,6 +618,10 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
                 n_ev += 1
         if 0 < len(out["events"]) <= FEW_SHOWS:
             save_text(con, page["url"], f"{page.get('listing') or ''}\n{page['text']}")
+        # Named on a promoter's own website: from where the show is, not from where that promoter is (owner,
+        # 2026-12-17: Okkult Session and Rock The Sun, in Barcelona, were put in Madrid, Madness Live's town)
+        there = {e.get("province") for e in out["events"]} - {"", None}
+        where = there.pop() if (v["kind"] or "venue") != "venue" and len(there) == 1 else v["province"]
         names = []
         for pr in out["promoters"]:
             name = pr["name"].strip()
@@ -630,7 +634,7 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
                 handle = ""  # a handle must appear on the page
             names.append(name)
             n_pr += 1
-            n_acc += _record(con, key, name, handle, v, page["url"])
+            n_acc += _record(con, key, name, handle, v, page["url"], where)
         con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)",
                     (page["url"], v["name"], time.time(), len(out["events"]), json.dumps(names, ensure_ascii=False)))
     con.commit()
@@ -654,12 +658,12 @@ def known_handle(con, key: str) -> str | None:
     return None
 
 
-def _record(con, key, name, handle, v, url) -> int:
+def _record(con, key, name, handle, v, url, province: str | None = None) -> int:
     handle = handle or known_handle(con, key) or ""
     row = con.execute("SELECT * FROM promoters WHERE key=?", (key,)).fetchone()
     if row is None:
         con.execute("INSERT INTO promoters(key, name, handle, province, venues, urls, n, first_seen)"
-                    " VALUES (?,?,?,?,?,?,1,?)", (key, name, handle or None, v["province"],
+                    " VALUES (?,?,?,?,?,?,1,?)", (key, name, handle or None, province or v["province"],
                                                   json.dumps([v["name"]], ensure_ascii=False),
                                                   json.dumps([url]), time.time()))
     else:

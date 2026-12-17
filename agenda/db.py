@@ -86,7 +86,10 @@ SOCIAL = re.compile(r"^(?:csoa|csa|cso|csc|ccs|cs|ateneo|espacio|centrosocial(?:
 def _venue_bag(v: str | None) -> list[str]:
     # 'Taberna J&J' (union25) = 'JJ Taberna' (owner, 2026-12-14): letters joined by '&' are one word
     v = re.sub(r"\b(\w)\s*&\s*(?=\w\b)", r"\1", _plain((v or "").lower()))
-    return sorted(re.findall(r"[a-z0-9]+", v))
+    words = sorted(re.findall(r"[a-z0-9]+", v))
+    # 'La Carpa de Poble Espanyol' = 'La Carpa del Poble Espanyol' (2026-12-17). Not the articles: 'La del Movistar
+    # Arena' is another room than 'Movistar Arena'.
+    return [w for w in words if w not in {"de", "del"}] or words
 
 
 def same_venue(a, b) -> bool:
@@ -208,6 +211,10 @@ _SRC = r"(?:listado|cartel|publicaci[oó]n|bio|post|anuncio|t[ií]tulo|calendari
 NOTE_CLAUSE = re.compile(
     rf",?\s*seg[uú]n (?:el|la|su|una?) {_SRC}\b(?: (?:del|de|de la)\b [^.;,()]*)?"
     r"|,\s*(?:pero )?sin [^.;,]*\b(?:indicad|especificad|confirmad)[oa]s?\b[^.;,]*"
+    # a directory note's doubts about where the place is ("sede en Poble Espanyol, verificar provincia"; owner, 2026-12-17)
+    r"|[.;,]?\s*(?:verificar|comprobar|confirmar) (?:la )?(?:provincia|ciudad|ubicaci[oó]n|sede|localidad)\b[^.;,]*"
+    r"|[.;,]?\s*\b(?:ubicaci[oó]n|sede|provincia|ciudad|localidad) (?:no|por|pendiente|sin|a)\b[^.;,]*"
+    r"\b(?:verifica|confirma|indica|identifica|especifica)\w*[^.;,]*"
     r"|\s*\(sala sin especificar\)|,\s*estilo a confirmar[^.;]*", re.I)
 NOTE = re.compile(
     rf"\bno de (?:la )?escena\b|\bformato (?:de fiesta )?(?:comercial|generalista)|p[uú]blico generalista"

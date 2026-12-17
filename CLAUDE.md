@@ -407,6 +407,12 @@ the room by the night's own account is that night at its venue ('World Groove Se
 'Circuito Open Mic' at Cadavra twice). That post's "FREE PASS de 22.30h a 23h" had become "gratis": the prompt and `tickets.is_free`
 now say a free pass for some hours isn't free.
 
+**A festival is where its shows are** (owner, 2026-12-17: Okkult Session and Rock The Sun, both at Barcelona's Poble Espanyol, were
+in the directory in Madrid): an organiser named on a website took that website's province, right for a venue's site, wrong for a
+promoter's (Madness Live!, Madrid). Now from a promoter's site it takes the show's province, and `orgs.place_by_shows` (each
+sync) puts a festival, and a venue or collective without a province, where all its shows are. Instagram's own province wins;
+promoters are left alone. Directory notes lose our doubts ("verificar provincia", "ubicación no indicada": 32).
+
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
 drops such sentences on insert and in `build` (89 cleaned), directory notes too.

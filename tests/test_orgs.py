@@ -159,3 +159,37 @@ def test_a_venues_labelled_town_wins_over_the_guess_from_its_bio(con):
     orgs.sync(con, log=lambda *a: None)
     assert dict(con.execute("SELECT key, province FROM events").fetchall()) == {"a": "Madrid", "b": "Zaragoza"}
     assert con.execute("SELECT province FROM orgs WHERE name LIKE 'fun%'").fetchone()[0] == "Madrid"
+
+
+def test_a_festival_is_where_its_shows_are_not_where_its_promoter_is(con):
+    # owner, 2026-12-17: Okkult Session (Barcelona) in Madrid, because Madness Live!, whose site names it, is
+    import json
+    from agenda import orgs, venues
+    venues.ensure_schema(con); orgs.ensure_schema(con)
+    con.execute("INSERT INTO venue_sites(name, province, site, kind) VALUES ('Madness Live!','Madrid','https://m.example/','promoter')")
+    con.execute("INSERT INTO venue_pages VALUES ('https://m.example/okkult','Madness Live!',1,1,'[\"Okkult Session\"]')")
+    con.execute("INSERT INTO promoters(key, name, province, venues, urls, n) VALUES ('okkultsession','Okkult Session','Madrid','[]','[]',1)")
+    con.execute("INSERT INTO events(key, date, title, artists, venue, city, province, genres, fit, sources) VALUES ('k','2099-09-17',"
+                "'Okkult Session: Katatonia','[\"Katatonia\"]','La Carpa','Barcelona','Barcelona','[\"metal\"]',3,?)",
+                (json.dumps([{"type": "web", "url": "https://m.example/okkult", "account": "Madness Live!"}]),))
+    orgs.sync(con, log=lambda *a: None)
+    con.execute("UPDATE orgs SET kind='festival', class_src='events' WHERE name='Okkult Session'")
+    for _ in range(2):  # again: it isn't made anew in Madrid, nor loses its shows
+        orgs.sync(con, log=lambda *a: None)
+        (o,) = con.execute("SELECT * FROM orgs WHERE name='Okkult Session'").fetchall()
+        assert (o["province"], o["city"]) == ("Barcelona", "Barcelona")
+        assert con.execute("SELECT COUNT(*) FROM org_events WHERE org_id=?", (o["id"],)).fetchone()[0] == 1
+
+
+def test_directory_notes_without_our_doubts():
+    from agenda.db import reader_text
+    assert reader_text("Festival de metal; sede en Poble Espanyol, verificar provincia.") == "Festival de metal; sede en Poble Espanyol."
+    assert reader_text("Pub de metal desde 1996; ubicación no indicada en el perfil.") == "Pub de metal desde 1996."
+    assert reader_text("Sala con sede en la ciudad vieja.") == "Sala con sede en la ciudad vieja."
+
+
+def test_a_venue_with_de_or_del_is_one_but_another_room_is_not():
+    from agenda.db import same_venue
+    v = lambda n: {"venue": n, "city": "Barcelona", "province": "Barcelona"}
+    assert same_venue(v("La Carpa de Poble Espanyol"), v("La Carpa del Poble Espanyol"))
+    assert not same_venue(v("Movistar Arena"), v("La del Movistar Arena"))

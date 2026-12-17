@@ -339,8 +339,29 @@ def sync(con, log=print) -> None:
     _infer_origins(con)
 
     link_events(con)
+    place_by_shows(con, log)
     n1 = con.execute("SELECT COUNT(*) FROM orgs").fetchone()[0]
     log(f"  red: {n1} organizaciones ({n1 - n0} nuevas)")
+
+
+def place_by_shows(con, log=print) -> int:
+    """A festival is where its shows are, not where the promoter whose website names it is (owner, 2026-12-17:
+    Okkult Session and Rock The Sun, both at Barcelona's Poble Espanyol, in Madrid because Madness Live! is). Also
+    the venues and collectives without a province. Only when all their shows are in one; never over the province
+    of an Instagram account, nor for promoters, who work anywhere."""
+    n = 0
+    for o in con.execute("SELECT * FROM orgs WHERE kind='festival' AND (class_src IS NOT 'ig' OR province IS NULL)"
+                         " OR kind IN ('venue','collective') AND province IS NULL").fetchall():
+        at = con.execute("SELECT e.province, e.city, COUNT(*) AS n FROM org_events oe JOIN events e ON e.key=oe.event_key"
+                         " WHERE oe.org_id=? AND e.province IS NOT NULL GROUP BY 1, 2 ORDER BY n DESC", (o["id"],)).fetchall()
+        if len({r["province"] for r in at}) != 1 or at[0]["province"] == o["province"]:
+            continue
+        con.execute("UPDATE orgs SET province=?, city=? WHERE id=?", (at[0]["province"], at[0]["city"], o["id"]))
+        con.execute("UPDATE promoters SET province=? WHERE key IN (?,?)", (at[0]["province"], o["key"], norm(o["name"])))
+        log(f"  · {o['name']}: {o['province'] or 'sin provincia'} → {at[0]['province']}, donde son sus conciertos")
+        n += 1
+    con.commit()
+    return n
 
 
 def s_kind_organiser(kind: str | None) -> bool:
@@ -373,12 +394,14 @@ def link_events(con) -> None:
         venue_orgs.setdefault((r["value"], r["province"]), r["id"])
     ig_orgs = {r["value"]: r["org_id"] for r in con.execute("SELECT * FROM channels WHERE type='instagram'")}
     page_orgs: dict[str, list[int]] = {}
+    placed = {r["key"]: r["province"] for r in con.execute("SELECT key, province FROM promoters")}
     for pg in con.execute("SELECT p.url, p.promoters, s.province, s.kind, s.org_id FROM venue_pages p"
                           " JOIN venue_sites s ON s.name=p.venue"):
         if s_kind_organiser(pg["kind"]) and pg["org_id"]:  # a promoter's/festival's own site
             page_orgs.setdefault(pg["url"], []).append(pg["org_id"])
         for name in json.loads(pg["promoters"] or "[]"):
-            oid = by_name(con, norm(clean_name(name)), pg["province"], name=name)
+            key = norm(clean_name(name))
+            oid = by_name(con, key, placed.get(key) or placed.get(norm(name)) or pg["province"], name=name)
             if oid:
                 page_orgs.setdefault(pg["url"], []).append(oid)
     rows = []
@@ -494,7 +517,8 @@ For each organisation give:
   organiser of original live music, any style, mixed programming included; 1 big commercial or institutional
   infrastructure (arenas, auditoriums, big theatres, chains, big tour promoters); 0 mostly tributes/covers,
   party/perreo nights, majors, not culture
-- note: very short description in Spanish
+- note: very short description in Spanish, read by the public: never your doubts or what is missing
+  ("verificar provincia", "ubicación no indicada")
 
 Organisations (JSON):
 {data}
