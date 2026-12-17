@@ -121,3 +121,21 @@ def test_poster_found_in_a_stored_post(con):
     assert db.posters_from_posts(con, log=lambda *a: None) == 1
     r = con.execute("SELECT image_url, sources FROM events").fetchone()
     assert r[0] == poster and "instagram.com/p/S/" in r[1]
+
+
+def test_a_poster_from_an_account_of_unknown_province_must_name_the_place(con):
+    # owner, 2026-12-17: Luz Casal in Pamplona had the picture of Palante Fest (Jerez, same day), which joked about her
+    import datetime as dt
+    from agenda import db
+    d = dt.date.today() + dt.timedelta(days=9)
+    when = f"{d.day} de {db.MONTHS[d.month - 1]}"
+    con.execute("INSERT INTO accounts(username, status) VALUES ('palantefest','ok'), ('gira','ok')")
+    post = lambda code, who, text: con.execute("INSERT INTO posts(shortcode, username, caption, image_url, taken_at) VALUES (?,?,?,?,?)",
+                                               (code, who, text, f"https://x/{code}.jpg", dt.datetime.now().timestamp()))
+    con.execute("INSERT INTO events(key, date, title, artists, venue, city, province, fit, sources) VALUES ('luz',?,'Luz Casal',"
+                "'[\"Luz Casal\"]','Auditorio Baluarte','Pamplona-Iruña','Navarra',1,'[]')", (d.isoformat(),))
+    post("JOKE", "palantefest", f"Le robarían un temazo a Luz Casal. {when}, La Bodega Skate, Jerez")
+    assert db.posters_from_posts(con, log=lambda *a: None) == 0
+    post("REAL", "gira", f"Luz Casal, {when}, Pamplona")
+    assert db.posters_from_posts(con, log=lambda *a: None) == 1
+    assert "REAL" in con.execute("SELECT image_url FROM events WHERE key='luz'").fetchone()[0]

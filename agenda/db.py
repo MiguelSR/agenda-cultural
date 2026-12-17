@@ -668,20 +668,29 @@ MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
           "noviembre", "diciembre"]
 
 
+def names_place(text: str, r) -> bool:
+    """The post names the show's town, province or venue. Asked of accounts whose province we don't know (owner,
+    2026-12-17: Luz Casal at Pamplona had Palante Fest's picture: that festival, in Jerez the same day, joked about her)."""
+    t = _key(text)
+    from .cc import norm
+    places = {_key(re.split(r"[-/(]", r["city"] or "")[0]), _key(r["province"]), norm(r["venue"])}
+    return any(len(x) >= 4 and x in t for x in places)
+
+
 def posters_from_posts(con, log=print) -> int:
     """A poster for shows without one (conciertos.club's or a press listing's: their images are never
     taken) from the Instagram posts we already keep, no new request (owner, 2026-12-07: "¿no puedes
     buscarlo en la web o Instagram de la promotora?"). A post of the last 120 days before the show that
     names its headliner and its date (12/12, 12 de diciembre, 12 dic…), by an account of the show's
-    province or of none known (the venue, the promoter, the band); the best by `fix_images`' rules. The post becomes one of the show's sources."""
+    province, or of none known if it names the place (`names_place`; the venue, the promoter, the band); the best by `fix_images`' rules. The post becomes one of the show's sources."""
     import datetime as dt
     posts = con.execute("SELECT p.shortcode, p.username, p.caption, p.alt, p.image_url, p.taken_at, a.province"
                         " FROM posts p LEFT JOIN accounts a ON a.username=p.username"
                         " WHERE p.image_url IS NOT NULL AND p.taken_at > ?", (time.time() - 240 * 86400,)).fetchall()
     text = [(p, _plain(f"{p['caption'] or ''} {p['alt'] or ''}")) for p in posts]
     n = 0
-    for r in con.execute("SELECT key, date, title, artists, sources, province FROM events WHERE date>=date('now')"
-                         " AND image_url IS NULL AND COALESCE(fit, 1)>=1").fetchall():
+    for r in con.execute("SELECT key, date, title, artists, sources, province, city, venue FROM events"
+                         " WHERE date>=date('now') AND image_url IS NULL AND COALESCE(fit, 1)>=1").fetchall():
         arts = json.loads(r["artists"] or "[]") or [r["title"] or ""]
         head = _plain(arts[0]).strip()
         if len(_key(head)) < 5 or _key(head) in STOP_PERF:
@@ -692,7 +701,7 @@ def posters_from_posts(con, log=print) -> int:
         name = re.compile(rf"(?<![a-z0-9]){re.escape(head)}(?![a-z0-9])")
         since = time.mktime(d.timetuple()) - 120 * 86400
         hits = [p for p, t in text if (p["taken_at"] or 0) > since and name.search(t) and dates.search(t)
-                and (not p["province"] or not r["province"] or p["province"] == r["province"])]  # same place
+                and (p["province"] == r["province"] if p["province"] and r["province"] else names_place(t, r))]
         if not hits:
             continue
         p = max(hits, key=lambda p: ("calendar" not in (p["alt"] or ""), not (p["alt"] or "").startswith("Video by"),
