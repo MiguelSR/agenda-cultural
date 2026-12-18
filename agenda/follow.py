@@ -292,8 +292,6 @@ def setup() -> None:
         {"command": "lista", "description": "Lo que sigues"},
         {"command": "dejar", "description": "Dejar de seguir una búsqueda (/dejar 1)"},
         {"command": "baja", "description": "Borrarlo todo"}]})
-    _req(f"https://api.telegram.org/bot{token}/setMyDescription", {"description":
-        "Los conciertos nuevos de agendaunderground.es que te interesan, una vez al día. Filtra la agenda y pulsa "
-        "«Seguir en Telegram». Solo se guarda el número de tu chat y lo que sigues; /baja lo borra todo."})
+    # the description (and the about text) are the owner's, set in @BotFather (owner, 2026-12-18): not touched here
     _conf_path().write_text(json.dumps({"url": url, "bot": me["username"]}))
     print(f"Listo: @{me['username']} responde en {url}/tg. Dile a Claude ese nombre para poner el botón en la web.")
