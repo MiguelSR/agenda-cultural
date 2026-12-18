@@ -179,3 +179,15 @@ def test_a_long_message_stays_within_telegram_s_limit():
             "c": "Pueblo", "p": p, "g": {"metal", "punk"}, "h": ""} for p in follow.PROV for i in range(15)]
     m = follow.message(follow.decode("t"), evs, False)
     assert follow._visible(m) < 4096 and "más en otras provincias" in m and "<b>A CORUÑA</b>" in m and "<b>Metal, Punk / Hardcore</b>" in m
+
+
+def test_the_bot_picture_is_the_favicon_to_the_edges():
+    # owner, 2026-12-18: "mantén en sync la foto del bot y la A del favicon de la web"
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(follow.photo_jpg()))
+    assert im.format == "JPEG" and im.size == (640, 640)
+    navy = (0x1c, 0x2b, 0x6e)
+    for xy in ((2, 2), (637, 2), (2, 637), (637, 637), (320, 20)):  # corners too: no rounded ones in Telegram's circle
+        assert all(abs(a - b) < 12 for a, b in zip(im.getpixel(xy), navy)), xy
+    assert all(abs(a - b) < 20 for a, b in zip(im.getpixel((200, 200)), (0xff, 0x4a, 0xa5)))

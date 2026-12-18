@@ -125,7 +125,7 @@ def build(con, log=print) -> None:
     if FOLLOW_BOT:  # in the first paint, so it doesn't push the list down when the script shows it (follow.py)
         page = page.replace('<a class="follow" id="follow" target="_blank" rel="noopener" hidden data-nosnippet></a>',
                             f'<a class="follow" id="follow" target="_blank" rel="noopener" data-nosnippet'
-                            f' href="https://t.me/{FOLLOW_BOT}?start=t">Seguir en Telegram ↗</a>', 1)
+                            f' href="https://t.me/{FOLLOW_BOT}?start=t">Seguir esta búsqueda en Telegram ↗</a>', 1)
     (SITE / "index.html").write_text(page.replace("<!--STATIC-->", static_block(events)).replace(
         '"@type": "WebSite", ', f'"@type": "WebSite", "dateModified": "{dt.date.today().isoformat()}", ', 1))
     from . import pages

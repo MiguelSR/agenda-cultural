@@ -8,7 +8,7 @@ const SITE = "https://agendaunderground.es/";
 const MAX_FOLLOWS = 10;
 const CODE = /^[A-Za-z0-9_-]{1,64}$/;
 const PRIVACY = "Solo guardo el número de este chat y lo que sigues; /baja lo borra todo al momento.";
-const HELP = "Para seguir una búsqueda, filtra la agenda en " + SITE + " (provincia, estilo o una palabra) y pulsa «Seguir en Telegram».\n\n" +
+const HELP = "Para seguir una búsqueda, filtra la agenda en " + SITE + " (provincia, estilo o una palabra) y pulsa «Seguir esta búsqueda en Telegram».\n\n" +
   "/lista lo que sigues · /dejar N deja de seguir una · /baja lo borra todo";
 
 let lists = null;

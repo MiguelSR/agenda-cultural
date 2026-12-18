@@ -175,7 +175,7 @@ def main(argv=None) -> None:
     tg.add_argument("--id", type=int, help="answer: the Telegram message id (from `pending`)")
     tg.add_argument("--text", default="", help="answer: the reply")
     fo = sub.add_parser("follow")  # follow.py: the morning's messages of followed searches (GitHub Actions), setup
-    fo.add_argument("what", choices=["send", "setup"])
+    fo.add_argument("what", choices=["send", "setup", "photo"])
     fo.add_argument("--dry", action="store_true", help="print the messages instead of sending them")
     cl = sub.add_parser("cloud")  # GitHub Actions: no Instagram, no Claude
     cl.add_argument("--fresh-hours", type=float, default=CC_FRESH_HOURS,
@@ -306,7 +306,7 @@ def main(argv=None) -> None:
         status(con)
     elif a.cmd == "follow":
         from . import follow
-        follow.setup() if a.what == "setup" else follow.send(con, dry=a.dry)
+        follow.setup() if a.what == "setup" else follow.set_photo() if a.what == "photo" else follow.send(con, dry=a.dry)
     elif a.cmd == "cloud":
         # 52 province pages, 5 s apart (~6 min): skipped when the Mac's database already has a recent
         # refresh (deploys right after publish.sh or after a code change). The 04:17 cron, before the

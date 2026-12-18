@@ -222,7 +222,7 @@ aren't additions go to `data/telegram/notas.md`. Token and owner id: `data/teleg
 
 ### Following a search on Telegram
 
-Readers can follow a search (provinces, styles, words) with "Seguir en Telegram" under the filters; a public bot sends them
+Readers can follow a search (provinces, styles, words) with "Seguir esta búsqueda en Telegram" under the filters; a public bot sends them
 every morning the new shows of it. The bot is answered by a Cloudflare Worker (`bot/`, free plan), which keeps in Cloudflare's
 D1 only each chat's number, the search's code and the last day sent; `.github/workflows/follow.yml` sends the messages at
 9:00 from the published database (`agenda follow send`), one message per search and day whatever its followers; a new follower gets the next 7 days at once, from

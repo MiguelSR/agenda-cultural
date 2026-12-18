@@ -1,7 +1,7 @@
 """Follow a search on Telegram (owner, 2026-12-18: "que la gente se suscriba al bot… «todos los de granada», «todos los
 q incluyan la palabra X», «punk en almería»"; "no me gusta q dependan de mi mac").
 
-The agenda's "Seguir en Telegram" opens the public bot with the search in its start code (t.me/<bot>?start=<code>).
+The agenda's "Seguir esta búsqueda en Telegram" opens the public bot with the search in its start code (t.me/<bot>?start=<code>).
 A Cloudflare Worker (bot/worker.js) answers the bot and keeps, in Cloudflare's D1, one row per followed search: the
 chat's number, the code and the last day already sent (`upto`). Nothing else: no name, user name or phone.
 Every morning GitHub Actions (.github/workflows/follow.yml) asks the Worker for the rows, sends each chat the shows of
@@ -295,3 +295,40 @@ def setup() -> None:
     # the description (and the about text) are the owner's, set in @BotFather (owner, 2026-12-18): not touched here
     _conf_path().write_text(json.dumps({"url": url, "bot": me["username"]}))
     print(f"Listo: @{me['username']} responde en {url}/tg. Dile a Claude ese nombre para poner el botón en la web.")
+
+
+def photo_jpg() -> bytes:
+    """The bot's picture is the site's favicon (owner, 2026-12-18: "mantén en sync la foto del bot y la A del favicon"):
+    site/favicon.svg drawn at 640 px with its background to the edges, since Telegram cuts the picture to a circle."""
+    import io
+    from PIL import Image
+    from playwright.sync_api import sync_playwright
+    from .config import ROOT
+    svg = (ROOT / "site" / "favicon.svg").read_text()
+    svg = re.sub(r'(<rect width="64" height="64") rx="\d+"', r"\1", svg, count=1)
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        page = b.new_page(viewport={"width": 640, "height": 640})
+        page.set_content(f'<body style="margin:0">{svg.replace("<svg ", "<svg width=\"640\" height=\"640\" ", 1)}</body>')
+        png = page.screenshot()
+        b.close()
+    out = io.BytesIO()
+    Image.open(io.BytesIO(png)).convert("RGB").save(out, "JPEG", quality=92)
+    return out.getvalue()
+
+
+def set_photo(log=print) -> None:
+    """Puts photo_jpg() as the bot's profile picture (Bot API setMyProfilePhoto), with FOLLOW_BOT_TOKEN.
+    Run by .github/workflows/bot-photo.yml whenever site/favicon.svg changes."""
+    import uuid
+    token = os.environ["FOLLOW_BOT_TOKEN"]
+    jpg, b = photo_jpg(), uuid.uuid4().hex
+    body = (f'--{b}\r\nContent-Disposition: form-data; name="photo"\r\n\r\n'
+            '{"type":"static","photo":"attach://pic"}\r\n'
+            f'--{b}\r\nContent-Disposition: form-data; name="pic"; filename="bot.jpg"\r\nContent-Type: image/jpeg\r\n\r\n'
+            ).encode() + jpg + f"\r\n--{b}--\r\n".encode()
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/setMyProfilePhoto", data=body,
+                                 headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        ok = json.loads(r.read()).get("ok")
+    log(f"foto del bot: {'puesta' if ok else 'Telegram no la aceptó'} ({len(jpg) // 1024} KB)")

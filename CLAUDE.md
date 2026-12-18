@@ -460,11 +460,13 @@ search the shows born (`events.born`) after its last day, up to yesterday (whole
 gets the next 7 days at once (owner, same day): the Worker reads `site/seguir-7d.json` (`follow.week_file`, every build, ~400 KB:
 one file is lighter than a request per province) and filters it like `follow.matches`; its `upto` starts at yesterday, so a show
 of that day may come twice but none is missed. A search can name several provinces (owner: "puedes suscribirte a varias
-provincias"), and a chat can follow up to 10 searches. "Seguir en Telegram" is in the built page (not added by the script: it
+provincias"), and a chat can follow up to 10 searches. "Seguir esta búsqueda en Telegram" is in the built page (not added by the script: it
 moved the list on phones). The messages go by province, then by day, each show with its style in bold (owner, after the first one: "vaya chapa
 infernal! separa visual provincias y días, y resalta en negrita el género"); up to 12 a province, fewer when Telegram's 4096
 characters (without tags) would be passed, then whole provinces counted at the end. `follow.message` and the Worker's `message`
-are one layout in two languages: a test checks they write the very same text. The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
+are one layout in two languages: a test checks they write the very same text. The button says "Seguir esta búsqueda en Telegram" (owner, same day). The bot's picture is the favicon (owner: "mantén en sync la foto del bot y la A del favicon"):
+`follow.photo_jpg` draws site/favicon.svg at 640 px with its background to the edges (Telegram cuts it round) and
+`.github/workflows/bot-photo.yml` sets it (Bot API `setMyProfilePhoto`) whenever favicon.svg changes. The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
 `config.FOLLOW_BOT` is set. The bot's token goes from `follow setup` straight to Cloudflare's and GitHub's secrets.
 Each message is made once per (search, last day sent) and sent to all its followers; the shows since a day are read once
 (owner, same day: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"). Grafana's product dashboard counts

@@ -554,7 +554,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         <p>La red de salas y promotoras crece sola: parte de unas pocas semillas y sigue a quien mencionan.
         Se puede ver en la pestaña <b>Red</b>; qué se lee de cada una, y cuándo, está en el <a href="#directorio">Directorio</a>.</p>
         ${D.bot ? `<h3>Avisos por Telegram</h3>
-        <p>Si filtras la agenda y pulsas «Seguir en Telegram», el bot @${D.bot} te manda cada mañana los conciertos
+        <p>Si filtras la agenda y pulsas «Seguir esta búsqueda en Telegram», el bot @${D.bot} te manda cada mañana los conciertos
         nuevos de esa búsqueda. Para eso guarda solo el número de tu chat de Telegram y lo que sigues (por ejemplo, punk
         en Almería); no guarda tu nombre, tu usuario ni tu teléfono. Se guarda en Cloudflare, en Europa. Escribe /baja al
         bot y se borra todo al momento.</p>` : ""}
@@ -577,7 +577,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       cal: "añadir al calendario", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
-      follow: "Seguir en Telegram", followTitle: "Recibe cada mañana en Telegram los conciertos nuevos de esta búsqueda",
+      follow: "Seguir esta búsqueda en Telegram", followTitle: "Recibe cada mañana en Telegram los conciertos nuevos de esta búsqueda",
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
@@ -646,7 +646,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         <p>The network of venues and promoters grows by itself: it starts from a few seeds and follows whom
         they mention. See the <b>Network</b> tab; what is read from each one, and when, is in the <a href="#directorio">Directory</a>.</p>
         ${D.bot ? `<h3>Telegram alerts</h3>
-        <p>If you filter the listing and press “Follow on Telegram”, the bot @${D.bot} sends you every morning the new
+        <p>If you filter the listing and press “Follow this search on Telegram”, the bot @${D.bot} sends you every morning the new
         shows of that search. For that it keeps only your Telegram chat's number and what you follow (punk in Almería,
         say); not your name, user name or phone. It is kept at Cloudflare, in Europe. Send /baja to the bot and it is all
         deleted at once.</p>` : ""}
@@ -669,7 +669,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       cal: "add to calendar", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
-      follow: "Follow on Telegram", followTitle: "Get the new shows of this search on Telegram every morning",
+      follow: "Follow this search on Telegram", followTitle: "Get the new shows of this search on Telegram every morning",
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
@@ -1102,7 +1102,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       ${e.d >= todayStr() ? `<div class="cal">${e.tk ? `<a class="tix" href="${esc(e.tk)}" target="_blank" rel="noopener nofollow" title="${esc((e.fr ? T.bookTitle : T.tixTitle)(host(e.tk)))}">${esc(e.fr ? T.book : T.tix)}</a>` : ""}<button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
   }
 
-  // "Seguir en Telegram" (follow.py): the provinces, styles and words of this search in the bot's start code
+  // "Seguir esta búsqueda en Telegram" (follow.py): the provinces, styles and words of this search in the bot's start code
   // (64 characters of [A-Za-z0-9_-]); dates aren't followed. Same encoding as follow.encode in Python.
   const ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
   function followCode() {

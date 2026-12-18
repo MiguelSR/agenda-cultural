@@ -1,0 +1,24 @@
+name: bot-photo
+# The public bot's picture is the site's favicon (agenda/follow.py set_photo; owner, 2026-12-18: "mantén en sync la foto
+# del bot y la A del favicon"): drawn again and set whenever site/favicon.svg changes.
+on:
+  push:
+    branches: [main]
+    paths: ["site/favicon.svg"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  photo:
+    if: vars.FOLLOW_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FOLLOW_BOT_TOKEN: ${{ secrets.FOLLOW_BOT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m agenda follow photo
