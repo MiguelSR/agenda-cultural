@@ -143,3 +143,16 @@ def test_the_mac_lane_figures_reach_the_metrics(con, releases, monkeypatch):
         got = dict(m.execute("SELECT name, value FROM daily WHERE day='2026-12-19'").fetchall())
     assert got == {"home_due": 112, "ig_anon": 85, "ig_walls": 1, "home_read": 83, "home_blocked": 1, "home_minutes": 140}
     assert releases["home"] == {}
+
+
+def test_the_github_log_starts_as_live_expects():
+    # 2026-12-18: the first run on GitHub wrote "== <date>" and Grafana's live row stayed on the morning's run
+    import datetime as dt
+    import re
+    from agenda import live
+    from agenda.config import ROOT
+    wf = (ROOT / ".github/workflows/daily-run.yml").read_text()
+    head = re.search(r'echo "(== inicio) \$\(date', wf)
+    assert head
+    log = f"{head[1]} 2026-12-18 17:24:01\n== 2026-12-18 17:24\n-- avisos de Telegram\n"
+    assert live.state(log, dt.datetime(2026, 12, 18, 17, 40)) is not None

@@ -65,7 +65,7 @@ jobs:
       - name: Daily run, first part
         run: |
           LOG="logs/daily-$(date +%F).log"
-          echo "== $(date '+%F %T')" >> "$LOG"
+          echo "== inicio $(date '+%F %T')" >> "$LOG"   # live.py starts reading here
           python -m agenda live --pid $$ >/dev/null 2>&1 &
           python -m agenda daily --part 1 2>&1 | tee -a "$LOG"
       - uses: actions/upload-artifact@v4
