@@ -125,3 +125,17 @@ def test_organizer_outside_the_directory_has_its_website(con):
     H = hubs.Hubs(con, rows, today)
     assert H.organizers("k") == [{"@type": "Organization", "name": "Cadillac Solitario",
                                   "url": "https://cadillacsolitario.com"}]
+
+
+def test_titles_are_at_most_70_characters():
+    # owner, 2026-12-18: Bing flagged titles over 70 characters
+    t = pages.page_title(row(venue="Wurlitzer Ballroom", city="Madrid", province="Madrid"), "Rosita y los Bigotes + Gudielo")
+    assert t == "Rosita y los Bigotes + Gudielo en Wurlitzer Ballroom · 6 dic 2026"  # the town went first
+    t = pages.page_title(row(venue="Wurlitzer Ballroom", city="Madrid", province="Madrid"),
+                         "Stereolikes: Rosita y los Bigotes + Gudielo")
+    assert len(t) <= 70 and t.startswith("Stereolikes: Rosita y los Bigotes + Gudielo")
+    long = pages.page_title(row(), "Projección «La mort de Guillem» y coloquio con la directora y el equipo del documental")
+    assert len(long) <= 70 and long.endswith(" dic") and "…" in long
+    assert pages.fit_title("Conciertos independientes en Santa Cruz de Tenerife · Agenda underground") == \
+        "Conciertos independientes en Santa Cruz de Tenerife"
+    assert pages.fit_title("Avulsed: conciertos · Agenda underground").endswith("Agenda underground")

@@ -892,7 +892,9 @@ place, while it runs**: zsh reads a script as it goes.
 - **Show page titles** (`pages.page_title`; owner, 2026-12-06, after comparing with conciertos.club):
   "Avulsed + Carnation + Fleshcrawl en El Tren, Granada · 6 dic 2026" — bill, venue, town and year, as
   people search; venue/town left out when the title already has them; no " · Agenda underground" suffix
-  (Google shows the site name; median length 59).
+  (Google shows the site name; median length 59). **At most 70 characters** (owner, 2026-12-18: Bing flagged 2,862 show pages, 434 band and 201 organisation
+  pages): a show's title loses the town, then the year, then the venue; other pages lose " · Agenda underground"; what's
+  still too long is cut at a word with "…" (`pages.fit_title`).
 - **Show pages are real pages, not redirects** (`agenda/pages.py`; owner, 2026-12-05): an instant
   redirect to the agenda would have Google index the agenda instead of the show. Each page shows the
   poster, bill, date, place, price, styles, description and sources, with buttons back to the agenda

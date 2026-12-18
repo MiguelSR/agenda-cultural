@@ -292,8 +292,36 @@ def page_title(r, title: str) -> str:
         venue = ""
     if town and (slug(town) in slug(venue) or slug(town) in slug(title)):
         town = "" if not venue else town if slug(town) not in slug(venue) else ""
-    where = ", ".join(x for x in (venue, town) if x)
-    return f"{title}{' en ' + where if where else ''} · {d.day} {MONTHS[d.month - 1][:3]} {d.year}"
+    # At most TITLE_MAX characters (owner, 2026-12-18: Bing flagged titles over 70, 2,862 show pages): first the town
+    # goes, then the year, then the venue (with the year back); a title still too long is cut at a word.
+    for v, t, year in ((venue, town, True), (venue, "", True), (venue, town, False), (venue, "", False),
+                       ("", "", True), ("", "", False)):
+        where = ", ".join(x for x in (v, t) if x)
+        out = f"{title}{' en ' + where if where else ''} · {d.day} {MONTHS[d.month - 1][:3]}{f' {d.year}' if year else ''}"
+        if len(out) <= TITLE_MAX:
+            return out
+    tail = f" · {d.day} {MONTHS[d.month - 1][:3]}"
+    return cut(title, TITLE_MAX - len(tail)) + tail
+
+
+TITLE_MAX = 70
+
+
+def cut(text: str, n: int) -> str:
+    """`text` in at most n characters, cut at a word with '…'."""
+    if len(text) <= n:
+        return text
+    head = text[:n - 1].rsplit(" ", 1)[0].rstrip(" ,·:+-–")
+    return head + "…"
+
+
+def fit_title(title: str) -> str:
+    """A page's <title> in at most TITLE_MAX characters: the site's name goes first (Google and Bing show it
+    anyway), then the rest is cut at a word."""
+    suffix = " · Agenda underground"
+    if len(title) > TITLE_MAX and title.endswith(suffix):
+        title = title[:-len(suffix)]
+    return cut(title, TITLE_MAX)
 
 
 def _show_page(r, others: list, today: str, H=None) -> str:
@@ -402,7 +430,7 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(title)}</title>
+<title>{e(fit_title(title))}</title>
 <meta name="description" content="{e(short(desc))}">
 <link rel="canonical" href="{e(url)}">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
