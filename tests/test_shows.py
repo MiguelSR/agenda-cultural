@@ -104,6 +104,23 @@ def test_dedupe_joins_what_arrived_apart(con):
     assert con.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 1
 
 
+def test_dedupe_keeps_apart_a_pair_judged_two_shows(con):
+    # 2026-12-18: La Gata y El Drago (20:00) split by hand from Andrés Duende (22:30) at the Rincón del Arte Nuevo
+    import datetime as dt
+    from agenda import dupes
+    d = (dt.date.today() + dt.timedelta(days=2)).isoformat()
+    con.execute("INSERT INTO events(key, date, title, artists, venue, city, province, genres, sources) VALUES"
+                " (?,?,?,?,?,?,?,?,?), (?,?,?,?,?,?,?,?,?)",
+                (f"{d}|a|x", d, "Mea Culpa", '["Mea Culpa"]', "Planta Baja", "Granada", "Granada", "[]",
+                 '[{"type": "ig", "url": "u1"}]',
+                 f"{d}|b|y", d, "Meaculpa", '["Meaculpa"]', "Sala Planta Baja", "Granada", "Granada", "[]",
+                 '[{"type": "web", "url": "u2"}]'))
+    dupes.ensure_schema(con)
+    con.execute("INSERT INTO dupe_pairs(a, b, same, at) VALUES (?, ?, 0, 0)", (f"{d}|b|y", f"{d}|a|x"))
+    assert db.dedupe_events(con) == 0
+    assert con.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 2
+
+
 def test_vetoed_events_are_never_shown(con):
     # owner, 2026-12-06: no Candlelight concerts on the site (veto.txt)
     assert db.vetoed("Tributo a Queen", ["Candlelight"]) and db.vetoed("Candlelight: Vivaldi", [])

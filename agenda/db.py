@@ -765,15 +765,15 @@ def dedupe_events(con) -> int:
 
 def _dedupe_pass(con) -> int:
     rows = con.execute("SELECT * FROM events WHERE date>=date('now','-1 day') ORDER BY date").fetchall()
-    from .dupes import known_same
-    known = known_same(con)
+    from .dupes import known_apart, known_same
+    known, apart = known_same(con), known_apart(con)
     rich = lambda r: sum(s["type"] != "cc" for s in json.loads(r["sources"]))
     gone, n = set(), 0
     for i, a in enumerate(rows):
         for b in rows[i + 1:]:
             if b["date"] != a["date"]:
                 break
-            if a["key"] in gone or b["key"] in gone or not (
+            if a["key"] in gone or b["key"] in gone or frozenset((a["key"], b["key"])) in apart or not (
                     same_show(a, b) or frozenset((a["key"], b["key"])) in known):
                 continue
             if rich(a) == 0 and rich(b) == 0:  # two conciertos.club listings: tablaos, pubs

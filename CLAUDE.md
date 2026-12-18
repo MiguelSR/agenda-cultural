@@ -374,6 +374,8 @@ run: 459 pairs, 86 the same. New rules that day: '&' = 'and' (Hercules & Love Af
 title or page address (Marula's jams), bilingual towns ('Bilbao-Bilbo': Santana 27 = Santanazo). `tidy_title` takes the
 bill out of the name before the colon ('… Nº1Abraham Mateo + …: Abraham Mateo', 'SARRIA [Inverfest]: Sarria');
 `event_name` knows a festival's day ('Descubre la escena… (Día 2/2)').
+A pair judged two shows (`same=0`: a verdict, or a split by hand) is never joined again by `dedupe_events` (2026-12-18: La
+Gata y El Drago and Andrés Duende, Rincón del Arte Nuevo, split by the review's doubts, matched the rules again).
 
 **A second reading before publishing** (`review.py`; owner, 2026-12-16: another Claude session shown the site's days found
 duplicates and slips ours missed: "ahora cuando actualizas cada evento no tienes todo el contexto"). The daily step `revisión`

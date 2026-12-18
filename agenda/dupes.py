@@ -56,6 +56,12 @@ def known_same(con) -> set[frozenset]:
     return {frozenset(r) for r in con.execute("SELECT a, b FROM dupe_pairs WHERE same=1").fetchall()}
 
 
+def known_apart(con) -> set[frozenset]:
+    """Pairs judged two shows (a split by hand, a verdict): the rules never join them again."""
+    ensure_schema(con)
+    return {frozenset(r) for r in con.execute("SELECT a, b FROM dupe_pairs WHERE same=0").fetchall()}
+
+
 def suspicious(a, b) -> bool:
     """Same province (or unknown), and the same venue at about the same time, or a name in common."""
     if a["province"] and b["province"] and a["province"] != b["province"]:
