@@ -29,7 +29,6 @@ ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"  # the 
 PROV = list(PROVINCES)  # new provinces or styles go at the end of their lists, or old codes change meaning
 STY = list(STYLES)
 SITE = "https://agendaunderground.es/"
-MAX_LINES = 25
 WEEK = 7  # a new follower first gets the next 7 days (owner, 2026-12-18), from the Worker at once (site/seguir-7d.json)
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -118,24 +117,64 @@ def matches(e: dict, f: dict) -> bool:
             and (not f["q"] or f" {f['q']}" in e["h"]))
 
 
-DAYS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
-MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
+          "diciembre"]
+LIMIT = 3800  # Telegram takes 4096 characters a message, counted without the HTML tags (a link's address is free)
+
+
+def _visible(s: str) -> int:
+    return len(re.sub(r"<[^>]+>", "", s))
+
+
+def _e(s) -> str:  # as `esc` in bot/worker.js, so both write the same message
+    return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _section(prov: str, items: list[dict], k: int) -> str:
+    """A province's shows, day by day, each with its style in bold (owner, 2026-12-18: "vaya chapa infernal! separa
+    visual provincias y días, y resalta en negrita el género")."""
+    lines, last = [f"<b>{_e(prov.upper())}</b>"], None
+    for x in items[:k]:
+        if x["d"] != last:
+            d = dt.date.fromisoformat(x["d"])
+            lines.append(f"\n<u>{DAYS[d.weekday()]} {d.day} de {MONTHS[d.month - 1]}</u>")
+            last = x["d"]
+        place = x["v"] or ""
+        if x["c"] and norm(x["c"]) != norm(prov) and norm(x["c"]) not in norm(place):
+            place = f"{place}, {x['c']}" if place else x["c"]
+        styles = ", ".join(STYLES[g] for g in sorted((g for g in x["g"] if g in STYLES and g != "otros"), key=STY.index))
+        lines.append((f"{x['t']} · " if x["t"] else "") + f"<a href=\"{SITE}e/{_e(x['k'])}\">{_e(x['ti'])}</a>"
+                     + (f" · {_e(place)}" if place else "") + (f" · <b>{_e(styles)}</b>" if styles else ""))
+    if len(items) > k:
+        lines.append(f"…y {len(items) - k} más en {_e(prov)}")
+    return "\n".join(lines)
 
 
 def message(f: dict, evs: list[dict], first: bool) -> str:
-    e = html.escape
-    head = ("Para empezar, lo que hay en los próximos 7 días" if first else
-            "Conciertos nuevos en la agenda") + f" · <b>{e(label(f))}</b>"
-    lines = [head, ""]
-    for x in evs[:MAX_LINES]:
-        d = dt.date.fromisoformat(x["d"])
-        when = f"{DAYS[d.weekday()]} {d.day} {MONTHS[d.month - 1]}" + (f", {x['t']}" if x["t"] else "")
-        where = ", ".join(dict.fromkeys(w for w in (x["v"], x["c"] or x["p"]) if w))
-        lines.append(f"<b>{e(when)}</b> · <a href=\"{SITE}e/{e(x['k'])}\">{e(x['ti'] or '')}</a>" + (f" · {e(where)}" if where else ""))
-    if len(evs) > MAX_LINES:
-        lines.append(f"\n…y {len(evs) - MAX_LINES} más")
-    lines.append(f"\n<a href=\"{e(agenda_link(f))}\">Ver tu búsqueda en la agenda</a> · /baja para dejar de recibirlos")
-    return "\n".join(lines)
+    """By province, then by day. Shown in their order in the search; up to 12 shows a province, fewer when the
+    message would be too long, and provinces that still don't fit are counted at the end."""
+    head = [f"<b>{'Para empezar: los próximos 7 días' if first else 'Conciertos nuevos en la agenda'}</b>", _e(label(f))]
+    foot = [f"<a href=\"{_e(agenda_link(f))}\">Ver tu búsqueda en la agenda</a> · /baja para dejar de recibirlos"]
+    by: dict[str, list] = {}
+    for x in evs:
+        by.setdefault(x["p"] or "Sin provincia", []).append(x)
+    order = sorted(by, key=lambda p: PROV.index(p) if p in PROV else len(PROV))
+    if not evs:
+        return "\n".join(head + ["", "Ninguno por ahora; te aviso en cuanto aparezca.", ""] + foot)
+    for k in (12, 8, 5, 3):
+        parts, rest, size = [], 0, sum(_visible(x) + 1 for x in head + foot) + 60
+        for p in order:
+            sec = _section(p, by[p], k)
+            if rest or size + _visible(sec) + 2 > LIMIT:
+                rest += len(by[p])
+                continue
+            parts.append(sec)
+            size += _visible(sec) + 2
+        if not rest or k == 3:
+            break
+    body = "\n\n".join(parts) + (f"\n\n…y {rest} más en otras provincias" if rest else "")
+    return "\n".join(head + ["", body, ""] + foot)
 
 
 def _req(url: str, data: dict | None = None, key: str | None = None, timeout: int = 30):

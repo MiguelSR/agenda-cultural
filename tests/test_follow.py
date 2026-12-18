@@ -125,7 +125,7 @@ def test_the_bot_sends_the_next_7_days_at_once(site):
     got = json.loads(out)
     texts = [m["text"] for m in got["sent"]]
     assert "Hecho" in texts[0] and "Granada" in texts[0] and "número de este chat" in texts[0]
-    assert texts[1].startswith("Para empezar, lo que hay en los próximos 7 días") and got["sent"][1]["parse_mode"] == "HTML"
+    assert texts[1].startswith("<b>Para empezar: los próximos 7 días</b>") and got["sent"][1]["parse_mode"] == "HTML"
     assert f"e/{F.eid(F.AVULSED)}" in texts[1] and "?prov=granada" in texts[1]
     assert "Ya seguías" in texts[2] and "1. todos los conciertos en Granada" in texts[3]
     assert "Borrado" in texts[4] and got["rows"] == []
@@ -150,3 +150,32 @@ def test_one_search_can_have_several_provinces(site):
     assert "Metal en Almería, Granada y Málaga" in got["sent"][0]["text"]
     week = got["sent"][1]["text"]
     assert f"e/{F.eid(F.AVULSED)}" in week and "prov=almeria,granada,malaga" in week and "estilo=metal" in week
+
+
+def test_python_and_the_worker_write_the_same_message(site):
+    # one layout in two languages (follow.message, bot/worker.js): grouped by province and day, styles in bold
+    import shutil
+    import subprocess
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("node")
+    from agenda.config import ROOT
+    week = json.loads((site[1] / "seguir-7d.json").read_text())
+    for code in (follow.encode(["Granada", "Madrid"]), follow.encode(styles=["metal"]), "t", follow.encode(["Ceuta"])):
+        f = follow.decode(code)
+        evs = [x for x in ({**w, "g": set(w["g"])} for w in week) if follow.matches(x, f)]
+        mine = follow.message(f, evs, True)
+        got = json.loads(subprocess.run(["node", str(ROOT / "tests" / "bot_harness.mjs"), str(site[1]), f"/start {code}"],
+                                        capture_output=True, text=True, check=True).stdout)
+        assert got["sent"][1]["text"] == mine, code
+    assert "<b>GRANADA</b>" in follow.message(follow.decode(follow.encode(["Granada"])),
+                                              [{**w, "g": set(w["g"])} for w in week if w["p"] == "Granada"], True)
+
+
+def test_a_long_message_stays_within_telegram_s_limit():
+    import datetime as dt
+    d = dt.date.today().isoformat()
+    evs = [{"k": f"k{i}", "d": d, "t": "21:00", "ti": "Un grupo con un nombre bastante largo + otro más", "v": "Sala de conciertos",
+            "c": "Pueblo", "p": p, "g": {"metal", "punk"}, "h": ""} for p in follow.PROV for i in range(15)]
+    m = follow.message(follow.decode("t"), evs, False)
+    assert follow._visible(m) < 4096 and "más en otras provincias" in m and "<b>A CORUÑA</b>" in m and "<b>Metal, Punk / Hardcore</b>" in m

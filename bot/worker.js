@@ -38,7 +38,9 @@ const describe = async (code) => (await decode(code))?.label ?? null;
 
 const slug = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const DAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const norm = (s) => (String(s ?? "").normalize("NFD").toLowerCase().match(/[a-z0-9]+/g) || []).join(" ");
 function agendaLink(f) {
   const q = new URLSearchParams();
   if (f.p.length) q.set("prov", f.p.map(slug).sort().join(","));
@@ -46,27 +48,61 @@ function agendaLink(f) {
   if (f.q) q.set("q", f.q);
   return SITE + (q.toString() ? "?" + q.toString().replace(/%2C/g, ",") : "");
 }
-// The first message: the next 7 days of the search at once (owner, 2026-12-18), from the site's seguir-7d.json
-// (written by every build; follow.week_file). Same layout as follow.message.
-async function welcome(f) {
-  let evs = [];
-  try {
-    const week = await (await fetch(SITE + "seguir-7d.json", { cf: { cacheTtl: 600 } })).json();
-    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
-    evs = week.filter((e) => e.d >= today && (!f.p.length || f.p.includes(e.p)) && (!f.s.length || e.g.some((g) => f.s.includes(g)))
-      && (!f.q || e.h.includes(" " + f.q)));
-  } catch (_) { return null; }
-  const lines = [`Para empezar, lo que hay en los próximos 7 días · <b>${esc(f.label)}</b>`, ""];
-  for (const x of evs.slice(0, 25)) {
-    const d = new Date(x.d + "T12:00:00Z");
-    const when = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` + (x.t ? `, ${x.t}` : "");
-    const where = [...new Set([x.v, x.c || x.p].filter(Boolean))].join(", ");
-    lines.push(`<b>${esc(when)}</b> · <a href="${SITE}e/${esc(x.k)}">${esc(x.ti)}</a>` + (where ? ` · ${esc(where)}` : ""));
+// follow._section and follow.message in Python, line for line: both must write the same message (a test compares them)
+function section(L, prov, items, k) {
+  const lines = [`<b>${esc(prov.toUpperCase())}</b>`];
+  let last = null;
+  for (const x of items.slice(0, k)) {
+    if (x.d !== last) {
+      const d = new Date(x.d + "T12:00:00Z");
+      lines.push(`\n<u>${DAYS[d.getUTCDay()]} ${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]}</u>`);
+      last = x.d;
+    }
+    let place = x.v || "";
+    if (x.c && norm(x.c) !== norm(prov) && !norm(place).includes(norm(x.c))) place = place ? `${place}, ${x.c}` : x.c;
+    const keys = L.s.map((y) => y[0]);
+    const styles = x.g.filter((g) => keys.includes(g) && g !== "otros").sort((a, b) => keys.indexOf(a) - keys.indexOf(b))
+      .map((g) => L.s[keys.indexOf(g)][1]).join(", ");
+    lines.push((x.t ? `${x.t} · ` : "") + `<a href="${SITE}e/${esc(x.k)}">${esc(x.ti)}</a>`
+      + (place ? ` · ${esc(place)}` : "") + (styles ? ` · <b>${esc(styles)}</b>` : ""));
   }
-  if (!evs.length) lines.push("Ninguno por ahora.");
-  if (evs.length > 25) lines.push(`\n…y ${evs.length - 25} más`);
-  lines.push(`\n<a href="${esc(agendaLink(f))}">Ver tu búsqueda en la agenda</a>`);
+  if (items.length > k) lines.push(`…y ${items.length - k} más en ${esc(prov)}`);
   return lines.join("\n");
+}
+const visible = (s) => s.replace(/<[^>]+>/g, "").length;  // Telegram counts 4096 characters without the tags
+function message(L, f, evs, first) {
+  const head = [`<b>${first ? "Para empezar: los próximos 7 días" : "Conciertos nuevos en la agenda"}</b>`, esc(f.label)];
+  const foot = [`<a href="${esc(agendaLink(f))}">Ver tu búsqueda en la agenda</a> · /baja para dejar de recibirlos`];
+  const by = new Map();
+  for (const x of evs) { const p = x.p || "Sin provincia"; if (!by.has(p)) by.set(p, []); by.get(p).push(x); }
+  const at = (p) => (L.p.indexOf(p) >= 0 ? L.p.indexOf(p) : L.p.length);
+  const order = [...by.keys()].sort((a, b) => at(a) - at(b));
+  if (!evs.length) return [...head, "", "Ninguno por ahora; te aviso en cuanto aparezca.", "", ...foot].join("\n");
+  let parts, rest;
+  for (const k of [12, 8, 5, 3]) {
+    parts = []; rest = 0;
+    let size = [...head, ...foot].reduce((n, x) => n + visible(x) + 1, 0) + 60;
+    for (const p of order) {
+      const sec = section(L, p, by.get(p), k);
+      if (rest || size + visible(sec) + 2 > 3800) { rest += by.get(p).length; continue; }
+      parts.push(sec); size += visible(sec) + 2;
+    }
+    if (!rest) break;
+  }
+  const body = parts.join("\n\n") + (rest ? `\n\n…y ${rest} más en otras provincias` : "");
+  return [...head, "", body, "", ...foot].join("\n");
+}
+// The first message: the next 7 days of the search at once (owner, 2026-12-18), from the site's seguir-7d.json
+// (written by every build; follow.week_file).
+async function welcome(f, today) {
+  try {
+    const L = await names();
+    const week = await (await fetch(SITE + "seguir-7d.json", { cf: { cacheTtl: 600 } })).json();
+    today ??= new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+    const evs = week.filter((e) => e.d >= today && (!f.p.length || f.p.includes(e.p)) && (!f.s.length || e.g.some((g) => f.s.includes(g)))
+      && (!f.q || e.h.includes(" " + f.q)));
+    return message(L, f, evs, true);
+  } catch (_) { return null; }
 }
 
 async function say(env, chat, text, html = false) {
