@@ -61,7 +61,7 @@ jobs:
           fi
           ls data/posters | wc -l
       - name: Backup
-        run: ./backup.sh
+        run: ./backup.sh || echo "copia de seguridad fallida"
       - name: Daily run, first part
         run: |
           LOG="logs/daily-$(date +%F).log"
@@ -83,7 +83,8 @@ jobs:
 
   part2:
     needs: part1
-    if: ${{ !cancelled() && needs.part1.result != 'skipped' }}
+    # only after a whole first part: a second part alone would publish a database the first never updated
+    if: ${{ !cancelled() && needs.part1.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:

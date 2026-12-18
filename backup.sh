@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 # Dated copy of the database (owner, 2026-12-07): in data/backups/ and in the `backups` release on
 # GitHub, the last 14 days of each. Run by run-daily.sh before the daily run; publish.sh's `data`
 # release keeps only the latest copy, so this is what a broken database is recovered from.
