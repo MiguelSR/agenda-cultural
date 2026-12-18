@@ -1942,7 +1942,7 @@
   },
   {
    "id": 22,
-   "title": "Cuentas en cola que parecen salas o promotoras",
+   "title": "Instagram: cuentas personales",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -1950,6 +1950,219 @@
    "gridPos": {
     "x": 0,
     "y": 69,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "home_due",
+       "text": "Tocaba leer",
+       "type": "number"
+      },
+      {
+       "selector": "home_read",
+       "text": "Leídas",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Cuentas personales de Instagram, que la API oficial no puede leer: se leen sin cuenta, despacio. Las profesionales van por la API (panel de peticiones). Desde el 18 de diciembre.",
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 1,
+      "fillOpacity": 80,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tocaba leer"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Leídas"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 23,
+   "title": "Instagram: minutos leyendo cuentas personales",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 69,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "home_minutes",
+       "text": "Minutos",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "m",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 1,
+      "fillOpacity": 80,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Minutos"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 24,
+   "title": "Cuentas en cola que parecen salas o promotoras",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 77,
     "w": 12,
     "h": 8
    },
@@ -2037,20 +2250,20 @@
    }
   },
   {
-   "id": 23,
+   "id": 25,
    "type": "row",
    "title": "Claude y calidad",
    "collapsed": false,
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 77,
+    "y": 85,
     "w": 24,
     "h": 1
    }
   },
   {
-   "id": 24,
+   "id": 26,
    "title": "Llamadas a Claude",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2058,7 +2271,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 78,
+    "y": 86,
     "w": 12,
     "h": 8
    },
@@ -2146,7 +2359,7 @@
    }
   },
   {
-   "id": 25,
+   "id": 27,
    "title": "Tokens de Claude",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2154,7 +2367,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 78,
+    "y": 86,
     "w": 12,
     "h": 8
    },
@@ -2262,7 +2475,7 @@
    }
   },
   {
-   "id": 26,
+   "id": 28,
    "title": "Correcciones antes de publicar",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2270,7 +2483,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 86,
+    "y": 94,
     "w": 12,
     "h": 8
    },
@@ -2378,7 +2591,7 @@
    }
   },
   {
-   "id": 27,
+   "id": 29,
    "title": "Tamaño de la base de datos",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2386,7 +2599,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 86,
+    "y": 94,
     "w": 12,
     "h": 8
    },

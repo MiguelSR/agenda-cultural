@@ -729,8 +729,8 @@ place, while it runs**: zsh reads a script as it goes.
   personal pending ones (discovery), ≤150 a day, and uploads the answers as small files to the `home` release; the
   next run on GitHub stores them first ("cuentas personales") and deletes them. The Mac writes no database; when
   it's off, those accounts wait. Its figures (accounts due and read, requests, login walls, minutes) go up as a `stats-*` file and
-  into metrics.db under the day they were read: Grafana's technical board, "El Mac: cuentas personales" (owner: "quiero
-  seguir monitorizándolo"). **The inbox bot** is polled hourly by `telegram.yml`; messages, notes for Claude
+  into metrics.db under the day they were read: Grafana's technical board, "Instagram: cuentas personales" (owner: "quiero
+  seguir monitorizándolo"; the boards are public, so personal vs professional accounts, never "el Mac"). **The inbox bot** is polled hourly by `telegram.yml`; messages, notes for Claude
   (queue-*) and Claude's answers (answered-*) travel as files of the `telegram` release; the Mac's launchd poll
   does nothing now. **Changing data by hand** (a session, the `telegram-claude` task): `./pull.sh`, change,
   `./publish.sh`, which refuses while daily-run is in progress or when the published copy changed since the pull.
