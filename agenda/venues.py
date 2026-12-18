@@ -606,6 +606,11 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
         src = {"type": "web", "url": page["url"], "account": v["name"]}
         for raw in out["events"]:
             ev = _clean(raw)
+            if ev and not ev["province"] and not ev["city"] and (v["kind"] or "venue") in ("promoter", "collective", "media"):
+                # A promoter's tour page without the town (2026-12-18: HFMN Crew's Ignite and Chuck Ragan pages gave
+                # shows at venue 'Ignite' in Barcelona, the agency's town, beside the real dates in Donostia,
+                # Oviedo, Castelló): no place, no show. A venue's or a festival's own site is where it is.
+                ev = None
             if ev:
                 ev["province"] = ev["province"] or v["province"]
                 if page.get("image") and len(out["events"]) == 1:  # a page per show: its own image

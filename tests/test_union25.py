@@ -73,3 +73,17 @@ def test_venue_page_gives_its_website_and_instagram(con):
     orgs.sync(con, log=lambda *a: None)
     ch = {(t, v) for t, v in con.execute("SELECT type, value FROM channels WHERE org_id=?", (oid,))}
     assert ("web", "https://salaeltren.com") in ch and ("instagram", "salatren") in ch
+
+
+def test_start_hour_from_the_text_not_the_doors():
+    # 2026-12-18: union25's labelled 'Hora' is often when doors open; its text gives the start
+    t = lambda body, hora: union25._start("Sala/recinto: X\nHora: …\n" + body + "\nBiografía El inicio a las 11:11", hora)
+    assert t("La apertura de puertas tendrá lugar a las 20:00 h y el inicio del espectáculo será a las 21:00 h.", "20:00") == "21:00"
+    assert t("el sábado 16 de enero a las 20:00 h (apertura de puertas a las 18:30 horas) en el Movistar Arena.", "18:30") == "20:00"
+    assert t("El horario previsto del evento será a las 22:30 horas.", "10:30") == "22:30"
+    assert t("a las 20:00 horas, con la apertura de puertas programada a las 19:30 horas.", "20:00") == "20:00"
+    assert t("con dos pases exclusivos a las 19:00 h y a las 21:00 h.", "21:00") == "19:00"
+    assert t("apertura de puertas a las 22:00 h y primer pase en directo a las 23:30 h.", "22:00") == "23:30"
+    assert t("Una noche de rock.", "21:00") == "21:00"
+    page = PAGE.replace("<p>Hora: 8:00 pm</p>", "<p>Hora: 8:00 pm</p><p>Apertura de puertas a las 20:00 h e inicio a las 21:00 h.</p>")
+    assert union25.parse(page, URL)["time"] == "21:00"

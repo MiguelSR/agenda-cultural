@@ -153,3 +153,18 @@ def test_local_hour_labelled_as_utc():
     assert structured._jsonld(page % "19:30")[0]["time"] == "19:30"
     assert structured._jsonld(page % "20:30 h")[0]["time"] == "20:30"  # really UTC
     assert structured._jsonld(page % "")[0]["time"] == "20:30"  # nothing seen: what the data says
+
+
+def test_promoter_tour_page_without_towns_gives_no_show(con, monkeypatch):
+    # 2026-12-18: HFMN Crew's tour page for Ignite gave a show at venue 'Ignite' with no town, put in Barcelona
+    # (the agency's), beside the real dates in Donostia and Oviedo; a venue's own page stays in its province
+    venues.ensure_schema(con)
+    ev = {"date": "2099-01-06", "time": None, "title": "IGNITE", "artists": ["Ignite"], "venue": "Ignite",
+          "city": None, "province": None, "price": None, "genres": ["punk"], "fit": 3, "description": ""}
+    answer = {"pages": [{"url": "https://p.test/ignite", "events": [ev], "promoters": []}]}
+    monkeypatch.setattr(venues.llm, "ask", lambda *a, **k: answer)
+    pages = [{"url": "https://p.test/ignite", "text": "IGNITE on tour"}]
+    venues._extract(con, {"name": "HFMN CREW", "province": "Barcelona", "kind": "promoter", "ig": None}, pages, "2099-01-01")
+    assert con.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
+    venues._extract(con, {"name": "Sala X", "province": "Granada", "kind": "venue", "ig": None}, pages, "2099-01-01")
+    assert con.execute("SELECT province FROM events").fetchone()[0] == "Granada"

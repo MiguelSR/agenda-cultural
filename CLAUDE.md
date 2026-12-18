@@ -404,6 +404,16 @@ description ("FUN HOUSE, Zaragoza") and dropped a real show: descriptions are no
 **A local hour labelled as UTC** (2026-12-17): Fórum Evolución's structured data says 19:30+00:00 for a show its page gives at 19:30, stored
 as 20:30. `structured._local_as_utc`: with +00:00, the hour the reader sees on the page decides.
 
+**A promoter's tour page without towns** (2026-12-18, found by the review's doubts): HFMN Crew's pages for Ignite and Chuck
+Ragan list every date of the tour; extraction gave some dates with the band as venue and no town, put in Barcelona (the agency's
+province), so they never joined the real dates in Donostia, Oviedo, Castelló, Madrid. A show from a promoter's, collective's or
+media site with neither town nor province is dropped now (`venues._extract`); a venue's or festival's own site still gives its province.
+
+**union25's 'Hora' is often the doors** (2026-12-18: Haze "apertura de puertas 20:00, inicio 21:00", Mikel Erentxun, Memocracia
+'10:30 am' for 22:30): `union25._start` takes the start the page's text gives ('inicio', 'comienzo', 'primer pase', 'dos pases',
+'horario previsto', or another 'a las' hour when the label is the doors'). Pages already read keep their old hour; the review's
+doubts catch them. Its text also says "Versiones" for cover bands (Putovizio, The Crooks, The Children of Queen): fit 0 by hand.
+
 **What the event is isn't who plays** (owner, 2026-12-16: 'Concierto benéfico' at Apolo, 'Espectáculo Flamenco' at Café
 Berlín, 'Escuela ESMUVA + ESMUVA', 'pinchadiscos_djs + Macy Gray', 'uni.bertsolariak' listed as artists). `db.GENERIC` takes such whole
 names out of the performers (they stay as the title's prefix); a school is named once; a handle of one source never goes before the

@@ -94,6 +94,27 @@ def _time(s: str) -> str | None:
     return f"{h:02d}:{m[2]}"
 
 
+HH = r"(\d{1,2})[:.](\d{2})"
+DOORS = re.compile(r"(?i)(?:apertura de puertas|puertas)[^.]{0,40}?" + HH)
+START = re.compile(r"(?i)(?:inicio|comienz|comenzar|empezar|primer pase|dos pases|horario previsto|arranca)[^.]{0,60}?" + HH)
+
+
+def _start(text: str, hora: str | None) -> str | None:
+    """The hour the show starts, as its text says it: the labelled 'Hora' is often when doors open (2026-12-18:
+    Haze 'apertura de puertas 20:00, inicio 21:00', Mikel Erentxun 20:00 with doors at 18:30, Memocracia
+    10:30 am in the label and 22:30 in the text)."""
+    text = text.split("Biografía")[0]
+    hh = lambda m: f"{int(m[1]):02d}:{m[2]}"
+    doors = {hh(m) for m in DOORS.finditer(text)}
+    m = START.search(text)
+    if m and hh(m) not in doors:
+        return hh(m)
+    if hora in doors:  # 'a las 20:00 h (apertura de puertas a las 18:30)'
+        other = [hh(m) for m in re.finditer(r"(?i)a las " + HH, text) if hh(m) not in doors]
+        return other[0] if other else hora
+    return hora
+
+
 def image(page: str) -> str | None:
     """The poster: schema.org MusicEvent's `image` (union25's own image host)."""
     import json
@@ -133,7 +154,7 @@ def parse(page: str, url: str) -> dict | None:
     price = next((l for l in lines[:12] if re.fullmatch(r"(?i)(desde )?[\d.,]+ ?€|gratuito|sold-out|agotad[oa]s?", l)), None)
     return {
         "key": f"{date}|{norm(venue)[:20]}|{norm(artists[0] if artists else bill)[:20]}",
-        "date": date, "time": _time(_label(lines, "Hora")), "title": bill, "artists": artists,
+        "date": date, "time": _start("\n".join(lines[i:]), _time(_label(lines, "Hora"))), "title": bill, "artists": artists,
         "venue": venue, "city": city or None, "province": prov, "genres": st, "fit": fit,
         "price": {"gratuito": "gratis"}.get((price or "").lower(), price),
         "description": None, "image_url": image(page),
