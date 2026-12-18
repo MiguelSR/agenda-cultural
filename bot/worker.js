@@ -99,7 +99,13 @@ function message(L, f, evs, first) {
 async function welcome(f, today) {
   try {
     const L = await names();
-    const week = await (await fetch(SITE + "seguir-7d.json", { cf: { cacheTtl: 600 } })).json();
+    // a province's own file (a few KB) when the search names provinces: all of Spain (~400 KB) took ~9 of the
+    // free plan's 10 ms of CPU, and a Worker over it is cut and Telegram retries minutes later
+    const get = async (path) => (await fetch(SITE + path, { cf: { cacheTtl: 600 } })).json();
+    const week = f.p.length && f.p.length <= 12
+      ? (await Promise.all(f.p.map((p) => get(`seguir-7d/${L.p.indexOf(p)}.json`)))).flat()
+        .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.t || "") < (b.t || "") ? -1 : (a.t || "") > (b.t || "") ? 1 : 0)
+      : await get("seguir-7d.json");
     today ??= new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
     const evs = week.filter((e) => e.d >= today && (!f.p.length || f.p.includes(e.p)) && (!f.s.length || e.g.some((g) => f.s.includes(g)))
       && (!f.q || e.h.includes(" " + f.q)));

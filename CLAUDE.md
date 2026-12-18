@@ -468,7 +468,11 @@ are one layout in two languages: a test checks they write the very same text. Th
 `follow.photo_jpg` draws site/favicon.svg at 640 px with its background to the edges (Telegram cuts it round) and
 `.github/workflows/bot-photo.yml` sets it (Bot API `setMyProfilePhoto`) whenever favicon.svg changes. The confirmation says the next 7 days
 come right after and may take a few seconds (owner: the list took a while); days start with a capital (a line starts there).
-The Worker logs what Telegram refuses (`[observability]` in wrangler.toml; never the messages). The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
+The Worker logs what Telegram refuses (`[observability]` in wrangler.toml; never the messages). The first list
+sometimes came minutes late, just before the owner's next message: reading all of Spain's week (~400 KB) took ~9 of the free
+plan's 10 ms of CPU; a Worker over it is cut, and Telegram delivers that update again later. `build` writes one file per
+province too (`site/seguir-7d/<place in PROVINCES>.json`); the Worker reads only the search's (all of Spain only without
+provinces or with more than 12). The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
 `config.FOLLOW_BOT` is set. The bot's token goes from `follow setup` straight to Cloudflare's and GitHub's secrets.
 Each message is made once per (search, last day sent) and sent to all its followers; the shows since a day are read once
 (owner, same day: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"). Grafana's product dashboard counts

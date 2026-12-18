@@ -111,7 +111,14 @@ def build(con, log=print) -> None:
     from . import follow
     SITE.mkdir(exist_ok=True)
     (SITE / "seguir.json").write_text(json.dumps(follow.site_file(), ensure_ascii=False))
-    (SITE / "seguir-7d.json").write_text(json.dumps(follow.week_file(con), ensure_ascii=False, separators=(",", ":")))
+    week = follow.week_file(con)
+    (SITE / "seguir-7d.json").write_text(json.dumps(week, ensure_ascii=False, separators=(",", ":")))
+    # and one file per province (its place in PROVINCES): the Worker reads only those of the search, since reading all
+    # of Spain took ~9 of its 10 ms of CPU (owner, 2026-12-18: the first list sometimes came minutes late)
+    (SITE / "seguir-7d").mkdir(exist_ok=True)
+    for i, p in enumerate(follow.PROV):
+        (SITE / "seguir-7d" / f"{i}.json").write_text(json.dumps([w for w in week if w["p"] == p], ensure_ascii=False,
+                                                                  separators=(",", ":")))
     near_end = (dt.date.today() + dt.timedelta(days=NEAR_DAYS)).isoformat()
     cut = next((i for i, ev in enumerate(events) if ev["d"] > near_end), len(events))  # events are by date
     data["events"] = events[:cut]  # the directory's `ev` positions still index the whole list
