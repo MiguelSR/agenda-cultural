@@ -184,8 +184,14 @@ def test_a_long_message_stays_within_telegram_s_limit():
 def test_the_bot_picture_is_the_favicon_to_the_edges():
     # owner, 2026-12-18: "mantén en sync la foto del bot y la A del favicon de la web"
     import io
+    import subprocess
+    import sys
     from PIL import Image
-    im = Image.open(io.BytesIO(follow.photo_jpg()))
+    from agenda.config import ROOT
+    # in a process of its own: the browser tests' Playwright already runs in this one
+    jpg = subprocess.run([sys.executable, "-c", "import sys; from agenda import follow; sys.stdout.buffer.write(follow.photo_jpg())"],
+                         cwd=ROOT, capture_output=True, check=True).stdout
+    im = Image.open(io.BytesIO(jpg))
     assert im.format == "JPEG" and im.size == (640, 640)
     navy = (0x1c, 0x2b, 0x6e)
     for xy in ((2, 2), (637, 2), (2, 637), (637, 637), (320, 20)):  # corners too: no rounded ones in Telegram's circle
