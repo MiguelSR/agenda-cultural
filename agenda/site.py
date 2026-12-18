@@ -111,6 +111,7 @@ def build(con, log=print) -> None:
     from . import follow
     SITE.mkdir(exist_ok=True)
     (SITE / "seguir.json").write_text(json.dumps(follow.site_file(), ensure_ascii=False))
+    (SITE / "seguir-7d.json").write_text(json.dumps(follow.week_file(con), ensure_ascii=False, separators=(",", ":")))
     near_end = (dt.date.today() + dt.timedelta(days=NEAR_DAYS)).isoformat()
     cut = next((i for i, ev in enumerate(events) if ev["d"] > near_end), len(events))  # events are by date
     data["events"] = events[:cut]  # the directory's `ev` positions still index the whole list
@@ -120,7 +121,12 @@ def build(con, log=print) -> None:
         (SITE / "data-more.js").write_text("window.AGENDA_MORE=" + json.dumps(more, ensure_ascii=False, separators=(",", ":")) + ";\n")
     SITE.mkdir(exist_ok=True)
     (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
-    (SITE / "index.html").write_text(TEMPLATE.read_text().replace("<!--STATIC-->", static_block(events)).replace(
+    page = TEMPLATE.read_text()
+    if FOLLOW_BOT:  # in the first paint, so it doesn't push the list down when the script shows it (follow.py)
+        page = page.replace('<a class="follow" id="follow" target="_blank" rel="noopener" hidden data-nosnippet></a>',
+                            f'<a class="follow" id="follow" target="_blank" rel="noopener" data-nosnippet'
+                            f' href="https://t.me/{FOLLOW_BOT}?start=t">Seguir en Telegram ↗</a>', 1)
+    (SITE / "index.html").write_text(page.replace("<!--STATIC-->", static_block(events)).replace(
         '"@type": "WebSite", ', f'"@type": "WebSite", "dateModified": "{dt.date.today().isoformat()}", ', 1))
     from . import pages
     pages.write(con, log)

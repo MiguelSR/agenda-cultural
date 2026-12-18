@@ -79,7 +79,7 @@ STYLES: dict[str, str] = {
 }
 
 # The public Telegram bot that sends followed searches (follow.py); "" hides "Seguir en Telegram" until it exists.
-FOLLOW_BOT = ""
+FOLLOW_BOT = "agendaunderground_subs_bot"
 
 MERGED_STYLES = {"hardcore": "punk", "emo": "punk"}  # a style that went into another; its name stays as a subgenre
 

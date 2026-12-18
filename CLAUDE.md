@@ -456,8 +456,12 @@ Cloudflare's D1 (Europe) behind a free Worker that answers the bot (/start <code
 forgets the chat). Supabase was weighed: it pauses free projects and would still need somewhere for the bot's code. "Seguir en
 Telegram" under the filters puts the search in the start code (64 characters: a character per province and style by their place
 in `config.PROVINCES`/`STYLES`, so new ones go at the end; the words; never dates). GitHub Actions (`follow.yml`, 9:00) sends each
-search the shows born (`events.born`) after its last day, up to yesterday (whole days: none twice, none missed); a new follower
-first gets the next 30 days. The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
+search the shows born (`events.born`) after its last day, up to yesterday (whole days: none twice, none missed). A new follower
+gets the next 7 days at once (owner, same day): the Worker reads `site/seguir-7d.json` (`follow.week_file`, every build, ~400 KB:
+one file is lighter than a request per province) and filters it like `follow.matches`; its `upto` starts at yesterday, so a show
+of that day may come twice but none is missed. A search can name several provinces (owner: "puedes suscribirte a varias
+provincias"), and a chat can follow up to 10 searches. "Seguir en Telegram" is in the built page (not added by the script: it
+moved the list on phones). The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
 `config.FOLLOW_BOT` is set. The bot's token goes from `follow setup` straight to Cloudflare's and GitHub's secrets.
 Each message is made once per (search, last day sent) and sent to all its followers; the shows since a day are read once
 (owner, same day: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"). Grafana's product dashboard counts

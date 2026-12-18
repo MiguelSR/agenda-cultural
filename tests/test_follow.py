@@ -8,6 +8,7 @@ from tests.test_web import home
 
 BOT = """Object.defineProperty(window, 'AGENDA', {configurable: true,
   set(v) { v.bot = 'agendatestbot'; this._a = v; }, get() { return this._a; }});"""
+NOBOT = BOT.replace("v.bot = 'agendatestbot'", "delete v.bot")
 
 
 def test_a_search_goes_into_the_bot_link_and_back():
@@ -65,15 +66,16 @@ def test_the_agenda_links_its_search_to_the_bot(site, page):
 
 
 def test_no_bot_no_button_and_the_about_page_says_what_is_kept(site, desktop):
+    desktop.add_init_script(NOBOT)
     p = home(desktop, site[0])
     assert p.locator("#follow").is_hidden()
     p.goto(site[0] + "#acerca")
     p.reload()
     assert "Telegram" not in p.locator("#aboutText").inner_text()
-    desktop.add_init_script(BOT)
-    p.goto("about:blank")
-    home(desktop, site[0], "#acerca")
-    text = desktop.locator("#aboutText").inner_text()
+    p = desktop.context.new_page()
+    p.add_init_script(BOT)
+    home(p, site[0], "#acerca")
+    text = p.locator("#aboutText").inner_text()
     assert "@agendatestbot" in text and "/baja" in text and "número de tu chat" in text
     assert json.loads((site[1] / "seguir.json").read_text())["p"][:1] == ["A Coruña"]
 
@@ -107,3 +109,44 @@ def test_the_metrics_count_followers_and_searches(tmp_path, monkeypatch):
     with metrics._open() as m:
         got = dict(m.execute("SELECT name, value FROM daily WHERE name LIKE 'tg_%'").fetchall())
     assert got == {"tg_users": 7, "tg_searches": 3}
+
+
+def test_the_bot_sends_the_next_7_days_at_once(site):
+    # owner, 2026-12-18: "cuando te suscribas… un primer mensaje con los eventos de los próximos 7 días"
+    import shutil
+    import subprocess
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("node")
+    from agenda.config import ROOT
+    gr = follow.encode(["Granada"])
+    out = subprocess.run(["node", str(ROOT / "tests" / "bot_harness.mjs"), str(site[1]), f"/start {gr}", f"/start {gr}",
+                          "/lista", "/baja"], capture_output=True, text=True, check=True).stdout
+    got = json.loads(out)
+    texts = [m["text"] for m in got["sent"]]
+    assert "Hecho" in texts[0] and "Granada" in texts[0] and "número de este chat" in texts[0]
+    assert texts[1].startswith("Para empezar, lo que hay en los próximos 7 días") and got["sent"][1]["parse_mode"] == "HTML"
+    assert f"e/{F.eid(F.AVULSED)}" in texts[1] and "?prov=granada" in texts[1]
+    assert "Ya seguías" in texts[2] and "1. todos los conciertos en Granada" in texts[3]
+    assert "Borrado" in texts[4] and got["rows"] == []
+
+
+def test_the_agenda_link_uses_the_page_slugs():
+    assert follow.agenda_link(follow.decode(follow.encode(["Bizkaia", "A Coruña"], ["punk"], "Ñu"))) == \
+        "https://agendaunderground.es/?prov=a-coruna,bizkaia&estilo=punk&q=nu"
+
+
+def test_one_search_can_have_several_provinces(site):
+    # owner, 2026-12-18: "piensa q puedes suscribirte a varias provincias"
+    import shutil
+    import subprocess
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("node")
+    from agenda.config import ROOT
+    code = follow.encode(["Málaga", "Granada", "Almería"], ["metal"])
+    got = json.loads(subprocess.run(["node", str(ROOT / "tests" / "bot_harness.mjs"), str(site[1]), f"/start {code}"],
+                                    capture_output=True, text=True, check=True).stdout)
+    assert "Metal en Almería, Granada y Málaga" in got["sent"][0]["text"]
+    week = got["sent"][1]["text"]
+    assert f"e/{F.eid(F.AVULSED)}" in week and "prov=almeria,granada,malaga" in week and "estilo=metal" in week

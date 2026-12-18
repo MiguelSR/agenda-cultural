@@ -30,6 +30,7 @@ PROV = list(PROVINCES)  # new provinces or styles go at the end of their lists, 
 STY = list(STYLES)
 SITE = "https://agendaunderground.es/"
 MAX_LINES = 25
+WEEK = 7  # a new follower first gets the next 7 days (owner, 2026-12-18), from the Worker at once (site/seguir-7d.json)
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
@@ -80,7 +81,7 @@ def label(f: dict) -> str:
 def agenda_link(f: dict) -> str:
     q = {}
     if f["p"]:
-        q["prov"] = ",".join(sorted(PROVINCES[p] for p in f["p"]))
+        q["prov"] = ",".join(sorted(norm(p).replace(" ", "-") for p in f["p"]))  # the page's slugs, not conciertos.club's
     if f["s"]:
         q["estilo"] = ",".join(sorted(f["s"]))
     if f["q"]:
@@ -89,13 +90,13 @@ def agenda_link(f: dict) -> str:
 
 
 def shows(con, since: str | None, until: str) -> list[dict]:
-    """Upcoming shown shows that came in after `since` and by `until` (days; `since` None = all upcoming in 30 days),
+    """Upcoming shown shows that came in after `since` and by `until` (days; `since` None = all upcoming in 7 days),
     with what the agenda's search looks at."""
     from . import subgenres
     from .db import shown_row
     today = dt.date.today().isoformat()
     if since is None:
-        sql, args = "date>=? AND date<=? AND COALESCE(fit,1)>0", (today, (dt.date.today() + dt.timedelta(days=30)).isoformat())
+        sql, args = "date>=? AND date<=? AND COALESCE(fit,1)>0", (today, (dt.date.today() + dt.timedelta(days=WEEK - 1)).isoformat())
     else:
         sql, args = "date>=? AND COALESCE(fit,1)>0 AND born>? AND born<=?", (today, since, until)
     out = []
@@ -123,7 +124,7 @@ MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", 
 
 def message(f: dict, evs: list[dict], first: bool) -> str:
     e = html.escape
-    head = ("Para empezar, lo que hay en los próximos 30 días" if first else
+    head = ("Para empezar, lo que hay en los próximos 7 días" if first else
             "Conciertos nuevos en la agenda") + f" · <b>{e(label(f))}</b>"
     lines = [head, ""]
     for x in evs[:MAX_LINES]:
@@ -217,6 +218,11 @@ def stats() -> dict | None:
         return _req(url.rstrip("/") + "/stats", timeout=15)
     except Exception:
         return None
+
+
+def week_file(con) -> list[dict]:
+    """site/seguir-7d.json: the next 7 days' shows with what a search looks at, for the Worker's first message."""
+    return [{**x, "g": sorted(x["g"])} for x in shows(con, None, "")]
 
 
 def site_file() -> dict:

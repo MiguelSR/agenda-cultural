@@ -17,29 +17,62 @@ async function names() {
   return lists;
 }
 
-// Same as follow.decode / follow.label in Python
-async function describe(code) {
+// Same as follow.decode / follow.label in Python: {p: province names, s: style keys, q: words, label}
+async function decode(code) {
   if (!CODE.test(code)) return null;
-  if (code === "t") return "todos los conciertos en toda España";
-  const L = await names();
-  let p = [], s = [], q = "";
-  for (const part of code.split("_")) {
-    const k = part[0], v = part.slice(1);
-    const idx = (c) => L.a.indexOf(c);
-    if (k === "p" && v && [...v].every((c) => idx(c) >= 0 && idx(c) < L.p.length)) p = [...v].map((c) => idx(c)).sort((a, b) => a - b).map((i) => L.p[i]);
-    else if (k === "s" && v && [...v].every((c) => idx(c) >= 0 && idx(c) < L.s.length)) s = [...v].map((c) => idx(c)).sort((a, b) => a - b).map((i) => L.s[i][1]);
-    else if (k === "q" && v) q = v.replace(/-/g, " ");
+  const L = await names(), f = { p: [], s: [], q: "" };
+  if (code !== "t") for (const part of code.split("_")) {
+    const k = part[0], v = part.slice(1), idx = (c) => L.a.indexOf(c);
+    if (k === "p" && v && [...v].every((c) => idx(c) >= 0 && idx(c) < L.p.length)) f.p = [...v].map(idx).sort((a, b) => a - b).map((i) => L.p[i]);
+    else if (k === "s" && v && [...v].every((c) => idx(c) >= 0 && idx(c) < L.s.length)) f.s = [...v].map(idx).sort((a, b) => a - b).map((i) => L.s[i][0]);
+    else if (k === "q" && v) f.q = v.replace(/-/g, " ");
     else return null;
   }
-  const what = [...(q ? [`«${q}»`] : []), ...s].join(", ") || "todos los conciertos";
-  const where = !p.length ? "toda España" : p.length === 1 ? p[0] : p.slice(0, -1).join(", ") + " y " + p.at(-1);
-  return `${what} en ${where}`;
+  const label = (k) => L.s.find((x) => x[0] === k)[1];
+  const what = [...(f.q ? [`«${f.q}»`] : []), ...f.s.map(label)].join(", ") || "todos los conciertos";
+  const where = !f.p.length ? "toda España" : f.p.length === 1 ? f.p[0] : f.p.slice(0, -1).join(", ") + " y " + f.p.at(-1);
+  f.label = `${what} en ${where}`;
+  return f;
+}
+const describe = async (code) => (await decode(code))?.label ?? null;
+
+const slug = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const DAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+function agendaLink(f) {
+  const q = new URLSearchParams();
+  if (f.p.length) q.set("prov", f.p.map(slug).sort().join(","));
+  if (f.s.length) q.set("estilo", [...f.s].sort().join(","));
+  if (f.q) q.set("q", f.q);
+  return SITE + (q.toString() ? "?" + q.toString().replace(/%2C/g, ",") : "");
+}
+// The first message: the next 7 days of the search at once (owner, 2026-12-18), from the site's seguir-7d.json
+// (written by every build; follow.week_file). Same layout as follow.message.
+async function welcome(f) {
+  let evs = [];
+  try {
+    const week = await (await fetch(SITE + "seguir-7d.json", { cf: { cacheTtl: 600 } })).json();
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+    evs = week.filter((e) => e.d >= today && (!f.p.length || f.p.includes(e.p)) && (!f.s.length || e.g.some((g) => f.s.includes(g)))
+      && (!f.q || e.h.includes(" " + f.q)));
+  } catch (_) { return null; }
+  const lines = [`Para empezar, lo que hay en los próximos 7 días · <b>${esc(f.label)}</b>`, ""];
+  for (const x of evs.slice(0, 25)) {
+    const d = new Date(x.d + "T12:00:00Z");
+    const when = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` + (x.t ? `, ${x.t}` : "");
+    const where = [...new Set([x.v, x.c || x.p].filter(Boolean))].join(", ");
+    lines.push(`<b>${esc(when)}</b> · <a href="${SITE}e/${esc(x.k)}">${esc(x.ti)}</a>` + (where ? ` · ${esc(where)}` : ""));
+  }
+  if (!evs.length) lines.push("Ninguno por ahora.");
+  if (evs.length > 25) lines.push(`\n…y ${evs.length - 25} más`);
+  lines.push(`\n<a href="${esc(agendaLink(f))}">Ver tu búsqueda en la agenda</a>`);
+  return lines.join("\n");
 }
 
-async function say(env, chat, text) {
+async function say(env, chat, text, html = false) {
   await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true, ...(html ? { parse_mode: "HTML" } : {}) }),
   });
 }
 
@@ -48,13 +81,18 @@ async function onMessage(env, m) {
   const chat = m.chat.id, [cmd, arg = ""] = m.text.trim().split(/\s+/, 2);
   const mine = async () => (await env.DB.prepare("SELECT code FROM subs WHERE chat_id=? ORDER BY created, code").bind(chat).all()).results;
   if (cmd === "/start" && arg) {
-    const what = await describe(arg);
-    if (!what) return say(env, chat, "No entiendo ese enlace. " + HELP);
+    const f = await decode(arg);
+    if (!f) return say(env, chat, "No entiendo ese enlace. " + HELP);
     const have = await mine();
-    if (!have.some((r) => r.code === arg) && have.length >= MAX_FOLLOWS)
+    if (have.some((r) => r.code === arg)) return say(env, chat, `Ya seguías ${f.label}. /lista para ver lo que sigues.`);
+    if (have.length >= MAX_FOLLOWS)
       return say(env, chat, `Ya sigues ${MAX_FOLLOWS} búsquedas, que es el máximo. /lista para ver cuáles y /dejar N para quitar una.`);
-    await env.DB.prepare("INSERT OR IGNORE INTO subs(chat_id, code) VALUES (?, ?)").bind(chat, arg).run();
-    return say(env, chat, `Hecho: cada mañana te mandaré los conciertos nuevos de ${what}. El primer mensaje, mañana, con lo que ya hay.\n\n${PRIVACY}`);
+    // upto = yesterday: the morning's send starts with what came in today (a show of today may repeat; none is missed)
+    await env.DB.prepare("INSERT OR IGNORE INTO subs(chat_id, code, upto) VALUES (?, ?, date('now', '-1 day'))").bind(chat, arg).run();
+    await say(env, chat, `Hecho: cada mañana te mandaré los conciertos nuevos de ${f.label}.\n\n${PRIVACY}`);
+    const first = await welcome(f);
+    if (first) await say(env, chat, first, true);
+    return;
   }
   if (cmd === "/lista") {
     const have = await mine();
