@@ -171,6 +171,17 @@ def test_date_dropdown_is_custom_and_drives_the_select(site, page):
     assert not p.locator("#whenList").is_visible()
 
 
+def test_nothing_on_these_dates_says_what_comes_later(site, page):
+    # owner, 2026-12-18: "motril" showed "No hay eventos" in the next 30 days, Los Barones being 36 days ahead
+    p = home(page, site[0])
+    p.fill("#q", "brian jonestown")
+    p.wait_for_selector("#seeAll")
+    assert "pero hay uno más adelante" in p.locator("#list .empty").inner_text()
+    p.click("#seeAll")
+    p.wait_for_selector(f"a.perm[data-e='{LATER}']")
+    assert p.locator("#when").input_value() == "all"
+
+
 def test_the_end_date_is_never_before_the_start(site, desktop):
     # owner, 2026-12-18: an end before the start could be chosen; a start in March opened the end's calendar in this month
     p = home(desktop, site[0])

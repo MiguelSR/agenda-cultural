@@ -578,7 +578,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
       follow: "Seguir esta búsqueda en Telegram", followTitle: "Recibe cada mañana en Telegram los conciertos nuevos de esta búsqueda",
-      events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
+      events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", later: (n) => `En estas fechas no hay ninguno, pero hay ${n === 1 ? "uno" : n} más adelante.`, seeAll: "Ver todas las fechas", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
       kindLabel: "Tipo",
@@ -670,7 +670,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
       follow: "Follow this search on Telegram", followTitle: "Get the new shows of this search on Telegram every morning",
-      events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
+      events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", later: (n) => `None on these dates, but ${n === 1 ? "there is one later" : n + " later"}.`, seeAll: "See all dates", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
       kindLabel: "Kind",
@@ -1136,7 +1136,13 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const byDay = new Map();
     for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
     const days = [...byDay].map(([d, list]) => [d, list.sort((x, y) => (x.t || "99").localeCompare(y.t || "99"))]);
-    $("list").innerHTML = days.length ? "" : `<p class="empty">${T.noEvents}</p>`;
+    // Nothing on these dates but something later (owner, 2026-12-18: "motril" in the next 30 days hid Los Barones,
+    // 36 days ahead, and "no hay eventos" read as if it had disappeared): say so, with a way to see them
+    const later = days.length ? 0 : D.events.filter((e) => e.d > b && baseMatch(e)).length;
+    $("list").innerHTML = days.length ? "" : later
+      ? `<p class="empty">${esc(T.later(later))} <button type="button" class="chip" id="seeAll">${esc(T.seeAll)}</button></p>`
+      : `<p class="empty">${T.noEvents}</p>`;
+    if (later) $("seeAll").onclick = () => { $("when").value = "all"; $("when").dispatchEvent(new Event("change")); };
     pending = days; next = 0; more();
     window.scrollTo({ top: Math.min(window.scrollY, $("agenda").offsetTop) });
   }

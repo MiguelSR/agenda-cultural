@@ -830,6 +830,8 @@ place, while it runs**: zsh reads a script as it goes.
 - **Chosen dates** (owner, 2026-12-18: an end before the start could be picked; a start in March opened the end's calendar
   on this month): the end's `min` is the start and the start's `max` the end; a start after the end moves the end to it (so
   its calendar opens there), an end typed before the start moves the start.
+- **Nothing on these dates, something later** (owner, 2026-12-18: searching "motril" in the next 30 days said "No hay
+  eventos" and Los Barones, 36 days ahead, seemed gone): the empty list says how many match later, with "Ver todas las fechas".
 - Province filter is a type-ahead multi-select (owner, 2026-11-28: scrolling a 52-item list was
   awkward): typing matches the start of any word, accents ignored; chips remove; none = all.
   Each province's count is what selecting it would show (current dates, styles, search; owner,
