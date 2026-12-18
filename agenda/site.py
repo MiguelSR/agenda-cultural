@@ -13,7 +13,7 @@ import json
 from zoneinfo import ZoneInfo
 
 from . import review
-from .config import PROVINCES, ROOT, SITE, STYLES
+from .config import FOLLOW_BOT, PROVINCES, ROOT, SITE, STYLES
 
 NEAR_DAYS = 21          # shows in data.js; the rest come in data-more.js
 STATIC_DAYS = 7         # the home page's static block: scene shows of the next days
@@ -106,7 +106,11 @@ def build(con, log=print) -> None:
     for o in directory:  # the organisation's events, as positions in `events` (shown when it's clicked)
         o["ev"] = [index[k] for k in o.pop("ek") if k in index]
     data = {"built": dt.datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"), "styles": STYLES,
-            "sub": {k: subgenres.label(k) for k in sorted(used)}, "provinces": list(PROVINCES), "directory": directory}
+            "sub": {k: subgenres.label(k) for k in sorted(used)}, "provinces": list(PROVINCES), "directory": directory,
+            **({"bot": FOLLOW_BOT} if FOLLOW_BOT else {})}
+    from . import follow
+    SITE.mkdir(exist_ok=True)
+    (SITE / "seguir.json").write_text(json.dumps(follow.site_file(), ensure_ascii=False))
     near_end = (dt.date.today() + dt.timedelta(days=NEAR_DAYS)).isoformat()
     cut = next((i for i, ev in enumerate(events) if ev["d"] > near_end), len(events))  # events are by date
     data["events"] = events[:cut]  # the directory's `ev` positions still index the whole list

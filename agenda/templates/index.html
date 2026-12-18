@@ -138,6 +138,9 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 /* Shows matching the filters: a quiet answer under them (not shown with the directory, which it doesn't count). */
 .filters .count { margin: 0; font-size: 13px; }
 .wrap:has(#directory:not([hidden])) .filters .count { display: none; }
+/* Follow this search on Telegram (follow.py): the filters' answer, with a way to keep getting it */
+.follow { font-size: 13px; font-weight: 700; color: var(--ink); text-decoration: underline 2px var(--pink); text-underline-offset: 3px; }
+.wrap:has(#directory:not([hidden])) .follow { display: none; }
 .empty { color: var(--muted); padding: 32px 0; text-align: center; }
 
 /* Before data.js: the static block crawlers read */
@@ -450,6 +453,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <button class="chip" data-kind="media" aria-pressed="false" data-i18n="media">Medios / agendas</button>
     </div>
     <p class="count" id="count">&nbsp;</p>
+    <a class="follow" id="follow" target="_blank" rel="noopener" hidden data-nosnippet></a>
   </section>
 
   <main id="agenda">
@@ -549,6 +553,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         está enlazada en cada evento. Los carteles son de sus autores; aquí se muestra una copia pequeña, con el enlace a donde se publicaron.</p>
         <p>La red de salas y promotoras crece sola: parte de unas pocas semillas y sigue a quien mencionan.
         Se puede ver en la pestaña <b>Red</b>; qué se lee de cada una, y cuándo, está en el <a href="#directorio">Directorio</a>.</p>
+        ${D.bot ? `<h3>Avisos por Telegram</h3>
+        <p>Si filtras la agenda y pulsas «Seguir en Telegram», el bot @${D.bot} te manda cada mañana los conciertos
+        nuevos de esa búsqueda. Para eso guarda solo el número de tu chat de Telegram y lo que sigues (por ejemplo, punk
+        en Almería); no guarda tu nombre, tu usuario ni tu teléfono. Se guarda en Cloudflare, en Europa. Escribe /baja al
+        bot y se borra todo al momento.</p>` : ""}
         <h3>Las cifras, a la vista</h3>
         <p>Cómo funciona esta web por dentro se puede ver en dos paneles de Grafana abiertos a todo el mundo:
         <a href="https://cyanhickory1230.grafana.net/public-dashboards/9c7c5d42f9d04c18ba44416f6824130f" target="_blank" rel="noopener">la agenda en cifras</a>, con los
@@ -568,6 +577,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       cal: "añadir al calendario", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
+      follow: "Seguir en Telegram", followTitle: "Recibe cada mañana en Telegram los conciertos nuevos de esta búsqueda",
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
@@ -635,6 +645,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         event. Posters belong to their authors; a small copy is shown here, with a link to where they were published.</p>
         <p>The network of venues and promoters grows by itself: it starts from a few seeds and follows whom
         they mention. See the <b>Network</b> tab; what is read from each one, and when, is in the <a href="#directorio">Directory</a>.</p>
+        ${D.bot ? `<h3>Telegram alerts</h3>
+        <p>If you filter the listing and press “Follow on Telegram”, the bot @${D.bot} sends you every morning the new
+        shows of that search. For that it keeps only your Telegram chat's number and what you follow (punk in Almería,
+        say); not your name, user name or phone. It is kept at Cloudflare, in Europe. Send /baja to the bot and it is all
+        deleted at once.</p>` : ""}
         <h3>The figures, in the open</h3>
         <p>How this site works inside can be seen in two Grafana dashboards open to everybody:
         <a href="https://cyanhickory1230.grafana.net/public-dashboards/0aae828d6b224d1093b841587e95ff23" target="_blank" rel="noopener">the listing in figures</a>, with the
@@ -654,6 +669,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       cal: "add to calendar", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
+      follow: "Follow on Telegram", followTitle: "Get the new shows of this search on Telegram every morning",
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
@@ -1086,6 +1102,25 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       ${e.d >= todayStr() ? `<div class="cal">${e.tk ? `<a class="tix" href="${esc(e.tk)}" target="_blank" rel="noopener nofollow" title="${esc((e.fr ? T.bookTitle : T.tixTitle)(host(e.tk)))}">${esc(e.fr ? T.book : T.tix)}</a>` : ""}<button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
   }
 
+  // "Seguir en Telegram" (follow.py): the provinces, styles and words of this search in the bot's start code
+  // (64 characters of [A-Za-z0-9_-]); dates aren't followed. Same encoding as follow.encode in Python.
+  const ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  function followCode() {
+    const parts = [], styleKeys = Object.keys(D.styles);
+    if (st.prov.size) parts.push("p" + [...st.prov].map((p) => ALPHA[D.provinces.indexOf(p)]).sort().join(""));
+    if (st.styles.size) parts.push("s" + [...st.styles].map((s) => ALPHA[styleKeys.indexOf(s)]).sort().join(""));
+    const q = (norm($("q").value).match(/[a-z0-9]+/g) || []).join("-");
+    if (q) parts.push("q" + q);
+    return parts.join("_") || "t";
+  }
+  function showFollow() {
+    const a = $("follow"), code = D.bot ? followCode() : "";
+    a.hidden = !code || code.length > 64 || code.includes("undefined");
+    if (a.hidden) return;
+    a.href = `https://t.me/${D.bot}?start=${code}`;
+    a.textContent = T.follow + " ↗"; a.title = T.followTitle;
+  }
+
   function render() {
     if (!firstRender) { touched = true; focusId = ""; if (shared) { shared = false; save(); } }
     syncURL();
@@ -1093,6 +1128,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const [a, b] = rangeBounds();
     const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e));
     $("count").textContent = T.events(evs.length);
+    showFollow();
     const byDay = new Map();
     for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
     const days = [...byDay].map(([d, list]) => [d, list.sort((x, y) => (x.t || "99").localeCompare(y.t || "99"))]);

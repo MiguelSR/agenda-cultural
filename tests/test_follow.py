@@ -1,0 +1,78 @@
+"""Following a search on Telegram (agenda/follow.py; owner, 2026-12-18)."""
+import json
+
+from agenda import follow
+from agenda.config import PROVINCES, STYLES
+from tests import fixture as F
+from tests.test_web import home
+
+BOT = """Object.defineProperty(window, 'AGENDA', {configurable: true,
+  set(v) { v.bot = 'agendatestbot'; this._a = v; }, get() { return this._a; }});"""
+
+
+def test_a_search_goes_into_the_bot_link_and_back():
+    code = follow.encode(["Granada", "Almería"], ["punk", "metal"], "Kraanium  Ñu-Pórtico")
+    assert len(code) <= 64 and follow.CODE_RE.match(code)
+    f = follow.decode(code)
+    assert f == {"p": {"Granada", "Almería"}, "s": {"punk", "metal"}, "q": "kraanium nu portico"}
+    assert follow.label(f) == "«kraanium nu portico», Metal, Punk / Hardcore en Almería y Granada"
+    assert follow.encode() == "t" and follow.label(follow.decode("t")) == "todos los conciertos en toda España"
+    assert follow.decode("x1") is None and follow.decode("p~") is None and follow.decode("p" + "Z") is None
+    # the lists are in the codes given out: new provinces or styles only at the end
+    assert list(PROVINCES)[:3] == ["A Coruña", "Álava", "Albacete"] and list(STYLES)[:2] == ["metal", "punk"]
+
+
+def test_matches_province_style_and_words():
+    e = {"p": "Almería", "g": {"metal"}, "h": " kraanium stercore the time club el ejido "}
+    assert follow.matches(e, follow.decode(follow.encode(["Almería"], ["metal"], "kraanium")))
+    assert follow.matches(e, follow.decode(follow.encode(q="time club")))
+    assert not follow.matches(e, follow.decode(follow.encode(["Granada"])))
+    assert not follow.matches(e, follow.decode(follow.encode(styles=["punk"])))
+    assert not follow.matches(e, follow.decode(follow.encode(q="raanium")))  # words start where words start
+
+
+def test_each_search_gets_only_its_new_shows_once(con, monkeypatch):
+    import datetime as dt
+    F.load(con)
+    y = (dt.date.today() - dt.timedelta(days=1)).isoformat()
+    con.execute("UPDATE events SET born='2000-01-01'")
+    con.execute("UPDATE events SET born=? WHERE key=?", (y, F.AVULSED))
+    gr = follow.encode(["Granada"])
+    subs = [{"chat_id": 1, "code": gr, "upto": "2000-01-02"}, {"chat_id": 2, "code": follow.encode(["Ceuta"]), "upto": "2000-01-02"},
+            {"chat_id": 3, "code": gr, "upto": y}, {"chat_id": 4, "code": "t", "upto": None}, {"chat_id": 5, "code": gr, "upto": "2000-01-02"}]
+    posted, msgs = [], []
+    monkeypatch.setenv("FOLLOW_URL", "https://w.test"), monkeypatch.setenv("FOLLOW_KEY", "k"), monkeypatch.setenv("FOLLOW_BOT_TOKEN", "t")
+    monkeypatch.setattr(follow, "_req", lambda url, data=None, key=None, **k: subs if url.endswith("/subs") else posted.append(data))
+    monkeypatch.setattr(follow, "tg_send", lambda tok, chat, text: msgs.append((chat, text)) or ("gone" if chat == 5 else "ok"))
+    monkeypatch.setattr(follow.time, "sleep", lambda s: None)
+    follow.send(con, log=lambda *a: None)
+    by = dict(msgs)
+    assert set(by) == {1, 4, 5}  # Ceuta has nothing new; chat 3 had it already
+    assert "Avulsed" in by[1] and f"e/{F.eid(F.AVULSED)}" in by[1] and "Granada" in by[1] and "/baja" in by[1]
+    assert "Para empezar" in by[4]  # a new follower gets what there is
+    done = {d["chat_id"]: d["upto"] for d in posted[0]["done"]}
+    assert done == {1: y, 2: y, 4: y} and posted[0]["gone"] == [5]
+
+
+def test_the_agenda_links_its_search_to_the_bot(site, page):
+    page.add_init_script(BOT)
+    p = home(page, site[0], "?prov=granada&estilo=metal&q=Avulsed")
+    a = p.locator("#follow")
+    assert a.is_visible() and "Telegram" in a.inner_text()
+    assert a.get_attribute("href") == "https://t.me/agendatestbot?start=" + follow.encode(["Granada"], ["metal"], "Avulsed")
+    p.click("#styleBtn"), p.click('#styleList li[data-s="metal"]')
+    assert a.get_attribute("href").endswith("?start=" + follow.encode(["Granada"], q="avulsed"))
+
+
+def test_no_bot_no_button_and_the_about_page_says_what_is_kept(site, desktop):
+    p = home(desktop, site[0])
+    assert p.locator("#follow").is_hidden()
+    p.goto(site[0] + "#acerca")
+    p.reload()
+    assert "Telegram" not in p.locator("#aboutText").inner_text()
+    desktop.add_init_script(BOT)
+    p.goto("about:blank")
+    home(desktop, site[0], "#acerca")
+    text = desktop.locator("#aboutText").inner_text()
+    assert "@agendatestbot" in text and "/baja" in text and "número de tu chat" in text
+    assert json.loads((site[1] / "seguir.json").read_text())["p"][:1] == ["A Coruña"]

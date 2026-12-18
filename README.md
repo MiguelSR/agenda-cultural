@@ -127,7 +127,7 @@ This is what "an organisation we read" means: at least one of the first two rows
 
 | What we read | Which ones | How often |
 |---|---|---|
-| **Followed account** (cuenta seguida) | Seeds, and accounts of the five kinds, in Spain, with fit 2 or 3. | Every day if it posted in the last 10 days, every 3 days if in the last 45, every week otherwise. At most 150 a day: when more are due, seeds and the core scene go first and the rest wait. |
+| **Followed account** (cuenta seguida) | Seeds; accounts of the five kinds, in Spain, with fit 2 or 3; and venues of any fit that hosted a show of fit 2 or 3 in the last 180 days or have one coming. | Every day if it posted in the last 10 days, every 3 days if in the last 45, every week otherwise. At most 150 a day: when more are due, seeds and the core scene go first and the rest wait. |
 | **Read website** (web que leemos) | The site of a relevant organisation, or of **any venue with 1 upcoming show**. `robots.txt` must let us in. | Every 3 days, only its new pages. If no shows are found twice in a row, once every 30 days. At most 25 websites a day are read for the first time. |
 | **Listings** | `listings.txt`, union25.org, conciertos.club. | Every day, only what is new. |
 | **Radar** | radar.squat.net, the next 21 days. | Every day. |
@@ -198,6 +198,7 @@ After a build, open `site/index.html` directly (it reads `site/data.js`, so it w
 | `guide` | Córdoba Rock's Guía del Rock: associations and venues for the network |
 | `check [--against DB]` | integrity and no large loss against another database (used by `publish.sh`) |
 | `telegram setup\|poll\|process` | the owner's Telegram inbox (below) |
+| `follow send [--dry]\|setup` | the public bot's morning messages for followed searches (below) |
 | `daily` | all of the above in a sensible order |
 
 `publish.sh` waits for GitHub's deploy and sends a notice to the bot (`agenda telegram deployed`): site updated, or the run that failed.
@@ -218,6 +219,21 @@ cp launchd/com.miguel.agenda-telegram.plist ~/Library/LaunchAgents/ && launchctl
 
 The daily run reads the stored messages with one Claude call and answers with what it added. Requests that
 aren't additions go to `data/telegram/notas.md`. Token and owner id: `data/telegram/config.json` (0600, not in git).
+
+### Following a search on Telegram
+
+Readers can follow a search (provinces, styles, words) with "Seguir en Telegram" under the filters; a public bot sends them
+every morning the new shows of it. The bot is answered by a Cloudflare Worker (`bot/`, free plan), which keeps in Cloudflare's
+D1 only each chat's number, the search's code and the last day sent; `.github/workflows/follow.yml` sends the messages at
+9:00 from the published database (`agenda follow send`). The Mac takes no part. Once:
+
+1. In Telegram, @BotFather → `/newbot` (a public name), `/setjoingroups` → Disable.
+2. A free Cloudflare account, then `cd bot && npx wrangler login`.
+3. `npx wrangler d1 create agenda-seguir --location weur`, its `database_id` into `bot/wrangler.toml`,
+   `npx wrangler d1 execute agenda-seguir --remote --file schema.sql`, `npx wrangler deploy`.
+4. `.venv/bin/python -m agenda follow setup`: the bot's token (not shown) and the Worker's address go to Cloudflare's and
+   GitHub's secrets, with two random keys, and the webhook is set.
+5. The bot's name in `config.FOLLOW_BOT`: the button and the about page's paragraph appear.
 
 ### Backups
 
@@ -278,10 +294,12 @@ agenda/
   geo.py        map of Spain's provinces (es-atlas, MIT) projected for that page
   budget.py     daily budgets shared by every run
   llm.py        `claude -p` wrapper with JSON schema
+  follow.py     followed searches: codes, matching, the morning's Telegram messages
 agenda/templates/index.html  the page (agenda, directory, network, about); the build writes site/index.html
 seeds.txt       starting Instagram accounts
 venues.txt      starting venue websites
 listings.txt    metal press concert listings read daily
+bot/            the public Telegram bot: Cloudflare Worker and its D1 schema
 data/           database, images, pacing state (not in git)
 ```
 

@@ -1,0 +1,10 @@
+# The public bot that sends followed searches (agenda/follow.py). Deploy: cd bot && npx wrangler deploy
+name = "agenda-seguir"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "agenda-seguir"
+database_id = "TO_BE_FILLED"

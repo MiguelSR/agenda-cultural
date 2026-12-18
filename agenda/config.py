@@ -41,7 +41,7 @@ def claude_bin() -> str:
     return found[-1]
 
 
-# Province name → conciertos.club slug. Canonical names are what the site shows.
+# Province name → conciertos.club slug. Canonical names are what the site shows. Their order is part of follow.py's codes.
 PROVINCES: dict[str, str] = {
     "A Coruña": "a-coruna", "Álava": "alava-vitoria-gasteiz", "Albacete": "albacete",
     "Alicante": "alicante", "Almería": "almeria", "Asturias": "asturias", "Ávila": "avila",
@@ -59,7 +59,7 @@ PROVINCES: dict[str, str] = {
     "Zamora": "zamora", "Zaragoza": "zaragoza",
 }
 
-# Styles the site filters by. The LLM and the conciertos.club mapping both use these keys.
+# Styles the site filters by (their order is part of follow.py's codes: a new one goes at the end). The LLM and the conciertos.club mapping both use these keys.
 STYLES: dict[str, str] = {
     "metal": "Metal",
     "punk": "Punk / Hardcore",  # one style since 2026-12-16 (owner)
@@ -77,6 +77,9 @@ STYLES: dict[str, str] = {
     "clasica": "Clásica",
     "otros": "Otros",
 }
+
+# The public Telegram bot that sends followed searches (follow.py); "" hides "Seguir en Telegram" until it exists.
+FOLLOW_BOT = ""
 
 MERGED_STYLES = {"hardcore": "punk", "emo": "punk"}  # a style that went into another; its name stays as a subgenre
 

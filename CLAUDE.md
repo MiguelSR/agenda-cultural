@@ -448,6 +448,18 @@ metal shows (Loncha, fit 3). Now a venue whose org hosted a fit ≥ 2 show in th
 refreshed and extracted like the scene's, whatever its own fit: 114 such venues that day (El Sol, La Riviera, La Trinchera,
 Café Berlín…). Not in the directory for that. Hecatombe Records (the promoter, a label, read daily) hadn't posted the date either.
 
+**Following a search on Telegram** (`follow.py`, `bot/`; owner, 2026-12-18: subscribers to "todos los de granada", "los q
+incluyan la palabra X", "punk en almería"; "no quiero yo gestionar los datos de los users"; then "no me gusta q dependan de mi mac").
+Telegram keeps nothing for a bot (a Mini App's CloudStorage is only read by the app on the user's phone) and a bot per user can't
+be made, so one public bot keeps the least possible: per followed search, the chat's number, its code and the last day sent, in
+Cloudflare's D1 (Europe) behind a free Worker that answers the bot (/start <code>, /lista, /dejar N, /baja; a blocked bot
+forgets the chat). Supabase was weighed: it pauses free projects and would still need somewhere for the bot's code. "Seguir en
+Telegram" under the filters puts the search in the start code (64 characters: a character per province and style by their place
+in `config.PROVINCES`/`STYLES`, so new ones go at the end; the words; never dates). GitHub Actions (`follow.yml`, 9:00) sends each
+search the shows born (`events.born`) after its last day, up to yesterday (whole days: none twice, none missed); a new follower
+first gets the next 30 days. The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
+`config.FOLLOW_BOT` is set. The bot's token goes from `follow setup` straight to Cloudflare's and GitHub's secrets.
+
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
 drops such sentences on insert and in `build` (89 cleaned), directory notes too.
