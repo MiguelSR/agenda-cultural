@@ -2,6 +2,7 @@
 // POST /tg     Telegram's webhook (checked by its secret header): /start <code>, /lista, /dejar N, /baja.
 // GET  /subs   every followed search, for the morning's send (GitHub Actions; Bearer FOLLOW_KEY).
 // GET  /stats  how many chats and distinct searches (public: counts only, for Grafana).
+// POST /hook   sets Telegram's webhook with what the bot needs (messages, buttons); Bearer FOLLOW_KEY.
 // POST /done   what that send did: {done: [{chat_id, code, upto}], gone: [chat_id]}.
 // Kept per search: the chat's number, the code, the last day sent. Nothing else.
 const SITE = "https://agendaunderground.es/";
@@ -71,9 +72,10 @@ function section(L, prov, items, k) {
   return lines.join("\n");
 }
 const visible = (s) => s.replace(/<[^>]+>/g, "").length;  // Telegram counts 4096 characters without the tags
-function message(L, f, evs, first) {
-  const head = [`<b>${first ? "Para empezar: los próximos 7 días" : "Conciertos nuevos en la agenda"}</b>`, esc(f.label)];
-  const foot = [`<a href="${esc(agendaLink(f))}">Ver tu búsqueda en la agenda</a> · /baja para dejar de recibirlos`];
+function message(L, fs, evs, first) {
+  const head = [`<b>${first ? "Para empezar: los próximos 7 días" : "Conciertos nuevos en la agenda"}</b>`,
+    ...fs.map((f) => `<a href="${esc(agendaLink(f))}">${esc(f.label)}</a>`)];
+  const foot = ["/lista para ver o quitar tus búsquedas · /baja para borrarlo todo"];
   if (first) foot.push("", "A partir de ahora, te mandaré las novedades una vez al día.");
   const by = new Map();
   for (const x of evs) { const p = x.p || "Sin provincia"; if (!by.has(p)) by.set(p, []); by.get(p).push(x); }
@@ -109,22 +111,49 @@ async function welcome(f, today) {
     today ??= new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
     const evs = week.filter((e) => e.d >= today && (!f.p.length || f.p.includes(e.p)) && (!f.s.length || e.g.some((g) => f.s.includes(g)))
       && (!f.q || e.h.includes(" " + f.q)));
-    return message(L, f, evs, true);
+    return message(L, [f], evs, true);
   } catch (e) { console.log("welcome failed", String(e && e.stack || e)); return null; }
 }
 
-async function say(env, chat, text, html = false) {
-  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true, ...(html ? { parse_mode: "HTML" } : {}) }),
+async function tg(env, method, body) {
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
-  if (!r.ok) console.log("telegram refused", r.status, (await r.text()).slice(0, 300), "length", text.length);
+  if (!r.ok) console.log("telegram refused", method, r.status, (await r.text()).slice(0, 300));
+  return r;
+}
+const say = (env, chat, text, html = false, markup = null) => tg(env, "sendMessage", {
+  chat_id: chat, text, disable_web_page_preview: true, ...(html ? { parse_mode: "HTML" } : {}), ...(markup ? { reply_markup: markup } : {}) });
+
+const searches = async (env, chat) =>
+  (await env.DB.prepare("SELECT rowid AS id, code FROM subs WHERE chat_id=? ORDER BY created, code").bind(chat).all()).results;
+
+// /lista: each search with a button that stops following it (owner, 2026-12-18: quitar filtros "dentro del propio bot";
+// the web would be "mucho follón"). The button carries the row's id; a press edits the same message.
+async function listing(env, chat) {
+  const have = await searches(env, chat);
+  if (!have.length) return { text: "No sigues ninguna búsqueda. " + HELP, markup: { inline_keyboard: [] } };
+  const names = await Promise.all(have.map((r) => describe(r.code)));
+  return {
+    text: "Sigues:\n" + names.map((d, i) => `${i + 1}. ${d}`).join("\n") +
+      "\n\nCada mañana te llega lo nuevo de todas en un solo mensaje. Pulsa una para dejar de seguirla; /baja lo borra todo.",
+    markup: { inline_keyboard: have.map((r, i) => [{ text: `✕ Quitar ${i + 1}`, callback_data: `d:${r.id}` }]) },
+  };
+}
+async function onButton(env, q) {
+  const chat = q.message?.chat?.id;
+  if (!chat || q.message.chat.type !== "private") return;
+  const m = /^d:(\d+)$/.exec(q.data || "");
+  if (m) await env.DB.prepare("DELETE FROM subs WHERE rowid=? AND chat_id=?").bind(Number(m[1]), chat).run();
+  await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: m ? "Quitada" : "" });
+  const l = await listing(env, chat);
+  await tg(env, "editMessageText", { chat_id: chat, message_id: q.message.message_id, text: l.text, reply_markup: l.markup });
 }
 
 async function onMessage(env, m) {
   if (!m || !m.chat || m.chat.type !== "private" || typeof m.text !== "string") return;  // groups and channels: nothing
   const chat = m.chat.id, [cmd, arg = ""] = m.text.trim().split(/\s+/, 2);
-  const mine = async () => (await env.DB.prepare("SELECT code FROM subs WHERE chat_id=? ORDER BY created, code").bind(chat).all()).results;
+  const mine = () => searches(env, chat);
   if (cmd === "/start" && arg) {
     const f = await decode(arg);
     if (!f) return say(env, chat, "No entiendo ese enlace. " + HELP);
@@ -134,18 +163,21 @@ async function onMessage(env, m) {
       return say(env, chat, `Ya sigues ${MAX_FOLLOWS} búsquedas, que es el máximo. /lista para ver cuáles y /dejar N para quitar una.`);
     // upto = yesterday: the morning's send starts with what came in today (a show of today may repeat; none is missed)
     await env.DB.prepare("INSERT OR IGNORE INTO subs(chat_id, code, upto) VALUES (?, ?, date('now', '-1 day'))").bind(chat, arg).run();
-    await say(env, chat, `Hecho: cada mañana te mandaré los conciertos nuevos de ${f.label}.\n\n` +
-      `Para ir empezando, ahora te mando lo que hay en los próximos 7 días; puede tardar unos segundos.\n\n${PRIVACY}`);
+    const soon = "Para ir empezando, ahora te mando lo que hay en los próximos 7 días de esta búsqueda; puede tardar unos segundos.";
+    if (!have.length) await say(env, chat, `Hecho: cada mañana te mandaré los conciertos nuevos de ${f.label}.\n\n${soon}\n\n${PRIVACY}`);
+    else {  // another search: say it joins the others (owner, 2026-12-18: "que lo deje claro")
+      const all = await Promise.all([...have.map((r) => r.code), arg].map(describe));
+      await say(env, chat, `Añadida a tus búsquedas. Ahora sigues:\n${all.map((d, i) => `${i + 1}. ${d}`).join("\n")}\n\n` +
+        `Cada mañana te llegará lo nuevo de todas juntas, en un solo mensaje y sin repetidos. Para quitar alguna: /lista.\n\n${soon}`);
+    }
     const first = await welcome(f);
     if (first) await say(env, chat, first, true);
     else console.log("no welcome for", arg);
     return;
   }
   if (cmd === "/lista") {
-    const have = await mine();
-    if (!have.length) return say(env, chat, "No sigues ninguna búsqueda. " + HELP);
-    const ls = await Promise.all(have.map(async (r, i) => `${i + 1}. ${await describe(r.code)}`));
-    return say(env, chat, "Sigues:\n" + ls.join("\n") + "\n\n/dejar N para dejar una · /baja para borrarlo todo");
+    const l = await listing(env, chat);
+    return say(env, chat, l.text, false, l.markup);
   }
   if (cmd === "/dejar") {
     const have = await mine(), i = parseInt(arg, 10) - 1;
@@ -170,11 +202,17 @@ export default {
       const u = await req.json();
       if (u.my_chat_member && u.my_chat_member.new_chat_member?.status === "kicked")  // blocked the bot: forget the chat
         await env.DB.prepare("DELETE FROM subs WHERE chat_id=?").bind(u.my_chat_member.chat.id).run();
+      else if (u.callback_query) await onButton(env, u.callback_query);
       else await onMessage(env, u.message);
       return new Response("ok");
     }
     if (path === "/stats" && req.method === "GET")  // counts only, for the public metrics (agenda/metrics.py)
       return Response.json(await env.DB.prepare("SELECT COUNT(DISTINCT chat_id) AS users, COUNT(DISTINCT code) AS searches FROM subs").first());
+    if (path === "/hook" && req.method === "POST" && authed(req, env)) {  // follow.send, each morning: the webhook as needed
+      const r = await tg(env, "setWebhook", { url: new URL(req.url).origin + "/tg", secret_token: env.TG_SECRET,
+        allowed_updates: ["message", "my_chat_member", "callback_query"] });
+      return Response.json(await r.json());
+    }
     if (path === "/subs" && req.method === "GET" && authed(req, env))
       return Response.json((await env.DB.prepare("SELECT chat_id, code, upto FROM subs").all()).results);
     if (path === "/done" && req.method === "POST" && authed(req, env)) {

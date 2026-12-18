@@ -151,11 +151,13 @@ def _section(prov: str, items: list[dict], k: int) -> str:
     return "\n".join(lines)
 
 
-def message(f: dict, evs: list[dict], first: bool) -> str:
-    """By province, then by day. Shown in their order in the search; up to 12 shows a province, fewer when the
-    message would be too long, and provinces that still don't fit are counted at the end."""
-    head = [f"<b>{'Para empezar: los próximos 7 días' if first else 'Conciertos nuevos en la agenda'}</b>", _e(label(f))]
-    foot = [f"<a href=\"{_e(agenda_link(f))}\">Ver tu búsqueda en la agenda</a> · /baja para dejar de recibirlos"]
+def message(fs: list[dict], evs: list[dict], first: bool) -> str:
+    """One message for all the searches a chat follows (owner, 2026-12-18: "un solo mensaje"): each search linked to the
+    agenda at the top, then the shows of any of them, each once, by province and then by day. Up to 12 shows a
+    province, fewer when the message would be too long, and provinces that still don't fit are counted at the end."""
+    head = [f"<b>{'Para empezar: los próximos 7 días' if first else 'Conciertos nuevos en la agenda'}</b>"]
+    head += [f"<a href=\"{_e(agenda_link(f))}\">{_e(label(f))}</a>" for f in fs]
+    foot = ["/lista para ver o quitar tus búsquedas · /baja para borrarlo todo"]
     if first:  # owner, 2026-12-18: say what comes next, at the very end
         foot += ["", "A partir de ahora, te mandaré las novedades una vez al día."]
     by: dict[str, list] = {}
@@ -208,40 +210,53 @@ def send(con, dry: bool = False, log=print) -> int:
     if not (url and key and token):
         log("seguir: faltan FOLLOW_URL, FOLLOW_KEY o FOLLOW_BOT_TOKEN; no se manda nada")
         return 0
+    hook = _req(url.rstrip("/") + "/hook", {}, key=key)  # the Worker keeps Telegram's webhook as it needs it (buttons too)
+    log(f"seguir: webhook {'al día' if (hook or {}).get('ok') else 'sin confirmar'}")
     subs = _req(url.rstrip("/") + "/subs", key=key)
     until = (dt.date.today() - dt.timedelta(days=1)).isoformat()  # whole days only: a show born today goes tomorrow
-    # Followers of the same search on the same day get the same message: it is made once per (search, last day sent),
-    # not once per follower; the shows since a day are read once per day, whatever the search.
-    groups: dict[tuple, list[int]] = {}
+    # One message a chat, with the shows of all its searches, each once (owner, 2026-12-18). Still nothing is worked
+    # out per follower: the shows since a day are read once, each (search, last day sent) is matched once, and chats
+    # following the very same searches share one message (owner: "si hay 1000 suscritos… no lo calculemos 1000 veces").
+    chats: dict[int, list[tuple]] = {}
     for s in subs:
         if decode(s["code"]) is not None and (s.get("upto") is None or s["upto"] < until):
-            groups.setdefault((s["code"], s.get("upto")), []).append(s["chat_id"])
+            chats.setdefault(s["chat_id"], []).append((s["code"], s.get("upto")))
     since_cache: dict = {}
+    match_cache: dict = {}
+    text_cache: dict = {}
     done, gone, sent = [], set(), 0
-    for (code, since), chats in groups.items():
-        f = decode(code)
-        if since not in since_cache:
-            since_cache[since] = shows(con, since, until)
-        evs = [x for x in since_cache[since] if matches(x, f)]
-        text = message(f, evs, since is None) if evs else None
+    for chat, mine in chats.items():
+        mine = sorted(mine, key=lambda m: (m[0], m[1] or ""))
+        mkey = tuple(mine)
+        if mkey not in text_cache:
+            evs: dict[str, dict] = {}
+            for code, since in mine:
+                if (code, since) not in match_cache:
+                    if since not in since_cache:
+                        since_cache[since] = shows(con, since, until)
+                    f = decode(code)
+                    match_cache[(code, since)] = [x for x in since_cache[since] if matches(x, f)]
+                for x in match_cache[(code, since)]:
+                    evs.setdefault(x["k"], x)
+            ordered = sorted(evs.values(), key=lambda x: (x["d"], x["t"] or ""))
+            fs = [decode(c) for c in dict.fromkeys(c for c, _ in mine)]
+            text_cache[mkey] = message(fs, ordered, all(since is None for _, since in mine)) if ordered else None
+        text = text_cache[mkey]
         if dry and text:
-            log(f"{len(chats)} chat(s):\n{text}\n")
-        for chat in chats:
-            if chat in gone:
+            log(f"chat {chat}:\n{text}\n")
+        if text and not dry:
+            got = tg_send(token, chat, text)
+            if got == "gone":
+                gone.add(chat)
                 continue
-            if text and not dry:
-                got = tg_send(token, chat, text)
-                if got == "gone":
-                    gone.add(chat)
-                    continue
-                if got != "ok":
-                    continue  # tried again tomorrow, with the same shows and the new ones
-                sent += 1
-                time.sleep(0.05)  # Telegram: 30 messages a second at most
-            done.append({"chat_id": chat, "code": code, "upto": until})
+            if got != "ok":
+                continue  # tried again tomorrow, with the same shows and the new ones
+            sent += 1
+            time.sleep(0.05)  # Telegram: 30 messages a second at most
+        done += [{"chat_id": chat, "code": code, "upto": until} for code, _ in mine]
     if not dry:
         _req(url.rstrip("/") + "/done", {"done": done, "gone": sorted(gone)}, key=key)
-    log(f"seguir: {len(subs)} búsquedas seguidas ({len(groups)} mensajes distintos), {sent} mensajes enviados,"
+    log(f"seguir: {len(subs)} búsquedas seguidas, {len(chats)} chats, {len(text_cache)} mensajes distintos, {sent} enviados,"
         f" {len(gone)} chats que ya no están")
     return sent
 
@@ -289,7 +304,7 @@ def setup() -> None:
         subprocess.run(["gh", "secret", "set", name], input=value.encode(), cwd=ROOT, check=True)
     subprocess.run(["gh", "variable", "set", "FOLLOW_URL", "--body", url], cwd=ROOT, check=True)
     _req(f"https://api.telegram.org/bot{token}/setWebhook",
-         {"url": url + "/tg", "secret_token": tg, "allowed_updates": ["message", "my_chat_member"], "drop_pending_updates": True})
+         {"url": url + "/tg", "secret_token": tg, "allowed_updates": ["message", "my_chat_member", "callback_query"], "drop_pending_updates": True})
     _req(f"https://api.telegram.org/bot{token}/setMyCommands", {"commands": [
         {"command": "lista", "description": "Lo que sigues"},
         {"command": "dejar", "description": "Dejar de seguir una búsqueda (/dejar 1)"},

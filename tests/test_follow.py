@@ -52,8 +52,8 @@ def test_each_search_gets_only_its_new_shows_once(con, monkeypatch):
     assert "Avulsed" in by[1] and f"e/{F.eid(F.AVULSED)}" in by[1] and "Granada" in by[1] and "/baja" in by[1]
     assert "Para empezar" in by[4]  # a new follower gets what there is
     assert "A partir de ahora" in by[4] and "A partir de ahora" not in by[1]
-    done = {d["chat_id"]: d["upto"] for d in posted[0]["done"]}
-    assert done == {1: y, 2: y, 4: y} and posted[0]["gone"] == [5]
+    done = {d["chat_id"]: d["upto"] for d in posted[-1]["done"]}
+    assert done == {1: y, 2: y, 4: y} and posted[-1]["gone"] == [5]
 
 
 def test_the_agenda_links_its_search_to_the_bot(site, page):
@@ -167,11 +167,11 @@ def test_python_and_the_worker_write_the_same_message(site):
     for code in (follow.encode(["Granada", "Madrid"]), follow.encode(styles=["metal"]), "t", follow.encode(["Ceuta"])):
         f = follow.decode(code)
         evs = [x for x in ({**w, "g": set(w["g"])} for w in week) if follow.matches(x, f)]
-        mine = follow.message(f, evs, True)
+        mine = follow.message([f], evs, True)
         got = json.loads(subprocess.run(["node", str(ROOT / "tests" / "bot_harness.mjs"), str(site[1]), f"/start {code}"],
                                         capture_output=True, text=True, check=True).stdout)
         assert got["sent"][1]["text"] == mine, code
-    assert "<b>GRANADA</b>" in follow.message(follow.decode(follow.encode(["Granada"])),
+    assert "<b>GRANADA</b>" in follow.message([follow.decode(follow.encode(["Granada"]))],
                                               [{**w, "g": set(w["g"])} for w in week if w["p"] == "Granada"], True)
 
 
@@ -180,7 +180,7 @@ def test_a_long_message_stays_within_telegram_s_limit():
     d = dt.date.today().isoformat()
     evs = [{"k": f"k{i}", "d": d, "t": "21:00", "ti": "Un grupo con un nombre bastante largo + otro más", "v": "Sala de conciertos",
             "c": "Pueblo", "p": p, "g": {"metal", "punk"}, "h": ""} for p in follow.PROV for i in range(15)]
-    m = follow.message(follow.decode("t"), evs, False)
+    m = follow.message([follow.decode("t")], evs, False)
     assert follow._visible(m) < 4096 and "más en otras provincias" in m and "<b>A CORUÑA</b>" in m and "<b>Metal, Punk / Hardcore</b>" in m
 
 
@@ -200,3 +200,53 @@ def test_the_bot_picture_is_the_favicon_to_the_edges():
     for xy in ((2, 2), (637, 2), (2, 637), (637, 637), (320, 20)):  # corners too: no rounded ones in Telegram's circle
         assert all(abs(a - b) < 12 for a, b in zip(im.getpixel(xy), navy)), xy
     assert all(abs(a - b) < 20 for a, b in zip(im.getpixel((200, 200)), (0xff, 0x4a, 0xa5)))
+
+
+def test_two_searches_come_in_one_message_without_repeats(con, monkeypatch):
+    # owner, 2026-12-18: "qué pasa si me suscribo a 2 filtros?… Vale, un solo mensaje"
+    import datetime as dt
+    F.load(con)
+    con.execute("UPDATE events SET born=date('now', '-1 day')")
+    metal, granada = follow.encode(styles=["metal"]), follow.encode(["Granada"])
+    subs = [{"chat_id": 1, "code": metal, "upto": "2000-01-01"}, {"chat_id": 1, "code": granada, "upto": "2000-01-01"},
+            {"chat_id": 2, "code": granada, "upto": "2000-01-01"}, {"chat_id": 3, "code": metal, "upto": "2000-01-01"},
+            {"chat_id": 3, "code": granada, "upto": "2000-01-01"}]
+    msgs, posted, made = [], [], []
+    real = follow.message
+    monkeypatch.setattr(follow, "message", lambda *a: made.append(1) or real(*a))
+    monkeypatch.setenv("FOLLOW_URL", "https://w.test"), monkeypatch.setenv("FOLLOW_KEY", "k"), monkeypatch.setenv("FOLLOW_BOT_TOKEN", "t")
+    monkeypatch.setattr(follow, "_req", lambda url, data=None, key=None, **k: subs if url.endswith("/subs") else posted.append((url, data)))
+    monkeypatch.setattr(follow, "tg_send", lambda tok, chat, text: msgs.append((chat, text)) or "ok")
+    monkeypatch.setattr(follow.time, "sleep", lambda s: None)
+    follow.send(con, log=lambda *a: None)
+    by = dict(msgs)
+    assert sorted(c for c, _ in msgs) == [1, 2, 3]  # one message a chat
+    assert by[1].count(f"e/{F.eid(F.AVULSED)}") == 1  # metal in Granada: in both searches, shown once
+    assert "Metal en toda España</a>" in by[1] and "todos los conciertos en Granada</a>" in by[1]
+    assert by[1] == by[3] and len(made) == 2  # the same searches share one message
+    assert posted[0][0].endswith("/hook")
+    done = [(d["chat_id"], d["code"]) for d in posted[-1][1]["done"]]
+    assert sorted(done) == sorted((s["chat_id"], s["code"]) for s in subs)
+
+
+def test_the_bot_says_a_search_is_added_and_lists_them_with_buttons_to_remove(site):
+    # owner, 2026-12-18: "que si el usuario mete filtros el bot… lo deje claro"; quitar filtros "dentro del propio bot"
+    import shutil
+    import subprocess
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("node")
+    from agenda.config import ROOT
+    gr, metal = follow.encode(["Granada"]), follow.encode(styles=["metal"])
+    got = json.loads(subprocess.run(["node", str(ROOT / "tests" / "bot_harness.mjs"), str(site[1]), f"/start {gr}",
+                                     f"/start {metal}", "/lista", "button:1"], capture_output=True, text=True, check=True).stdout)
+    texts = [m.get("text") for m in got["sent"]]
+    added = texts[2]
+    assert added.startswith("Añadida a tus búsquedas") and "1. todos los conciertos en Granada" in added and "2. Metal en toda España" in added
+    assert "un solo mensaje" in added and texts[3].startswith("<b>Para empezar")
+    lista = got["sent"][4]
+    assert [b["text"] for row in lista["reply_markup"]["inline_keyboard"] for b in row] == ["✕ Quitar 1", "✕ Quitar 2"]
+    assert got["sent"][5]["method"] == "answerCallbackQuery" and got["sent"][5]["text"] == "Quitada"
+    edited = got["sent"][6]
+    assert edited["method"] == "editMessageText" and "Granada" not in edited["text"] and "1. Metal en toda España" in edited["text"]
+    assert [r["code"] for r in got["rows"]] == [metal]

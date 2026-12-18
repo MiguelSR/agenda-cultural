@@ -472,7 +472,12 @@ The Worker logs what Telegram refuses (`[observability]` in wrangler.toml; never
 sometimes came minutes late, just before the owner's next message: reading all of Spain's week (~400 KB) took ~9 of the free
 plan's 10 ms of CPU; a Worker over it is cut, and Telegram delivers that update again later. `build` writes one file per
 province too (`site/seguir-7d/<place in PROVINCES>.json`); the Worker reads only the search's (all of Spain only without
-provinces or with more than 12). The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
+provinces or with more than 12). **Several searches** (owner, same day: "qué pasa si me suscribo a 2 filtros?… Vale, un solo mensaje"): a chat
+gets one message a day with the shows of all its searches, each once, every search linked to the agenda at the top; matching
+is still once per (search, day) and chats following the same searches share the message. Adding another search, the bot says
+so ("Añadida a tus búsquedas. Ahora sigues: …"). /lista shows each search with a "✕ Quitar" button (owner: removing from the
+bot, the web being "mucho follón"); a press edits that message. The Worker sets Telegram's webhook itself (`/hook`, called by
+each morning's send), so new kinds of update need no token typed again. The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
 `config.FOLLOW_BOT` is set. The bot's token goes from `follow setup` straight to Cloudflare's and GitHub's secrets.
 Each message is made once per (search, last day sent) and sent to all its followers; the shows since a day are read once
 (owner, same day: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"). Grafana's product dashboard counts
