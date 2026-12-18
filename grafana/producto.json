@@ -1760,6 +1760,136 @@
      }
     ]
    }
+  },
+  {
+   "id": 18,
+   "type": "row",
+   "title": "Avisos por Telegram",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 94,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 19,
+   "title": "Quién sigue búsquedas en Telegram",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 95,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "tg_users",
+       "text": "Personas suscritas",
+       "type": "number"
+      },
+      {
+       "selector": "tg_searches",
+       "text": "Búsquedas distintas",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Personas: chats que siguen al menos una búsqueda. Búsquedas distintas: cada combinación de provincias, estilos y palabras cuenta una vez, la siga quien la siga. Desde el 18 de diciembre.",
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Personas suscritas"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Búsquedas distintas"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     }
+    ]
+   }
   }
  ]
 }

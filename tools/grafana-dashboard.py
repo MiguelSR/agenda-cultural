@@ -72,6 +72,10 @@ PRODUCT = [
     "La red",
     ("Organizaciones en el directorio", {"directory": "Directorio", "sites_read": "Webs que leemos"}, {"kind": "line"}),
     ("Organizaciones nuevas en el directorio", {"new_directory": "Nuevas"}, {}),
+    "Avisos por Telegram",
+    ("Quién sigue búsquedas en Telegram", {"tg_users": "Personas suscritas", "tg_searches": "Búsquedas distintas"},
+     {"kind": "line", "w": 24, "help": "Personas: chats que siguen al menos una búsqueda. Búsquedas distintas: cada combinación "
+      "de provincias, estilos y palabras cuenta una vez, la siga quien la siga. Desde el 18 de diciembre."}),
 ]
 TECHNICAL = [
     "La actualización de hoy",
@@ -127,6 +131,12 @@ EN = {
     "Conciertos nuevos hoy": "New shows today", "Dato de las": "As of", "Pasos": "Steps", "Estado": "State",
     "Va por": "At", "Lo habitual": "Usual", "Lo habitual es la mediana de los últimos 7 días.":
         "Usual is the median of the last 7 days.",
+    "Avisos por Telegram": "Telegram alerts", "Quién sigue búsquedas en Telegram": "Who follows searches on Telegram",
+    "Personas suscritas": "Subscribers", "Búsquedas distintas": "Distinct searches",
+    "Personas: chats que siguen al menos una búsqueda. Búsquedas distintas: cada combinación de provincias, estilos y "
+    "palabras cuenta una vez, la siga quien la siga. Desde el 18 de diciembre.":
+        "Subscribers: chats following at least one search. Distinct searches: each combination of provinces, styles and "
+        "words counts once, whoever follows it. Since 18 December.",
     "Ahora mismo": "Right now", "Conciertos próximos": "Upcoming shows", "Conciertos": "Shows",
     "Nuevos el último día": "New on the last day", "Nuevos": "New", "En el directorio": "In the directory",
     "Organizaciones": "Organisations", "Conciertos nuevos cada día, por fuente": "New shows each day, by source",

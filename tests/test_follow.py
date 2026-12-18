@@ -76,3 +76,34 @@ def test_no_bot_no_button_and_the_about_page_says_what_is_kept(site, desktop):
     text = desktop.locator("#aboutText").inner_text()
     assert "@agendatestbot" in text and "/baja" in text and "número de tu chat" in text
     assert json.loads((site[1] / "seguir.json").read_text())["p"][:1] == ["A Coruña"]
+
+
+def test_a_search_followed_by_many_is_made_once(con, monkeypatch):
+    # owner, 2026-12-18: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"
+    F.load(con)
+    con.execute("UPDATE events SET born=date('now', '-1 day')")
+    gr, ce = follow.encode(["Granada"]), follow.encode(["Ceuta"])
+    subs = [{"chat_id": i, "code": gr if i % 2 else ce, "upto": "2000-01-01"} for i in range(1000)]
+    made, read, sent = [], [], []
+    real_message, real_shows = follow.message, follow.shows
+    monkeypatch.setattr(follow, "message", lambda *a: made.append(1) or real_message(*a))
+    monkeypatch.setattr(follow, "shows", lambda *a: read.append(1) or real_shows(*a))
+    monkeypatch.setenv("FOLLOW_URL", "https://w.test"), monkeypatch.setenv("FOLLOW_KEY", "k"), monkeypatch.setenv("FOLLOW_BOT_TOKEN", "t")
+    monkeypatch.setattr(follow, "_req", lambda url, data=None, key=None, **k: subs if url.endswith("/subs") else None)
+    monkeypatch.setattr(follow, "tg_send", lambda tok, chat, text: sent.append(text) or "ok")
+    monkeypatch.setattr(follow.time, "sleep", lambda s: None)
+    follow.send(con, log=lambda *a: None)
+    assert len(sent) == 500 and len(set(sent)) == 1  # Granada's 500 followers; Ceuta has nothing
+    assert len(made) == 1 and len(read) == 1
+
+
+def test_the_metrics_count_followers_and_searches(tmp_path, monkeypatch):
+    from agenda import metrics
+    monkeypatch.setattr(metrics, "FILE", tmp_path / "m.db")
+    monkeypatch.setattr(follow, "stats", lambda: {"users": 7, "searches": 3})
+    from tests.conftest import fresh_db
+    con = fresh_db(tmp_path / "a.db")
+    metrics.snapshot(con)
+    with metrics._open() as m:
+        got = dict(m.execute("SELECT name, value FROM daily WHERE name LIKE 'tg_%'").fetchall())
+    assert got == {"tg_users": 7, "tg_searches": 3}

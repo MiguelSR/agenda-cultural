@@ -459,6 +459,10 @@ in `config.PROVINCES`/`STYLES`, so new ones go at the end; the words; never date
 search the shows born (`events.born`) after its last day, up to yesterday (whole days: none twice, none missed); a new follower
 first gets the next 30 days. The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
 `config.FOLLOW_BOT` is set. The bot's token goes from `follow setup` straight to Cloudflare's and GitHub's secrets.
+Each message is made once per (search, last day sent) and sent to all its followers; the shows since a day are read once
+(owner, same day: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"). Grafana's product dashboard counts
+followers and distinct searches (owner): the Worker's public `/stats` (counts only), taken by `metrics.snapshot` on the Mac
+from the address `follow setup` keeps in data/follow.json.
 
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`

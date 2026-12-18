@@ -1,6 +1,7 @@
 // The public Telegram bot of agendaunderground.es (agenda/follow.py says how it all fits).
 // POST /tg     Telegram's webhook (checked by its secret header): /start <code>, /lista, /dejar N, /baja.
 // GET  /subs   every followed search, for the morning's send (GitHub Actions; Bearer FOLLOW_KEY).
+// GET  /stats  how many chats and distinct searches (public: counts only, for Grafana).
 // POST /done   what that send did: {done: [{chat_id, code, upto}], gone: [chat_id]}.
 // Kept per search: the chat's number, the code, the last day sent. Nothing else.
 const SITE = "https://agendaunderground.es/";
@@ -87,6 +88,8 @@ export default {
       else await onMessage(env, u.message);
       return new Response("ok");
     }
+    if (path === "/stats" && req.method === "GET")  // counts only, for the public metrics (agenda/metrics.py)
+      return Response.json(await env.DB.prepare("SELECT COUNT(DISTINCT chat_id) AS users, COUNT(DISTINCT code) AS searches FROM subs").first());
     if (path === "/subs" && req.method === "GET" && authed(req, env))
       return Response.json((await env.DB.prepare("SELECT chat_id, code, upto FROM subs").all()).results);
     if (path === "/done" && req.method === "POST" && authed(req, env)) {

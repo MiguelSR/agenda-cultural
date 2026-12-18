@@ -136,6 +136,11 @@ def snapshot(con, day: str | None = None, est: bool = False) -> None:
     for status, n in con.execute("SELECT status, COUNT(*) FROM accounts GROUP BY 1").fetchall():
         save(f"accounts_{status}", n)
     save("queue", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND priority>=2"))
+    if day == today():  # people following a search on Telegram (follow.py): the Worker's count, today only
+        from . import follow
+        if (tg := follow.stats()):
+            save("tg_users", tg.get("users") or 0)
+            save("tg_searches", tg.get("searches") or 0)
     save("db_mb", round(q("SELECT page_count*page_size FROM pragma_page_count(), pragma_page_size()") / 1e6, 1))
 
 

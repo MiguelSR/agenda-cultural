@@ -168,36 +168,55 @@ def send(con, dry: bool = False, log=print) -> int:
         return 0
     subs = _req(url.rstrip("/") + "/subs", key=key)
     until = (dt.date.today() - dt.timedelta(days=1)).isoformat()  # whole days only: a show born today goes tomorrow
-    cache: dict = {}
-    done, gone, sent = [], set(), 0
+    # Followers of the same search on the same day get the same message: it is made once per (search, last day sent),
+    # not once per follower; the shows since a day are read once per day, whatever the search.
+    groups: dict[tuple, list[int]] = {}
     for s in subs:
-        if s["chat_id"] in gone:
-            continue
-        f = decode(s["code"])
-        if f is None:
-            continue
-        since = s.get("upto")
-        if since is not None and since >= until:
-            continue  # already sent today
-        if since not in cache:
-            cache[since] = shows(con, since, until)
-        evs = [x for x in cache[since] if matches(x, f)]
-        if evs:
-            got = "ok" if dry else tg_send(token, s["chat_id"], message(f, evs, since is None))
-            if dry:
-                log(message(f, evs, since is None) + "\n")
-            if got == "gone":
-                gone.add(s["chat_id"])
+        if decode(s["code"]) is not None and (s.get("upto") is None or s["upto"] < until):
+            groups.setdefault((s["code"], s.get("upto")), []).append(s["chat_id"])
+    since_cache: dict = {}
+    done, gone, sent = [], set(), 0
+    for (code, since), chats in groups.items():
+        f = decode(code)
+        if since not in since_cache:
+            since_cache[since] = shows(con, since, until)
+        evs = [x for x in since_cache[since] if matches(x, f)]
+        text = message(f, evs, since is None) if evs else None
+        if dry and text:
+            log(f"{len(chats)} chat(s):\n{text}\n")
+        for chat in chats:
+            if chat in gone:
                 continue
-            if got != "ok":
-                continue
-            sent += 1
-            time.sleep(0.05)  # Telegram: 30 messages a second at most
-        done.append({"chat_id": s["chat_id"], "code": s["code"], "upto": until})
+            if text and not dry:
+                got = tg_send(token, chat, text)
+                if got == "gone":
+                    gone.add(chat)
+                    continue
+                if got != "ok":
+                    continue  # tried again tomorrow, with the same shows and the new ones
+                sent += 1
+                time.sleep(0.05)  # Telegram: 30 messages a second at most
+            done.append({"chat_id": chat, "code": code, "upto": until})
     if not dry:
         _req(url.rstrip("/") + "/done", {"done": done, "gone": sorted(gone)}, key=key)
-    log(f"seguir: {len(subs)} búsquedas seguidas, {sent} mensajes, {len(gone)} chats que ya no están")
+    log(f"seguir: {len(subs)} búsquedas seguidas ({len(groups)} mensajes distintos), {sent} mensajes enviados,"
+        f" {len(gone)} chats que ya no están")
     return sent
+
+
+# data/follow.json: the Worker's address and the bot's name (both public), written by `setup`; read for the metrics
+def _conf_path():
+    from .config import DATA
+    return DATA / "follow.json"
+
+
+def stats() -> dict | None:
+    """{'users': chats following something, 'searches': distinct searches followed}, from the Worker's public count."""
+    try:
+        url = json.loads(_conf_path().read_text())["url"]
+        return _req(url.rstrip("/") + "/stats", timeout=15)
+    except Exception:
+        return None
 
 
 def site_file() -> dict:
@@ -231,4 +250,5 @@ def setup() -> None:
     _req(f"https://api.telegram.org/bot{token}/setMyDescription", {"description":
         "Los conciertos nuevos de agendaunderground.es que te interesan, una vez al día. Filtra la agenda y pulsa "
         "«Seguir en Telegram». Solo se guarda el número de tu chat y lo que sigues; /baja lo borra todo."})
+    _conf_path().write_text(json.dumps({"url": url, "bot": me["username"]}))
     print(f"Listo: @{me['username']} responde en {url}/tg. Dile a Claude ese nombre para poner el botón en la web.")
