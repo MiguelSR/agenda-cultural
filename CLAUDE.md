@@ -440,6 +440,12 @@ networks; Rubihaus by its website (Alcalá de Henares), which the owner found.
 A corrected province can meet an older entry of the same name: each sync joins them (`merge(exact=True)`; 5 that day).
 `place_by_shows` now counts for a venue only shows at itself (Rainbow, Granada, had gone to Armilla, where it announced one).
 
+**A venue off the scene that hosts the scene** (owner, 2026-12-18: Kraanium at The Time, El Ejido, missing). The Time's Instagram
+was classified fit 0 on 2026-12-07 (tributes, pop, cocktails), so it was never read again nor its posts extracted, though it hosts
+metal shows (Loncha, fit 3). Now a venue whose org hosted a fit ≥ 2 show in the last 180 days or ahead (`db.SCENE_HOST`) is
+refreshed and extracted like the scene's, whatever its own fit: 114 such venues that day (El Sol, La Riviera, La Trinchera,
+Café Berlín…). Not in the directory for that. Hecatombe Records (the promoter, a label, read daily) hadn't posted the date either.
+
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
 drops such sentences on insert and in `build` (89 cleaned), directory notes too.

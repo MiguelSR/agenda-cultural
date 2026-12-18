@@ -49,6 +49,12 @@ CREATE INDEX IF NOT EXISTS events_date ON events(date);
 """
 
 
+# A venue whose own Instagram was judged off-scene (tributes, pop, cocktails) but that hosts scene shows: read and
+# extracted like the scene's (owner, 2026-12-18: Kraanium at The Time, El Ejido, fit 0 for its tribute nights, missed).
+SCENE_HOST = ("(a.kind='venue' AND a.org_id IN (SELECT oe.org_id FROM org_events oe JOIN events e ON e.key=oe.event_key"
+              " WHERE oe.role='venue' AND e.fit>=2 AND e.date>=date('now', '-180 days')))")
+
+
 def connect() -> sqlite3.Connection:
     DATA.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(DB_PATH, timeout=120)  # discovery and extraction may run at the same time

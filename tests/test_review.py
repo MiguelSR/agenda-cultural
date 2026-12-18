@@ -150,3 +150,26 @@ def test_a_title_that_was_the_bill_follows_it():
     assert review._new_title(row("Fest: A + B + Fest", "A", "B", "Fest"), ["A", "B"]) == "Fest: A + B"
     assert review._new_title(row("Mutual Trust", "Mutual Trust"), ["Rumbler", "Lowprofile"]) is None
     assert review._new_title(row("TANO!FEST: ZA! + NÖIA", "TANO!FEST: ZA!", "NÖIA"), ["ZA!", "NÖIA"]) == "TANO!FEST: ZA! + NÖIA"
+
+
+def test_a_venue_judged_off_scene_that_hosts_scene_shows_is_still_read(con, monkeypatch):
+    # owner, 2026-12-18: Kraanium at The Time (El Ejido), a venue at fit 0 for its tribute nights, was missed
+    import time
+    from agenda import __main__ as cli, events, ig, llm
+    con.execute("INSERT INTO orgs(id, name, key, kind) VALUES (77, 'The Time', 'the time', 'venue')")
+    con.execute("INSERT INTO accounts(username, status, kind, fit, country, org_id, last_fetched) VALUES"
+                " ('thetime', 'ok', 'venue', 0, 'ES', 77, 0), ('copas', 'ok', 'venue', 0, 'ES', NULL, 0)")
+    con.execute("INSERT INTO events(key, date, title, venue, fit, sources) VALUES ('2027-05-21|time|loncha', date('now', '+30 days'),"
+                " 'Loncha', 'The Time', 3, '[]')")
+    con.execute("INSERT INTO org_events(org_id, event_key, role) VALUES (77, '2027-05-21|time|loncha', 'venue')")
+    for u in ("thetime", "copas"):
+        con.execute("INSERT INTO posts(shortcode, username, caption, taken_at, extracted) VALUES (?,?,?,?,0)",
+                    (u + "1", u, "KRAANIUM en directo", time.time()))
+    asked = []
+    monkeypatch.setattr(ig, "fetch_many", lambda users, personal: asked.extend(users) or [])
+    cli.refresh(con, 10)
+    assert asked == ["thetime"]
+    seen = []
+    monkeypatch.setattr(llm, "ask", lambda prompt, schema, **k: seen.append(prompt) or {"items": [], "events": [], "needs_poster": []})
+    events.extract_ig(con)
+    assert "thetime1" in seen[0] and "copas1" not in "".join(seen)

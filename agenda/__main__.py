@@ -51,8 +51,9 @@ def refresh(con, max_fetch: int) -> None:
     most overdue, whatever they are, so nobody waits for ever."""
     now = time.time()
     rows = con.execute(
-        "SELECT username, last_fetched, last_post, source, kind, fit FROM accounts WHERE status='ok' AND (source='seed' OR"
-        " (fit>=2 AND country='ES' AND kind IN ('promoter','venue','collective','festival','media')))").fetchall()
+        "SELECT username, last_fetched, last_post, source, kind, fit FROM accounts a WHERE status='ok' AND (source='seed' OR"
+        " (fit>=2 AND country='ES' AND kind IN ('promoter','venue','collective','festival','media')) OR "
+        + db.SCENE_HOST + ")").fetchall()
     due = []
     for r in rows:
         age = now - (r["last_post"] or 0)
