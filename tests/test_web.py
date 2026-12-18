@@ -171,6 +171,24 @@ def test_date_dropdown_is_custom_and_drives_the_select(site, page):
     assert not p.locator("#whenList").is_visible()
 
 
+def test_the_end_date_is_never_before_the_start(site, desktop):
+    # owner, 2026-12-18: an end before the start could be chosen; a start in March opened the end's calendar in this month
+    p = home(desktop, site[0])
+    p.click("#whenBtn")
+    p.click('#whenList li[data-v="custom"]')
+    p.fill("#from", "2027-03-10")
+    p.dispatch_event("#from", "change")
+    assert p.locator("#to").input_value() == "2027-03-10"  # the end's calendar now opens in March
+    assert p.locator("#to").get_attribute("min") == "2027-03-10"
+    p.fill("#to", "2027-03-20")
+    p.dispatch_event("#to", "change")
+    assert p.locator("#from").get_attribute("max") == "2027-03-20"
+    p.fill("#to", "2027-02-01")  # typed by hand, before the start: the start follows
+    p.dispatch_event("#to", "change")
+    assert p.locator("#from").input_value() == "2027-02-01" and p.locator("#to").input_value() == "2027-02-01"
+    assert "desde=2027-02-01" in url(p) and "hasta=2027-02-01" in url(p)
+
+
 def test_styles_dropdown_stays_open_and_names_the_choice(site, page):
     p = home(page, site[0])
     p.click("#styleBtn")

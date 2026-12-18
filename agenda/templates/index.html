@@ -1021,6 +1021,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     $("when").value = custom ? "custom" : st.range;
     $("custom").hidden = !custom;
     $("from").value = st.from; $("to").value = st.to;
+    // the end can't be before the start, and its calendar opens where the start is (owner, 2026-12-18)
+    $("to").min = st.from; $("from").max = st.to;
     drawWhenList();
   }
   // The select stays the source of truth (hidden); this dropdown mirrors it, styled like the styles one.
@@ -1057,8 +1059,10 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     } else { st.range = e.target.value; st.from = st.to = ""; save(); }
     drawWhen(); render();
   };
-  $("from").onchange = (e) => { st.from = e.target.value; render(); };
-  $("to").onchange = (e) => { st.to = e.target.value; render(); };
+  // A start after the end moves the end to it, so the end's calendar opens on the start's month; an end typed before
+  // the start moves the start (owner, 2026-12-18: "puedes seleccionar una fecha de fin anterior al inicio")
+  $("from").onchange = (e) => { st.from = e.target.value; if (st.from && st.to && st.to < st.from) st.to = st.from; drawWhen(); render(); };
+  $("to").onchange = (e) => { st.to = e.target.value; if (st.from && st.to && st.to < st.from) st.from = st.to; drawWhen(); render(); };
   drawWhen();
   let qTimer; $("q").oninput = (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { st.q = norm(e.target.value); render(); }, 150); };
 
