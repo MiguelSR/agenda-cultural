@@ -828,7 +828,7 @@ place, while it runs**: zsh reads a script as it goes.
   shown until then, and a shared link with dates arrives in that mode. Styles are one dropdown button
   ("Todos los estilos", "Metal, Punk", "3 estilos") with a checklist that stays open while choosing.
 - **Chosen dates** (owner, 2026-12-18: an end before the start could be picked; a start in March opened the end's calendar
-  on this month): the end's `min` is the start and the start's `max` the end; a start after the end moves the end to it (so
+  on this month): the end's `min` is the start, and the start has no bound (owner, same day: a `max` kept it before 16 Jan); a start after the end moves the end to it (so
   its calendar opens there), an end typed before the start moves the start.
 - **Nothing on these dates, something later** (owner, 2026-12-18: searching "motril" in the next 30 days said "No hay
   eventos" and Los Barones, 36 days ahead, seemed gone): the empty list says how many match later, with "Ver todas las fechas".

@@ -193,7 +193,7 @@ def test_the_end_date_is_never_before_the_start(site, desktop):
     assert p.locator("#to").get_attribute("min") == "2027-03-10"
     p.fill("#to", "2027-03-20")
     p.dispatch_event("#to", "change")
-    assert p.locator("#from").get_attribute("max") == "2027-03-20"
+    assert p.locator("#from").get_attribute("max") is None  # the start is never bounded by the end (owner)
     p.fill("#to", "2027-02-01")  # typed by hand, before the start: the start follows
     p.dispatch_event("#to", "change")
     assert p.locator("#from").input_value() == "2027-02-01" and p.locator("#to").input_value() == "2027-02-01"
