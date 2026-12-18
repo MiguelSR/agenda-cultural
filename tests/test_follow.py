@@ -128,6 +128,7 @@ def test_the_bot_sends_the_next_7_days_at_once(site):
     assert "Hecho" in texts[0] and "Granada" in texts[0] and "número de este chat" in texts[0]
     assert texts[1].startswith("<b>Para empezar: los próximos 7 días</b>") and got["sent"][1]["parse_mode"] == "HTML"
     assert f"e/{F.eid(F.AVULSED)}" in texts[1] and "?prov=granada" in texts[1]
+    assert "próximos 7 días" in texts[0] and "\n<u>" in texts[1] and texts[1].split("\n<u>")[1][0].isupper()
     assert texts[1].endswith("\n\nA partir de ahora, te mandaré las novedades una vez al día.")
     assert "Ya seguías" in texts[2] and "1. todos los conciertos en Granada" in texts[3]
     assert "Borrado" in texts[4] and got["rows"] == []

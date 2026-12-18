@@ -4,6 +4,9 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+[observability]
+enabled = true  # errors of the bot in the dashboard (no message text: only what fails)
+
 [[d1_databases]]
 binding = "DB"
 database_name = "agenda-seguir"

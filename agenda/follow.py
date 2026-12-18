@@ -138,7 +138,7 @@ def _section(prov: str, items: list[dict], k: int) -> str:
     for x in items[:k]:
         if x["d"] != last:
             d = dt.date.fromisoformat(x["d"])
-            lines.append(f"\n<u>{DAYS[d.weekday()]} {d.day} de {MONTHS[d.month - 1]}</u>")
+            lines.append(f"\n<u>{DAYS[d.weekday()].capitalize()} {d.day} de {MONTHS[d.month - 1]}</u>")  # a line starts
             last = x["d"]
         place = x["v"] or ""
         if x["c"] and norm(x["c"]) != norm(prov) and norm(x["c"]) not in norm(place):

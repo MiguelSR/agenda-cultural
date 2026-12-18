@@ -466,7 +466,9 @@ infernal! separa visual provincias y días, y resalta en negrita el género"); u
 characters (without tags) would be passed, then whole provinces counted at the end. `follow.message` and the Worker's `message`
 are one layout in two languages: a test checks they write the very same text. The button says "Seguir esta búsqueda en Telegram" (owner, same day). The bot's picture is the favicon (owner: "mantén en sync la foto del bot y la A del favicon"):
 `follow.photo_jpg` draws site/favicon.svg at 640 px with its background to the edges (Telegram cuts it round) and
-`.github/workflows/bot-photo.yml` sets it (Bot API `setMyProfilePhoto`) whenever favicon.svg changes. The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
+`.github/workflows/bot-photo.yml` sets it (Bot API `setMyProfilePhoto`) whenever favicon.svg changes. The confirmation says the next 7 days
+come right after and may take a few seconds (owner: the list took a while); days start with a capital (a line starts there).
+The Worker logs what Telegram refuses (`[observability]` in wrangler.toml; never the messages). The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
 `config.FOLLOW_BOT` is set. The bot's token goes from `follow setup` straight to Cloudflare's and GitHub's secrets.
 Each message is made once per (search, last day sent) and sent to all its followers; the shows since a day are read once
 (owner, same day: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"). Grafana's product dashboard counts

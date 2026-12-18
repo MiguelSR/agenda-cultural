@@ -55,7 +55,8 @@ function section(L, prov, items, k) {
   for (const x of items.slice(0, k)) {
     if (x.d !== last) {
       const d = new Date(x.d + "T12:00:00Z");
-      lines.push(`\n<u>${DAYS[d.getUTCDay()]} ${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]}</u>`);
+      const day = DAYS[d.getUTCDay()];
+      lines.push(`\n<u>${day[0].toUpperCase() + day.slice(1)} ${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]}</u>`);
       last = x.d;
     }
     let place = x.v || "";
@@ -103,14 +104,15 @@ async function welcome(f, today) {
     const evs = week.filter((e) => e.d >= today && (!f.p.length || f.p.includes(e.p)) && (!f.s.length || e.g.some((g) => f.s.includes(g)))
       && (!f.q || e.h.includes(" " + f.q)));
     return message(L, f, evs, true);
-  } catch (_) { return null; }
+  } catch (e) { console.log("welcome failed", String(e && e.stack || e)); return null; }
 }
 
 async function say(env, chat, text, html = false) {
-  await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true, ...(html ? { parse_mode: "HTML" } : {}) }),
   });
+  if (!r.ok) console.log("telegram refused", r.status, (await r.text()).slice(0, 300), "length", text.length);
 }
 
 async function onMessage(env, m) {
@@ -126,9 +128,11 @@ async function onMessage(env, m) {
       return say(env, chat, `Ya sigues ${MAX_FOLLOWS} búsquedas, que es el máximo. /lista para ver cuáles y /dejar N para quitar una.`);
     // upto = yesterday: the morning's send starts with what came in today (a show of today may repeat; none is missed)
     await env.DB.prepare("INSERT OR IGNORE INTO subs(chat_id, code, upto) VALUES (?, ?, date('now', '-1 day'))").bind(chat, arg).run();
-    await say(env, chat, `Hecho: cada mañana te mandaré los conciertos nuevos de ${f.label}.\n\n${PRIVACY}`);
+    await say(env, chat, `Hecho: cada mañana te mandaré los conciertos nuevos de ${f.label}.\n\n` +
+      `Para ir empezando, ahora te mando lo que hay en los próximos 7 días; puede tardar unos segundos.\n\n${PRIVACY}`);
     const first = await welcome(f);
     if (first) await say(env, chat, first, true);
+    else console.log("no welcome for", arg);
     return;
   }
   if (cmd === "/lista") {

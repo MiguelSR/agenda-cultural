@@ -8,7 +8,7 @@ globalThis.fetch = async (url, opt) => {
     return { json: async () => JSON.parse(body) };
   }
   sent.push(JSON.parse(opt.body));
-  return { json: async () => ({ ok: true }) };
+  return { ok: true, json: async () => ({ ok: true }), text: async () => "" };
 };
 const stmt = (sql) => ({
   bind: (...a) => ({
