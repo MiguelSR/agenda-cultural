@@ -17,6 +17,7 @@ def tg(tmp_path, monkeypatch):
                     ("QUEUE", d / "para-claude.jsonl")):
         monkeypatch.setattr(telegram, name, f)
     monkeypatch.setenv("AGENDA_TELEGRAM_HERE", "1")  # polled here, as the Mac did until 2026-12-18
+    monkeypatch.setattr(telegram, "CLOUD", False)  # the tests run on GitHub too
     from agenda import gh  # no release on GitHub: only this folder's queue
     monkeypatch.setattr(gh, "assets", lambda r, prefix="": [])
     monkeypatch.setattr(gh, "upload", lambda *a: None)
