@@ -19,7 +19,7 @@ from instaloader.exceptions import (BadResponseException, ConnectionException,
                                     LoginRequiredException, QueryReturnedNotFoundException)
 
 from . import budget, metrics
-from .config import IG_COOLDOWN, IG_JITTER, IG_MIN_GAP, PACE_FILE
+from .config import IG_COOLDOWN, IG_JITTER, IG_MIN_GAP, NO_ANON, PACE_FILE
 
 IG_EPOCH_MS = 1314220021721
 MENTION_RE = re.compile(r"(?<![\w.])@([A-Za-z0-9_](?:[A-Za-z0-9_.]{0,28}[A-Za-z0-9_])?)")
@@ -45,6 +45,15 @@ class Private(Exception):
 class LoginWall(Exception):
     """Instagram answered this request with its login page. Not a private account: public profiles
     get it too when Instagram is wary of anonymous traffic, so retry later."""
+
+
+class Elsewhere(Exception):
+    """Not read here: on GitHub (AGENDA_NO_ANON, owner, 2026-12-18: "no quiero depender de mi ordenador") the
+    anonymous page is never asked, since Instagram sends datacenter IPs to its login page; what the API can't read
+    is left to the Mac's anonymous lane (agenda/home.py). `pro` is False when the API said it is a personal account."""
+    def __init__(self, username: str, pro: bool | None):
+        super().__init__(username)
+        self.pro = pro
 
 
 WALLS_TO_BLOCK = 3      # consecutive login walls are treated as a block (cooldown)
@@ -207,6 +216,9 @@ def fetch_many(users, personal=frozenset()):
                 u, pro = item
                 if halt or stop.is_set():
                     results.put((u, halt or Blocked("detenido")))
+                    continue
+                if NO_ANON:
+                    results.put((u, Elsewhere(u, pro)))
                     continue
                 try:
                     prof = fetch_anon(u)

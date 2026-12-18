@@ -35,6 +35,12 @@ DONE = DIR / "done.jsonl"      # processed ones, with what was done
 NOTES = DIR / "notas.md"       # log of what was passed on to Claude (human-readable)
 QUEUE = DIR / "para-claude.jsonl"  # the same, waiting for the daily Claude Code session (`telegram pending`)
 SITE = "https://agendaunderground.es"
+# Since 2026-12-18 GitHub polls (.github/workflows/telegram.yml, hourly) and processes (the daily run); the messages,
+# and the notes for the Claude Code session on the Mac, travel as small files in the `telegram` release (gh.py):
+# inbox-*.jsonl (waiting for the daily run), queue-*.jsonl (waiting for Claude) and answered-*.json (Claude's answers).
+CLOUD = os.environ.get("GITHUB_ACTIONS") == "true"
+RELEASE = "telegram"
+NOTES_REL = "The owner's Telegram inbox between GitHub's hourly poll, the daily run and the Mac (agenda/telegram.py)."
 ABOUT = SITE + "/#acerca"
 HANDLE = re.compile(r"^[a-z0-9_.]{2,30}$")
 
@@ -131,6 +137,12 @@ def setup() -> None:
                 send(c, "Emparejado. Solo te haré caso a ti. Mándame conciertos, carteles, enlaces, salas o "
                         "@ de Instagram, en texto normal; los leo cada día.")
                 print(f"Emparejado con {m['from'].get('first_name', '')} (id {m['from']['id']}).")
+                from . import gh  # the daily run is on GitHub (owner, 2026-12-18)
+                try:
+                    gh.secret_from_file("TELEGRAM_CONFIG", CONF)
+                    print("Subido también a GitHub (secreto TELEGRAM_CONFIG).")
+                except (RuntimeError, OSError) as e:
+                    print(f"No se pudo subir a GitHub ({e}): ejecuta python -m agenda nube")
                 return
     print("No llegó el código en 10 minutos: vuelve a ejecutar `python -m agenda telegram setup`.")
 
@@ -164,10 +176,31 @@ def _download_photo(c: dict, file_id: str, name: str) -> str | None:
         return None
 
 
+def _on_github() -> bool:
+    """Whether the daily run is on GitHub yet (the repository variable `python -m agenda nube` sets)."""
+    from . import gh
+    try:
+        return gh.run("variable", "get", "DAILY_RUN_ON_GITHUB", "-R", gh.REPO, check=False).strip() == "1"
+    except Exception:  # noqa: BLE001 - no gh, no network: keep polling here
+        return False
+
+
 def poll(log=print) -> int:
-    """New messages → inbox.jsonl. Only the owner's; the rest are dropped. Answers 'recibido'."""
+    """New messages → inbox.jsonl. Only the owner's; the rest are dropped. Answers 'recibido'.
+    On GitHub the inbox then goes to the `telegram` release; on the Mac (launchd's hourly job) nothing is done any
+    more, so that one poller takes every message (AGENDA_TELEGRAM_HERE=1 to poll here anyway)."""
+    if not CLOUD and os.environ.get("AGENDA_TELEGRAM_HERE") != "1" and _on_github():
+        log("  Telegram: lo lee GitHub cada hora (telegram.yml)")
+        return 0
     with _Lock():
-        return _poll(log)
+        n = _poll(log)
+        if CLOUD and INBOX.exists() and INBOX.read_text().strip():
+            from . import gh
+            f = DIR / f"inbox-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
+            INBOX.rename(f)
+            gh.upload(RELEASE, f, NOTES_REL)
+            f.unlink()
+        return n
 
 
 def _poll(log) -> int:
@@ -192,10 +225,12 @@ def _poll(log) -> int:
                 (origin.get("chat") or {}).get("title")
             if origin:
                 item["forwarded_from"] = who or "alguien"
-            if m.get("photo"):
-                item["image"] = _download_photo(c, m["photo"][-1]["file_id"], str(m["message_id"]))
-            elif (m.get("document") or {}).get("mime_type", "").startswith("image/"):
-                item["image"] = _download_photo(c, m["document"]["file_id"], str(m["message_id"]))
+            fid = (m["photo"][-1]["file_id"] if m.get("photo") else m["document"]["file_id"]
+                   if (m.get("document") or {}).get("mime_type", "").startswith("image/") else None)
+            if fid:  # on GitHub the picture is fetched when the daily run reads it (the hourly job keeps no files)
+                item["image_id"] = fid
+                if not CLOUD:
+                    item["image"] = _download_photo(c, fid, str(m["message_id"]))
             if item["text"].strip() == "/start":
                 continue
             DIR.mkdir(parents=True, exist_ok=True)
@@ -385,21 +420,51 @@ def _note(text: str, item: dict | None = None) -> None:
                             "queued": time.time()}, ensure_ascii=False) + "\n")
 
 
+def _queued() -> tuple[list[dict], dict[str, set], set]:
+    """Every queued note (this Mac's file and the release's), which asset each came from, and the ids answered."""
+    import tempfile
+    from . import gh
+    notes = [json.loads(l) for l in QUEUE.read_text().splitlines() if l.strip()] if QUEUE.exists() else []
+    tmp, by_asset, answered = Path(tempfile.mkdtemp()), {}, set()
+    for a in gh.assets(RELEASE):
+        if a.startswith("queue-"):
+            got = [json.loads(l) for l in gh.download(RELEASE, a, tmp).read_text().splitlines() if l.strip()]
+            notes += got
+            by_asset[a] = {n.get("id") or 0 for n in got}
+        elif a.startswith("answered-"):
+            answered.add(json.loads(gh.download(RELEASE, a, tmp).read_text())["id"])
+    return notes, by_asset, answered
+
+
 def pending() -> list[dict]:
     """Notes waiting for Claude (`python -m agenda telegram pending` prints them as JSON)."""
-    if not QUEUE.exists():
-        return []
-    return [json.loads(l) for l in QUEUE.read_text().splitlines() if l.strip()]
+    notes, _, answered = _queued()
+    return [n for n in notes if (n.get("id") or 0) not in answered]
 
 
 def answer(msg_id: int | None, text: str) -> None:
     """Claude's answer to a queued message, as a reply to it on Telegram; the note leaves the queue."""
+    from . import gh
     c = _conf()
     if not c:
         raise SystemExit("Telegram sin configurar")
     send(c, "🤖 " + text.strip(), reply_to=msg_id)
-    rest = [n for n in pending() if n.get("id") != (msg_id or None)]  # --id 0: a note without a message id
-    QUEUE.write_text("".join(json.dumps(n, ensure_ascii=False) + "\n" for n in rest))
+    key = msg_id or 0  # --id 0: a note without a message id
+    if QUEUE.exists():
+        rest = [n for n in QUEUE.read_text().splitlines() if n.strip() and (json.loads(n).get("id") or 0) != key]
+        QUEUE.write_text("".join(n + "\n" for n in rest))
+    f = DIR / f"answered-{key}-{time.strftime('%Y%m%d%H%M%S')}.json"
+    f.write_text(json.dumps({"id": key}))
+    gh.upload(RELEASE, f, NOTES_REL)
+    f.unlink()
+    _, by_asset, answered = _queued()  # a queue file whose notes are all answered goes, with its answers
+    for a, ids in by_asset.items():
+        if ids <= answered:
+            gh.delete(RELEASE, a)
+    left = set().union(*[ids for a, ids in by_asset.items() if not ids <= answered]) if by_asset else set()
+    for a in gh.assets(RELEASE, "answered-"):
+        if int(a.split("-")[1]) not in left:
+            gh.delete(RELEASE, a)
 
 
 def process(con, log=print) -> int:
@@ -413,9 +478,22 @@ def process(con, log=print) -> int:
         poll(log)
     except Exception as e:
         log(f"  ✗ Telegram: {type(e).__name__}")
+    pulled = []
+    if CLOUD:  # what the hourly poll stored in the release
+        import tempfile
+        from . import gh
+        tmp = Path(tempfile.mkdtemp())
+        for a in gh.assets(RELEASE, "inbox-"):
+            DIR.mkdir(parents=True, exist_ok=True)
+            with INBOX.open("a") as f:
+                f.write(gh.download(RELEASE, a, tmp).read_text())
+            pulled.append(a)
     if not INBOX.exists() or not INBOX.read_text().strip():
         return 0
     items = [json.loads(l) for l in INBOX.read_text().splitlines() if l.strip()]
+    for it in items:
+        if it.get("image_id") and not it.get("image"):
+            it["image"] = _download_photo(c, it["image_id"], str(it["id"]))
     data, sources = [], {}
     for it in items:
         pid = str(it["id"])
@@ -479,6 +557,15 @@ def process(con, log=print) -> int:
     with _Lock():  # messages that arrived meanwhile stay for the next run
         rest = INBOX.read_text().splitlines()[len(items):]
         INBOX.write_text("".join(l + "\n" for l in rest))
+    if CLOUD:
+        from . import gh
+        for a in pulled:
+            gh.delete(RELEASE, a)
+        if QUEUE.exists() and QUEUE.read_text().strip():  # notes for the Claude Code session on the Mac
+            f = DIR / f"queue-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
+            QUEUE.rename(f)
+            gh.upload(RELEASE, f, NOTES_REL)
+            f.unlink()
     try:
         for it in items:
             ls = by_post.get(str(it["id"])) or ["Leído, pero no saqué nada de este mensaje."]

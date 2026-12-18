@@ -1,0 +1,169 @@
+"""The Mac's anonymous Instagram lane (owner, 2026-12-18: "no quiero depender de mi ordenador… dejemos por ahora solo
+las de instagram no profesionales").
+
+The daily run is on GitHub (.github/workflows/daily-run.yml), where Meta's API reads professional accounts. Instagram
+sends datacenter IPs to its login page, so personal accounts (accounts.pro=0: CSAs, collectives…) are read here, on the
+owner's connection, as before: one request at a time, ≥90 s apart (ig.fetch_anon). This lane never writes the
+database: it reads a copy of the published one to know whom to ask, and uploads what Instagram answered to the `home`
+release, one small file per batch; the next daily run on GitHub stores it (`ingest`) and deletes those files.
+When the Mac is off, those accounts simply wait.
+"""
+from __future__ import annotations
+
+import dataclasses
+import json
+import sqlite3
+import tarfile
+import tempfile
+import time
+from pathlib import Path
+
+from . import budget, gh, ig
+from .config import DATA
+
+RELEASE = "home"
+DIR = DATA / "home"
+SENT = DIR / "sent.json"      # what this lane already read, and when: the published copy learns it a day later
+BATCH = 10                    # results per uploaded file
+MAX = 150                     # requests a day (≥90 s apart: ~4 h)
+
+
+def _published() -> sqlite3.Connection:
+    """A read-only copy of the database GitHub published last."""
+    tmp = Path(tempfile.mkdtemp())
+    gh.download("data", "state.tar.gz", tmp)
+    with tarfile.open(tmp / "state.tar.gz") as t:
+        t.extract("data/agenda.db", tmp, filter="data")
+    con = sqlite3.connect(f"file:{tmp / 'data/agenda.db'}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def due(con, sent: dict, now: float | None = None) -> list[str]:
+    """Personal accounts to read today: tracked ones that are due (as `refresh` decides for the rest; seeds and the core
+    scene's organisers first), then pending ones in discovery's order."""
+    now = now or time.time()
+    rows = con.execute(
+        "SELECT username, last_fetched, last_post, source, kind, fit FROM accounts a WHERE status='ok' AND pro=0 AND"
+        " (source='seed' OR (fit>=2 AND country='ES' AND kind IN ('promoter','venue','collective','festival','media'))"
+        " OR (a.kind='venue' AND a.org_id IN (SELECT oe.org_id FROM org_events oe JOIN events e ON e.key=oe.event_key"
+        " WHERE oe.role='venue' AND e.fit>=2 AND e.date>=date('now', '-180 days'))))").fetchall()
+    out = []
+    for r in rows:
+        age = now - (r["last_post"] or 0)
+        every = 20 * 3600 if age < 10 * 86400 else 3 * 86400 if age < 45 * 86400 else 7 * 86400
+        last = max(r["last_fetched"] or 0, sent.get(r["username"], 0))
+        if now - last >= every:
+            core, organiser = (r["fit"] or 0) >= 3, r["kind"] in ("promoter", "festival", "collective")
+            turn = 0 if r["source"] == "seed" or (core and organiser) else 1 if core or organiser else 2
+            out.append((turn, last, r["username"]))
+    pending = [r[0] for r in con.execute(
+        "SELECT username FROM accounts WHERE status='pending' AND pro=0 AND (source<>'mention' OR priority>=1 OR"
+        " mentions>=3) ORDER BY CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END,"
+        " COALESCE(priority, 1) DESC, mentions DESC, rowid")]
+    return [u for *_, u in sorted(out)] + [u for u in pending if now - sent.get(u, 0) > 86400]
+
+
+def _result(u: str, got) -> dict | None:
+    if isinstance(got, ig.Profile):
+        got.pro = False
+        return {"u": u, "at": time.time(), "kind": "profile", "p": dataclasses.asdict(got)}
+    if isinstance(got, (ig.NotFound, ig.Private)):
+        return {"u": u, "at": time.time(), "kind": "missing" if isinstance(got, ig.NotFound) else "private",
+                "note": str(got)[:200]}
+    return None  # a login wall, a 5xx: asked again another day
+
+
+def _upload(lines: list[dict]) -> None:
+    DIR.mkdir(parents=True, exist_ok=True)
+    f = DIR / f"anon-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
+    f.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines))
+    try:
+        gh.upload(RELEASE, f, "Personal Instagram accounts read by the owner's Mac (agenda/home.py), waiting for the"
+                  " daily run on GitHub.")
+        f.unlink()
+    except RuntimeError as e:
+        print(f"  ✗ no se pudo subir {f.name} ({e}): se reintenta en la próxima ronda")
+
+
+def fetch(max_fetch: int = MAX, log=print) -> int:
+    """Read today's personal accounts anonymously and upload the answers."""
+    DIR.mkdir(parents=True, exist_ok=True)
+    for f in sorted(DIR.glob("anon-*.jsonl")):  # left by a run that couldn't upload
+        lines = [json.loads(x) for x in f.read_text().splitlines() if x.strip()]
+        f.unlink()
+        _upload(lines)
+    sent = json.loads(SENT.read_text()) if SENT.exists() else {}
+    con = _published()
+    todo = due(con, sent)[:max_fetch]
+    con.close()
+    log(f"cuentas personales: {len(todo)} para leer desde este Mac")
+    batch, n = [], 0
+    for u in todo:
+        try:
+            got = ig.fetch_anon(u)
+        except (ig.Blocked, budget.Exhausted) as e:
+            log(f"  ✗ Instagram pide pausa: {e}")
+            break
+        except Exception as e:  # noqa: BLE001 - one account must not stop the rest
+            got = e
+        sent[u] = time.time()
+        if (r := _result(u, got)) is not None:
+            batch.append(r)
+            n += r["kind"] == "profile"
+            log(f"  ✓ {u}: {len(got.posts)} posts" if r["kind"] == "profile" else f"  · {u}: {r['kind']}")
+        else:
+            log(f"  · {u}: {type(got).__name__}, se reintentará")
+        if len(batch) >= BATCH:
+            _upload(batch)
+            batch = []
+        SENT.write_text(json.dumps({k: v for k, v in sent.items() if time.time() - v < 30 * 86400}))
+    if batch:
+        _upload(batch)
+    log(f"cuentas personales: {n} leídas y subidas")
+    return n
+
+
+def ingest(con, log=print) -> int:
+    """On GitHub, first thing: store what the Mac read, then delete those files from the release."""
+    from . import classify, discover, triage
+    names = gh.assets(RELEASE, "anon-")
+    if not names:
+        log("cuentas personales: nada nuevo del Mac")
+        return 0
+    tmp = Path(tempfile.mkdtemp())
+    for a in names:
+        gh.download(RELEASE, a, tmp)
+    n = 0
+    for a in names:
+        for line in (tmp / a).read_text().splitlines():
+            if line.strip():
+                n += apply(con, json.loads(line))
+    con.commit()
+    classify.classify_pending(con)
+    discover.expand(con)
+    triage.run(con, log=log)
+    for a in names:
+        gh.delete(RELEASE, a)
+    log(f"cuentas personales: {n} perfiles del Mac guardados ({len(names)} ficheros)")
+    return n
+
+
+def apply(con, r: dict) -> int:
+    """One answer from the Mac's lane; older than what we already have, it is skipped."""
+    from .discover import store_profile
+    row = con.execute("SELECT last_fetched FROM accounts WHERE username=?", (r["u"],)).fetchone()
+    if not row or (row[0] or 0) >= r["at"]:
+        return 0
+    if r["kind"] == "profile":
+        p = dict(r["p"])
+        prof = ig.Profile(**p)
+        store_profile(con, prof)
+        con.execute("UPDATE accounts SET last_fetched=? WHERE username=?", (r["at"], r["u"]))
+        return 1
+    status = "missing" if r["kind"] == "missing" else "private"
+    if con.execute("SELECT status FROM accounts WHERE username=?", (r["u"],)).fetchone()[0] != "pending":
+        return 0  # a tracked account isn't given up on one answer (as `refresh`)
+    con.execute("UPDATE accounts SET status=?, last_fetched=?, note=COALESCE(?, note) WHERE username=?",
+                (status, r["at"], r.get("note") if status == "missing" else None, r["u"]))
+    return 0

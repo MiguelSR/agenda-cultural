@@ -239,12 +239,12 @@ part, except counting followers for Grafana (the Worker's public `/stats`). Once
 
 ### Backups
 
-`backup.sh` (run before each daily run) keeps a dated copy in `data/backups/` and in the `backups`
+`backup.sh` (run before each daily run, on GitHub) keeps a dated copy in the `backups`
 release on GitHub, 14 days each. `publish.sh` refuses to upload a database that fails `check` against
 the published one (`AGENDA_FORCE_PUBLISH=1` to override). To restore:
 
 ```bash
-gunzip -c data/backups/agenda-YYYY-MM-DD.db.gz > data/agenda.db && ./publish.sh
+gh release download backups -p agenda-YYYY-MM-DD.db.gz && gunzip -c agenda-YYYY-MM-DD.db.gz > data/agenda.db && AGENDA_FORCE_PUBLISH=1 ./publish.sh
 ```
 
 ### Posters
@@ -269,11 +269,20 @@ first paint). A code push deploys only if they pass.
 
 ## Scheduling and hosting
 
-Instagram refuses datacenter IPs, so the daily run happens on a Mac (`run-daily.sh`, started by
-the launchd job in `launchd/`). When it finishes, `publish.sh` uploads the database to the `data`
-release of this repository and triggers the `daily` GitHub Actions workflow, which restores it,
-refreshes conciertos.club, builds the site and deploys it to GitHub Pages. The workflow also runs on
-its own schedule, so the site stays current when the Mac is off. No Claude credentials live in GitHub.
+The daily run happens on GitHub Actions (`.github/workflows/daily-run.yml`, 05:30 in Madrid, two jobs: GitHub
+gives a job 6 hours). It restores the database from the `data` release, reads every source (Instagram through
+Meta's API, websites, listings, union25, radar, conciertos.club), runs Claude with the owner's subscription
+(`CLAUDE_CODE_OAUTH_TOKEN`), and `publish.sh` uploads the database and posters and triggers `daily.yml`, which
+builds the site and deploys it to GitHub Pages. `telegram.yml` polls the private inbox bot every hour.
+
+Instagram sends datacenter IPs to its login page, so personal Instagram accounts (which the API can't read) are
+read by the owner's Mac (`run-daily.sh`, launchd job in `launchd/`; `agenda home fetch`): anonymously, paced, and
+uploaded to the `home` release for the next run on GitHub. The Mac never writes the published database. To change
+data by hand on the Mac: `./pull.sh`, change it, `./publish.sh` (which refuses while the daily run is going or when
+the published copy changed since the pull).
+
+Secrets (set once by the owner on the Mac with `python -m agenda nube`): `CLAUDE_CODE_OAUTH_TOKEN` (from
+`claude setup-token`), `IGAPI_CONFIG` and `TELEGRAM_CONFIG` (from data/igapi and data/telegram).
 
 ## Layout
 

@@ -74,6 +74,7 @@ def next_pending(con, min_priority: int = 1):
     row = con.execute(
         "UPDATE accounts SET claimed=? WHERE username=("
         " SELECT username FROM accounts WHERE status='pending' AND (claimed IS NULL OR claimed<?)"
+        + (" AND pro IS NOT 0" if ig.NO_ANON else "") +  # personal ones: the Mac's lane (home.py)
         " AND (source<>'mention' OR priority>=? OR mentions>=3)"
         " ORDER BY CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END, COALESCE(priority, 1) DESC,"
         " (SELECT COUNT(*) FROM edges e JOIN accounts b ON b.username=e.src WHERE e.dst=accounts.username"
@@ -86,11 +87,12 @@ def next_pending(con, min_priority: int = 1):
 
 def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
     """Fetch up to max_fetch pending accounts (paced), classifying and expanding as it goes."""
-    stats = {"fetched": 0, "missing": 0, "private": 0, "walls": 0, "new": 0, "blocked": False}
+    stats = {"fetched": 0, "missing": 0, "private": 0, "walls": 0, "new": 0, "blocked": False, "elsewhere": 0}
     expand(con)
     triage.run(con, log=log)
     personal = {r[0] for r in con.execute("SELECT username FROM accounts WHERE pro=0")}
-    while stats["fetched"] < max_fetch and not stats["blocked"]:
+    # personal accounts found on GitHub don't count as read: at most as many again are tried
+    while stats["fetched"] < max_fetch and stats["elsewhere"] < max_fetch and not stats["blocked"]:
         # a batch of 12, read by both lanes at once (ig.fetch_many), then classified and expanded
         metrics.progress(stats["fetched"], max_fetch)
         batch = []
@@ -112,6 +114,10 @@ def run(con, max_fetch: int = 50, min_priority: int = 1, log=print) -> dict:
                 con.execute("UPDATE accounts SET status='private', last_fetched=? WHERE username=?", (time.time(), u))
                 stats["private"] += 1
                 log(f"  · {u}: privada")
+            elif isinstance(got, ig.Elsewhere):  # personal: stays pending for the Mac's lane (home.py)
+                if got.pro is False:
+                    con.execute("UPDATE accounts SET pro=0 WHERE username=?", (u,))
+                stats["elsewhere"] += 1
             elif isinstance(got, ig.Unreachable):  # stays pending and claimed (2 h): asked again later
                 log(f"  · {u}: Instagram no respondió, se reintentará")
             elif isinstance(got, ig.LoginWall):

@@ -6,7 +6,7 @@ import json
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, dupes, events, guide, ig, igapi, listings, metrics, orgs, posters, review, site, styles, telegram, tickets, union25, venues
+from . import budget, cc, classify, db, discover, dupes, events, guide, home, ig, igapi, listings, metrics, orgs, posters, review, site, styles, telegram, tickets, union25, venues
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -55,7 +55,10 @@ def refresh(con, max_fetch: int) -> None:
         " (fit>=2 AND country='ES' AND kind IN ('promoter','venue','collective','festival','media')) OR "
         + db.SCENE_HOST + ")").fetchall()
     due = []
+    personal = {r[0] for r in con.execute("SELECT username FROM accounts WHERE pro=0")}
     for r in rows:
+        if ig.NO_ANON and r["username"] in personal:  # the Mac's anonymous lane reads them (home.py)
+            continue
         age = now - (r["last_post"] or 0)
         every = 20 * 3600 if age < 10 * 86400 else 3 * 86400 if age < 45 * 86400 else 7 * 86400
         overdue = now - (r["last_fetched"] or 0) - every
@@ -74,8 +77,7 @@ def refresh(con, max_fetch: int) -> None:
     con.execute("DELETE FROM poster_refetch")
     print(f"cuentas seguidas: {len(rows)}; toca revisar {len(due)} ({len(want)} por carteles caducados);"
           f" se revisan {min(len(due), max_fetch)}")
-    personal = {r[0] for r in con.execute("SELECT username FROM accounts WHERE pro=0")}
-    blocked = False
+    blocked, elsewhere = False, 0
     for i, (u, got) in enumerate(ig.fetch_many([u for _, u in due[:max_fetch]], personal)):
         metrics.progress(i, min(len(due), max_fetch))
         if isinstance(got, ig.Profile):
@@ -87,12 +89,19 @@ def refresh(con, max_fetch: int) -> None:
             print(f"  · {u}: privada")
         elif isinstance(got, (ig.LoginWall, ig.Unreachable)):
             print(f"  · {u}: Instagram no la sirvió ahora, se reintentará")
+        elif isinstance(got, ig.Elsewhere):  # personal: the Mac's lane reads it from now on
+            if got.pro is False:
+                con.execute("UPDATE accounts SET pro=0 WHERE username=?", (u,))
+                con.commit()
+            elsewhere += 1
         elif isinstance(got, (ig.Blocked, budget.Exhausted)):
             if not blocked:  # the anonymous lane stops; the API lane goes on
                 print(f"  ✗ Instagram pide pausa: {got}")
             blocked = True
         else:
             print(f"  ✗ {u}: {type(got).__name__}: {got}")
+    if elsewhere:
+        print(f"  {elsewhere} cuentas personales quedan para el Mac (home.py)")
 
 
 def status(con) -> None:
@@ -166,6 +175,11 @@ def main(argv=None) -> None:
     r = sub.add_parser("refresh"); r.add_argument("--max", type=int, default=150)
     dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
     dl.add_argument("--discover", type=int, default=150)
+    # GitHub gives a job 6 h and the run takes 6-8: two jobs, the second from the "extracción" step on
+    dl.add_argument("--part", type=int, choices=[1, 2], help="solo la primera o la segunda mitad de los pasos")
+    sub.add_parser("nube", help="sube a GitHub los secretos del proceso diario (lo ejecuta el dueño)")
+    hm = sub.add_parser("home", help="el carril sin cuenta de Instagram en el Mac (cuentas personales)")
+    hm.add_argument("action", choices=["fetch", "ingest"]); hm.add_argument("--max", type=int, default=150)
     sub.add_parser("status")
     mt = sub.add_parser("metrics", help="las cifras de cada día, para Grafana")
     mt.add_argument("action", nargs="?", choices=["publish"])
@@ -187,6 +201,13 @@ def main(argv=None) -> None:
     if a.cmd == "live":  # before connecting: it never writes to the database the daily run is using
         from . import live
         print(live.once()) if a.pid is None else live.follow(a.pid)
+        return
+    if a.cmd == "nube":
+        from . import gh
+        gh.cloud_setup()
+        return
+    if a.cmd == "home" and a.action == "fetch":  # the Mac's lane never opens the database (home.py)
+        home.fetch(a.max)
         return
     con = db.connect()
     if a.cmd == "seed":
@@ -260,6 +281,7 @@ def main(argv=None) -> None:
         print(time.strftime("== %Y-%m-%d %H:%M"))
         steps = [("avisos de Telegram", lambda: telegram.process(con)),  # the owner's additions first
                  ("conciertos.club", lambda: cc.update(con)), ("radar", lambda: events.update_radar(con)),
+                 ("cuentas personales", lambda: home.ingest(con)),  # what the Mac read (home.py)
                  ("instagram", lambda: refresh(con, a.max)),
                  ("descubrimiento", lambda: print(discover.run(con, a.discover, 2))),
                  ("extracción", lambda: events.extract_ig(con)),
@@ -279,6 +301,8 @@ def main(argv=None) -> None:
                  ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
                  ("organizaciones sin actividad", lambda: orgs.monthly_stale(con)),
                  ("web", lambda: (orgs.sync(con), explored(con), site.build(con)))]  # apart: a spent budget must not stop it
+        cut = [n for n, _ in steps].index("extracción")
+        steps = steps[:cut] if a.part == 1 else steps[cut:] if a.part == 2 else steps
         for name, fn in steps:  # one failing source (or a spent daily budget) must not stop the rest
             print(f"-- {name}")
             t0, day = time.time(), metrics.today()
@@ -291,6 +315,8 @@ def main(argv=None) -> None:
                 print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
                 metrics.count("step_errors")
             metrics.step(name, (time.time() - t0) / 60, day)
+    elif a.cmd == "home":
+        home.ingest(con)
     elif a.cmd == "styles":
         styles.fill(con)
     elif a.cmd == "metrics":

@@ -1,0 +1,118 @@
+name: daily-run
+# The daily run (owner, 2026-12-18: "no quiero depender de mi ordenador"): every source, Claude, the review, the
+# posters, the backup and the publish, here instead of on the Mac. Instagram: Meta's API reads professional accounts
+# from any IP; the anonymous page sends GitHub's IPs to its login page, so personal accounts are read by the Mac
+# (agenda/home.py, run-daily.sh) and stored by this run's first part ("cuentas personales").
+# GitHub gives a job 6 h and the run takes 6-8: two jobs, the database passed between them as an artifact.
+# Claude runs with the owner's subscription (CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`), as on the Mac.
+on:
+  schedule:
+    - cron: "30 4 * * *"   # 05:30 in Madrid in winter, 06:30 in summer
+  workflow_dispatch:
+
+permissions:
+  contents: write          # releases (data, posters, backups, home, telegram) and the metrics and live branches
+  actions: write           # dispatches daily.yml, the deploy
+
+concurrency:
+  group: writer            # one writer of the database at a time
+  cancel-in-progress: false
+
+env:
+  TZ: Europe/Madrid
+  AGENDA_NO_ANON: "1"
+  PYTHONUNBUFFERED: "1"
+  GH_TOKEN: ${{ github.token }}
+  CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+  PY: python
+
+jobs:
+  part1:
+    # until the owner has run `python -m agenda nube`, the Mac does the whole run (run-daily-mac.sh)
+    if: ${{ vars.DAILY_RUN_ON_GITHUB == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Secrets as the files the code reads
+        env:
+          IGAPI_CONFIG: ${{ secrets.IGAPI_CONFIG }}
+          TELEGRAM_CONFIG: ${{ secrets.TELEGRAM_CONFIG }}
+        run: |
+          mkdir -p data/igapi data/telegram logs
+          umask 077
+          [ -n "$IGAPI_CONFIG" ] && printf '%s' "$IGAPI_CONFIG" > data/igapi/config.json
+          [ -n "$TELEGRAM_CONFIG" ] && printf '%s' "$TELEGRAM_CONFIG" > data/telegram/config.json
+          true
+      - name: Restore the published state
+        run: |
+          gh release download data -p state.tar.gz -D /tmp
+          tar xzf /tmp/state.tar.gz
+          ls -la data
+      - name: Restore our copies of the posters
+        run: |
+          mkdir -p data/posters
+          if gh release download posters -p '*.tar' -D /tmp/posters 2>/dev/null; then
+            for t in /tmp/posters/*.tar; do tar xf "$t" -C data/posters; done
+          fi
+          ls data/posters | wc -l
+      - name: Backup
+        run: ./backup.sh
+      - name: Daily run, first part
+        run: |
+          LOG="logs/daily-$(date +%F).log"
+          echo "== $(date '+%F %T')" >> "$LOG"
+          python -m agenda live --pid $$ >/dev/null 2>&1 &
+          python -m agenda daily --part 1 2>&1 | tee -a "$LOG"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: state
+          retention-days: 1
+          include-hidden-files: true
+          path: |
+            data/
+            !data/img/
+            !data/igapi/config.json
+            !data/telegram/config.json
+            logs/
+
+  part2:
+    needs: part1
+    if: ${{ !cancelled() && needs.part1.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: npm install -g @anthropic-ai/claude-code
+      - uses: actions/download-artifact@v4
+        with: { name: state }
+      - name: Secrets as the files the code reads
+        env:
+          IGAPI_CONFIG: ${{ secrets.IGAPI_CONFIG }}
+          TELEGRAM_CONFIG: ${{ secrets.TELEGRAM_CONFIG }}
+        run: |
+          mkdir -p data/igapi data/telegram logs
+          umask 077
+          [ -n "$IGAPI_CONFIG" ] && printf '%s' "$IGAPI_CONFIG" > data/igapi/config.json
+          [ -n "$TELEGRAM_CONFIG" ] && printf '%s' "$TELEGRAM_CONFIG" > data/telegram/config.json
+          true
+      - name: Daily run, second part
+        run: |
+          LOG="logs/daily-$(date +%F).log"
+          [ -f "$LOG" ] || LOG=$(ls -t logs/daily-*.log | head -1)
+          python -m agenda live --pid $$ >/dev/null 2>&1 &
+          python -m agenda daily --part 2 2>&1 | tee -a "$LOG"
+          echo "Terminado" >> "$LOG"
+      - name: Publish
+        run: |
+          LOG=$(ls -t logs/daily-*.log | head -1)
+          AGENDA_CLOUD=1 ./publish.sh 2>&1 | tee -a "$LOG"
+          python -m agenda live >/dev/null 2>&1 || true

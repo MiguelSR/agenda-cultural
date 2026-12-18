@@ -147,7 +147,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **Pacing is shared on disk** (`data/ig_pace.json` + lock): ≥90 s (+0–30 s jitter) between requests;
   on 401/429/"wait" a 1 h cooldown that doubles per consecutive block. Never burst, never bypass —
   the owner's IP (and browser) got blocked for hours by iTunes in Metal Atlas.
-- Must run on the owner's Mac, not GitHub Actions: Instagram blocks datacenter IPs.
+- Anonymous requests must come from the owner's Mac, not a server: Instagram sends datacenter IPs to its login page
+  (GitHub 2026-11-27; a Cloudflare Worker, Madrid, 2026-12-18, with a browser's user agent: 302 to the login). Getting
+  past that (residential proxies, rotating IPs, disguised headers) is evading Instagram's block: not done.
 - **Professional or personal?** (owner, 2026-12-12, weighing Meta's official API, whose Business Discovery reads
   only professional accounts, against losing personal ones like CSAs and collectives): anonymous page data has no
   "is_business"/category field (checked on @salatren). A linked Facebook page (`linked_fb_info`) is only possible on
@@ -714,7 +716,25 @@ place, while it runs**: zsh reads a script as it goes.
   custom domain is set in the repo's Pages settings (API `cname`; no CNAME file: the site is deployed by
   the workflow). DNS at the owner's registrar: the four GitHub Pages A/AAAA records on the apex, `www`
   CNAME to `miguelsr.github.io`. `pages.SITE_URL` and the template's canonical/og URLs use it.
-- **Instagram refuses GitHub's runners** (probe 2026-11-27: anonymous profile page → login required).
+- **The daily run is on GitHub** (owner, 2026-12-18: "no quiero depender de mi ordenador… dejemos por ahora solo
+  las de instagram no profesionales"). `daily-run.yml`: 05:30 in Madrid, two jobs (GitHub gives a job 6 h, the run
+  takes 6-8; `daily --part 1|2`, cut at "extracción", the database and the log passed as an artifact), concurrency
+  group `writer`. Claude runs with the owner's subscription (`CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`,
+  the official way for GitHub Actions; the owner had refused it on 2026-11-30 when there was no hurry). Meta's API
+  token and the inbox bot's config are secrets too (`IGAPI_CONFIG`, `TELEGRAM_CONFIG`), written as the files the
+  code reads; the owner uploads all three with `python -m agenda nube` (`igapi setup` and `telegram setup` upload
+  theirs again), never seen by Claude. On GitHub `AGENDA_NO_ANON=1`: the anonymous page is never asked; what the
+  API can't read is `ig.Elsewhere`, recorded as `pro=0`. **The Mac's lane** (`home.py`, `run-daily.sh` by launchd):
+  reads a copy of the published database, asks the anonymous page for personal accounts due (as `refresh`) and
+  personal pending ones (discovery), ≤150 a day, and uploads the answers as small files to the `home` release; the
+  next run on GitHub stores them first ("cuentas personales") and deletes them. The Mac writes no database; when
+  it's off, those accounts wait. **The inbox bot** is polled hourly by `telegram.yml`; messages, notes for Claude
+  (queue-*) and Claude's answers (answered-*) travel as files of the `telegram` release; the Mac's launchd poll
+  does nothing now. **Changing data by hand** (a session, the `telegram-claude` task): `./pull.sh`, change,
+  `./publish.sh`, which refuses while daily-run is in progress or when the published copy changed since the pull.
+  The state release now carries metrics.db, llm_usage.jsonl and a broken API token's mark (`igapi.BROKEN`, keyed by
+  the token's fingerprint, so a new secret works at once) besides the database.
+- Before 2026-12-18 (history): **Instagram refuses GitHub's runners** (probe 2026-11-27: anonymous profile page → login required).
   So the Mac does Instagram + Claude + radar + conciertos.club (`run-daily.sh`, launchd plist in
   `launchd/`), then `publish.sh` uploads `data/agenda.db` to the `data` release and triggers
   `daily.yml`. Consequence: Claude runs with the owner's local session; **no Claude token in GitHub**
@@ -741,7 +761,7 @@ place, while it runs**: zsh reads a script as it goes.
   orgs or accounts (20% of upcoming events); else it uploads nothing. `AGENDA_FORCE_PUBLISH=1` for a
   deliberate cut. Restore: gunzip a copy over `data/agenda.db`, then `./publish.sh`. No Time Machine
   on this Mac.
-- Moving the non-Instagram sources (webs, radar, network) to GitHub was considered (2026-11-30): it
+- (Superseded 2026-12-18, see above.) Moving the non-Instagram sources (webs, radar, network) to GitHub was considered (2026-11-30): it
   needs a subscription token (`claude setup-token`) as a repo secret and two writers of the DB. The
   owner chose to keep it as is: the Mac runs everything, GitHub only refreshes conciertos.club.
 - The owner approved creating the public repo (2026-11-27). The launchd job is installed by the owner.

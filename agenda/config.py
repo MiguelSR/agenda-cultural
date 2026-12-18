@@ -26,6 +26,11 @@ IG_COOLDOWN = 60 * 60
 CC_DELAY = 5.0  # seconds between conciertos.club requests
 
 
+# On GitHub's runners the anonymous Instagram page is never asked (its datacenter IPs get the login page): the API
+# reads professional accounts there, and the Mac reads the personal ones (agenda/home.py). Owner, 2026-12-18.
+NO_ANON = os.environ.get("AGENDA_NO_ANON") == "1"
+
+
 def claude_bin() -> str:
     """The Claude Code CLI: $CLAUDE_BIN, the PATH, or the newest VS Code extension binary."""
     if os.environ.get("CLAUDE_BIN"):

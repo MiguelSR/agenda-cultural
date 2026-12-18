@@ -57,21 +57,34 @@ def _conf() -> dict | None:
 BROKEN = DIR / "broken.json"   # the token stopped working (Facebook error 190): off until `igapi setup`
 
 
+def _tag(c: dict | None) -> str:
+    """A token's fingerprint (never the token): broken.json names the one that broke, so a new one works at once,
+    also on GitHub, where the config comes from a secret and broken.json from the published state."""
+    import hashlib
+    return hashlib.sha256((c or {}).get("token", "").encode()).hexdigest()[:12]
+
+
 def configured() -> bool:
     c = _conf()
-    return bool(c and c.get("token") and c.get("ig_user")) and not BROKEN.exists()
+    if not (c and c.get("token") and c.get("ig_user")):
+        return False
+    try:
+        return json.loads(BROKEN.read_text()).get("tag") not in (None, _tag(c))
+    except (OSError, ValueError):
+        return True
 
 
 def _broken(msg: str) -> None:
     """Facebook invalidated the token (a security check on the account, a password change): stop using the API
     for every account after this one and tell the owner once (2026-12-12: a checkpoint, then 'session invalidated')."""
-    if BROKEN.exists():
+    if not configured():
         return
-    BROKEN.write_text(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M"), "error": msg[:300]}))
+    BROKEN.write_text(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M"), "error": msg[:300], "tag": _tag(_conf())}))
     from . import telegram
     telegram.notify("⚠️ La API de Instagram ha dejado de funcionar: Facebook invalidó el token "
                     f"({msg[:160]}). Seguimos con el modo anónimo. Entra en facebook.com con la cuenta de "
-                    "Agenda Underground, resuelve lo que pida y vuelve a ejecutar: python -m agenda igapi setup")
+                    "Agenda Underground, resuelve lo que pida y vuelve a ejecutar en el Mac: python -m agenda igapi setup"
+                    " (también lo sube a GitHub)")
 
 
 def _get(path: str, token: str, version: str = VERSION, **params) -> dict:
@@ -247,6 +260,12 @@ def setup() -> None:
         try:
             p = fetch("salatren")
             print(f"✓ Funciona con el token {label}: {p.full_name}, {p.followers} seguidores, {len(p.posts)} publicaciones.")
+            from . import gh  # the daily run is on GitHub (owner, 2026-12-18)
+            try:
+                gh.secret_from_file("IGAPI_CONFIG", CONF)
+                print("✓ Subido también a GitHub (secreto IGAPI_CONFIG).")
+            except (RuntimeError, OSError) as e:
+                print(f"✗ No se pudo subir a GitHub ({e}): ejecuta python -m agenda nube")
             return
         except (NotPro, Unavailable) as e:
             errors.append(f"token {label}: {e}")

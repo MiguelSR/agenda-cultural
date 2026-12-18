@@ -16,6 +16,11 @@ def tg(tmp_path, monkeypatch):
                     ("DONE", d / "done.jsonl"), ("NOTES", d / "notas.md"),
                     ("QUEUE", d / "para-claude.jsonl")):
         monkeypatch.setattr(telegram, name, f)
+    monkeypatch.setenv("AGENDA_TELEGRAM_HERE", "1")  # polled here, as the Mac did until 2026-12-18
+    from agenda import gh  # no release on GitHub: only this folder's queue
+    monkeypatch.setattr(gh, "assets", lambda r, prefix="": [])
+    monkeypatch.setattr(gh, "upload", lambda *a: None)
+    monkeypatch.setattr(gh, "delete", lambda *a: None)
     telegram._save_conf({"token": "T", "owner": OWNER, "chat": CHAT, "offset": 0})
     sent, updates = [], []
 

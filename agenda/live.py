@@ -25,13 +25,13 @@ EVERY = 300  # GitHub keeps serving the old file for 5 minutes anyway
 USUAL_DAYS = 7
 # the daily run's steps, in order (a test checks it against __main__), and publish.sh's two
 STEPS = {"avisos de Telegram": "Telegram tips", "conciertos.club": "conciertos.club", "radar": "Radar",
-         "instagram": "Instagram", "descubrimiento": "Discovery", "extracción": "Extraction", "red": "Network",
+         "cuentas personales": "Personal accounts (Mac)", "instagram": "Instagram", "descubrimiento": "Discovery", "extracción": "Extraction", "red": "Network",
          "webs": "Websites", "imágenes de webs": "Website images", "entradas": "Tickets",
          "agendas de prensa": "Press listings", "union25": "union25", "guía del rock": "Guía del Rock",
          "estilos": "Styles", "duplicados": "Duplicates", "revisión": "Review", "carteles": "Posters",
          "clasificación": "Classification", "organizaciones sin actividad": "Quiet organisations",
          "web": "Building the site", "publicar": "Publishing", "despliegue": "Deploy on GitHub"}
-SHOWN = {"avisos de Telegram": "Avisos de Telegram", "web": "Generar la web", "despliegue": "Despliegue en GitHub"}
+SHOWN = {"avisos de Telegram": "Avisos de Telegram", "cuentas personales": "Cuentas personales (del Mac)", "web": "Generar la web", "despliegue": "Despliegue en GitHub"}
 STATE_EN = {"hecho": "done", "en marcha": "running", "pendiente": "waiting", "falló": "failed", "a medias": "cut short"}
 
 

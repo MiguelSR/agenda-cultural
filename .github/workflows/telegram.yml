@@ -1,0 +1,36 @@
+name: telegram
+# The owner's private inbox bot (agenda/telegram.py), polled every hour (Telegram keeps messages 24 h): the owner's
+# messages go to the `telegram` release, with a "recibido", for the daily run (daily-run.yml) to read. No Claude,
+# no database. Until 2026-12-18 the Mac did this (launchd); the owner: "no quiero depender de mi ordenador".
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write          # the `telegram` release
+
+concurrency:
+  group: telegram
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    if: ${{ vars.DAILY_RUN_ON_GITHUB == '1' }}   # until then the Mac polls (launchd)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Europe/Madrid
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Poll
+        env:
+          TELEGRAM_CONFIG: ${{ secrets.TELEGRAM_CONFIG }}
+        run: |
+          [ -n "$TELEGRAM_CONFIG" ] || { echo "sin TELEGRAM_CONFIG"; exit 0; }
+          mkdir -p data/telegram && (umask 077; printf '%s' "$TELEGRAM_CONFIG" > data/telegram/config.json)
+          python -m agenda telegram poll
