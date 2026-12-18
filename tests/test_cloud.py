@@ -125,3 +125,21 @@ def test_the_daily_run_splits_in_two_at_extraction(monkeypatch, con):
     monkeypatch.setattr(cli.metrics, "step", lambda *a: None)
     cli.main(["daily", "--part", "1"])
     assert ran == ["process", "update", "update_radar", "ingest", "refresh", "run"]
+
+
+def test_the_mac_lane_figures_reach_the_metrics(con, releases, monkeypatch):
+    # owner, 2026-12-18: "mete también en grafana lo de local, quiero seguir monitorizándolo"
+    from agenda import metrics
+    import agenda.classify, agenda.triage
+    monkeypatch.setattr(agenda.classify, "classify_pending", lambda con: 0)
+    monkeypatch.setattr(agenda.triage, "run", lambda con, log=print: 0)
+    releases["home"] = {
+        "stats-1.json": json.dumps({"day": "2026-12-19", "home_due": 85, "ig_anon": 60, "ig_walls": 1, "home_read": 58,
+                                    "home_blocked": 0, "home_minutes": 100}),
+        "stats-2.json": json.dumps({"day": "2026-12-19", "home_due": 27, "ig_anon": 25, "ig_walls": 0, "home_read": 25,
+                                    "home_blocked": 1, "home_minutes": 40})}
+    home.ingest(con, log=lambda *a: None)
+    with metrics._open() as m:
+        got = dict(m.execute("SELECT name, value FROM daily WHERE day='2026-12-19'").fetchall())
+    assert got == {"home_due": 112, "ig_anon": 85, "ig_walls": 1, "home_read": 83, "home_blocked": 1, "home_minutes": 140}
+    assert releases["home"] == {}

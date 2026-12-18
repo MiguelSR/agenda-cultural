@@ -108,6 +108,10 @@ TECHNICAL = [
      "help": "Los que Instagram trajo primero. Hasta el 16 de diciembre, el reparto es una estimación."}),
     ("Problemas con Instagram", {"ig_walls": "Muros de login", "ig_api_errors": "Errores de la API"}, {"stack": True}),
     ("Cuentas leídas por primera vez", {"new_accounts": "Cuentas"}, {}),
+    ("El Mac: cuentas personales", {"home_due": "Tocaba leer", "home_read": "Leídas"}, {
+     "help": "Las cuentas que la API no puede leer: el Mac las lee sin cuenta y GitHub las guarda en la siguiente "
+             "actualización. Desde el 18 de diciembre; un día sin barras es que el Mac estuvo apagado."}),
+    ("El Mac: minutos leyendo", {"home_minutes": "Minutos"}, {"unit": "m"}),
     ("Cuentas en cola que parecen salas o promotoras", {"queue": "En cola"}, {"kind": "line"}),
     "Claude y calidad",
     ("Llamadas a Claude", {"claude_calls": "Llamadas"}, {}),
@@ -121,6 +125,12 @@ BOARDS = {  # file: (uid, title, panels, language); the English ones are transla
     "product-en": ("agenda-product-en", "Agenda underground · product", PRODUCT, "en"),
     "technical-en": ("agenda-technical-en", "Agenda underground · technical", TECHNICAL, "en")}
 EN = {
+    "El Mac: cuentas personales": "The Mac: personal accounts", "Tocaba leer": "Due", "Leídas": "Read",
+    "Las cuentas que la API no puede leer: el Mac las lee sin cuenta y GitHub las guarda en la siguiente "
+    "actualización. Desde el 18 de diciembre; un día sin barras es que el Mac estuvo apagado.":
+        "Accounts the API can't read: the Mac reads them without an account and GitHub stores them in the next "
+        "update. Since 18 December; a day without bars means the Mac was off.",
+    "El Mac: minutos leyendo": "The Mac: minutes reading",
     "La actualización de hoy": "Today's update", "Ahora": "Now", "Paso": "Step", "Hecho": "Done",
     "La actualización diaria empieza a las 5:30. Se publica cada 5 minutos y puede tardar otros 5 en verse.":
         "The daily update starts at 5:30 (Madrid). Published every 5 minutes; it can take another 5 to show.",

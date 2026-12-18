@@ -98,13 +98,23 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
     todo = due(con, sent)[:max_fetch]
     con.close()
     log(f"cuentas personales: {len(todo)} para leer desde este Mac")
+    # what this lane did, for the owner's Grafana (owner, 2026-12-18: "quiero seguir monitorizándolo"): its own file,
+    # stored in metrics.db by the next run on GitHub (`ingest`), under the day it was read
+    st = {"day": time.strftime("%Y-%m-%d"), "home_due": len(todo), "ig_anon": 0, "ig_walls": 0, "home_read": 0,
+          "home_blocked": 0}
+    t0 = time.time()
     batch, n = [], 0
     for u in todo:
+        st["ig_anon"] += 1
         try:
             got = ig.fetch_anon(u)
         except (ig.Blocked, budget.Exhausted) as e:
             log(f"  ✗ Instagram pide pausa: {e}")
+            st["home_blocked"] = 1
             break
+        except ig.LoginWall as e:
+            st["ig_walls"] += 1
+            got = e
         except Exception as e:  # noqa: BLE001 - one account must not stop the rest
             got = e
         sent[u] = time.time()
@@ -120,13 +130,43 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
         SENT.write_text(json.dumps({k: v for k, v in sent.items() if time.time() - v < 30 * 86400}))
     if batch:
         _upload(batch)
+    st["home_read"], st["home_minutes"] = n, round((time.time() - t0) / 60, 1)
+    f = DIR / f"stats-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    f.write_text(json.dumps(st))
+    try:
+        gh.upload(RELEASE, f, "Personal Instagram accounts read by the owner's Mac (agenda/home.py).")
+        f.unlink()
+    except RuntimeError as e:
+        print(f"  ✗ no se pudieron subir las cifras ({e})")
     log(f"cuentas personales: {n} leídas y subidas")
     return n
+
+
+def _stats(names: list[str], tmp: Path, log=print) -> None:
+    """The Mac lane's figures into metrics.db, added to its day (a day may have more than one run)."""
+    from contextlib import closing
+    from . import metrics
+    for a in names:
+        st = json.loads(gh.download(RELEASE, a, tmp).read_text())
+        day = st.pop("day")
+        with closing(metrics._open()) as m, m:
+            for k, v in st.items():
+                if k == "home_blocked":
+                    m.execute("INSERT INTO daily VALUES (?,?,?,0) ON CONFLICT(day, name) DO UPDATE SET"
+                              " value=MAX(value, excluded.value), est=0", (day, k, v))
+                else:
+                    m.execute("INSERT INTO daily VALUES (?,?,?,0) ON CONFLICT(day, name) DO UPDATE SET"
+                              " value=CASE est WHEN 1 THEN 0 ELSE value END + excluded.value, est=0", (day, k, v))
+        gh.delete(RELEASE, a)
+    if names:
+        log(f"cuentas personales: cifras de {len(names)} rondas del Mac a las métricas")
 
 
 def ingest(con, log=print) -> int:
     """On GitHub, first thing: store what the Mac read, then delete those files from the release."""
     from . import classify, discover, triage
+    tmp = Path(tempfile.mkdtemp())
+    _stats(gh.assets(RELEASE, "stats-"), tmp, log)
     names = gh.assets(RELEASE, "anon-")
     if not names:
         log("cuentas personales: nada nuevo del Mac")
