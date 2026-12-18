@@ -2,3 +2,4 @@
 pytest==9.2.0
 playwright==1.65.3
 pytest-xdist==3.8.0
+pillow==13.0.0      # the bot's picture (follow.photo_jpg, .github/workflows/bot-photo.yml) and its test
