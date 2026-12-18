@@ -156,6 +156,8 @@ def message(f: dict, evs: list[dict], first: bool) -> str:
     message would be too long, and provinces that still don't fit are counted at the end."""
     head = [f"<b>{'Para empezar: los próximos 7 días' if first else 'Conciertos nuevos en la agenda'}</b>", _e(label(f))]
     foot = [f"<a href=\"{_e(agenda_link(f))}\">Ver tu búsqueda en la agenda</a> · /baja para dejar de recibirlos"]
+    if first:  # owner, 2026-12-18: say what comes next, at the very end
+        foot += ["", "A partir de ahora, te mandaré las novedades una vez al día."]
     by: dict[str, list] = {}
     for x in evs:
         by.setdefault(x["p"] or "Sin provincia", []).append(x)

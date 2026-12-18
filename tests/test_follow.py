@@ -51,6 +51,7 @@ def test_each_search_gets_only_its_new_shows_once(con, monkeypatch):
     assert set(by) == {1, 4, 5}  # Ceuta has nothing new; chat 3 had it already
     assert "Avulsed" in by[1] and f"e/{F.eid(F.AVULSED)}" in by[1] and "Granada" in by[1] and "/baja" in by[1]
     assert "Para empezar" in by[4]  # a new follower gets what there is
+    assert "A partir de ahora" in by[4] and "A partir de ahora" not in by[1]
     done = {d["chat_id"]: d["upto"] for d in posted[0]["done"]}
     assert done == {1: y, 2: y, 4: y} and posted[0]["gone"] == [5]
 
@@ -127,6 +128,7 @@ def test_the_bot_sends_the_next_7_days_at_once(site):
     assert "Hecho" in texts[0] and "Granada" in texts[0] and "número de este chat" in texts[0]
     assert texts[1].startswith("<b>Para empezar: los próximos 7 días</b>") and got["sent"][1]["parse_mode"] == "HTML"
     assert f"e/{F.eid(F.AVULSED)}" in texts[1] and "?prov=granada" in texts[1]
+    assert texts[1].endswith("\n\nA partir de ahora, te mandaré las novedades una vez al día.")
     assert "Ya seguías" in texts[2] and "1. todos los conciertos en Granada" in texts[3]
     assert "Borrado" in texts[4] and got["rows"] == []
 

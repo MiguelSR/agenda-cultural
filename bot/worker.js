@@ -73,6 +73,7 @@ const visible = (s) => s.replace(/<[^>]+>/g, "").length;  // Telegram counts 409
 function message(L, f, evs, first) {
   const head = [`<b>${first ? "Para empezar: los próximos 7 días" : "Conciertos nuevos en la agenda"}</b>`, esc(f.label)];
   const foot = [`<a href="${esc(agendaLink(f))}">Ver tu búsqueda en la agenda</a> · /baja para dejar de recibirlos`];
+  if (first) foot.push("", "A partir de ahora, te mandaré las novedades una vez al día.");
   const by = new Map();
   for (const x of evs) { const p = x.p || "Sin provincia"; if (!by.has(p)) by.set(p, []); by.get(p).push(x); }
   const at = (p) => (L.p.indexOf(p) >= 0 ? L.p.indexOf(p) : L.p.length);
