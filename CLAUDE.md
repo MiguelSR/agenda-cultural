@@ -1118,6 +1118,9 @@ place, while it runs**: zsh reads a script as it goes.
   ad-free option (owner, 2026-12-06) — not that AI is what makes a site ad-free. The address is the site's own mailbox (owner, 2026-12-06), stored reversed
   and XOR-ed (`MAILX`) and put into the text as a `mailto:` link when the about page opens (no "show"
   button any more), so it is never in the HTML or script as text.
+- **Radar as inspiration** (owner, 2026-12-19): the about page's first part says the site is inspired by radar.squat.net, the agenda
+  of social centres and self-managed spaces, for a wider audience and focused on music, with a link. No comparison of ethics
+  (owner: "no quiero meterme en todo el berenjenal político").
 - **What the site stands for** (owner, 2026-12-15): under the logo, "Tu agenda de conciertos y eventos sin publicidad, sin
   cookies y sin registro." (a test checks there are no cookies) and, since 2026-12-16 (owner: "any style,
   every province" was generic SEO text, and the first line only says what we lack), "Salas pequeñas, centros sociales y

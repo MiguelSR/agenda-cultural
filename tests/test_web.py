@@ -648,3 +648,11 @@ def test_directory_notes_in_the_reader_s_language(site, page):
     txt = p.locator("#dirList").inner_text()
     assert "A note on Sala El Tren" in txt and "Nota de Sala El Tren" not in txt
     assert "Nota de Sala Holländer" in txt  # not translated yet: the Spanish one
+
+
+def test_about_names_radar_as_its_inspiration(site, page):
+    # owner, 2026-12-19: "inspirado por radar.squat.net pero para un público más generalista y centrado en la música"
+    p = home(page, site[0])
+    p.click("#aboutTop")
+    assert p.locator('#aboutText a[href="https://radar.squat.net/es"]').count() == 1
+    assert "centrada en la música" in p.locator("#aboutText").inner_text()
