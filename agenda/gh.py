@@ -77,6 +77,8 @@ def cloud_setup() -> None:
     if tok:
         secret_from_text("CLAUDE_CODE_OAUTH_TOKEN", tok)
         print("✓ CLAUDE_CODE_OAUTH_TOKEN subido a GitHub")
+        import datetime as dt  # valid a year: agenda/tokens.py warns a week before
+        run("variable", "set", "CLAUDE_TOKEN_SET", "-R", REPO, "--body", dt.date.today().isoformat())
     else:
         print("· sin token de Claude: el proceso diario sigue en este Mac")
         return
@@ -95,7 +97,7 @@ def clock_setup() -> None:
           "  https://github.com/settings/personal-access-tokens/new\n"
           f"  · Repository access: Only select repositories → {REPO.split('/')[1]}\n"
           "  · Permissions → Repository permissions → Actions: Read and write\n"
-          "  · Expiration: la más larga que te deje (cuando caduque, vuelve a ejecutar esto)\n"
+          "  · Expiration: la más larga que te deje (una semana antes te aviso por Telegram)\n"
           "y pégalo aquí (empieza por github_pat_…; no se ve al pegarlo).")
     tok = getpass.getpass("Token: ").strip()
     if not tok:

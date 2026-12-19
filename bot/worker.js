@@ -1,7 +1,7 @@
 // The public Telegram bot of agendaunderground.es (agenda/follow.py says how it all fits).
 // POST /tg     Telegram's webhook (checked by its secret header): /start <code>, /lista, /dejar N, /baja.
 // GET  /subs   every followed search, for the morning's send (GitHub Actions; Bearer FOLLOW_KEY).
-// GET  /stats  how many chats and distinct searches (public: counts only, for Grafana).
+// GET  /stats  how many chats and distinct searches (public: counts only, for Grafana), and when the clock's token expires.
 // POST /hook   sets Telegram's webhook with what the bot needs (messages, buttons); Bearer FOLLOW_KEY.
 // POST /done   what that send did: {done: [{chat_id, code, upto}], gone: [chat_id]}.
 // Kept per search: the chat's number, the code, the last day sent. Nothing else.
@@ -212,6 +212,9 @@ export default {
       headers: { Authorization: `Bearer ${env.GH_DISPATCH}`, Accept: "application/vnd.github+json",
                  "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "agenda-seguir" } });
     if (!r.ok) console.log("dispatch", wf, r.status);  // in the dashboard's logs; never the token
+    // when the token expires (GitHub says it on every answer), for the owner's notice a week before (agenda/tokens.py)
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('clock', ?)").bind(JSON.stringify({
+      expires: r.headers.get("github-authentication-token-expiration"), status: r.status, at: new Date().toISOString() })).run();
   },
 
   async fetch(req, env) {
@@ -227,7 +230,8 @@ export default {
     }
     if (path === "/stats" && req.method === "GET")  // counts only, for the public metrics (agenda/metrics.py)
       return Response.json({ ...(await env.DB.prepare("SELECT COUNT(DISTINCT chat_id) AS users, COUNT(DISTINCT code) AS searches FROM subs").first()),
-        sent: (await env.DB.prepare("SELECT day, kind, n FROM sent WHERE day >= date('now', '-30 days')").all()).results });
+        sent: (await env.DB.prepare("SELECT day, kind, n FROM sent WHERE day >= date('now', '-30 days')").all()).results,
+        clock: JSON.parse((await env.DB.prepare("SELECT value FROM meta WHERE key='clock'").first())?.value || "null") });
     if (path === "/hook" && req.method === "POST" && authed(req, env)) {  // follow.send, each morning: the webhook as needed
       const r = await tg(env, "setWebhook", { url: new URL(req.url).origin + "/tg", secret_token: env.TG_SECRET,
         allowed_updates: ["message", "my_chat_member", "callback_query"] });

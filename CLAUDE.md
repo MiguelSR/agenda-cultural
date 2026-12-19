@@ -772,6 +772,12 @@ place, while it runs**: zsh reads a script as it goes.
   with `python -m agenda reloj`, straight to the Worker's secrets). GitHub's own crons stay as a late fallback: daily-run's
   first job (`today`) skips the run when the published database already ran that day (`runs.daily`; `force` to run again);
   a second send or poll does nothing. Grafana's live row now gives the day of its figure ("Datos del 18/12 12:01").
+- **Tokens that expire** (`tokens.py`; owner, 2026-12-19: "que el admin de telegram me mande avisos cuando un token esté por
+  caducar (<1 semana)"): each day, before the run on GitHub, `agenda tokens` tells the owner on the inbox bot, from a week
+  before, which one and the command that renews it. None is read: the clock's GitHub token (a year) by the expiry GitHub
+  sends on each of the Worker's starts (D1 `meta`, `/stats` `clock`); Meta's page token never expires but its access to data
+  does, 90 days after `igapi setup` (debug_token's `data_access_expires_at`: 2027-03-16 on that day); Claude's (`setup-token`,
+  a year) by the variable `CLAUDE_TOKEN_SET` that `nube` writes (2026-12-18). Telegram's and Grafana's don't expire.
 - Before 2026-12-18 (history): **Instagram refuses GitHub's runners** (probe 2026-11-27: anonymous profile page → login required).
   So the Mac does Instagram + Claude + radar + conciertos.club (`run-daily.sh`, launchd plist in
   `launchd/`), then `publish.sh` uploads `data/agenda.db` to the `data` release and triggers

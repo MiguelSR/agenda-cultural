@@ -208,3 +208,41 @@ def test_on_github_the_api_reads_more_accounts_a_day(monkeypatch):
     assert m.REFRESH_API >= 400
     src = (Path(m.__file__)).read_text()
     assert "refresh(con, REFRESH_API if ig.NO_ANON else a.max)" in src
+
+
+def test_a_token_about_to_expire_is_told_on_telegram(monkeypatch):
+    # owner, 2026-12-19: "avisos cuando un token esté por caducar (<1 semana)"
+    import datetime as dt
+    from agenda import follow, telegram, tokens
+    today = dt.date(2027, 12, 12)
+    monkeypatch.setattr(follow, "stats", lambda: {"clock": {"expires": "2027-12-18 12:00:00 +0100", "status": 204}})
+    monkeypatch.setattr(tokens, "_meta", lambda: dt.date(2028, 3, 1))
+    monkeypatch.setenv("CLAUDE_TOKEN_SET", "2026-12-13")
+    told = []
+    monkeypatch.setattr(telegram, "notify", told.append)
+    text = tokens.check(log=lambda *a: None, today=today)
+    assert told == [text] and "reloj de Cloudflare" in text and "en 6 días" in text and "python -m agenda reloj" in text
+    assert "Claude en GitHub: caduca el 13/12 (mañana)" in text and "Meta" not in text
+    monkeypatch.setattr(follow, "stats", lambda: {"clock": {"expires": None, "status": 401}})
+    monkeypatch.delenv("CLAUDE_TOKEN_SET")
+    assert "reloj de Cloudflare (token de GitHub): ya no vale" in tokens.check(log=lambda *a: None, today=today)
+    monkeypatch.setattr(follow, "stats", lambda: None)
+    assert tokens.check(log=lambda *a: None, today=today) is None and len(told) == 2
+
+
+def test_the_clock_keeps_when_its_token_expires(tmp_path):
+    import subprocess
+    from tests.conftest import ROOT
+    js = tmp_path / "t.mjs"
+    js.write_text(f"""
+const kept = [];
+globalThis.fetch = async () => ({{ ok: true, status: 204, headers: new Headers({{"github-authentication-token-expiration": "2027-12-18 12:00:00 +0100"}}) }});
+const env = {{ GH_DISPATCH: "t", DB: {{ prepare: (sql) => ({{ bind: (...a) => ({{ run: async () => kept.push([sql, ...a]) }}),
+  first: async () => kept.length ? {{ value: kept[0][1] }} : null, all: async () => ({{ results: [] }}) }}) }} }};
+const {{ default: w }} = await import({json.dumps((ROOT / "bot" / "worker.js").as_uri())});
+await w.scheduled({{ cron: "30 4 * * *" }}, env);
+const r = await w.fetch(new Request("https://w.test/stats"), env);
+console.log(JSON.stringify((await r.json()).clock));
+""")
+    got = json.loads(subprocess.run(["node", str(js)], capture_output=True, text=True, check=True).stdout)
+    assert got["expires"] == "2027-12-18 12:00:00 +0100" and got["status"] == 204

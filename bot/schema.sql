@@ -14,3 +14,9 @@ CREATE TABLE IF NOT EXISTS sent (
   n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, kind)
 );
+
+-- What the clock (scheduled) last heard from GitHub: when its token expires and the answer's status (agenda/tokens.py).
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);

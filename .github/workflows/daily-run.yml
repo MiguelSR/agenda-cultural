@@ -80,6 +80,11 @@ jobs:
           ls data/posters | wc -l
       - name: Backup
         run: ./backup.sh || echo "copia de seguridad fallida"
+      - name: Tokens about to expire (a Telegram notice a week before)
+        env:
+          CLAUDE_TOKEN_SET: ${{ vars.CLAUDE_TOKEN_SET }}
+          FOLLOW_URL: ${{ vars.FOLLOW_URL }}
+        run: python -m agenda tokens || echo "comprobación de tokens fallida"
       - name: Daily run, first part
         run: |
           LOG="logs/daily-$(date +%F).log"
