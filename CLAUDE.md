@@ -177,6 +177,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   and Moby Dick, who post every few days, unread for 6 days; 944 of 1,310 tracked accounts due, 489 over 3 days late). The 150 a
   day came from the anonymous lane's 90 s; Meta's API reads ~200 an hour, so on GitHub `refresh` reads `REFRESH_API` (450,
   ~2.5 h; `AGENDA_REFRESH_API`). Discovery stays at 150. The Mac's lane keeps its own 150.
+- **On GitHub, Meta's hourly limit is waited for** (2026-12-19: only 10 new organisations; the API was at 90% when discovery
+  started, so it read 11 accounts and passed 157 to the Mac's lane, which reads ≤150 a day). With `AGENDA_NO_ANON` nothing else
+  reads them, so `ig.fetch_many` waits for the rolling hour (10 min at a time, 2.5 h at most per batch; a job has 6 h) and the
+  450 a day of `REFRESH_API` can be read at all.
 - **JSON lines are split on "\n" only** (2026-12-19): captions carry U+2028 and other separators that `splitlines()` also cuts at;
   the first day's 92 answers from the Mac failed to store for it (`home.ingest`, the Telegram queues and inbox, the token log).
   A broken line is skipped, not the whole file.
@@ -516,6 +520,17 @@ earlier answers become them by code (`styles.WAS_OTHER`); conciertos.club's and 
 database by `db.merge_styles` (each build and the daily step), the shows keep "hardcore" or "emo" as a subgenre. Old links (?estilo=hardcore, emo), saved
 filters and /granada/hardcore/ lead to punk. Theatre, comedy, talks and workshops in the agenda stay for now (owner: "si vemos q va pesando demasiado lo mandamos a la mierda"), and
 so does God Save the Queen, a Queen tribute ("no los vetes").
+
+**Venta Oficial** (`ventaoficial.py`; owner, 2026-12-19: conciertosensevilla.es had Acid Mothers Temple at Sala X, not in
+our network yet; the site is one of ventaoficial.es's city sites). A guide to official ticket shops earning commissions
+(like conciertos.club), ~2,100 show pages of all Spain (`conciertos-sitemapN.xml`). Its robots.txt welcomes ClaudeBot by
+name; its legal notice forbids reproducing its content: facts only (date, time, bill, venue, town, price, the shop's link
+without its referral), never its pictures or texts. Read with code like union25: each `/c/` page's schema.org
+MusicEvent (TheaterEvent, ComedyEvent are left out), soonest first by the date in the address, 300 a day, once each.
+Its genre "Rock e indie" is a catch-all (Hardcore Punk Fest): left to `estilos`. A place gives only the town: the
+province comes from a province's name, our shows in that town, or one Claude call a day for the unknown towns (table
+`towns`): Nominatim's and Photon's robots.txt disallow their search. A sample of 30 pages: we had 4; La Trinchera's
+Moñigo, Sala Palo Palo (Marinaleda), King Sapo at Nazca were missing. On the first 40 pages, 14 new shows, 11 joined.
 
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code

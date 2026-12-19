@@ -30,7 +30,7 @@ SHOPS = re.compile(
     r"taquilla\.com|fourvenues\.com|passline\.com|xceed\.me|shotgun\.live|ticketib\.com|tickentradas\.com|"
     r"elcorteingles\.es|entradasatualcance\.com|yesticket\.org|qtickets\.es|ticketea\.com|"
     r"entradas\.conciertos\.club|kultur\.(eus|es)|ticketsmonster\.es|tiketa\.es|wtickets\.es|"
-    r"ticketsplatform\.com|entradasinaem\.es|bacantix\.com|ticketing\.liveticket\.es|geeticket\.com|tickettailor\.com)$", re.I)
+    r"ticketsplatform\.com|entrance\.es|ultimaentrada\.com|entradasinaem\.es|bacantix\.com|ticketing\.liveticket\.es|geeticket\.com|tickettailor\.com)$", re.I)
 RESALE = re.compile(r"viagogo|stubhub|ticketswap|seatwave|tixel", re.I)
 # affiliate networks: their redirect carries the target in a parameter; anything else on them is dropped
 AFFILIATE = re.compile(r"(^|\.)(pxf\.io|sjv\.io|evyy\.net|prf\.hn|awin1\.com|tradedoubler\.com|linksynergy\.com|"

@@ -27,11 +27,11 @@ USUAL_DAYS = 7
 STEPS = {"avisos de Telegram": "Telegram tips", "conciertos.club": "conciertos.club", "radar": "Radar",
          "cuentas personales": "Instagram: personal accounts", "instagram": "Instagram", "descubrimiento": "Discovery", "extracción": "Extraction", "red": "Network",
          "webs": "Websites", "imágenes de webs": "Website images", "entradas": "Tickets",
-         "agendas de prensa": "Press listings", "union25": "union25", "guía del rock": "Guía del Rock",
+         "agendas de prensa": "Press listings", "union25": "union25", "venta oficial": "Venta Oficial", "guía del rock": "Guía del Rock",
          "estilos": "Styles", "duplicados": "Duplicates", "revisión": "Review", "carteles": "Posters",
          "clasificación": "Classification", "organizaciones sin actividad": "Quiet organisations",
          "web": "Building the site", "publicar": "Publishing", "despliegue": "Deploy on GitHub"}
-SHOWN = {"avisos de Telegram": "Avisos de Telegram", "cuentas personales": "Instagram: cuentas personales", "web": "Generar la web", "despliegue": "Despliegue en GitHub"}
+SHOWN = {"avisos de Telegram": "Avisos de Telegram", "venta oficial": "Venta Oficial", "cuentas personales": "Instagram: cuentas personales", "web": "Generar la web", "despliegue": "Despliegue en GitHub"}
 STATE_EN = {"hecho": "done", "en marcha": "running", "pendiente": "waiting", "falló": "failed", "a medias": "cut short"}
 
 

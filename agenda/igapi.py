@@ -47,6 +47,10 @@ class Unavailable(Exception):
     """No API configured, token invalid, rate limit, network: ask anonymously this time."""
 
 
+class Full(Unavailable):
+    """Meta's hourly limit is nearly spent: the rolling hour frees calls again within minutes."""
+
+
 def _conf() -> dict | None:
     try:
         return json.loads(CONF.read_text())
@@ -131,7 +135,7 @@ def usage() -> float:
 def _gap() -> float:
     pct = usage()
     if pct >= FULL:
-        raise Unavailable(f"límite horario de Meta al {pct}%")
+        raise Full(f"límite horario de Meta al {pct}%")
     return SLOW_GAP if pct >= BUSY else MIN_GAP
 
 

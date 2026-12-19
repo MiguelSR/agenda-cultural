@@ -34,6 +34,27 @@ def test_on_github_a_personal_account_is_left_for_the_mac(anon, monkeypatch):  #
     assert not anon["calls"]  # the anonymous page is never asked from GitHub's IPs
 
 
+def test_on_github_meta_s_hourly_limit_is_waited_for(anon, monkeypatch):  # noqa: F811
+    # 2026-12-19: with the limit at 90%, discovery read 11 accounts and passed 157 on to the Mac
+    monkeypatch.setattr(ig, "NO_ANON", True)
+    monkeypatch.setattr(ig, "FULL_WAIT", 0.01)
+    calls = []
+
+    def fetch(u):
+        calls.append(u)
+        if len(calls) < 3:
+            raise igapi.Full("límite horario de Meta al 92%")
+        return ig.Profile(username=u)
+    monkeypatch.setattr(igapi, "configured", lambda: True)
+    monkeypatch.setattr(igapi, "fetch", fetch)
+    (u, got), = list(ig.fetch_many(["salax"]))
+    assert isinstance(got, ig.Profile) and calls == ["salax"] * 3 and not anon["calls"]
+    monkeypatch.setattr(ig, "FULL_WAIT_MAX", -1)  # past the wait allowed: left for later, not marked personal
+    calls.clear()
+    (u, got), = list(ig.fetch_many(["salax"]))
+    assert isinstance(got, ig.Elsewhere) and got.pro is None
+
+
 def test_github_refresh_records_personal_accounts_and_skips_them_next_time(con, anon, monkeypatch):  # noqa: F811
     monkeypatch.setattr(ig, "NO_ANON", True)
     seen = api_on(monkeypatch, igapi.ApiError(110, 2207013, "Cannot find User"))

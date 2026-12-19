@@ -86,7 +86,7 @@ Being in the directory and being read are two different things. An organisation 
 | **Channel** (canal) | A way to reach an organisation: its Instagram, its website, its agenda page, its page on conciertos.club or another name it goes by. An organisation may have several. Instagram is never required. | |
 | **Seed** (semilla) | A starting point chosen by hand: an account in `seeds.txt` or a website in `venues.txt`. An account in `seeds.txt` is always in the directory, whatever its fit. | |
 | **Source** (fuente) | Where a show was found: a post, a page of a website, a listing. Each show links its own. | |
-| **Listing** (agenda de prensa) | A website that lists other people's shows (`listings.txt`, union25.org, conciertos.club). It gives us shows; it is not an organisation. | |
+| **Listing** (agenda de prensa) | A website that lists other people's shows (`listings.txt`, union25.org, ventaoficial.es, conciertos.club). It gives us shows; it is not an organisation. | |
 | **Network** (red) | All the organisations and how each was found. | |
 | **Directory** (directorio) | The part of the network shown on the site. | One of the five kinds, in Spain, with fit 2 or 3. |
 
@@ -129,7 +129,7 @@ This is what "an organisation we read" means: at least one of the first two rows
 |---|---|---|
 | **Followed account** (cuenta seguida) | Seeds; accounts of the five kinds, in Spain, with fit 2 or 3; and venues of any fit that hosted a show of fit 2 or 3 in the last 180 days or have one coming. | Every day if it posted in the last 10 days, every 3 days if in the last 45, every week otherwise. At most 150 a day: when more are due, seeds and the core scene go first and the rest wait. |
 | **Read website** (web que leemos) | The site of a relevant organisation, or of **any venue with 1 upcoming show**. `robots.txt` must let us in. | Every 3 days, only its new pages. If no shows are found twice in a row, once every 30 days. At most 25 websites a day are read for the first time. |
-| **Listings** | `listings.txt`, union25.org, conciertos.club. | Every day, only what is new. |
+| **Listings** | `listings.txt`, union25.org, ventaoficial.es, conciertos.club. | Every day, only what is new. |
 | **Radar** | radar.squat.net, the next 21 days. | Every day. |
 | **The owner's messages** | What is sent to the Telegram bot. | Stored every hour, read in the daily run. |
 

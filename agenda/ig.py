@@ -56,6 +56,7 @@ class Elsewhere(Exception):
         self.pro = pro
 
 
+FULL_WAIT, FULL_WAIT_MAX = 600, 2.5 * 3600  # on GitHub, Meta's hourly limit is waited for (10 min at a time, 2.5 h at most per batch of reads: a GitHub job has 6 h)
 WALLS_TO_BLOCK = 3      # consecutive login walls are treated as a block (cooldown)
 
 
@@ -185,7 +186,7 @@ def fetch_many(users, personal=frozenset()):
     users = list(users)
 
     def api_lane():
-        said = False
+        said, deadline = False, time.time() + FULL_WAIT_MAX
         try:
             for u in users:
                 if stop.is_set():
@@ -194,7 +195,15 @@ def fetch_many(users, personal=frozenset()):
                     anon_q.put((u, False if u in personal else None))
                     continue
                 try:
-                    prof = igapi.fetch(u)
+                    while True:
+                        try:
+                            prof = igapi.fetch(u)
+                            break
+                        except igapi.Full:
+                            # on GitHub nothing else reads these accounts: wait for the rolling hour rather than
+                            # pass the rest on (2026-12-19: discovery read 11 accounts, 157 were left for the Mac)
+                            if not NO_ANON or time.time() > deadline or stop.wait(FULL_WAIT):
+                                raise
                     prof.pro = True
                     results.put((u, prof))
                 except igapi.NotPro:

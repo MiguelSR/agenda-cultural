@@ -7,7 +7,7 @@ import os
 import sys
 import time
 
-from . import budget, cc, classify, db, discover, dupes, events, guide, home, ig, igapi, listings, metrics, orgs, posters, review, site, styles, telegram, tickets, union25, venues
+from . import budget, cc, classify, db, discover, dupes, events, guide, home, ig, igapi, listings, metrics, orgs, posters, review, site, styles, telegram, tickets, union25, venues, ventaoficial
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -150,6 +150,7 @@ def main(argv=None) -> None:
     sub.add_parser("radar")
     v = sub.add_parser("venues"); v.add_argument("--force", action="store_true"); v.add_argument("--only")
     li = sub.add_parser("listings"); li.add_argument("--force", action="store_true")
+    vo = sub.add_parser("ventaoficial"); vo.add_argument("--max", type=int, default=300)
     u25 = sub.add_parser("union25"); u25.add_argument("--max", type=int, default=union25.MAX_PAGES)
     u25.add_argument("--salas", action="store_true", help="solo las fichas de salas")
     sub.add_parser("promoters")
@@ -232,6 +233,8 @@ def main(argv=None) -> None:
         print(venues.resolve(con), "cuentas nuevas por búsqueda")
     elif a.cmd == "listings":
         print(listings.crawl(con, force=a.force))
+    elif a.cmd == "ventaoficial":
+        print(ventaoficial.crawl(con, limit=a.max))
     elif a.cmd == "union25":
         print(union25.crawl_venues(con) if a.salas else union25.crawl(con, limit=a.max))
     elif a.cmd == "orgs":
@@ -302,6 +305,7 @@ def main(argv=None) -> None:
                  ("entradas", lambda: tickets.fill(con)),
                  ("agendas de prensa", lambda: print(listings.crawl(con))),
                  ("union25", lambda: (print(union25.crawl(con)), union25.crawl_venues(con))),
+                 ("venta oficial", lambda: print(ventaoficial.crawl(con))),  # owner, 2026-12-19
                  ("guía del rock", lambda: print(guide.crawl(con))),
                  ("estilos", lambda: styles.fill(con)),  # the shows that came without one (owner, 2026-12-16)
                  ("duplicados", lambda: dupes.judge(con)),  # before publishing (owner, 2026-12-15)
