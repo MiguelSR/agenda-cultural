@@ -908,8 +908,10 @@ place, while it runs**: zsh reads a script as it goes.
 - Instagram image URLs expire after some weeks; images hide themselves on error.
 - Spanish/English interface (owner, 2026-11-30): `I18N` in index.html, a switch in the header (stored
   in localStorage, reloads the page), default from the browser language. Names of venues, promoters,
-  bands and provinces are never translated; event descriptions, prices and directory notes stay in
-  Spanish as Claude writes them.
+  bands and provinces are never translated; event descriptions and prices stay in Spanish as Claude writes them.
+  Directory notes are shown in English too (owner, 2026-12-19: "deberían estar en inglés si la web cambia de idioma"):
+  `orgs.translate_notes` (daily step `clasificación`) translates each new note once, a batch per Claude call, kept
+  by its Spanish text in `note_en`; until then the Spanish one shows.
 - **Add to calendar** (owner, 2026-12-09): an opened upcoming show has "＋ añadir al calendario", which shows two
   options: Google Calendar's "new event" page (a link with title, dates, place, description and the show's page) and an
   .ics file made in the page (a Blob: Apple Calendar, Outlook, others). Madrid's wall time whatever the reader's zone;

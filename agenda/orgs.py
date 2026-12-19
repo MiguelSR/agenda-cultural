@@ -393,6 +393,7 @@ def ensure_schema(con) -> None:
                      ("last_new", "REAL")):  # when we last found a new show of it (org_seen; stale_report)
         if col not in cols:
             con.execute(f"ALTER TABLE orgs ADD COLUMN {col} {typ}")
+    con.execute(NOTE_EN_SQL)
 
 
 def link_events(con) -> None:
@@ -602,11 +603,42 @@ def classify(con, batch: int = 15, limit: int = 120, log=print) -> int:
     return done
 
 
+# --- the directory's notes in English (owner, 2026-12-19: the page in English showed them in Spanish) ----------
+# Kept by the Spanish text, so a note that changes is translated again and the same note is translated once.
+NOTE_EN_SQL = "CREATE TABLE IF NOT EXISTS note_en (es TEXT PRIMARY KEY, en TEXT)"
+NOTE_PROMPT = """Translate into natural British English these short Spanish descriptions of Spanish music venues,
+promoters, collectives and festivals, for a gig guide's English page. Keep names of places, bands, people and
+neighbourhoods as they are; keep the meaning and length; no comments. Return each with its id.
+
+{notes}"""
+NOTE_SCHEMA = {"type": "object", "properties": {"notes": {"type": "array", "items": {"type": "object", "properties": {
+    "id": {"type": "integer"}, "en": {"type": "string"}}, "required": ["id", "en"]}}}, "required": ["notes"]}
+
+
+def translate_notes(con, log=print, batch: int = 60) -> int:
+    """English for the directory's notes not translated yet, a batch of notes per Claude call."""
+    ensure_schema(con)
+    todo = [r[0] for r in con.execute(
+        "SELECT DISTINCT note FROM orgs WHERE fit>=2 AND note<>'' AND note NOT IN (SELECT es FROM note_en)")]
+    done = 0
+    for k in range(0, len(todo), batch):
+        part = todo[k:k + batch]
+        got = llm.ask(NOTE_PROMPT.format(notes="\n".join(f"{i}. {t}" for i, t in enumerate(part))), NOTE_SCHEMA)
+        en = {x["id"]: x["en"].strip() for x in got["notes"] if x["en"].strip()}
+        con.executemany("INSERT OR REPLACE INTO note_en VALUES (?,?)", [(t, en[i]) for i, t in enumerate(part) if i in en])
+        con.commit()
+        done += len(en)
+    if done:
+        log(f"  {done} notas del directorio traducidas al inglés")
+    return done
+
+
 # --- directory for the site ------------------------------------------------------------------
 
 def directory(con, since: str) -> list[dict]:
     out = []
     ensure_schema(con)
+    note_en = dict(con.execute("SELECT es, en FROM note_en"))
     for o in con.execute("SELECT * FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES' AND kind IN (%s)"
                          " ORDER BY province, kind, name" % ",".join("?" * len(ORG_KINDS)), ORG_KINDS):
         ch = {c["type"]: c["value"] for c in con.execute("SELECT * FROM channels WHERE org_id=?", (o["id"],))}
@@ -622,7 +654,7 @@ def directory(con, since: str) -> list[dict]:
             if r["role"] == "organiser" and r["venue"]:
                 seen[r["venue"]] = seen.get(r["venue"], 0) + 1
         out.append({"n": o["name"], "k": o["kind"], "p": o["province"], "c": o["city"],
-                    "g": json.loads(o["genres"] or "[]"), "f": o["fit"], "no": o["note"],
+                    "g": json.loads(o["genres"] or "[]"), "f": o["fit"], "no": o["note"], "ne": note_en.get(o["note"]),
                     "ig": ch.get("instagram"), "w": ch.get("web"), "fo": acc["followers"] if acc else None,
                     "e": len(keys), "ek": keys, "sv": sorted(seen.items(), key=lambda x: -x[1])[:4],
                     "rd": _reading(con, o, acc)})

@@ -636,3 +636,15 @@ def test_old_style_links_and_saved_filters_lead_to_punk(site, page, old):
     home(p, site[0])
     assert "Punk / Hardcore" in p.locator("#filters").inner_text()
     assert len(shown(p)) > 0
+
+
+def test_directory_notes_in_the_reader_s_language(site, page):
+    # owner, 2026-12-19: "estas descripciones en el directorio deberían estar en inglés si la web cambia de idioma"
+    p = home(page, site[0], "#directorio")
+    assert p.locator("#dirList", has_text="Nota de Sala El Tren").count() == 1
+    p.evaluate("localStorage.setItem('agenda.lang', JSON.stringify('en'))")
+    p.reload()
+    p.wait_for_selector("#dirList .note")
+    txt = p.locator("#dirList").inner_text()
+    assert "A note on Sala El Tren" in txt and "Nota de Sala El Tren" not in txt
+    assert "Nota de Sala Holländer" in txt  # not translated yet: the Spanish one

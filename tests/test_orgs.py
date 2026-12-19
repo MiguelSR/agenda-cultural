@@ -252,3 +252,17 @@ def test_a_corrected_province_joins_the_entry_already_there(con):
     orgs.sync(con, lambda *a: None)
     orgs.sync(con, lambda *a: None)
     assert [tuple(r) for r in con.execute("SELECT id, province FROM orgs WHERE name='La Bohemia'")] == [(i, "Castellón")]
+
+
+def test_directory_notes_are_translated_once(con, monkeypatch):
+    # owner, 2026-12-19: the page in English showed the directory's notes in Spanish
+    from agenda import llm, orgs
+    orgs.ensure_schema(con)
+    for i, note in enumerate(["Espacio autónomo de Monte Alto.", "Sala de rock.", "Sala de rock.", ""]):
+        con.execute("INSERT INTO orgs(name, key, kind, fit, note) VALUES (?, ?, 'venue', 2, ?)", (f"o{i}", f"o{i}", note))
+    calls = []
+    monkeypatch.setattr(llm, "ask", lambda prompt, schema, **k: calls.append(prompt) or
+                        {"notes": [{"id": 0, "en": "EN 0"}, {"id": 1, "en": "EN 1"}]})
+    assert orgs.translate_notes(con, log=lambda *a: None) == 2 and len(calls) == 1
+    assert orgs.translate_notes(con, log=lambda *a: None) == 0 and len(calls) == 1  # once
+    assert {d["no"]: d["ne"] for d in orgs.directory(con, "2000-01-01")}["Sala de rock."].startswith("EN")

@@ -116,5 +116,7 @@ def load(con) -> None:
     # 'CSA Las Vegas' is another name of Sopa Jervía (owner, 2026-12-06): a `name` channel
     oid = con.execute("SELECT org_id FROM accounts WHERE username='sopajervia'").fetchone()[0]
     con.execute("INSERT OR IGNORE INTO channels VALUES ('name', 'csalasvegas', ?)", (oid,))
+    orgs.ensure_schema(con)  # the directory's notes in English (orgs.translate_notes)
+    con.execute("INSERT INTO note_en VALUES ('Nota de Sala El Tren', 'A note on Sala El Tren')")
     con.commit()
     orgs.sync(con, log=lambda *a: None)

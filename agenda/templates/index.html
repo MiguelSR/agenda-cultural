@@ -1231,7 +1231,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   function renderDir() {
     const accs = D.directory.filter((x) => provOk(x.p) && (!st.kind || x.k === st.kind) &&
       (!st.styles.size || x.g.some((g) => st.styles.has(g))) &&
-      (!st.q || st.qm(norm([x.n, x.ig, x.c, x.no, (x.sv || []).map((s) => s[0]).join(" ")].join(" ")))));
+      (!st.q || st.qm(norm([x.n, x.ig, x.c, x.no, x.ne, (x.sv || []).map((s) => s[0]).join(" ")].join(" ")))));
     const byProv = new Map();
     for (const x of accs) { const p = x.p || T.noProvince; if (!byProv.has(p)) byProv.set(p, []); byProv.get(p).push(x); }
     const host = (u) => u.replace(/^https?:\/\//, "");
@@ -1256,7 +1256,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         return `<div class="acc${open ? " open" : ""}">
          <button class="accn" data-id="${esc(id)}" aria-expanded="${open}">${esc(x.n)}${evs.length ? ` <span class="cnt">${evs.length}</span>` : ""}</button>
          <div class="meta">${esc(meta)}</div>${links ? `<div class="meta links">${links}</div>` : ""}
-         <div class="note">${esc(x.no || "")}</div>${seen}${list}</div>`;
+         <div class="note">${esc((LANG === "en" && x.ne) || x.no || "")}</div>${seen}${list}</div>`;
       }).join("")}</div>`);
     $("dirList").innerHTML = parts.join("") || `<p class="empty">${T.dirEmpty}</p>`;
   }

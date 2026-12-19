@@ -318,7 +318,7 @@ def main(argv=None) -> None:
                  # after every source: union25's new shows waited a day for their copy
                  ("carteles", lambda: (db.posters_from_posts(con), db.fix_images(con), posters.fetch(con),
                                        posters.prune(con))),
-                 ("clasificación", lambda: (orgs.sync(con), orgs.classify(con))),
+                 ("clasificación", lambda: (orgs.sync(con), orgs.classify(con), orgs.translate_notes(con))),
                  ("organizaciones sin actividad", lambda: orgs.monthly_stale(con)),
                  ("web", lambda: (orgs.sync(con), explored(con), site.build(con)))]  # apart: a spent budget must not stop it
         cut = [n for n, _ in steps].index("extracción")
