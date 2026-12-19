@@ -246,3 +246,22 @@ console.log(JSON.stringify((await r.json()).clock));
 """)
     got = json.loads(subprocess.run(["node", str(js)], capture_output=True, text=True, check=True).stdout)
     assert got["expires"] == "2027-12-18 12:00:00 +0100" and got["status"] == 204
+
+
+def test_radar_is_one_request_a_day(con, monkeypatch):
+    # 2026-12-19: one request per day for 21 days; the API without a date gives every upcoming activity
+    import io
+    import urllib.request
+    from agenda import events, llm
+    asked = []
+    api = {"count": 2, "result": {
+        "a": {"uuid": "a", "title": "Concierto", "url": "https://radar.squat.net/es/event/a",
+              "date_time": [{"time_start": "2099-02-01T21:00:00+01:00"}], "offline": [{"title": "CSO"}]},
+        "b": {"uuid": "b", "title": "Pasado", "url": "https://radar.squat.net/es/event/b",
+              "date_time": [{"time_start": "2000-01-01T21:00:00+01:00"}]}}}
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: asked.append(req.full_url) or
+                        io.BytesIO(json.dumps(api).encode()))
+    monkeypatch.setattr(llm, "ask", lambda prompt, schema, **k: {"events": []})
+    events.update_radar(con, log=lambda *a: None)
+    assert len(asked) == 1 and "facets%5Bdate%5D" not in asked[0] and "country%5D%5B%5D=ES" in asked[0]
+    assert [r[0] for r in con.execute("SELECT url FROM radar_seen")] == ["https://radar.squat.net/es/event/a"]

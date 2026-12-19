@@ -218,13 +218,19 @@ def _from_posters(con, rows, sources, images, today) -> int:
 # --- radar.squat.net -------------------------------------------------------------------------
 
 RADAR = "https://radar.squat.net/api/1.2/search/events.json"
+RADAR_LIMIT = 500
 
 
-def _radar_day(day: str) -> list[dict]:
-    url = f"{RADAR}?facets%5Bcountry%5D%5B%5D=ES&facets%5Bdate%5D%5B%5D={day}&limit=200"
+def _radar_events() -> list[dict]:
+    """Every upcoming activity in Spain, in one request (2026-12-19: until then one request per day for 21 days; the API
+    without a date gives all upcoming ones, 64 that day, two months ahead)."""
+    url = f"{RADAR}?facets%5Bcountry%5D%5B%5D=ES&limit={RADAR_LIMIT}"
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT_CC})
     with urllib.request.urlopen(req, timeout=60) as r:
-        res = json.load(r).get("result") or {}
+        got = json.load(r)
+    res = got.get("result") or {}
+    if (got.get("count") or 0) > len(res):
+        print(f"  · radar: {got['count']} actividades, solo llegan {len(res)}")
     out = []
     for e in res.values():
         place = (e.get("offline") or [{}])[0]
@@ -237,17 +243,14 @@ def _radar_day(day: str) -> list[dict]:
     return out
 
 
-def update_radar(con, days: int = 21, log=print) -> int:
+def update_radar(con, log=print) -> int:
     today = dt.date.today()
     seen = {r[0] for r in con.execute("SELECT url FROM radar_seen")} if _radar_table(con) else set()
-    items = []
-    for i in range(days):
-        day = (today + dt.timedelta(days=i)).isoformat()
-        try:
-            items += [x for x in _radar_day(day) if x["url"] not in seen and x["start"][:10] == day]
-        except Exception as e:
-            log(f"  ✗ radar {day}: {e}")
-        time.sleep(3)
+    try:
+        items = [x for x in _radar_events() if x["url"] not in seen and x["start"][:10] >= today.isoformat()]
+    except Exception as e:
+        log(f"  ✗ radar: {e}")
+        return 0
     uniq = {x["post"]: x for x in items}
     items = list(uniq.values())
     total = 0

@@ -209,7 +209,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - conciertos.club: province pages have schema.org microdata. Granada and Sevilla redirect to
   conciertosengranada.es / escenaensevilla.es (same platform). robots.txt disallows `/promotores` and
   `/flamenco`: never request them. Mostly mainstream; useful as complement and venue directory.
-- radar.squat.net: open API (`/api/1.2/search/events.json`, facets country/date) — CSA events.
+- radar.squat.net: open API (`/api/1.2/search/events.json`) — CSA events. One request a day, country ES and no date: it gives every
+  upcoming activity (64 on 2026-12-19, two months ahead); until then one request per day for 21 days.
 - **Excluded because their robots.txt disallows Anthropic's agents** (`anthropic-ai`, `ClaudeBot`):
   La Ganzúa (laganzua.net), Bandsintown and DICE (checked 2026-11-27, owner suggested the last two).
   Respect it. Bandsintown's official API (artist-based, needs an approved app_id) is a possible future
