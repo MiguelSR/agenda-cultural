@@ -77,7 +77,8 @@ def _result(u: str, got) -> dict | None:
 def _upload(lines: list[dict]) -> None:
     DIR.mkdir(parents=True, exist_ok=True)
     f = DIR / f"anon-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
-    f.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines))
+    # every character outside ASCII written as \uXXXX: no separator inside a caption can split a line (2026-12-19)
+    f.write_text("".join(json.dumps(x) + "\n" for x in lines))
     try:
         gh.upload(RELEASE, f, "Personal Instagram accounts read by the owner's Mac (agenda/home.py), waiting for the"
                   " daily run on GitHub.")
