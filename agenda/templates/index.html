@@ -559,6 +559,10 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         nuevos de esa búsqueda. Para eso guarda solo el número de tu chat de Telegram y lo que sigues (por ejemplo, punk
         en Almería); no guarda tu nombre, tu usuario ni tu teléfono. Se guarda en Cloudflare, en Europa. Escribe /baja al
         bot y se borra todo al momento.</p>` : ""}
+        <h3>Buscar</h3>
+        <p>El buscador encuentra el texto en cualquier parte: «lame» también saca «flamenco». Para afinar, escribe
+        una expresión regular entre barras: <code>/\\blame\\b/</code> busca la palabra «lame» sola, y
+        <code>/grind|crust/</code>, una u otra. Da igual si escribes mayúsculas o tildes.${D.bot ? " Una búsqueda así no se puede seguir en Telegram." : ""}</p>
         <h3>Las cifras, a la vista</h3>
         <p>Cómo funciona esta web por dentro se puede ver en dos paneles de Grafana abiertos a todo el mundo:
         <a href="https://cyanhickory1230.grafana.net/public-dashboards/9c7c5d42f9d04c18ba44416f6824130f" target="_blank" rel="noopener">la agenda en cifras</a>, con los
@@ -651,6 +655,10 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         shows of that search. For that it keeps only your Telegram chat's number and what you follow (punk in Almería,
         say); not your name, user name or phone. It is kept at Cloudflare, in Europe. Send /baja to the bot and it is all
         deleted at once.</p>` : ""}
+        <h3>Searching</h3>
+        <p>The search box finds the text anywhere: “lame” also brings up “flamenco”. To narrow it down, type a
+        regular expression between slashes: <code>/\\blame\\b/</code> finds the word “lame” alone, and
+        <code>/grind|crust/</code>, either one. Case and accents don't matter.${D.bot ? " A search like that can't be followed on Telegram." : ""}</p>
         <h3>The figures, in the open</h3>
         <p>How this site works inside can be seen in two Grafana dashboards open to everybody:
         <a href="https://cyanhickory1230.grafana.net/public-dashboards/0aae828d6b224d1093b841587e95ff23" target="_blank" rel="noopener">the listing in figures</a>, with the
@@ -745,6 +753,12 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (_) { return ""; } };
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  // The search box: text anywhere ("lame" also finds "flamenco"), or between slashes a regular expression over the same
+  // text without accents, any case: /\blame\b/ (owner, 2026-12-19). A broken expression is searched as plain text.
+  const asRegex = (raw) => { const m = String(raw ?? "").trim().match(/^\/(.+)\/$/);
+    if (!m) return null; try { return new RegExp(m[1].normalize("NFD").replace(/[̀-ͯ]/g, ""), "i"); } catch { return null; } };
+  const textMatch = (raw) => { const re = asRegex(raw), q = norm(String(raw ?? "").trim());
+    return re ? (h) => re.test(h) : (h) => h.includes(q); };
 
   // hardcore and emo went into punk (owner, 2026-12-16): saved filters and shared links from before still work
   const nowStyle = (s) => ["hardcore", "emo"].includes(s) ? "punk" : s;
@@ -753,7 +767,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     prov: new Set(store.get("prov", [])),         // empty = all
     styles: new Set(store.get("styles", []).map(nowStyle)),
     range: store.get("range", "30"), from: "", to: "",
-    q: "", kind: "",
+    q: "", qm: () => true, kind: "",
   };
 
   // Shareable URL (owner, 2026-12-05): the filters live in the query string, dates always absolute, so
@@ -781,7 +795,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       st.styles = new Set(list("estilo").map(nowStyle).filter((s) => s in D.styles));
       st.from = qs.get("desde") || ""; st.to = qs.get("hasta") || "";
       if (!st.from && !st.to) st.range = "all";
-      $("q").value = qs.get("q") || ""; st.q = norm($("q").value);
+      $("q").value = qs.get("q") || ""; st.q = norm($("q").value); st.qm = textMatch($("q").value);
       st.kind = Object.keys(KIND_SLUG).find((k) => KIND_SLUG[k] === qs.get("tipo")) || "";
     }
   }
@@ -1066,7 +1080,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   $("from").onchange = (e) => { st.from = e.target.value; if (st.from && st.to && st.to < st.from) st.to = st.from; drawWhen(); render(); };
   $("to").onchange = (e) => { st.to = e.target.value; if (st.from && st.to && st.to < st.from) st.from = st.to; drawWhen(); render(); };
   drawWhen();
-  let qTimer; $("q").oninput = (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { st.q = norm(e.target.value); render(); }, 150); };
+  let qTimer; $("q").oninput = (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { st.q = norm(e.target.value); st.qm = textMatch(e.target.value); render(); }, 150); };
 
   function save() {
     store.set("prov", [...st.prov]); store.set("styles", [...st.styles]); store.set("range", st.range);
@@ -1080,7 +1094,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     if (st.q) {
       e._h ??= norm([e.ti, e.a.join(" "), e.v, e.c, e.p, e.de, e.s.map((s) => s.a).join(" "),
         (e.sg || []).map((s) => D.sub[s] || s).join(" ")].join(" "));
-      if (!e._h.includes(st.q)) return false;
+      if (!st.qm(e._h)) return false;
     }
     return true;
   }
@@ -1120,7 +1134,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     return parts.join("_") || "t";
   }
   function showFollow() {
-    const a = $("follow"), code = D.bot ? followCode() : "";
+    // a regular expression can't be followed: the bot matches words (follow.matches)
+    const a = $("follow"), code = D.bot && !asRegex($("q").value) ? followCode() : "";
     a.hidden = !code || code.length > 64 || code.includes("undefined");
     if (a.hidden) return;
     a.href = `https://t.me/${D.bot}?start=${code}`;
@@ -1216,7 +1231,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   function renderDir() {
     const accs = D.directory.filter((x) => provOk(x.p) && (!st.kind || x.k === st.kind) &&
       (!st.styles.size || x.g.some((g) => st.styles.has(g))) &&
-      (!st.q || norm([x.n, x.ig, x.c, x.no, (x.sv || []).map((s) => s[0]).join(" ")].join(" ")).includes(st.q)));
+      (!st.q || st.qm(norm([x.n, x.ig, x.c, x.no, (x.sv || []).map((s) => s[0]).join(" ")].join(" ")))));
     const byProv = new Map();
     for (const x of accs) { const p = x.p || T.noProvince; if (!byProv.has(p)) byProv.set(p, []); byProv.get(p).push(x); }
     const host = (u) => u.replace(/^https?:\/\//, "");

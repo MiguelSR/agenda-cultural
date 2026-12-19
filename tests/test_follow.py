@@ -64,6 +64,8 @@ def test_the_agenda_links_its_search_to_the_bot(site, page):
     assert a.get_attribute("href") == "https://t.me/agendatestbot?start=" + follow.encode(["Granada"], ["metal"], "Avulsed")
     p.click("#styleBtn"), p.click('#styleList li[data-s="metal"]')
     assert a.get_attribute("href").endswith("?start=" + follow.encode(["Granada"], q="avulsed"))
+    p.fill("#q", "/\\bavulsed\\b/")  # a regular expression can't be followed: the bot matches words
+    p.wait_for_function("document.getElementById('follow').hidden")
 
 
 def test_no_bot_no_button_and_the_about_page_says_what_is_kept(site, desktop):

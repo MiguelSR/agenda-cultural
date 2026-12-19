@@ -182,6 +182,23 @@ def test_nothing_on_these_dates_says_what_comes_later(site, page):
     assert p.locator("#when").input_value() == "all"
 
 
+def test_a_search_between_slashes_is_a_regular_expression(site, page):
+    # owner, 2026-12-19: "lame" brought up every "flamenco"; /\blame\b/ finds the word alone
+    p = home(page, site[0], "?desde=2000-01-01&hasta=2100-01-01")
+    meaculpa, noviembre = MEACULPA, F.eid(F.LASVEGAS[1])
+    p.fill("#q", "uvi")  # inside "Lluvia": found as before
+    p.wait_for_function("document.querySelectorAll('#list article.ev').length === 2")
+    p.fill("#q", "/\\buvi\\b/")  # the word alone: none
+    p.wait_for_selector("#list .empty")
+    p.fill("#q", "/MEA CULPA|^noviembre/")  # any case; either one; the title starts the text searched
+    p.wait_for_function("document.querySelectorAll('#list article.ev').length === 2")
+    assert sorted(shown(p)) == sorted([meaculpa, noviembre])
+    p.fill("#q", "/[unclosed/")  # a broken expression is plain text: nothing has "[unclosed"
+    p.wait_for_selector("#list .empty")
+    p.goto(site[0] + "#acerca"), p.reload()
+    assert "/\\blame\\b/" in p.locator("#aboutText").inner_text()
+
+
 def test_the_end_date_is_never_before_the_start(site, desktop):
     # owner, 2026-12-18: an end before the start could be chosen; a start in March opened the end's calendar in this month
     p = home(desktop, site[0])

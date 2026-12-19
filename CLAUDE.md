@@ -868,6 +868,9 @@ place, while it runs**: zsh reads a script as it goes.
   its calendar opens there), an end typed before the start moves the start.
 - **Nothing on these dates, something later** (owner, 2026-12-18: searching "motril" in the next 30 days said "No hay
   eventos" and Los Barones, 36 days ahead, seemed gone): the empty list says how many match later, with "Ver todas las fechas".
+- **Regular expressions in the search box** (owner, 2026-12-19: "lame" brought up every "flamenco"): text between slashes,
+  `/\blame\b/`, is a regular expression over the same text without accents, any case; a broken one is plain text. Plain
+  text still matches anywhere. Explained in "Acerca de" (Buscar). Such a search hides "Seguir en Telegram": the bot matches words.
 - Province filter is a type-ahead multi-select (owner, 2026-11-28: scrolling a 52-item list was
   awkward): typing matches the start of any word, accents ignored; chips remove; none = all.
   Each province's count is what selecting it would show (current dates, styles, search; owner,
