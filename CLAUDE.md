@@ -402,6 +402,11 @@ El Veintiuno (Huesca), VOL (Barcelona), Zulú Klub (Aldaya), Lo Submarino (Reus)
 (first step of `orgs.sync`) takes the town labelled on union25's venue page for that Instagram. The review had believed our own
 description ("FUN HOUSE, Zaragoza") and dropped a real show: descriptions are no proof now, and a wrong town is never a reason to drop.
 
+**A tablao with and without "Flamenco"** (owner, 2026-12-19: 'Zambomba flamenca en Torero' at Tablao Torero, from Madrid en
+Vivo's Instagram, beside 'Essential Flamenco' at Tablao Flamenco Torero, from its website, 21–24 Dec at 18:00: that week the
+zambomba is the show of its three passes). The two names weren't one venue, so not even `dupes` saw the pair; `_venue_bag`
+leaves "flamenco" out of a venue's words, and the rule for shows without performers joined them. Only those 4 in the agenda.
+
 **One act, two places, hours apart** (2026-12-17): DJ Joaquín played Planta Baja at 16:30 and Lemon Rock at 22:45, and the review joined them.
 `db.played_twice` (two named places, both times known, over 3 h apart) keeps such a pair apart in the rules, in `dupes` and in the review.
 

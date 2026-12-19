@@ -96,7 +96,8 @@ def _venue_bag(v: str | None) -> list[str]:
     words = sorted(re.findall(r"[a-z0-9]+", v))
     # 'La Carpa de Poble Espanyol' = 'La Carpa del Poble Espanyol' (2026-12-17). Not the articles: 'La del Movistar
     # Arena' is another room than 'Movistar Arena'.
-    return [w for w in words if w not in {"de", "del"}] or words
+    # 'Tablao Torero' = 'Tablao Flamenco Torero' (owner, 2026-12-19): what a tablao is, not its name
+    return [w for w in words if w not in {"de", "del", "flamenco"}] or words
 
 
 def same_venue(a, b) -> bool:

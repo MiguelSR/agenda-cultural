@@ -360,6 +360,17 @@ def test_taberna_j_and_j_is_jj_taberna_and_a_cycle_named_as_performer():
     assert db.same_show(f, g) and not db.same_show(f, {**g, "time": "20:30"})
 
 
+
+def test_a_tablao_with_and_without_flamenco_in_its_name():
+    # owner, 2026-12-19: 'Zambomba flamenca en Torero' at Tablao Torero (Madrid en Vivo's Instagram) and 'Essential
+    # Flamenco' at Tablao Flamenco Torero (its website), 23 Dec, 18:00: the zambomba is that week's show of its passes
+    a = {"date": "2026-12-23", "time": "18:00", "title": "Zambomba flamenca en Torero", "artists": [],
+         "venue": "Tablao Torero", "city": "Madrid", "province": "Madrid", "genres": ["flamenco"]}
+    b = {**a, "title": "Essential Flamenco", "venue": "Tablao Flamenco Torero"}
+    assert db.same_venue(a, b) and db.same_show(a, b)
+    assert not db.same_show(a, {**b, "time": "21:00"})
+    assert not db.same_venue(a, {**b, "venue": "Tablao Flamenco Cardamomo"})
+
 def _palante(con, *shows):
     from agenda import db
     for i, (title, arts, venue, account) in enumerate(shows):
