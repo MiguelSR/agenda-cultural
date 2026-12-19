@@ -1,0 +1,265 @@
+"""Recommending a show on the site's Instagram (owner, 2026-12-19): a story and a post from two templates.
+
+Run from a Claude Code session, not by the daily run: the owner names a show, `draft` fills both templates with the
+show's poster, bill, style, date and place and proposes a caption and the accounts to tag (also invited as
+collaborators of the post); the owner looks at both images and only on their yes `publish` puts them on Instagram
+through Meta's API. Meta downloads the images from a public address: the `instagram` release of the repo (an asset
+is there at once, the site would need a deploy).
+"""
+from __future__ import annotations
+
+import io
+import json
+import re
+import subprocess
+import time
+import unicodedata
+import urllib.parse
+import urllib.request
+from datetime import date
+from pathlib import Path
+
+from . import igapi, posters, subgenres
+from .config import DATA, ROOT, STYLES
+
+DIR = DATA / "insta"
+TEMPLATE = ROOT / "agenda" / "templates" / "insta.html"
+RELEASE = "instagram"
+REPO = "MiguelSR/agenda-cultural"
+SIZES = {"story": 1920, "post": 1350}
+DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+MONTHS_LONG = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+               "noviembre", "diciembre"]
+DAYS_LONG = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+# subgenres that read as "X metal" when the show's style is metal ("Doom metal", not "Doom")
+METAL_FAMILY = {"doom", "black", "death", "thrash", "sludge", "heavy", "power", "speed", "folk", "gothic", "post",
+                "progressive", "symphonic", "industrial", "nu"}
+MAX_TAGS = 20  # Instagram's limit of accounts tagged on one image
+NOT_TAGGED = {"media"}  # listings that re-announce a show aren't part of it
+
+
+def _key(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def slug(event_key: str) -> str:
+    s = unicodedata.normalize("NFKD", event_key).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def short_date(d: str) -> str:
+    x = date.fromisoformat(d)
+    return f"{DAYS[x.weekday()]} {x.day} {MONTHS[x.month - 1]}"
+
+
+def long_date(d: str) -> str:
+    x = date.fromisoformat(d)
+    return f"{DAYS_LONG[x.weekday()].capitalize()} {x.day} de {MONTHS_LONG[x.month - 1]} de {x.year}"
+
+
+def bill(artists: list[str], most: int = 4) -> str:
+    """The bill as people read it: handles as names, and past four bands 'y N más' (a festival's 29 don't fit)."""
+    from .db import shown_name
+    names = [shown_name(a) for a in artists]
+    return " + ".join(names) if len(names) <= most else " + ".join(names[:most - 1]) + f" y {len(names) - most + 1} más"
+
+
+def genre(styles: list[str], tags: list[str]) -> str:
+    """The line above the bill: the first subgenre, else the style."""
+    if tags:
+        t = subgenres.label(tags[0]) if tags[0] in subgenres.SUB else tags[0]
+        if "metal" in styles and tags[0] in METAL_FAMILY and "metal" not in t.lower():
+            t += " metal"
+        return t[:1].upper() + t[1:]
+    return STYLES.get(styles[0], "") if styles else ""
+
+
+def handles(con, ev: dict) -> list[dict]:
+    """Accounts to tag, each with why: the show's organisers and venue in the network, and pending or known
+    accounts whose handle spells a performer's or the venue's name. Proposals: the session checks them."""
+    out: dict[str, str] = {}
+    for r in con.execute("SELECT o.kind, c.value FROM org_events oe JOIN orgs o ON o.id = oe.org_id "
+                         "JOIN channels c ON c.org_id = o.id AND c.type = 'instagram' WHERE oe.event_key = ?",
+                         (ev["key"],)):
+        if r[0] not in NOT_TAGGED:
+            out.setdefault(r[1], f"organización ({r[0]})")
+    names = [(a, "grupo") for a in ev["artists"]]
+    venue = re.sub(r"^(sala|club|bar|teatro|espacio|csa|cso)\s+", "", ev["venue"] or "", flags=re.I)
+    if venue:
+        names.append((venue, "sala"))
+    for name, why in names:
+        k = _key(name)
+        if len(k) < 5:
+            continue
+        for (u,) in con.execute("SELECT username FROM accounts WHERE replace(replace(username, '_', ''), '.', '') "
+                                "LIKE ? AND status != 'missing' ORDER BY username = ? DESC, "
+                                "replace(replace(username, '_', ''), '.', '') = ? DESC, (status = 'ok') DESC, "
+                                "length(username)", (f"%{k}%", name.lstrip("@"), k)):
+            out.setdefault(u, f"{why}: {name}")
+            break
+    return [{"username": u, "why": w} for u, w in out.items()]
+
+
+def _why(username: str, ev: dict) -> str:
+    """What an account given by hand is, from its handle: a band of the bill, the venue, or just tagged."""
+    u = _key(username)
+    for a in ev["artists"]:
+        if len(_key(a)) >= 4 and _key(a) in u:
+            return f"grupo: {a}"
+    v = _key(re.sub(r"^(sala|club|bar|teatro|espacio|csa|cso)\s+", "", ev["venue"] or "", flags=re.I))
+    return f"sala: {ev['venue']}" if len(v) >= 4 and v in u else "a mano"
+
+
+def caption(ev: dict, g: str, tags: list[dict]) -> str:
+    by_why = {t["why"].split(":")[0]: t["username"] for t in tags}
+    bands = [next((t["username"] for t in tags if t["why"] == f"grupo: {a}"), None) for a in ev["artists"]]
+    bill = " + ".join(f"@{h}" if h else a for a, h in zip(ev["artists"], bands)) or ev["title"]
+    place = f"@{by_why['sala']}" if "sala" in by_why else ev["venue"]
+    lines = [f"{g}: {bill}" if g else bill, f"📅 {long_date(ev['date'])}" + (f", {ev['time']}" if ev["time"] else ""),
+             f"📍 {place}, {ev['city'] or ''}".rstrip(", ")]
+    if ev.get("price"):
+        lines.append(f"🎟 {ev['price']}")
+    org = [t["username"] for t in tags if t["why"].startswith("organización (promoter")]
+    if org:
+        lines.append("Organiza " + ", ".join("@" + o for o in org))
+    return "\n".join(lines) + "\n\nMás conciertos en agendaunderground.es"
+
+
+def _poster_jpg(url: str, dest: Path) -> None:
+    """The poster as a JPEG: the original if it still loads (larger), else our own copy."""
+    from PIL import Image
+    raw = None
+    if url and not posters.expired(url):
+        try:
+            raw = urllib.request.urlopen(url, timeout=30).read()
+        except OSError:
+            raw = None
+    if raw is None:
+        copy = posters.POSTERS / posters.file_for(url)
+        if not copy.exists():
+            raise SystemExit("este concierto no tiene cartel que podamos usar")
+        raw = copy.read_bytes()
+    Image.open(io.BytesIO(raw)).convert("RGB").save(dest, "JPEG", quality=95)
+
+
+def render(d: Path, meta: dict) -> None:
+    from playwright.sync_api import sync_playwright
+    html = TEMPLATE.read_text()
+    for k, v in {"fonts": (ROOT / "site").as_uri(), "crowd": (TEMPLATE.parent / "insta-crowd.png").as_uri(),
+                 "poster": (d / "poster.jpg").as_uri(), "genre": meta["genre"], "band": meta["band"],
+                 "date": meta["date_label"], "place": meta["place"]}.items():
+        html = html.replace("{" + k + "}", v if k in ("fonts", "crowd", "poster") else _esc(v))
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for kind, h in SIZES.items():
+            page = b.new_page(viewport={"width": 1080, "height": h})
+            (d / f"{kind}.html").write_text(html.replace('class="{kind}"', f'class="{kind}"'))
+            page.goto((d / f"{kind}.html").as_uri())
+            page.wait_for_selector("body[data-ready]")
+            page.screenshot(path=str(d / f"{kind}.jpg"), type="jpeg", quality=92)
+            page.close()
+        b.close()
+
+
+def _esc(s: str) -> str:
+    return (s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def draft(con, key: str, genre_label: str | None = None, band: str | None = None, place: str | None = None,
+          tags: list[str] | None = None, text: str | None = None) -> Path:
+    """Both images and data/insta/<slug>/meta.json (caption, accounts to tag), for the owner to look at."""
+    r = con.execute("SELECT key, date, time, title, artists, venue, city, genres, tags, price, image_url "
+                    "FROM events WHERE key = ?", (key,)).fetchone()
+    if not r:
+        raise SystemExit(f"no hay ningún concierto con la clave {key}")
+    ev = dict(zip(("key", "date", "time", "title", "artists", "venue", "city", "genres", "tags", "price", "image"), r))
+    for f in ("artists", "genres", "tags"):
+        ev[f] = json.loads(ev[f] or "[]")
+    d = DIR / slug(key)
+    d.mkdir(parents=True, exist_ok=True)
+    old = json.loads((d / "meta.json").read_text()) if (d / "meta.json").exists() else {}
+    if old.get("published"):
+        raise SystemExit(f"ya publicado: {old['published']}")
+    found = handles(con, ev)
+    if tags is not None:
+        found = [next((t for t in found if t["username"] == u), {"username": u, "why": _why(u, ev)}) for u in tags]
+    elif old.get("tags"):
+        found = old["tags"]
+    g = genre_label if genre_label is not None else old.get("genre") or genre(ev["genres"], ev["tags"])
+    meta = {"key": key, "genre": g, "band": band or old.get("band") or bill(ev["artists"]) or ev["title"],
+            "date_label": short_date(ev["date"]),
+            "place": place or old.get("place") or " / ".join(x for x in (ev["venue"], ev["city"]) if x),
+            "tags": found}
+    # a caption given or kept from an earlier draft wins; new tags write it again
+    meta["caption"] = text or (old.get("caption") if tags is None else None) or caption(ev, g, found)
+    if not (d / "poster.jpg").exists():
+        _poster_jpg(ev["image"], d / "poster.jpg")
+    render(d, meta)
+    (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return d
+
+
+def _upload(path: Path, name: str) -> str:
+    """An asset is named after its file ('#label' only sets a label): a copy with the public name goes up."""
+    import shutil
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / name
+        shutil.copy(path, f)
+        subprocess.run(["gh", "release", "upload", RELEASE, str(f), "--clobber", "-R", REPO], check=True,
+                       capture_output=True)
+    return f"https://github.com/{REPO}/releases/download/{RELEASE}/{name}"
+
+
+def _graph(path: str, data: dict | None = None) -> dict:
+    cfg = igapi._conf()
+    url = f"https://graph.facebook.com/{cfg['version']}/{path}"
+    body = urllib.parse.urlencode({**(data or {}), "access_token": cfg["token"]}).encode() if data is not None else None
+    if body is None:
+        url += ("&" if "?" in url else "?") + "access_token=" + cfg["token"]
+    try:
+        return json.load(urllib.request.urlopen(urllib.request.Request(url, body), timeout=60))
+    except urllib.error.HTTPError as e:
+        err = json.loads(e.read().decode() or "{}").get("error", {})
+        raise SystemExit(f"Meta: {err.get('message', e)}")
+
+
+def _publish_one(params: dict) -> dict:
+    cfg = igapi._conf()
+    c = _graph(f"{cfg['ig_user']}/media", params)
+    for _ in range(36):
+        s = _graph(f"{c['id']}?fields=status_code,status")
+        if s.get("status_code") == "FINISHED":
+            break
+        if s.get("status_code") == "ERROR":
+            raise SystemExit(f"Meta no pudo procesar la imagen: {s.get('status')}")
+        time.sleep(5)
+    p = _graph(f"{cfg['ig_user']}/media_publish", {"creation_id": c["id"]})
+    return _graph(f"{p['id']}?fields=permalink,media_product_type")
+
+
+def user_tags(tags: list[dict]) -> str:
+    """Tags spread over the poster's area so they don't pile up on one spot."""
+    spots = [(.4, .4), (.6, .5), (.4, .6), (.6, .7), (.5, .3), (.5, .55)]
+    return json.dumps([{"username": t["username"], "x": spots[i % len(spots)][0], "y": spots[i % len(spots)][1]}
+                       for i, t in enumerate(tags[:MAX_TAGS])])
+
+
+def publish(key: str, what: tuple[str, ...] = ("post", "story")) -> dict:
+    """Only after the owner said yes to both images in the session."""
+    d = DIR / slug(key)
+    meta = json.loads((d / "meta.json").read_text())
+    done = meta.setdefault("published", {})
+    s = slug(key)
+    if "post" in what and "post" not in done:
+        url = _upload(d / "post.jpg", f"{s}.jpg")
+        done["post"] = _publish_one({"image_url": url, "caption": meta["caption"], "user_tags": user_tags(meta["tags"]),
+                                     "collaborators": json.dumps([t["username"] for t in meta["tags"]][:5])})
+        (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    if "story" in what and "story" not in done:
+        url = _upload(d / "story.jpg", f"{s}-story.jpg")
+        done["story"] = _publish_one({"image_url": url, "media_type": "STORIES", "user_tags": user_tags(meta["tags"])})
+        (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return done

@@ -184,6 +184,12 @@ def main(argv=None) -> None:
     dl.add_argument("--part", type=int, choices=[1, 2], help="solo la primera o la segunda mitad de los pasos")
     sub.add_parser("nube", help="sube a GitHub los secretos del proceso diario (lo ejecuta el dueño)")
     sub.add_parser("tokens", help="avisa por Telegram de los tokens que caducan en una semana")
+    ins = sub.add_parser("insta", help="recomendar un concierto en Instagram: story y publicación (desde una sesión)")
+    ins.add_argument("action", choices=["draft", "publish"])
+    ins.add_argument("key", help="clave del concierto (events.key)")
+    ins.add_argument("--genre"); ins.add_argument("--band"); ins.add_argument("--place"); ins.add_argument("--text")
+    ins.add_argument("--tag", action="append", help="cuenta a etiquetar e invitar (sustituye a las propuestas)")
+    ins.add_argument("--only", choices=["post", "story"])
     sub.add_parser("reloj", help="token para que Cloudflare arranque los procesos a su hora (lo ejecuta el dueño)")
     hm = sub.add_parser("home", help="el carril sin cuenta de Instagram en el Mac (cuentas personales)")
     hm.add_argument("action", choices=["fetch", "ingest"]); hm.add_argument("--max", type=int, default=150)
@@ -212,6 +218,21 @@ def main(argv=None) -> None:
     if a.cmd == "nube":
         from . import gh
         gh.cloud_setup()
+        return
+    if a.cmd == "insta":
+        from . import insta
+        if a.action == "publish":
+            for kind, r in insta.publish(a.key, (a.only,) if a.only else ("post", "story")).items():
+                print(kind, r.get("permalink"))
+            return
+        from .home import _published
+        con = _published()  # the daily run is on GitHub: the published copy is the fresh one
+        d = insta.draft(con, a.key, a.genre, a.band, a.place, a.tag, a.text)
+        meta = json.loads((d / "meta.json").read_text())
+        print(f"{d}/story.jpg\n{d}/post.jpg\n")
+        for t in meta["tags"]:
+            print(f"@{t['username']}  ({t['why']})")
+        print("\n" + meta["caption"])
         return
     if a.cmd == "tokens":
         from . import tokens

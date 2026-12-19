@@ -1,0 +1,59 @@
+"""Recommending a show on Instagram (owner, 2026-12-19): both images from the database, published only on a yes."""
+import json
+
+from PIL import Image
+
+from agenda import insta
+
+
+def show(con, tmp_path, artists=("Simón del Desierto", "Luciférnaga")):
+    poster = tmp_path / "cartel.jpg"
+    Image.new("RGB", (300, 400), (180, 140, 60)).save(poster)
+    con.execute("INSERT INTO events (key, date, time, title, artists, venue, city, province, genres, tags, price, fit,"
+                " image_url, sources) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("2099-01-16|juglar|simon", "2099-01-16", "21:00", " + ".join(artists), json.dumps(list(artists)),
+                 "Sala Juglar", "Madrid", "Madrid", '["metal"]', '["doom", "stoner"]', "12 €", 3, poster.as_uri(), "[]"))
+    for u, s in (("simon_del_desierto_doom", "pending"), ("casajuglar", "ok"), ("simonduson", "pending")):
+        con.execute("INSERT INTO accounts (username, status) VALUES (?, ?)", (u, s))
+    return "2099-01-16|juglar|simon"
+
+
+def test_a_draft_fills_both_templates_from_the_show(con, tmp_path, monkeypatch):
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    monkeypatch.setattr(insta.posters, "expired", lambda u: False)
+    d = insta.draft(con, show(con, tmp_path))
+    for kind, h in (("story", 1920), ("post", 1350)):
+        assert Image.open(d / f"{kind}.jpg").size == (1080, h)
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["genre"] == "Doom metal" and meta["band"] == "Simón del Desierto + Luciférnaga"
+    assert meta["date_label"] == "Vie 16 ene" and meta["place"] == "Sala Juglar / Madrid"
+    tagged = {t["username"] for t in meta["tags"]}
+    assert tagged == {"simon_del_desierto_doom", "casajuglar"}  # not @simonduson
+    assert "@simon_del_desierto_doom + Luciférnaga" in meta["caption"] and "📍 @casajuglar, Madrid" in meta["caption"]
+    # the session corrects the accounts; the caption follows them
+    insta.draft(con, "2099-01-16|juglar|simon", tags=["simon_del_desierto_doom", "lucifernaga_doom", "casajuglar"])
+    meta = json.loads((d / "meta.json").read_text())
+    assert [t["username"] for t in meta["tags"]] == ["simon_del_desierto_doom", "lucifernaga_doom", "casajuglar"]
+    assert "@simon_del_desierto_doom + @lucifernaga_doom" in meta["caption"]
+
+
+def test_a_long_bill_is_cut():
+    assert insta.bill(["ana_bel", "Cc", "Dd", "Ee", "Ff", "Gg"]) == "Ana Bel + Cc + Dd y 3 más"
+    assert insta.bill(["Aa", "Bb"]) == "Aa + Bb"
+
+
+def test_publishing_both_once_with_collaborators(tmp_path, monkeypatch):
+    monkeypatch.setattr(insta, "DIR", tmp_path)
+    d = tmp_path / insta.slug("2099-01-16|juglar|simon")
+    d.mkdir()
+    (d / "meta.json").write_text(json.dumps({"caption": "Doom", "tags": [{"username": "a", "why": ""},
+                                                                         {"username": "b", "why": ""}]}))
+    sent = []
+    monkeypatch.setattr(insta, "_upload", lambda path, name: f"https://x/{name}")
+    monkeypatch.setattr(insta, "_publish_one", lambda p: sent.append(p) or {"permalink": "https://ig/" + str(len(sent))})
+    insta.publish("2099-01-16|juglar|simon")
+    post, story = sent
+    assert json.loads(post["collaborators"]) == ["a", "b"] and post["caption"] == "Doom"
+    assert story["media_type"] == "STORIES" and [t["username"] for t in json.loads(story["user_tags"])] == ["a", "b"]
+    insta.publish("2099-01-16|juglar|simon")  # already done: nothing goes twice
+    assert len(sent) == 2

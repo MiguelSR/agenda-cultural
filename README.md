@@ -327,6 +327,13 @@ and a number of venue websites) are not read. No paid scraping services are used
 app in development mode at developers.facebook.com). Professional accounts are then read through Business
 Discovery; personal ones, as before, anonymously. See `agenda/igapi.py`.
 
+**Recommending a show** (`agenda/insta.py`, from a Claude Code session): `python -m agenda insta draft "<event key>"`
+fills the story (1080×1920) and post (1080×1350) templates (`agenda/templates/insta.html`) with the show's poster,
+style, bill, date and place, and proposes a caption and the accounts to tag (`--tag` replaces them, `--genre`,
+`--band`, `--place`, `--text` correct the rest) in `data/insta/<key>/`. Once the owner says yes to both images,
+`python -m agenda insta publish "<event key>"` uploads them to the `instagram` release (Meta downloads them from a
+public address) and publishes the post, with the tagged accounts invited as collaborators, and the story.
+
 ## Metrics
 
 `python -m agenda metrics` gathers the figures of each day (requests, new shows, times, Claude calls) into `data/metrics.json`;

@@ -533,6 +533,22 @@ province comes from a province's name, our shows in that town, or one Claude cal
 `towns`): Nominatim's and Photon's robots.txt disallow their search. A sample of 30 pages: we had 4; La Trinchera's
 Moñigo, Sala Palo Palo (Marinaleda), King Sapo at Nazca were missing. On the first 40 pages, 14 new shows, 11 joined.
 
+**Recommending shows on Instagram** (`insta.py`; owner, 2026-12-19: "recomendemos en instagram el concierto X… me des
+las dos imágenes para revisar y yo te lo confirme", in a session, not by Telegram). The owner's two templates (story and
+post: logo, the poster in a pink frame, "RECOMENDADO", the style in pink above the bill ("Doom metal": owner), date and
+place, the address, a crowd at the foot; "Conciertos recomendados" was dropped as redundant) are one HTML page rendered by
+Playwright. `insta draft KEY` reads the published database (the daily run is on GitHub), takes the poster's original
+(larger) or our copy, and proposes the accounts: the show's organisers in the network (not media), and accounts whose
+handle spells a band's or the venue's name. **Check them**: the bands are often only pending accounts or not known at all
+(Luciférnaga's came from the post's collaborators, read once in the in-app browser); give them with `--tag`. A bill of more
+than four is cut ('… y 26 más'). **Nothing is published before the owner has seen both images and said yes**; then
+`insta publish KEY` posts both: the post with the caption (facts only, the accounts @mentioned) and every tagged account
+invited as a collaborator (each must accept; up to 5), the story with the same tags. Meta's API takes images only from a
+public address: the repo's `instagram` release (GitHub's redirect works, tested), not the site, which needs a 3-minute
+deploy. Meta's API can't change the profile's bio, picture or name, follow accounts or write first to anyone: the owner
+does those in the app. Publishing allows 100 posts a day. First one, done by hand that day: Simón del Desierto +
+Luciférnaga at Sala Juglar (its images are also in site/ as ig-simon-del-desierto*.jpg).
+
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code
 (no Claude) every 30 days: name, type, town, province, Instagram, website. `sync` step 6 makes them
