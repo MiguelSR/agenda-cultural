@@ -132,6 +132,7 @@ def test_the_bot_sends_the_next_7_days_at_once(site):
     assert texts[1].endswith("\n\nA partir de ahora, te mandaré las novedades una vez al día.")
     assert "Ya seguías" in texts[2] and "1. todos los conciertos en Granada" in texts[3]
     assert "Borrado" in texts[4] and got["rows"] == []
+    assert got["counts"] == {"welcome": 1}  # for the metrics: one welcome, the repeated /start sends none
 
 
 def test_the_agenda_link_uses_the_page_slugs():
@@ -250,3 +251,18 @@ def test_the_bot_says_a_search_is_added_and_lists_them_with_buttons_to_remove(si
     edited = got["sent"][6]
     assert edited["method"] == "editMessageText" and "Granada" not in edited["text"] and "1. Metal en toda España" in edited["text"]
     assert [r["code"] for r in got["rows"]] == [metal]
+
+
+def test_messages_sent_reach_the_metrics(tmp_path, monkeypatch):
+    # owner, 2026-12-19: "¿podemos añadir al Grafana de producto cuántos mensajes de Telegram mandamos al día?"
+    from agenda import metrics
+    from tests.conftest import fresh_db
+    monkeypatch.setattr(metrics, "FILE", tmp_path / "m.db")
+    monkeypatch.setattr(follow, "stats", lambda: {"users": 2, "searches": 3, "sent": [
+        {"day": "2026-12-18", "kind": "welcome", "n": 3},
+        {"day": "2026-12-19", "kind": "daily", "n": 4}, {"day": "2026-12-19", "kind": "welcome", "n": 1}]})
+    metrics.snapshot(fresh_db(tmp_path / "a.db"))
+    with metrics._open() as m:
+        got = {(d, n): v for d, n, v in m.execute("SELECT day, name, value FROM daily WHERE name LIKE 'tg_sent%'")}
+    assert got == {("2026-12-18", "tg_sent_welcome"): 3, ("2026-12-19", "tg_sent_daily"): 4,
+                   ("2026-12-19", "tg_sent_welcome"): 1}

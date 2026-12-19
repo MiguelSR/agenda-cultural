@@ -6,3 +6,11 @@ CREATE TABLE IF NOT EXISTS subs (
   created TEXT NOT NULL DEFAULT (date('now')),
   PRIMARY KEY (chat_id, code)
 );
+
+-- Messages sent per day (Madrid's date), for the public metrics: 'daily' = the morning's news, 'welcome' = the first 7 days.
+CREATE TABLE IF NOT EXISTS sent (
+  day TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, kind)
+);

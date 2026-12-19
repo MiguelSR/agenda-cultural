@@ -484,7 +484,9 @@ each morning's send), so new kinds of update need no token typed again. The abou
 Each message is made once per (search, last day sent) and sent to all its followers; the shows since a day are read once
 (owner, same day: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"). Grafana's product dashboard counts
 followers and distinct searches (owner): the Worker's public `/stats` (counts only), taken by `metrics.snapshot` on the Mac
-from the address `follow setup` keeps in data/follow.json.
+from the address `follow setup` keeps in data/follow.json. Messages sent per day too (owner, 2026-12-19): the Worker counts them in D1's `sent` table
+('daily' from `/done`, 'welcome' when it sends the first 7 days) and `/stats` gives the last 30 days; on GitHub `follow.stats`
+reads `FOLLOW_URL`. Counted from that day (its morning message added by hand).
 
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
@@ -736,6 +738,13 @@ place, while it runs**: zsh reads a script as it goes.
   `./publish.sh`, which refuses while daily-run is in progress or when the published copy changed since the pull.
   The state release now carries metrics.db, llm_usage.jsonl and a broken API token's mark (`igapi.BROKEN`, keyed by
   the token's fingerprint, so a new secret works at once) besides the database.
+- **GitHub's schedule isn't a clock** (2026-12-19: no daily run at 05:30 and no 9:00 send; daily.yml's 04:17 cron had come at
+  10:37, 15:27, 00:27 on other days, and telegram.yml's hourly one three times in 14 hours). The bot's Worker has Cloudflare
+  cron triggers (`bot/wrangler.toml`, `worker.js` `CRONS`, UTC) that start daily-run, follow and telegram through
+  `workflow_dispatch`, with a fine-grained token that can only start this repo's workflows (`GH_DISPATCH`, typed by the owner
+  with `python -m agenda reloj`, straight to the Worker's secrets). GitHub's own crons stay as a late fallback: daily-run's
+  first job (`today`) skips the run when the published database already ran that day (`runs.daily`; `force` to run again);
+  a second send or poll does nothing. Grafana's live row now gives the day of its figure ("Datos del 18/12 12:01").
 - Before 2026-12-18 (history): **Instagram refuses GitHub's runners** (probe 2026-11-27: anonymous profile page → login required).
   So the Mac does Instagram + Claude + radar + conciertos.club (`run-daily.sh`, launchd plist in
   `launchd/`), then `publish.sh` uploads `data/agenda.db` to the `data` release and triggers

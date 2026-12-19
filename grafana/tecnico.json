@@ -262,7 +262,7 @@
   },
   {
    "id": 5,
-   "title": "Conciertos nuevos hoy",
+   "title": "Conciertos nuevos en este proceso",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -325,7 +325,7 @@
   },
   {
    "id": 6,
-   "title": "Dato de las",
+   "title": "Datos del",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"

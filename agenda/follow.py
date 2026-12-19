@@ -255,7 +255,7 @@ def send(con, dry: bool = False, log=print) -> int:
             time.sleep(0.05)  # Telegram: 30 messages a second at most
         done += [{"chat_id": chat, "code": code, "upto": until} for code, _ in mine]
     if not dry:
-        _req(url.rstrip("/") + "/done", {"done": done, "gone": sorted(gone)}, key=key)
+        _req(url.rstrip("/") + "/done", {"done": done, "gone": sorted(gone), "sent": sent}, key=key)
     log(f"seguir: {len(subs)} búsquedas seguidas, {len(chats)} chats, {len(text_cache)} mensajes distintos, {sent} enviados,"
         f" {len(gone)} chats que ya no están")
     return sent
@@ -268,9 +268,10 @@ def _conf_path():
 
 
 def stats() -> dict | None:
-    """{'users': chats following something, 'searches': distinct searches followed}, from the Worker's public count."""
+    """{'users': chats following something, 'searches': distinct searches followed, 'sent': [{day, kind, n}] messages
+    sent in the last 30 days ('daily', 'welcome')}, from the Worker's public count."""
     try:
-        url = json.loads(_conf_path().read_text())["url"]
+        url = os.environ.get("FOLLOW_URL") or json.loads(_conf_path().read_text())["url"]  # GitHub: its variable
         return _req(url.rstrip("/") + "/stats", timeout=15)
     except Exception:
         return None

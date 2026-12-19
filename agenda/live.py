@@ -129,7 +129,7 @@ def state(log: str, now: dt.datetime) -> dict | None:
     used = budget._read()
     head = {"now": es, "now_en": en, "percent": percent, "day": f"{start.day}/{start.month}", "start": f"{start:%H:%M}",
             "end": f"{end:%H:%M}" if end else "Aún no se sabe", "end_en": f"{end:%H:%M}" if end else "Not known yet",
-            "updated": f"{now:%H:%M}", "ig": round(n.get("ig_api", 0) + n.get("ig_anon", 0)),
+            "updated": f"{now:%d/%m %H:%M}", "ig": round(n.get("ig_api", 0) + n.get("ig_anon", 0)),
             "claude": used["used"].get("claude", 0) if used["day"] == day else None}
     return {"now": [head], "steps": rows, "_took": {k: took[k] for k in ("publicar", "despliegue") if k in took and over},
             "_day": day}

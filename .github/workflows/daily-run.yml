@@ -27,6 +27,7 @@ env:
   GH_TOKEN: ${{ github.token }}
   CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
   PY: python
+  FOLLOW_URL: ${{ vars.FOLLOW_URL }}  # the bot's public counts for the metrics
 
 jobs:
   today:

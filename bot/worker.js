@@ -171,7 +171,7 @@ async function onMessage(env, m) {
         `Cada mañana te llegará lo nuevo de todas juntas, en un solo mensaje y sin repetidos. Para quitar alguna: /lista.\n\n${soon}`);
     }
     const first = await welcome(f);
-    if (first) await say(env, chat, first, true);
+    if (first) { await say(env, chat, first, true); await counted(env, "welcome").run(); }
     else console.log("no welcome for", arg);
     return;
   }
@@ -191,6 +191,11 @@ async function onMessage(env, m) {
   }
   return say(env, chat, HELP);
 }
+
+// messages sent per day, for the public metrics (counts only)
+const madrid = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+const counted = (env, kind, n = 1) => env.DB.prepare(
+  "INSERT INTO sent (day, kind, n) VALUES (?, ?, ?) ON CONFLICT (day, kind) DO UPDATE SET n = n + excluded.n").bind(madrid(), kind, n);
 
 const authed = (req, env) => env.FOLLOW_KEY && req.headers.get("Authorization") === `Bearer ${env.FOLLOW_KEY}`;
 
@@ -221,7 +226,8 @@ export default {
       return new Response("ok");
     }
     if (path === "/stats" && req.method === "GET")  // counts only, for the public metrics (agenda/metrics.py)
-      return Response.json(await env.DB.prepare("SELECT COUNT(DISTINCT chat_id) AS users, COUNT(DISTINCT code) AS searches FROM subs").first());
+      return Response.json({ ...(await env.DB.prepare("SELECT COUNT(DISTINCT chat_id) AS users, COUNT(DISTINCT code) AS searches FROM subs").first()),
+        sent: (await env.DB.prepare("SELECT day, kind, n FROM sent WHERE day >= date('now', '-30 days')").all()).results });
     if (path === "/hook" && req.method === "POST" && authed(req, env)) {  // follow.send, each morning: the webhook as needed
       const r = await tg(env, "setWebhook", { url: new URL(req.url).origin + "/tg", secret_token: env.TG_SECRET,
         allowed_updates: ["message", "my_chat_member", "callback_query"] });
@@ -233,6 +239,7 @@ export default {
       const b = await req.json(), st = [];
       for (const d of b.done || []) st.push(env.DB.prepare("UPDATE subs SET upto=? WHERE chat_id=? AND code=?").bind(d.upto, d.chat_id, d.code));
       for (const c of b.gone || []) st.push(env.DB.prepare("DELETE FROM subs WHERE chat_id=?").bind(c));
+      if (b.sent) st.push(counted(env, "daily", b.sent));
       if (st.length) await env.DB.batch(st);
       return Response.json({ ok: true });
     }

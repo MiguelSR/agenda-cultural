@@ -141,6 +141,8 @@ def snapshot(con, day: str | None = None, est: bool = False) -> None:
         if (tg := follow.stats()):
             save("tg_users", tg.get("users") or 0)
             save("tg_searches", tg.get("searches") or 0)
+            for r in tg.get("sent") or []:  # messages sent, every day the Worker still counts (a day's figure grows)
+                put(f"tg_sent_{r['kind']}", r["n"], r["day"])
     save("db_mb", round(q("SELECT page_count*page_size FROM pragma_page_count(), pragma_page_size()") / 1e6, 1))
 
 

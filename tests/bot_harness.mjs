@@ -2,7 +2,7 @@
 // "button:N" presses the Nth button of the last message that had buttons.
 import { readFileSync } from "node:fs";
 const [site, ...texts] = process.argv.slice(2);
-const sent = [], rows = [];
+const sent = [], rows = [], counts = {};
 let next = 1, buttons = [];
 globalThis.fetch = async (url, opt) => {
   if (url.startsWith("https://agendaunderground.es/")) {
@@ -18,7 +18,8 @@ const stmt = (sql) => ({
   bind: (...a) => ({
     all: async () => ({ results: rows.filter((r) => r.chat_id === a[0]).map((r) => ({ id: r.id, code: r.code })) }),
     run: async () => {
-      if (sql.startsWith("INSERT")) rows.push({ id: next++, chat_id: a[0], code: a[1], upto: "yesterday" });
+      if (sql.startsWith("INSERT INTO sent")) counts[a[1]] = (counts[a[1]] || 0) + a[2];
+      else if (sql.startsWith("INSERT")) rows.push({ id: next++, chat_id: a[0], code: a[1], upto: "yesterday" });
       else if (sql.includes("rowid=?")) rows.splice(0, rows.length, ...rows.filter((r) => !(r.id === a[0] && r.chat_id === a[1])));
       else if (sql.startsWith("DELETE")) rows.splice(0, rows.length, ...rows.filter((r) => r.chat_id !== a[0] || (a.length > 1 && r.code !== a[1])));
     },
@@ -34,4 +35,4 @@ for (const text of texts) {
   await worker.fetch(new Request("https://w.test/tg", { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": "s" },
     body: JSON.stringify(update) }), env);
 }
-console.log(JSON.stringify({ sent, rows }));
+console.log(JSON.stringify({ sent, rows, counts }));

@@ -262,7 +262,7 @@
   },
   {
    "id": 5,
-   "title": "New shows today",
+   "title": "New shows in this run",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"

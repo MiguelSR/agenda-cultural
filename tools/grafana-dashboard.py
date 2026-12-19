@@ -76,6 +76,10 @@ PRODUCT = [
     ("Quién sigue búsquedas en Telegram", {"tg_users": "Personas suscritas", "tg_searches": "Búsquedas distintas"},
      {"kind": "line", "w": 24, "help": "Personas: chats que siguen al menos una búsqueda. Búsquedas distintas: cada combinación "
       "de provincias, estilos y palabras cuenta una vez, la siga quien la siga. Desde el 18 de diciembre."}),
+    ("Mensajes de Telegram enviados cada día", {"tg_sent_daily": "Novedades de la mañana", "tg_sent_welcome": "Bienvenidas"},
+     {"stack": True, "w": 24, "help": "Novedades: un mensaje por persona cada mañana, con lo nuevo de todas sus búsquedas (si no "
+      "hay nada nuevo, no se manda). Bienvenidas: los próximos 7 días que recibe quien añade una búsqueda. Desde el 19 de "
+      "diciembre."}),
 ]
 TECHNICAL = [
     "La actualización de hoy",
@@ -85,8 +89,8 @@ TECHNICAL = [
      "help": "Según lo que tarda cada paso otros días."}),
     ("Acabará hacia las", {"end": "Hora"}, {"kind": "text", "root": "now", "w": 4,
      "help": "Estimada con lo que tarda cada paso otros días y lo que falta del paso actual."}),
-    ("Conciertos nuevos hoy", {"new_events": "Nuevos"}, {"kind": "stat", "root": "now", "w": 4}),
-    ("Dato de las", {"updated": "Hora"}, {"kind": "text", "root": "now", "w": 4}),
+    ("Conciertos nuevos en este proceso", {"new_events": "Nuevos"}, {"kind": "stat", "root": "now", "w": 4}),
+    ("Datos del", {"updated": "Hora"}, {"kind": "text", "root": "now", "w": 4}),
     ("Pasos", {"step": "Paso", "state": "Estado", "part": "Va por", "minutes": "Minutos", "usual": "Lo habitual"},
      {"kind": "table", "root": "steps", "w": 24, "h": 25,
       "help": "Lo habitual es la mediana de los últimos 7 días."}),
@@ -138,11 +142,17 @@ EN = {
     "Acabará hacia las": "Expected to end at", "Hora": "Time",
     "Estimada con lo que tarda cada paso otros días y lo que falta del paso actual.":
         "Estimated from what each step takes on other days and what is left of the current one.",
-    "Conciertos nuevos hoy": "New shows today", "Dato de las": "As of", "Pasos": "Steps", "Estado": "State",
+    "Conciertos nuevos en este proceso": "New shows in this run", "Datos del": "As of", "Pasos": "Steps", "Estado": "State",
     "Va por": "At", "Lo habitual": "Usual", "Lo habitual es la mediana de los últimos 7 días.":
         "Usual is the median of the last 7 days.",
     "Avisos por Telegram": "Telegram alerts", "Quién sigue búsquedas en Telegram": "Who follows searches on Telegram",
     "Personas suscritas": "Subscribers", "Búsquedas distintas": "Distinct searches",
+    "Mensajes de Telegram enviados cada día": "Telegram messages sent each day", "Novedades de la mañana": "Morning news",
+    "Bienvenidas": "Welcomes",
+    "Novedades: un mensaje por persona cada mañana, con lo nuevo de todas sus búsquedas (si no hay nada nuevo, no se manda). "
+    "Bienvenidas: los próximos 7 días que recibe quien añade una búsqueda. Desde el 19 de diciembre.":
+        "Morning news: one message per person each morning, with what's new in all their searches (nothing new, nothing "
+        "sent). Welcomes: the next 7 days someone gets on adding a search. Since 19 December.",
     "Personas: chats que siguen al menos una búsqueda. Búsquedas distintas: cada combinación de provincias, estilos y "
     "palabras cuenta una vez, la siga quien la siga. Desde el 18 de diciembre.":
         "Subscribers: chats following at least one search. Distinct searches: each combination of provinces, styles and "
