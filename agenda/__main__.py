@@ -178,6 +178,7 @@ def main(argv=None) -> None:
     # GitHub gives a job 6 h and the run takes 6-8: two jobs, the second from the "extracción" step on
     dl.add_argument("--part", type=int, choices=[1, 2], help="solo la primera o la segunda mitad de los pasos")
     sub.add_parser("nube", help="sube a GitHub los secretos del proceso diario (lo ejecuta el dueño)")
+    sub.add_parser("reloj", help="token para que Cloudflare arranque los procesos a su hora (lo ejecuta el dueño)")
     hm = sub.add_parser("home", help="el carril sin cuenta de Instagram en el Mac (cuentas personales)")
     hm.add_argument("action", choices=["fetch", "ingest"]); hm.add_argument("--max", type=int, default=150)
     sub.add_parser("status")
@@ -205,6 +206,10 @@ def main(argv=None) -> None:
     if a.cmd == "nube":
         from . import gh
         gh.cloud_setup()
+        return
+    if a.cmd == "reloj":
+        from . import gh
+        gh.clock_setup()
         return
     if a.cmd == "home" and a.action == "fetch":  # the Mac's lane never opens the database (home.py)
         home.fetch(a.max)

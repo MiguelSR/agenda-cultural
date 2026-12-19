@@ -194,7 +194,21 @@ async function onMessage(env, m) {
 
 const authed = (req, env) => env.FOLLOW_KEY && req.headers.get("Authorization") === `Bearer ${env.FOLLOW_KEY}`;
 
+// GitHub's own schedule comes hours late or not at all (2026-12-19: no daily run, no 9:00 send): Cloudflare's clock
+// starts those workflows instead (wrangler.toml's crons, in UTC), with a token that can only start this repo's workflows
+export const CRONS = { "30 4 * * *": "daily-run.yml", "0 8 * * *": "follow.yml", "7 * * * *": "telegram.yml" };
+
 export default {
+  async scheduled(ev, env) {
+    const wf = CRONS[ev.cron];
+    if (!wf || !env.GH_DISPATCH) return;
+    const r = await fetch(`https://api.github.com/repos/MiguelSR/agenda-cultural/actions/workflows/${wf}/dispatches`, {
+      method: "POST", body: JSON.stringify({ ref: "main" }),
+      headers: { Authorization: `Bearer ${env.GH_DISPATCH}`, Accept: "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "agenda-seguir" } });
+    if (!r.ok) console.log("dispatch", wf, r.status);  // in the dashboard's logs; never the token
+  },
+
   async fetch(req, env) {
     const path = new URL(req.url).pathname;
     if (path === "/tg" && req.method === "POST") {

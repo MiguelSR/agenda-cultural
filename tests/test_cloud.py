@@ -140,7 +140,8 @@ def test_the_mac_lane_figures_reach_the_metrics(con, releases, monkeypatch):
                                     "home_blocked": 1, "home_minutes": 40})}
     home.ingest(con, log=lambda *a: None)
     with metrics._open() as m:
-        got = dict(m.execute("SELECT name, value FROM daily WHERE day='2026-12-19'").fetchall())
+        got = dict(m.execute("SELECT name, value FROM daily WHERE day='2026-12-19' AND (name LIKE 'home_%' "
+                             "OR name IN ('ig_anon', 'ig_walls'))").fetchall())  # other tests count today's API calls
     assert got == {"home_due": 112, "ig_anon": 85, "ig_walls": 1, "home_read": 83, "home_blocked": 1, "home_minutes": 140}
     assert releases["home"] == {}
 
@@ -156,3 +157,23 @@ def test_the_github_log_starts_as_live_expects():
     assert head
     log = f"{head[1]} 2026-12-18 17:24:01\n== 2026-12-18 17:24\n-- avisos de Telegram\n"
     assert live.state(log, dt.datetime(2026, 12, 18, 17, 40)) is not None
+
+
+def test_cloudflare_starts_the_workflows_on_their_hours():
+    # 2026-12-19: GitHub's schedule didn't fire (no daily run, no 9:00 send); the Worker's crons start them
+    import re
+    from agenda.config import ROOT
+    js = (ROOT / "bot/worker.js").read_text()
+    crons = dict(re.findall(r'"([\d*/ ,-]+)": "([\w-]+\.yml)"', js.split("export const CRONS")[1].split(";")[0]))
+    toml = (ROOT / "bot/wrangler.toml").read_text()
+    assert sorted(re.findall(r'"([\d*/ ,-]+)"', toml.split("crons")[1])) == sorted(crons)
+    for cron, wf in crons.items():
+        text = (ROOT / ".github/workflows" / wf).read_text()
+        assert "workflow_dispatch" in text
+        assert f'cron: "{cron}"' in text  # the same hour as GitHub's own (late) schedule
+
+
+def test_the_daily_run_runs_once_a_day():
+    from agenda.config import ROOT
+    wf = (ROOT / ".github/workflows/daily-run.yml").read_text()
+    assert "needs.today.outputs.go == '1'" in wf and "name='daily'" in wf

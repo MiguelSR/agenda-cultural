@@ -82,3 +82,25 @@ def cloud_setup() -> None:
         return
     run("variable", "set", "DAILY_RUN_ON_GITHUB", "-R", REPO, "--body", "1")
     print("✓ Desde mañana el proceso diario va en GitHub; este Mac solo lee las cuentas personales de Instagram.")
+
+
+def clock_setup() -> None:
+    """Run by the owner on the Mac, once: the token Cloudflare's clock (bot/worker.js `scheduled`) uses to start the
+    daily run, the 9:00 send and the inbox's poll on time. GitHub's own schedule came hours late or not at all
+    (2026-12-19). The token goes from here to the Worker's secrets; nothing is shown."""
+    import getpass
+    import subprocess
+    from .config import ROOT
+    print("Crea un token que solo pueda arrancar los procesos de este repositorio:\n"
+          "  https://github.com/settings/personal-access-tokens/new\n"
+          f"  · Repository access: Only select repositories → {REPO.split('/')[1]}\n"
+          "  · Permissions → Repository permissions → Actions: Read and write\n"
+          "  · Expiration: la más larga que te deje (cuando caduque, vuelve a ejecutar esto)\n"
+          "y pégalo aquí (empieza por github_pat_…; no se ve al pegarlo).")
+    tok = getpass.getpass("Token: ").strip()
+    if not tok:
+        print("· sin token: los procesos siguen dependiendo del reloj de GitHub")
+        return
+    subprocess.run(["npx", "wrangler", "secret", "put", "GH_DISPATCH"], input=tok.encode(), cwd=ROOT / "bot", check=True,
+                   stdout=subprocess.DEVNULL)
+    print("✓ El reloj de Cloudflare arranca ya el proceso diario (5:30), el envío de Telegram (9:00) y el buzón (cada hora).")

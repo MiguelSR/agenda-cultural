@@ -11,3 +11,6 @@ enabled = true  # errors of the bot in the dashboard (no message text: only what
 binding = "DB"
 database_name = "agenda-seguir"
 database_id = "ac7f0a0d-ab0d-42a3-9647-c4054bad1c90"
+
+[triggers]  # starts GitHub's workflows on time (worker.js CRONS; UTC, so 05:30 and 9:00 in Madrid in winter)
+crons = ["30 4 * * *", "0 8 * * *", "7 * * * *"]

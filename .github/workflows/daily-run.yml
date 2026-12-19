@@ -8,7 +8,9 @@ name: daily-run
 on:
   schedule:
     - cron: "30 4 * * *"   # 05:30 in Madrid in winter, 06:30 in summer
-  workflow_dispatch:
+  workflow_dispatch:       # Cloudflare's clock (bot/worker.js) at 05:30; GitHub's schedule above is a late fallback
+    inputs:
+      force: { description: "Aunque ya haya habido proceso hoy", type: boolean, default: false }
 
 permissions:
   contents: write          # releases (data, posters, backups, home, telegram) and the metrics and live branches
@@ -27,9 +29,24 @@ env:
   PY: python
 
 jobs:
-  part1:
-    # until the owner has run `python -m agenda nube`, the Mac does the whole run (run-daily-mac.sh)
+  today:
+    # one run a day: GitHub's schedule can fire hours late, after Cloudflare's clock already started today's
     if: ${{ vars.DAILY_RUN_ON_GITHUB == '1' }}
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        run: |
+          gh release download data -R "$GITHUB_REPOSITORY" -p state.tar.gz -D /tmp
+          tar xzf /tmp/state.tar.gz -C /tmp data/agenda.db
+          done=$(python3 -c "import sqlite3,time; r=sqlite3.connect('/tmp/data/agenda.db').execute(\"SELECT at FROM runs WHERE name='daily'\").fetchone(); print(int(bool(r) and time.strftime('%F', time.localtime(r[0])) == time.strftime('%F')))")
+          if [ "$done" = 1 ] && [ "${{ inputs.force }}" != "true" ]; then echo "ya hubo proceso hoy"; echo go=0 >> "$GITHUB_OUTPUT"; else echo go=1 >> "$GITHUB_OUTPUT"; fi
+
+  part1:
+    needs: today
+    # until the owner has run `python -m agenda nube`, the Mac does the whole run (run-daily-mac.sh)
+    if: ${{ vars.DAILY_RUN_ON_GITHUB == '1' && needs.today.outputs.go == '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
