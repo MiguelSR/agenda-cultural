@@ -90,7 +90,7 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
     """Read today's personal accounts anonymously and upload the answers."""
     DIR.mkdir(parents=True, exist_ok=True)
     for f in sorted(DIR.glob("anon-*.jsonl")):  # left by a run that couldn't upload
-        lines = [json.loads(x) for x in f.read_text().splitlines() if x.strip()]
+        lines = [json.loads(x) for x in f.read_text().split("\n") if x.strip()]
         f.unlink()
         _upload(lines)
     sent = json.loads(SENT.read_text()) if SENT.exists() else {}
@@ -174,11 +174,19 @@ def ingest(con, log=print) -> int:
     tmp = Path(tempfile.mkdtemp())
     for a in names:
         gh.download(RELEASE, a, tmp)
-    n = 0
+    n = bad = 0
     for a in names:
-        for line in (tmp / a).read_text().splitlines():
+        # "\n" only: captions carry Unicode line separators (U+2028…), which splitlines() also cuts at (2026-12-19)
+        for line in (tmp / a).read_text().split("\n"):
             if line.strip():
-                n += apply(con, json.loads(line))
+                try:
+                    r = json.loads(line)
+                except ValueError:  # one broken answer doesn't lose the rest: that account is read again
+                    bad += 1
+                    continue
+                n += apply(con, r)
+    if bad:
+        log(f"  ✗ cuentas personales: {bad} respuestas ilegibles")
     con.commit()
     classify.classify_pending(con)
     discover.expand(con)

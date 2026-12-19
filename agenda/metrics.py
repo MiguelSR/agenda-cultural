@@ -233,7 +233,7 @@ def export(con) -> dict:
         for d, n in _by_day(con, sql).items():
             days[d][name] = n
     try:
-        lines = (DATA / "llm_usage.jsonl").read_text().splitlines()
+        lines = (DATA / "llm_usage.jsonl").read_text().split("\n")
     except OSError:
         lines = []
     for line in lines:

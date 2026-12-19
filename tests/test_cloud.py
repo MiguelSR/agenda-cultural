@@ -2,6 +2,7 @@
 dejemos por ahora solo las de instagram no profesionales"). No network: releases are faked in memory."""
 import json
 import time
+from pathlib import Path
 
 import pytest
 
@@ -67,15 +68,16 @@ def test_github_stores_what_the_mac_read(con, releases, monkeypatch):
         ("sopajervia", "ok", "seed", 0, now - 86400), ("nuevocsa", "pending", "seed", 0, None),
         ("cerrado", "ok", "seed", 0, now - 86400), ("viejo", "ok", "seed", 0, now)])
     prof = ig.Profile("sopajervia", full_name="Sopa Jervía", posts=[
-        {"shortcode": "X1", "taken_at": now - 100, "caption": "Concierto el sábado", "alt": "", "image_url": None,
+        {"shortcode": "X1", "taken_at": now - 100, "caption": "Concierto el sábado\u2028Entradas", "alt": "", "image_url": None,
          "mentions": []}])
     lines = [home._result("sopajervia", prof), home._result("nuevocsa", ig.Private("nuevocsa")),
              home._result("cerrado", ig.NotFound("cerrado")), {**home._result("viejo", ig.Profile("viejo")), "at": now - 999}]
-    releases["home"] = {"anon-1.jsonl": "".join(json.dumps(x) + "\n" for x in lines)}
+    # 2026-12-19: a caption's U+2028, written as is, cut the line in two and the whole step failed; a broken line is skipped
+    releases["home"] = {"anon-1.jsonl": "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines) + '{"u": "roto\n'}
     assert home.ingest(con, log=lambda *a: None) == 1
     st = dict(con.execute("SELECT username, status FROM accounts"))
     assert st == {"sopajervia": "ok", "nuevocsa": "private", "cerrado": "ok", "viejo": "ok"}  # a tracked one isn't dropped
-    assert con.execute("SELECT caption FROM posts WHERE shortcode='X1'").fetchone()[0] == "Concierto el sábado"
+    assert con.execute("SELECT caption FROM posts WHERE shortcode='X1'").fetchone()[0] == "Concierto el sábado\u2028Entradas"
     assert con.execute("SELECT pro FROM accounts WHERE username='sopajervia'").fetchone()[0] == 0
     assert releases["home"] == {}  # stored: the files go
 
@@ -177,3 +179,11 @@ def test_the_daily_run_runs_once_a_day():
     from agenda.config import ROOT
     wf = (ROOT / ".github/workflows/daily-run.yml").read_text()
     assert "needs.today.outputs.go == '1'" in wf and "name='daily'" in wf
+
+
+def test_on_github_the_api_reads_more_accounts_a_day(monkeypatch):
+    # owner, 2026-12-19: 944 of 1,310 accounts were due; Meta's API reads ~200 an hour, not one every 90 s
+    from agenda import __main__ as m
+    assert m.REFRESH_API >= 400
+    src = (Path(m.__file__)).read_text()
+    assert "refresh(con, REFRESH_API if ig.NO_ANON else a.max)" in src

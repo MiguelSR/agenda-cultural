@@ -173,6 +173,13 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   promotoras / salas?"). Claude guesses each pending handle from the caption text around the mention
   (no Instagram request) → priority 3 promoter/venue/collective/festival … 0 designer/brand/foreign.
   Priority 0 is never fetched unless 3+ accounts mention it.
+- **450 accounts a day through the API** (owner, 2026-12-19: Acid Mothers Temple's tour, all 7 Spanish venues in the network; Sala X
+  and Moby Dick, who post every few days, unread for 6 days; 944 of 1,310 tracked accounts due, 489 over 3 days late). The 150 a
+  day came from the anonymous lane's 90 s; Meta's API reads ~200 an hour, so on GitHub `refresh` reads `REFRESH_API` (450,
+  ~2.5 h; `AGENDA_REFRESH_API`). Discovery stays at 150. The Mac's lane keeps its own 150.
+- **JSON lines are split on "\n" only** (2026-12-19): captions carry U+2028 and other separators that `splitlines()` also cuts at;
+  the first day's 92 answers from the Mac failed to store for it (`home.ingest`, the Telegram queues and inbox, the token log).
+  A broken line is skipped, not the whole file.
 - **The scene's mentions first** (owner, 2026-12-16): among pending accounts of one priority, those mentioned by seeds and fit-3
   accounts go before those only generalists mention; until then the most mentioned went first, which favours the big. Of accounts
   mentioned by the scene 33% turned out fit 3, by the others 8%. Only the order changes: a wrong fit costs a delay, not an entry.

@@ -76,7 +76,7 @@ def usage_today() -> dict[str, dict]:
     start = dt.datetime.combine(dt.date.today(), dt.time()).timestamp()
     out: dict[str, dict] = {}
     try:
-        lines = USAGE_LOG.read_text().splitlines()
+        lines = [l for l in USAGE_LOG.read_text().split("\n") if l.strip()]
     except OSError:
         return out
     for line in lines:

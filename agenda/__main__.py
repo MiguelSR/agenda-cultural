@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 
@@ -39,6 +40,9 @@ def by_turn(due: list, places: int) -> list:
     first = due[:places - places // 3]
     rest = sorted(due[len(first):], key=lambda d: d[0][1])
     return first + rest
+
+
+REFRESH_API = int(os.environ.get("AGENDA_REFRESH_API", 450))
 
 
 def refresh(con, max_fetch: int) -> None:
@@ -287,7 +291,9 @@ def main(argv=None) -> None:
         steps = [("avisos de Telegram", lambda: telegram.process(con)),  # the owner's additions first
                  ("conciertos.club", lambda: cc.update(con)), ("radar", lambda: events.update_radar(con)),
                  ("cuentas personales", lambda: home.ingest(con)),  # what the Mac read (home.py)
-                 ("instagram", lambda: refresh(con, a.max)),
+                 # Meta's API reads ~200 accounts an hour: on GitHub 450 a day, not the anonymous lane's 150
+                 # (owner, 2026-12-19: 944 of 1,310 were due, Sala X and Moby Dick unread for 6 days)
+                 ("instagram", lambda: refresh(con, REFRESH_API if ig.NO_ANON else a.max)),
                  ("descubrimiento", lambda: print(discover.run(con, a.discover, 2))),
                  ("extracción", lambda: events.extract_ig(con)),
                  ("red", lambda: (orgs.sync(con), orgs.classify(con), orgs.find_sites(con))),

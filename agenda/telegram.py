@@ -424,11 +424,11 @@ def _queued() -> tuple[list[dict], dict[str, set], set]:
     """Every queued note (this Mac's file and the release's), which asset each came from, and the ids answered."""
     import tempfile
     from . import gh
-    notes = [json.loads(l) for l in QUEUE.read_text().splitlines() if l.strip()] if QUEUE.exists() else []
+    notes = [json.loads(l) for l in QUEUE.read_text().split("\n") if l.strip()] if QUEUE.exists() else []
     tmp, by_asset, answered = Path(tempfile.mkdtemp()), {}, set()
     for a in gh.assets(RELEASE):
         if a.startswith("queue-"):
-            got = [json.loads(l) for l in gh.download(RELEASE, a, tmp).read_text().splitlines() if l.strip()]
+            got = [json.loads(l) for l in gh.download(RELEASE, a, tmp).read_text().split("\n") if l.strip()]
             notes += got
             by_asset[a] = {n.get("id") or 0 for n in got}
         elif a.startswith("answered-"):
@@ -451,7 +451,7 @@ def answer(msg_id: int | None, text: str) -> None:
     send(c, "🤖 " + text.strip(), reply_to=msg_id)
     key = msg_id or 0  # --id 0: a note without a message id
     if QUEUE.exists():
-        rest = [n for n in QUEUE.read_text().splitlines() if n.strip() and (json.loads(n).get("id") or 0) != key]
+        rest = [n for n in QUEUE.read_text().split("\n") if n.strip() and (json.loads(n).get("id") or 0) != key]
         QUEUE.write_text("".join(n + "\n" for n in rest))
     f = DIR / f"answered-{key}-{time.strftime('%Y%m%d%H%M%S')}.json"
     f.write_text(json.dumps({"id": key}))
@@ -490,7 +490,7 @@ def process(con, log=print) -> int:
             pulled.append(a)
     if not INBOX.exists() or not INBOX.read_text().strip():
         return 0
-    items = [json.loads(l) for l in INBOX.read_text().splitlines() if l.strip()]
+    items = [json.loads(l) for l in INBOX.read_text().split("\n") if l.strip()]
     for it in items:
         if it.get("image_id") and not it.get("image"):
             it["image"] = _download_photo(c, it["image_id"], str(it["id"]))
@@ -555,7 +555,7 @@ def process(con, log=print) -> int:
         for it in items:
             f.write(json.dumps({**it, "processed": time.time()}, ensure_ascii=False) + "\n")
     with _Lock():  # messages that arrived meanwhile stay for the next run
-        rest = INBOX.read_text().splitlines()[len(items):]
+        rest = [l for l in INBOX.read_text().split("\n") if l.strip()][len(items):]
         INBOX.write_text("".join(l + "\n" for l in rest))
     if CLOUD:
         from . import gh
