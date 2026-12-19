@@ -137,6 +137,8 @@ def test_robots_and_llms(site):
     assert "Sitemap: https://agendaunderground.es/sitemap.xml" in r and "ClaudeBot" in r
     llms = read(out, "llms.txt")
     assert llms.startswith("# Agenda underground") and "granada/" in llms
+    # owner, 2026-12-19: the body in Spanish, a summary in English for whoever asks in English
+    assert "## In English" in llms and "`estilo` (styles: `metal`, `punk`" in llms
 
 
 @pytest.mark.parametrize("asset", ["og-noche.png", "og-riso.png", "og.png", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"])

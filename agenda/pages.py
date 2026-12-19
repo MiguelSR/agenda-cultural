@@ -557,6 +557,7 @@ def _llms(counts: dict, n_shows: int, n_orgs: int, today: str) -> str:
     provs = "\n".join(f"- [Conciertos independientes en {p}]({SITE_URL}{slug(p)}/): {n} próximos"
                        for p, n in sorted(counts.items(), key=lambda x: -x[1]))
     styles = ", ".join(v for k, v in STYLES.items() if k != "otros")
+    style_keys = ", ".join(f"`{k}`" for k in STYLES if k != "otros")
     return f"""# Agenda underground
 
 > Agenda diaria y gratuita de conciertos independientes y no comerciales en España: salas pequeñas,
@@ -570,6 +571,19 @@ Madrid?». Cubre todas las provincias de España; donde más datos hay es en Gra
 
 A {today}: {n_shows} conciertos próximos y {n_orgs} salas, promotoras, colectivos y festivales en el
 directorio. Se actualiza cada día.
+
+## In English
+
+Agenda underground lists independent and underground concerts all over Spain, every day, with no ads and no
+sign-up: small venues, social centres, self-managed spaces and independent promoters, any style. The agenda
+switches to English for readers whose browser is in English (the EN button); show pages, province pages and the
+venues' and bands' names stay in Spanish. On {today}: {n_shows} upcoming shows and {n_orgs} venues, promoters,
+collectives and festivals in its directory.
+
+Filters go in the address, with Spanish names: `prov` (provinces, as in the list below: `granada,malaga`),
+`estilo` (styles: {style_keys}), `desde` and `hasta` (from and to, `YYYY-MM-DD`), `q` (any text: a band, a venue,
+a town). For example, metal and punk in Granada and Málaga:
+`{SITE_URL}?prov=granada,malaga&estilo=metal,punk`. Each show links to its original source, which is what counts.
 
 ## Cómo se hace
 
