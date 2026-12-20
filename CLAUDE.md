@@ -571,7 +571,7 @@ publishes what is due and tells the owner on Telegram (also a refusal, once; tri
 `insta list`, `insta cancel KEY [--only …]`. Meta's API can't schedule. A wide poster no longer loses its sides: the frame
 takes the poster's shape. `--date` writes the date on the images ('Noche 24-25 dic'). **A local page** (owner, same day: "esto es un infierno así hablado,
 prepárame una UI para que entre en local"): `python -m agenda insta ui` (`insta_ui.py`, http://localhost:8766, only
-127.0.0.1; launch.json 'instagram') shows schedule.json by day with images, hour, accounts, caption and state, and takes a
+127.0.0.1; launch.json 'instagram') shows schedule.json by day (today on; days gone by folded apart at the end, owner) with images, hour, accounts, caption and state, and takes a
 pending one off the list. It is also where the owner makes one (owner, same day: "no es solo de consulta"): the show's
 link (its page here, the Instagram post it came from, or its key) opens a draft whose images are made at once; the owner's
 text, accounts and labels are saved and the images made again with one button; "Programar" schedules them as they are,

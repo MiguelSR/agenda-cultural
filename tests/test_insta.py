@@ -118,6 +118,8 @@ def test_the_local_page_lists_what_is_scheduled_by_day():
     assert html.index("Lunes 21 de diciembre") < html.index("Jueves 24 de diciembre")
     assert "@alpujarrakofest" in html and "Punk &amp; rock" in html and "https://ig/p/1" in html
     assert html.count("Quitar de la lista") == 1  # only what is still pending
+    old = insta_ui.page([{**items[1], "at": "2099-12-19 12:00"}, items[0]], datetime(2099, 12, 20))
+    assert old.index("Jueves 24 de diciembre") < old.index("Días pasados (1)") < old.index("Sábado 19 de diciembre")
 
 
 def test_the_local_page_finds_a_show_by_its_link_or_post_and_edits_its_draft(con, tmp_path, monkeypatch):

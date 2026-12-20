@@ -45,7 +45,7 @@ def page(items: list[dict], now: datetime | None = None) -> str:
     by_day: dict[str, list[dict]] = defaultdict(list)
     for i in show_past:
         by_day[i["at"][:10]].append(i)
-    out = []
+    out, old = [], []  # days gone by go apart, folded, at the end (owner, 2026-12-20)
     for day, its in by_day.items():
         cards = []
         for i in its:
@@ -59,16 +59,20 @@ def page(items: list[dict], now: datetime | None = None) -> str:
                 f'{html.escape(i["title"], quote=True)}?\')"><input type="hidden" name="key" value="{html.escape(i["key"])}">'
                 f'<input type="hidden" name="kind" value="{i["kind"]}"><button>Quitar de la lista</button></form>')
             caption = f'<pre>{html.escape(p["caption"])}</pre>' if p.get("caption") else ""
+            img = (f'<a href="{html.escape(p["image_url"])}" target="_blank"><img src="{html.escape(p["image_url"])}" alt="" loading="lazy"></a>'
+                   if p.get("image_url") else "")
             cards.append(f'''<article class="{state} {i["kind"]}">
-<a href="{html.escape(p.get("image_url", ""))}" target="_blank"><img src="{html.escape(p.get("image_url", ""))}" alt="" loading="lazy"></a>
+{img}
 <div class="txt"><p class="when"><b>{i["at"][11:]}</b> · {kind}</p><h3>{html.escape(i["title"])}</h3>
 <p class="state">{label}</p>
 <p class="tags">{" ".join("@" + html.escape(t) for t in tags) or "sin etiquetas"}{
     f'<br><small>colaboradores invitados: {" ".join("@" + html.escape(c) for c in collab)}</small>' if collab else ""}</p>
 {caption}{cancel}</div></article>''')
-        past = " past" if day < now.strftime("%Y-%m-%d") else ""
-        out.append(f'<section class="day{past}"><h2>{_day(day)}</h2>{"".join(cards)}</section>')
-    body = NEW_FORM + _drafts() + ("".join(out) or "<p>No hay nada programado.</p>")
+        (old if day < now.strftime("%Y-%m-%d") else out).append(
+            f'<section class="day"><h2>{_day(day)}</h2>{"".join(cards)}</section>')
+    past = (f'<details class="past"><summary>Días pasados ({len(old)})</summary>{"".join(reversed(old))}</details>'
+            if old else "")
+    body = NEW_FORM + _drafts() + ("".join(out) or "<p>No hay nada programado para hoy ni más adelante.</p>") + past
     return _wrap(body)
 
 
@@ -79,7 +83,7 @@ def _wrap(body: str) -> str:
 body{{margin:0;background:#101639;color:#e8e8f0;font:16px/1.45 system-ui,sans-serif}}
 header{{padding:24px 32px;border-bottom:4px solid #ff4aa5}}h1{{margin:0;font-size:28px}}
 header p{{margin:4px 0 0;color:#aab}}main{{padding:8px 32px 48px;max-width:1100px}}
-h2{{margin:32px 0 12px;font-size:20px;color:#ff4aa5}}.day.past{{opacity:.55}}
+h2{{margin:32px 0 12px;font-size:20px;color:#ff4aa5}}details.past{{margin-top:40px;opacity:.7}}details.past summary{{cursor:pointer;font-size:18px;font-weight:700;color:#aab}}
 article{{display:flex;gap:20px;background:#182055;border-radius:6px;padding:16px;margin-bottom:14px}}
 article img{{width:150px;display:block;border:3px solid #ff4aa5}}article.post img{{width:180px}}
 .txt{{flex:1;min-width:0}}.when{{margin:0;color:#aab}}h3{{margin:2px 0 6px;font-size:19px}}
