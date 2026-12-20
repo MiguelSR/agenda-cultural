@@ -565,7 +565,10 @@ publishes what is due and tells the owner on Telegram (also a refusal, once; tri
 takes the poster's shape. `--date` writes the date on the images ('Noche 24-25 dic'). **A local page** (owner, same day: "esto es un infierno así hablado,
 prepárame una UI para que entre en local"): `python -m agenda insta ui` (`insta_ui.py`, http://localhost:8766, only
 127.0.0.1; launch.json 'instagram') shows schedule.json by day with images, hour, accounts, caption and state, and takes a
-pending one off the list. Scheduling itself is still done in a session, after the owner has seen the images.
+pending one off the list. It is also where the owner makes one (owner, same day: "no es solo de consulta"): the show's
+link (its page here, the Instagram post it came from, or its key) opens a draft whose images are made at once; the owner's
+text, accounts and labels are saved and the images made again with one button; "Programar" schedules them as they are,
+the owner's yes. One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
 
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code

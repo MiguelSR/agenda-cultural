@@ -118,3 +118,17 @@ def test_the_local_page_lists_what_is_scheduled_by_day():
     assert html.index("Lunes 21 de diciembre") < html.index("Jueves 24 de diciembre")
     assert "@alpujarrakofest" in html and "Punk &amp; rock" in html and "https://ig/p/1" in html
     assert html.count("Quitar de la lista") == 1  # only what is still pending
+
+
+def test_the_local_page_finds_a_show_by_its_link_or_post_and_edits_its_draft(con, tmp_path, monkeypatch):
+    """owner, 2026-12-20: the page is also where new recommendations are made, with the owner's text"""
+    from agenda import insta_ui
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    monkeypatch.setattr(insta.posters, "expired", lambda u: False)
+    monkeypatch.setattr(insta, "render", lambda d, meta: None)  # the images are another test's
+    key = show(con, tmp_path)
+    assert insta_ui.find_key(con, f"https://agendaunderground.es/e/{key.replace('|', '_')}") == key
+    assert insta_ui.find_key(con, key) == key and insta_ui.find_key(con, "https://agendaunderground.es/e/nada") is None
+    insta.draft(con, key, intro="Doom & amigos")
+    page = insta_ui.draft_page(key)
+    assert "Doom &amp; amigos" in page and "Programar" in page and f"/img/{insta.slug(key)}/story.jpg" in page

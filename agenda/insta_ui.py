@@ -1,7 +1,9 @@
 """A local page with what is scheduled on Instagram (owner, 2026-12-20: "esto es un infierno así hablado, prepárame
 una UI para que entre en local"). `python -m agenda insta ui` serves it on http://localhost:8766: every story and post
 in the `instagram` release's schedule.json, by day, with its image, hour, accounts and caption, whether it went out
-(and its link), and a button to take it off the list. Only on this Mac (127.0.0.1); nothing is published from here.
+(and its link), and a button to take it off the list. Also (owner, same day) a new recommendation: the show's link,
+the owner's text, "Generar imágenes" to see both images, and "Programar" once they look right. Only on this Mac
+(127.0.0.1); nothing is published from here, only scheduled for GitHub.
 """
 from __future__ import annotations
 
@@ -9,8 +11,10 @@ import html
 import json
 from collections import defaultdict
 from datetime import datetime
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs
+import re
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, quote, unquote
 
 from . import insta
 
@@ -64,7 +68,11 @@ def page(items: list[dict], now: datetime | None = None) -> str:
 {caption}{cancel}</div></article>''')
         past = " past" if day < now.strftime("%Y-%m-%d") else ""
         out.append(f'<section class="day{past}"><h2>{_day(day)}</h2>{"".join(cards)}</section>')
-    body = "".join(out) or "<p>No hay nada programado.</p>"
+    body = NEW_FORM + _drafts() + ("".join(out) or "<p>No hay nada programado.</p>")
+    return _wrap(body)
+
+
+def _wrap(body: str) -> str:
     return f'''<!doctype html><html lang="es" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Instagram programado · Agenda underground</title>
 <style>
@@ -80,10 +88,100 @@ article img{{width:150px;display:block;border:3px solid #ff4aa5}}article.post im
 pre{{white-space:pre-wrap;font:14px/1.45 system-ui,sans-serif;background:#0e1335;padding:10px 12px;border-radius:4px;margin:0 0 10px}}
 button{{background:none;border:1px solid #ff7a7a;color:#ff7a7a;padding:5px 10px;border-radius:4px;cursor:pointer}}
 button:hover{{background:#ff7a7a;color:#101639}}
+form.new,form.edit{{background:#182055;border-radius:6px;padding:16px;margin:20px 0}}
+label{{display:block;margin:10px 0 4px;color:#cfd2ec;font-weight:600}}label small{{font-weight:400;color:#aab}}
+input[type=text],input[type=datetime-local],textarea{{width:100%;box-sizing:border-box;background:#0e1335;color:#e8e8f0;
+ border:1px solid #3a4590;border-radius:4px;padding:8px 10px;font:15px system-ui,sans-serif}}textarea{{min-height:110px}}
+button.go{{border-color:#ff4aa5;background:#ff4aa5;color:#101639;font-weight:700;padding:8px 16px;margin-top:14px}}
+button.go:hover{{background:#ff8cc6}}.imgs{{display:flex;gap:20px;flex-wrap:wrap;margin:16px 0}}
+.imgs img{{width:300px;border:3px solid #ff4aa5}}.err{{background:#5a1f2e;padding:10px 14px;border-radius:4px}}
+.row{{display:flex;gap:16px;flex-wrap:wrap}}.row>div{{flex:1;min-width:200px}}h2 a{{color:inherit}}
 @media(max-width:640px){{article{{flex-direction:column}}main,header{{padding-left:16px;padding-right:16px}}}}
 </style></head><body><header><h1>Instagram programado</h1>
-<p>Lo que GitHub publicará a su hora (se mira cada hora, a los pocos minutos de la hora en punto) y lo ya publicado.
-Recarga para ver el estado de ahora.</p></header><main>{body}</main></body></html>'''
+<p><a href="/">Lo programado</a>: lo que GitHub publicará a su hora (se mira cada hora, a los pocos minutos de la hora
+en punto) y lo ya publicado. Recarga para ver el estado de ahora.</p></header><main>{body}</main></body></html>'''
+
+
+NEW_FORM = '''<form class="new" method="get" action="/draft"><h2>Nueva recomendación</h2>
+<label for="ev">El concierto <small>(su enlace en agendaunderground.es, el post de Instagram del que salió, o su clave)</small></label>
+<input type="text" id="ev" name="ev" required placeholder="https://agendaunderground.es/e/2026-12-25_funhouse_grizzlygreasy">
+<button class="go">Abrir</button></form>'''
+
+_con = {"at": 0.0, "con": None}
+
+
+def _db():
+    """The published database, downloaded again after 30 minutes (the daily run is on GitHub)."""
+    if _con["con"] is None or time.time() - _con["at"] > 1800:
+        from .home import _published
+        _con["con"], _con["at"] = _published(), time.time()
+    return _con["con"]
+
+
+def find_key(con, s: str) -> str | None:
+    s = s.strip()
+    if m := re.search(r"/e/([^/?#]+)", s):
+        r = con.execute("SELECT key FROM events WHERE replace(key, '|', '_') = ?", (unquote(m.group(1)).removesuffix(".html"),)).fetchone()
+        return r[0] if r else None
+    if m := re.search(r"instagram\.com/(?:[^/]+/)?(?:p|reel)/([^/?#]+)", s):
+        r = con.execute("SELECT key FROM events WHERE sources LIKE ? ORDER BY date DESC", (f"%/p/{m.group(1)}/%",)).fetchone()
+        return r[0] if r else None
+    r = con.execute("SELECT key FROM events WHERE key = ?", (s,)).fetchone()
+    return r[0] if r else None
+
+
+def _meta(key: str) -> dict:
+    f = insta.DIR / insta.slug(key) / "meta.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def _drafts() -> str:
+    """Drafts made here or in a session, not scheduled or published yet."""
+    rows = []
+    for f in sorted(insta.DIR.glob("*/meta.json"), reverse=True):
+        m = json.loads(f.read_text())
+        if m.get("key") and not m.get("scheduled") and not m.get("published"):
+            rows.append(f'<li><a href="/draft?ev={quote(m["key"])}">{html.escape(m.get("band", m["key"]))}</a> '
+                        f'<small>{html.escape(m["key"][:10])}</small></li>')
+    return f"<h2>Borradores sin programar</h2><ul>{''.join(rows)}</ul>" if rows else ""
+
+
+def draft_page(key: str, error: str = "") -> str:
+    m = _meta(key)
+    v = lambda k: html.escape(m.get(k) or "", quote=True)
+    s = insta.slug(key)
+    stamp = int(time.time())
+    imgs = (f'<div class="imgs"><a href="/img/{s}/post.jpg" target="_blank"><img src="/img/{s}/post.jpg?{stamp}"></a>'
+            f'<a href="/img/{s}/story.jpg" target="_blank"><img src="/img/{s}/story.jpg?{stamp}"></a></div>'
+            f'<pre>{html.escape(m.get("caption", ""))}</pre>') if m else "<p>Aún sin imágenes.</p>"
+    tags = " ".join(t["username"] for t in m.get("tags", []))
+    why = "; ".join(f'@{t["username"]}: {t["why"]}' for t in m.get("tags", []))
+    sched = m.get("scheduled", {})
+    at = lambda k: (sched.get(k) or "").replace(" ", "T")
+    done = m.get("published", {})
+    err = f'<p class="err">{html.escape(error)}</p>' if error else ""
+    body = f'''<h2>{html.escape(m.get("band") or key)}</h2><p><small>{html.escape(key)}</small></p>{err}{imgs}
+<form class="edit" method="post" action="/draft"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
+<label for="intro">Tu texto <small>(abre el pie de la publicación; la story no lleva texto)</small></label>
+<textarea id="intro" name="intro">{v("intro")}</textarea>
+<label for="tags">Cuentas a etiquetar <small>(separadas por espacios; las 5 primeras se invitan como colaboradoras){
+    " · ahora: " + html.escape(why) if why else ""}</small></label>
+<input type="text" id="tags" name="tags" value="{html.escape(tags, quote=True)}">
+<div class="row"><div><label for="genre">Estilo en la imagen</label><input type="text" id="genre" name="genre" value="{v("genre")}"></div>
+<div><label for="date">Fecha en la imagen</label><input type="text" id="date" name="date" value="{v("date_label")}"></div></div>
+<div class="row"><div><label for="band">Grupos en la imagen</label><input type="text" id="band" name="band" value="{v("band")}"></div>
+<div><label for="place">Sala / ciudad en la imagen</label><input type="text" id="place" name="place" value="{v("place")}"></div></div>
+<label for="text">Datos del pie <small>(vacío: se escriben solos desde la ficha)</small></label>
+<textarea id="text" name="text">{v("text")}</textarea>
+<button class="go">Guardar y volver a generar las imágenes</button></form>
+<form class="edit" method="post" action="/schedule"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
+<h2>Programar</h2><p>Con las imágenes de arriba tal como están. Deja vacío lo que no quieras publicar.</p>
+<div class="row"><div><label for="post_at">Publicación {("· ya publicada" if "post" in done else "")}</label>
+<input type="datetime-local" id="post_at" name="post_at" value="{at("post")}"></div>
+<div><label for="story_at">Story {("· ya publicada" if "story" in done else "")}</label>
+<input type="datetime-local" id="story_at" name="story_at" value="{at("story")}"></div></div>
+<button class="go">Programar</button></form>'''
+    return _wrap(body)
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -98,18 +196,58 @@ class _Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self) -> None:  # noqa: N802
-        if self.path.split("?")[0] != "/":
-            return self._send(404, "no")
-        self._send(200, page(insta.schedule_get()))
+        path, _, qs = self.path.partition("?")
+        if path == "/":
+            return self._send(200, page(insta.schedule_get()))
+        if path == "/draft":
+            ev = parse_qs(qs).get("ev", [""])[0]
+            key = find_key(_db(), ev)
+            if not key:
+                return self._send(200, _wrap(NEW_FORM + f'<p class="err">No encuentro ese concierto en la agenda: {html.escape(ev)}</p>'))
+            if not _meta(key):
+                try:
+                    insta.draft(_db(), key)
+                except (SystemExit, Exception) as e:  # noqa: BLE001 - shown on the page
+                    return self._send(200, draft_page(key, f"No he podido generar las imágenes: {e}"))
+            return self._send(200, draft_page(key))
+        if m := re.fullmatch(r"/img/([a-z0-9-]+)/(post|story)\.jpg", path):
+            f = insta.DIR / m.group(1) / f"{m.group(2)}.jpg"
+            if f.exists():
+                data = f.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+        self._send(404, "no")
 
     def do_POST(self) -> None:  # noqa: N802
-        if self.path != "/cancel":
-            return self._send(404, "no")
-        form = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode())
-        key, kind = form.get("key", [""])[0], form.get("kind", [""])[0]
-        if key and kind in ("post", "story"):
-            insta.cancel(key, (kind,))
-        self._send(303, "", Location="/")
+        form = {k: v[0] for k, v in parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode(),
+                                             keep_blank_values=True).items()}
+        key = form.get("key", "")
+        if self.path == "/cancel":
+            if key and form.get("kind") in ("post", "story"):
+                insta.cancel(key, (form["kind"],))
+            return self._send(303, "", Location="/")
+        if self.path == "/draft" and key:
+            tags = [t.lstrip("@") for t in re.split(r"[\s,]+", form.get("tags", "")) if t.strip("@ ")]
+            try:
+                insta.draft(_db(), key, form.get("genre") or None, form.get("band") or None, form.get("place") or None,
+                            tags, form.get("text", ""), form.get("intro", ""), form.get("date") or None)
+            except (SystemExit, Exception) as e:  # noqa: BLE001
+                return self._send(200, draft_page(key, f"No he podido generar las imágenes: {e}"))
+            return self._send(303, "", Location=f"/draft?ev={quote(key)}")
+        if self.path == "/schedule" and key:
+            when = {k: form[f"{k}_at"].replace("T", " ") for k in ("post", "story") if form.get(f"{k}_at")}
+            if not when:
+                return self._send(200, draft_page(key, "Pon al menos una hora."))
+            try:
+                insta.schedule(key, when)
+            except (SystemExit, Exception) as e:  # noqa: BLE001
+                return self._send(200, draft_page(key, f"No se ha podido programar: {e}"))
+            return self._send(303, "", Location="/")
+        self._send(404, "no")
 
     def log_message(self, *a) -> None:
         pass
@@ -117,4 +255,4 @@ class _Handler(BaseHTTPRequestHandler):
 
 def serve(port: int = PORT) -> None:
     print(f"Instagram programado: http://localhost:{port}/  (Ctrl+C para parar)")
-    ThreadingHTTPServer(("127.0.0.1", port), _Handler).serve_forever()
+    HTTPServer(("127.0.0.1", port), _Handler).serve_forever()  # one request at a time: one SQLite connection
