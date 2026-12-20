@@ -152,41 +152,50 @@ def _save(con, items: list[dict], sources: dict[str, dict], images: dict[str, st
 
 
 def extract_ig(con, days: int = 60, batch: int = 8, log=print) -> int:
-    """Posts not yet processed, from relevant accounts (or seeds), posted in the last `days`."""
+    """Posts not yet processed, from relevant accounts (or seeds), posted in the last `days`. Batches of `batch` posts
+    go to Claude llm.WORKERS at a time; the answers are stored here, in this thread."""
     since = time.time() - days * 86400
     today = dt.date.today().isoformat()
+    where = (" WHERE p.extracted=0 AND p.taken_at>=? AND (a.fit>=1 OR a.source='seed' OR " + db.SCENE_HOST + ")"
+             " AND COALESCE(a.country,'ES')='ES'")
     total = done = 0
+    waiting = con.execute("SELECT COUNT(*) FROM posts p JOIN accounts a USING(username)" + where, (since,)).fetchone()[0]
     while True:
-        rows = con.execute(
-            "SELECT p.*, a.full_name, a.kind, a.province, a.city, a.note FROM posts p JOIN accounts a"
-            " USING(username) WHERE p.extracted=0 AND p.taken_at>=? AND (a.fit>=1 OR a.source='seed' OR " + db.SCENE_HOST + ")"
-            " AND COALESCE(a.country,'ES')='ES' ORDER BY p.taken_at DESC LIMIT ?", (since, batch)).fetchall()
+        rows = con.execute("SELECT p.*, a.full_name, a.kind, a.province, a.city, a.note FROM posts p JOIN accounts a"
+                           " USING(username)" + where + " ORDER BY p.taken_at DESC LIMIT ?",
+                           (since, batch * max(llm.WORKERS, 1) * 4)).fetchall()
         if not rows:
             return total
-        if not done:
-            waiting = con.execute("SELECT COUNT(*) FROM posts p JOIN accounts a USING(username) WHERE p.extracted=0 AND"
-                                  " p.taken_at>=? AND (a.fit>=1 OR a.source='seed' OR " + db.SCENE_HOST + ") AND COALESCE(a.country,'ES')='ES'",
-                                  (since,)).fetchone()[0]
-        metrics.progress(done, waiting)
-        done += len(rows)
-        data = [{"post": r["shortcode"], "account": r["username"], "account_name": r["full_name"],
-                 "account_kind": r["kind"], "account_place": ", ".join(x for x in (r["city"], r["province"]) if x),
-                 "posted": _date_label(r["taken_at"]), "caption": (r["caption"] or "")[:1800],
-                 "image_alt": r["alt"]} for r in rows]
-        res = llm.ask(IG_PROMPT.format(today=today, data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
-        by = {r["shortcode"]: r for r in rows}
-        sources = {c: {"type": "ig", "url": f"https://www.instagram.com/p/{c}/", "account": r["username"]}
-                   for c, r in by.items()}
-        images = {c: r["image_url"] for c, r in by.items()}
-        n = _save(con, res["events"], sources, images)
-        con.commit()  # never hold the write lock during an LLM call
-        poster = [c for c in res.get("needs_poster", []) if c in by]
-        if poster:
-            n += _from_posters(con, [by[c] for c in poster], sources, images, today)
-        con.executemany("UPDATE posts SET extracted=1 WHERE shortcode=?", [(c,) for c in by])
-        con.commit()
-        total += n
-        log(f"  {len(rows)} posts → {n} eventos ({len(poster)} carteles leídos)")
+        batches = [rows[i:i + batch] for i in range(0, len(rows), batch)]
+        for part, got in llm.each(lambda part: _ask_posts(part, today), batches):
+            if isinstance(got, Exception):
+                raise got
+            res, poster_res = got
+            by = {r["shortcode"]: r for r in part}
+            sources = {c: {"type": "ig", "url": f"https://www.instagram.com/p/{c}/", "account": r["username"]}
+                       for c, r in by.items()}
+            images = {c: r["image_url"] for c, r in by.items()}
+            n = _save(con, res["events"], sources, images)
+            if poster_res:
+                n += _save(con, poster_res["events"], sources, images)
+            con.executemany("UPDATE posts SET extracted=1 WHERE shortcode=?", [(c,) for c in by])
+            con.commit()
+            total += n
+            done += len(part)
+            metrics.progress(done, waiting)
+            log(f"  {len(part)} posts → {n} eventos ({len(poster_res['events']) if poster_res else 0} de carteles)")
+
+
+def _ask_posts(rows, today) -> tuple[dict, dict | None]:
+    """Claude's reading of one batch of posts, and of the posters it asked for. No database here (a thread)."""
+    data = [{"post": r["shortcode"], "account": r["username"], "account_name": r["full_name"],
+             "account_kind": r["kind"], "account_place": ", ".join(x for x in (r["city"], r["province"]) if x),
+             "posted": _date_label(r["taken_at"]), "caption": (r["caption"] or "")[:1800],
+             "image_alt": r["alt"]} for r in rows]
+    res = llm.ask(IG_PROMPT.format(today=today, data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
+    by = {r["shortcode"]: r for r in rows}
+    poster = [by[c] for c in res.get("needs_poster", []) if c in by]
+    return res, (_ask_posters(poster, today) if poster else None)
 
 
 def _download(url: str, path) -> bool:
@@ -199,7 +208,7 @@ def _download(url: str, path) -> bool:
         return False
 
 
-def _from_posters(con, rows, sources, images, today) -> int:
+def _ask_posters(rows, today) -> dict | None:
     IMG.mkdir(parents=True, exist_ok=True)
     data = []
     for r in rows:
@@ -209,10 +218,9 @@ def _from_posters(con, rows, sources, images, today) -> int:
                          "account_place": ", ".join(x for x in (r["city"], r["province"]) if x),
                          "posted": _date_label(r["taken_at"]), "caption": (r["caption"] or "")[:600]})
     if not data:
-        return 0
-    res = llm.ask(POSTER_PROMPT.format(today=today, data=json.dumps(data, ensure_ascii=False, indent=1)),
-                  SCHEMA, images=True)
-    return _save(con, res["events"], sources, images)
+        return None
+    return llm.ask(POSTER_PROMPT.format(today=today, data=json.dumps(data, ensure_ascii=False, indent=1)),
+                   SCHEMA, images=True)
 
 
 # --- radar.squat.net -------------------------------------------------------------------------

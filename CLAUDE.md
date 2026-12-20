@@ -265,6 +265,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   min, one site after another): `venues.crawl` reads 4 sites at a time (`AGENDA_WEB_WORKERS`), each thread with its own SQLite
   connection; the sites of one host go in one thread, and `_wait` keeps HOST_DELAY per host across threads, so no site gets
   more requests than before. Claude's calls for those sites run at the same time too.
+  Then (owner, same day: "hazlo") the extraction of Instagram posts and the press listings: `llm.each` runs Claude's
+  calls 4 at a time (`AGENDA_CLAUDE_WORKERS`), the same calls and tokens; only the threads call Claude or fetch, the
+  database is written by the step's own thread. Listings are fetched 4 sites at once, then their new chunks asked.
 - **Venue event pages without a date** (owner's list of missing shows, 2026-12-02): Barracudas' event
   pages carry only the title; the date is in the agenda's link text. That text goes with each page as
   `listing`. Pages that gave 0 events were forgotten so they're read again with it.

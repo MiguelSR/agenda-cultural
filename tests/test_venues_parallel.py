@@ -46,3 +46,42 @@ def test_the_wait_between_requests_to_one_host_holds_across_threads(monkeypatch)
     [t.join() for t in ts]
     hits.sort()
     assert all(b - a >= 0.19 for a, b in zip(hits, hits[1:]))
+
+
+def test_posts_go_to_claude_several_batches_at_once_and_each_is_stored_once(con, monkeypatch):
+    """owner, 2026-12-20: the extraction asks Claude 4 batches at a time (the same calls and tokens)"""
+    from agenda import events, llm
+    con.execute("INSERT INTO accounts(username, status, kind, fit, country, source) VALUES ('sala', 'ok', 'venue', 2, 'ES', 'seed')")
+    for i in range(40):
+        con.execute("INSERT INTO posts(shortcode, username, caption, taken_at, extracted) VALUES (?,?,?,?,0)",
+                    (f"p{i}", "sala", "concierto", time.time() - i))
+    con.commit()
+    now, most, lock = [0], [0], threading.Lock()
+
+    def ask(prompt, schema, **k):
+        with lock:
+            now[0] += 1; most[0] = max(most[0], now[0])
+        time.sleep(0.1)
+        with lock:
+            now[0] -= 1
+        return {"events": [], "needs_poster": []}
+
+    monkeypatch.setattr(llm, "ask", ask)
+    monkeypatch.setattr(llm, "WORKERS", 4)
+    events.extract_ig(con, batch=8, log=lambda *a: None)
+    assert most[0] == 4  # 5 batches, 4 at once
+    assert con.execute("SELECT COUNT(*) FROM posts WHERE extracted=1").fetchone()[0] == 40
+
+
+def test_each_stops_when_the_budget_is_spent(monkeypatch):
+    import pytest
+    from agenda import budget, llm
+    monkeypatch.setattr(llm, "WORKERS", 3)
+
+    def fn(i):
+        if i == 2:
+            raise budget.Exhausted("claude")
+        return i
+
+    with pytest.raises(budget.Exhausted):
+        list(llm.each(fn, range(10)))

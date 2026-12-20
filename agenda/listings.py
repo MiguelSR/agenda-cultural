@@ -145,41 +145,58 @@ def read_all(url: str, first: str, log=print) -> str:
 
 
 def crawl(con, log=print, force: bool = False) -> dict:
+    """Listings due: read 4 sites at once (each its own host, 5 s between its pages), then their new chunks go to
+    Claude llm.WORKERS at a time (owner, 2026-12-20). The database is written here only, in this thread."""
     ensure_schema(con)
     today = dt.date.today().isoformat()
     stats = {"listings": 0, "chunks": 0, "events": 0}
+    due = []
     for s in load():
         last = con.execute("SELECT MAX(fetched) FROM venue_pages WHERE venue=?", (s["name"],)).fetchone()[0]
-        if not force and last and time.time() - last < RECRAWL_HOURS * 3600:
-            continue
-        try:
-            got = fetch(s["url"])
-        except Exception as e:
-            log(f"  ✗ {s['name']}: {type(e).__name__}: {e}")
-            continue
+        if force or not last or time.time() - last >= RECRAWL_HOURS * 3600:
+            due.append(s)
+
+    def read(s: dict) -> list[str] | None:
+        got = fetch(s["url"])
         if got is None:
             log(f"  · {s['name']}: robots.txt no permite {s['url']}")
-            continue
+            return None
         text = json_listing(got[0]) if s["url"].split("?")[0].endswith(".json") else read_all(s["url"], got[0], log)
-        parts = chunks(text)
-        new = n_ev = 0
-        for part in parts:
-            key = f"{s['url']}#{hashlib.sha1(part.encode()).hexdigest()[:16]}"
-            if con.execute("SELECT 1 FROM venue_pages WHERE url=?", (key,)).fetchone():
-                continue
-            res = llm.ask(PROMPT.format(name=s["name"], url=s["url"], today=today,
-                                        text=json.dumps(part, ensure_ascii=False)), SCHEMA)
-            src = {"type": "web", "url": s["url"], "account": s["name"]}
-            n = 0
-            for raw in res["events"]:
-                ev = _clean(raw)
-                if ev and ev["date"] >= today and ev["province"]:
-                    upsert_event(con, ev, src)
-                    n += 1
-            con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)",
-                        (key, s["name"], time.time(), n, "[]"))
-            con.commit()
-            new += 1; n_ev += n
-        stats["listings"] += 1; stats["chunks"] += new; stats["events"] += n_ev
-        log(f"  {s['name']}: {len(parts)} trozos, {new} nuevos → {n_ev} eventos")
+        return chunks(text)
+
+    asks, per = [], {}
+    for s, parts in llm.each(read, due):  # network only in the threads (each listing is another site)
+        if isinstance(parts, Exception):
+            log(f"  ✗ {s['name']}: {type(parts).__name__}: {parts}")
+            continue
+        if parts is None:
+            continue
+        new = [(s, f"{s['url']}#{hashlib.sha1(part.encode()).hexdigest()[:16]}", part) for part in parts]
+        new = [x for x in new if not con.execute("SELECT 1 FROM venue_pages WHERE url=?", (x[1],)).fetchone()]
+        per[s["name"]] = {"parts": len(parts), "new": 0, "events": 0}
+        asks += new
+        stats["listings"] += 1
+
+    def ask(x):
+        s, _, part = x
+        return llm.ask(PROMPT.format(name=s["name"], url=s["url"], today=today,
+                                     text=json.dumps(part, ensure_ascii=False)), SCHEMA)
+
+    for (s, key, _), res in llm.each(ask, asks):
+        if isinstance(res, Exception):
+            log(f"  ✗ {s['name']}: {type(res).__name__}: {res}")
+            continue
+        src = {"type": "web", "url": s["url"], "account": s["name"]}
+        n = 0
+        for raw in res["events"]:
+            ev = _clean(raw)
+            if ev and ev["date"] >= today and ev["province"]:
+                upsert_event(con, ev, src)
+                n += 1
+        con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)", (key, s["name"], time.time(), n, "[]"))
+        con.commit()
+        per[s["name"]]["new"] += 1; per[s["name"]]["events"] += n
+        stats["chunks"] += 1; stats["events"] += n
+    for name, x in per.items():
+        log(f"  {name}: {x['parts']} trozos, {x['new']} nuevos → {x['events']} eventos")
     return stats
