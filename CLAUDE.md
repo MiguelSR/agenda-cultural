@@ -584,7 +584,10 @@ its own public page, `ig.fetch_post`: one request without an account, paced as a
 pictures), Claude says what it gives of that show (`enrich.py`, facts only, refused if it isn't the same show; a post that is only its poster has the poster read), the draft is
 made with it and its poster, and the site's record is corrected like a session would: ./pull.sh, `review.fix` (kept by
 `reapply`), styles, source and poster, ./publish.sh, in a thread, its state on the page. "Descartar borrador" removes a draft
-and what of it is still scheduled. Claude runs locally there: an expired `claude` login on the Mac is told on the page. One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
+and what of it is still scheduled. **The owner's corrections feed the site** (owner, same day: "¿se nutre de estas
+correcciones?… ¡claro!"): a bill or style line changed by hand on a draft (`enrich.from_draft`: 'Doom metal' → metal + doom;
+a cut 'y N más' isn't a bill) and the accounts tagged that the network lacks (`enrich.add_tags`: pending, priority 4) go to
+the site the same way. Claude runs locally there: an expired `claude` login on the Mac is told on the page. One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
 **In Grafana** (owner, same day: "géneros que pongo en Instagram, ciudades…"): the product dashboard's row "Recomendados en
 Instagram" (`metrics.instagram`, from schedule.json): shows recommended (published or scheduled, each once), by style, province
 and town, and posts and stories published per day. What `insta publish` sends at once is added to schedule.json as done

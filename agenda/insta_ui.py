@@ -150,7 +150,7 @@ def _set_site(key: str, **st) -> None:
     f.write_text(json.dumps({**_site_state(key), **st, "at": time.strftime("%H:%M")}, ensure_ascii=False))
 
 
-def fix_site(key: str, fix: dict, src: dict) -> None:
+def fix_site(key: str, fix: dict, src: dict | None, tags: list[str] = (), why: str = "") -> None:
     """The show's record on the site, like a session would: ./pull.sh, the change, ./publish.sh (in a thread: minutes)."""
     import subprocess
     from . import db, enrich
@@ -163,9 +163,13 @@ def fix_site(key: str, fix: dict, src: dict) -> None:
                 return _set_site(key, state="error", text="No he podido bajar la base de datos: " + (r.stderr or r.stdout)[-300:])
             con = db.connect()
             try:
-                changed = enrich.apply(con, key, fix, src)
+                changed = enrich.apply(con, key, fix, src, why) if fix or src else []
+                if new := enrich.add_tags(con, list(tags)):
+                    changed.append(f"{new} cuenta{'s' if new > 1 else ''} nueva{'s' if new > 1 else ''} para explorar")
             finally:
                 con.close()
+            if not changed and not src:
+                return _set_site(key, state="done", text="Nada que cambiar en la web.")
             _set_site(key, state="running", text="Publicando (" + (", ".join(changed) or "solo la fuente") + ")… tarda unos minutos.")
             r = subprocess.run(["./publish.sh"], cwd=root, capture_output=True, text=True, timeout=3600)
             if r.returncode:
@@ -351,12 +355,23 @@ class _Handler(BaseHTTPRequestHandler):
                 insta.cancel(key, (form["kind"],))
             return self._send(303, "", Location="/")
         if self.path == "/draft" and key:
+            before = _meta(key)
             tags = [t.lstrip("@") for t in re.split(r"[\s,]+", form.get("tags", "")) if t.strip("@ ")]
             try:
                 insta.draft(_db(), key, form.get("genre") or None, form.get("band") or None, form.get("place") or None,
                             tags, form.get("text", ""), form.get("intro", ""), form.get("date") or None)
             except (SystemExit, Exception) as e:  # noqa: BLE001
                 return self._send(200, draft_page(key, f"No he podido generar las imágenes: {e}"))
+            # the owner's own corrections reach the site (owner, 2026-12-20): a bill or style written by hand, and the
+            # accounts tagged that the network lacks
+            from . import enrich
+            changed = {k: form.get(k, "") for k in ("band", "genre") if form.get(k, "") and form.get(k) != before.get(k, "")}
+            fix = enrich.from_draft(changed.get("genre", ""), changed.get("band", ""))
+            new_tags = [t for t in tags if t not in {x["username"] for x in before.get("tags", [])}]
+            if fix or new_tags:
+                _set_site(key, state="running", text="En cola…")
+                threading.Thread(target=fix_site, args=(key, fix, None, new_tags, "corregido por el owner en la página de Instagram"),
+                                 daemon=True).start()
             if waiting := pending(key):  # what is scheduled goes out as it looks now
                 try:
                     insta.schedule(key, waiting)
@@ -401,7 +416,8 @@ class _Handler(BaseHTTPRequestHandler):
                        " probar" if "authenticate" in str(e) else str(e))
                 return self._send(200, draft_page(key, f"No he podido completarlo: {why}"))
             _set_site(key, state="running", text="En cola…")
-            threading.Thread(target=fix_site, args=(key, fix, src), daemon=True).start()
+            threading.Thread(target=fix_site, args=(key, fix, src, [t["username"] for t in _meta(key).get("tags", [])]),
+                             daemon=True).start()
             return self._send(303, "", Location=f"/draft?ev={quote(key)}")
         if self.path == "/schedule" and key:
             when = {k: form[f"{k}_at"].replace("T", " ") for k in ("post", "story") if form.get(f"{k}_at")}

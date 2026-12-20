@@ -246,3 +246,41 @@ def test_a_draft_can_be_discarded_with_what_was_scheduled(monkeypatch, tmp_path)
     finally:
         srv.shutdown()
     assert not d.exists() and insta.schedule_get() == []
+
+
+def test_the_owners_corrections_on_a_draft_reach_the_site(con, monkeypatch, tmp_path):
+    """owner, 2026-12-20: "¿Agenda Cultural luego se nutre de estas correcciones de carteles y bandas?" — "¡claro!" """
+    import threading
+    import urllib.parse
+    import urllib.request
+    from http.server import HTTPServer
+    from agenda import enrich, insta_ui
+    assert enrich.from_draft("Doom metal", "Simón del Desierto + Luciférnaga") == {
+        "styles": ["metal"], "subgenres": ["doom"], "artists": ["Simón del Desierto", "Luciférnaga"]}
+    assert "artists" not in enrich.from_draft("", "A + B + C y 3 más")  # a cut bill isn't the bill
+    con.execute("INSERT INTO accounts(username, status, priority) VALUES ('ya', 'pending', 1)")
+    assert enrich.add_tags(con, ["@nueva_banda", "ya", "no vale!"]) == 1
+    assert dict(con.execute("SELECT username, priority FROM accounts WHERE username IN ('nueva_banda', 'ya')").fetchall()) == {
+        "nueva_banda": 4, "ya": 4}
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    d = insta.DIR / insta.slug("k|x|y")
+    d.mkdir(parents=True)
+    (d / "meta.json").write_text(json.dumps({"key": "k|x|y", "band": "simondeldesierto", "genre": "Otros",
+                                             "tags": [{"username": "salajuglar", "why": ""}]}))
+    monkeypatch.setattr(insta_ui, "_db", lambda: None)
+    monkeypatch.setattr(insta_ui, "find_key", lambda con, s: s)
+    monkeypatch.setattr(insta, "draft", lambda *a: None)
+    sent = []
+    monkeypatch.setattr(insta_ui, "fix_site", lambda *a: sent.append(a))
+    srv = HTTPServer(("127.0.0.1", 0), insta_ui._Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{srv.server_port}/draft", urllib.parse.urlencode(
+            {"key": "k|x|y", "band": "Simón del Desierto", "genre": "Doom metal", "tags": "salajuglar simondeldesierto"}).encode()))
+    finally:
+        srv.shutdown()
+    import time
+    time.sleep(0.2)
+    key, fix, src, tags, why = sent[0]
+    assert fix["artists"] == ["Simón del Desierto"] and fix["styles"] == ["metal"] and src is None
+    assert tags == ["simondeldesierto"]

@@ -113,8 +113,41 @@ def _poster_file(src: dict):
 FIELDS = ("title", "artists", "time", "price", "description")
 
 
-def apply(con, key: str, fix: dict, src: dict) -> list[str]:
-    """Write what the source said into the show; what changed, in Spanish."""
+def from_draft(label: str, band: str) -> dict:
+    """What the owner wrote by hand on a draft's image (owner, 2026-12-20: "que se nutra de estas correcciones"), as a fix:
+    the style line ('Doom metal' → style metal, subgenre doom) and the bill ('A + B + C'; a cut 'y N más' isn't a bill)."""
+    from . import subgenres
+    fix: dict = {}
+    plain = subgenres._plain(label or "")
+    if plain:
+        subs = subgenres.find(plain)
+        styles = list(dict.fromkeys([subgenres.SUB[k][1] for k in subs] + [
+            k for k, name in STYLES.items() if k != "otros"
+            and any(re.search(rf"\b{re.escape(subgenres._plain(w.strip()))}\b", plain) for w in [k, *name.split("/")] if w.strip())]))
+        if styles:
+            fix["styles"], fix["subgenres"] = styles[:3], subs
+    names = [b.strip() for b in (band or "").split(" + ") if b.strip()]
+    if names and not re.search(r"\by \d+ más$", names[-1]):
+        fix["artists"] = names
+    return fix
+
+
+def add_tags(con, tags: list[str]) -> int:
+    """Accounts the owner tags that the network lacks: to read soon (priority 4); discovery classifies them."""
+    from .db import add_account
+    n = 0
+    for t in tags:
+        t = t.lower().strip().lstrip("@")
+        if not re.fullmatch(r"[a-z0-9_.]{2,30}", t):
+            continue
+        n += add_account(con, t, "mention", "agendaunderground_es")
+        con.execute("UPDATE accounts SET priority=MAX(COALESCE(priority, 0), 4) WHERE username=? AND status='pending'", (t,))
+    con.commit()
+    return n
+
+
+def apply(con, key: str, fix: dict, src: dict | None, why: str = "") -> list[str]:
+    """Write what the source (or the owner, src None) said into the show; what changed."""
     from . import posters, review
     review.ensure_schema(con)
     r = con.execute("SELECT * FROM events WHERE key=?", (key,)).fetchone()
@@ -127,7 +160,7 @@ def apply(con, key: str, fix: dict, src: dict) -> list[str]:
         if not new or new == old:
             continue
         value = "|".join(new) if f == "artists" else new
-        review.fix(con, key, f, value, f"completado desde {src['url']} (owner, página de Instagram)")
+        review.fix(con, key, f, value, why or f"completado desde {src['url']} (owner, página de Instagram)")
         done.append(f)
     sets: dict = {}
     if fix.get("styles"):
@@ -137,7 +170,8 @@ def apply(con, key: str, fix: dict, src: dict) -> list[str]:
     if fix.get("subgenres"):
         sets["tags"] = json.dumps(sorted(set(json.loads(ev["tags"] or "[]")) | set(fix["subgenres"])), ensure_ascii=False)
     sources = json.loads(ev["sources"] or "[]")
-    if not any(s.get("url") == src["url"] for s in sources):
+    src = src or {"url": None, "image": "", "kind": ""}
+    if src["url"] and not any(s.get("url") == src["url"] for s in sources):
         sources.insert(0, {"type": "ig" if src["kind"] == "ig" else "web", "url": src["url"],
                            "account": src["account"] or None, "tickets": "",
                            "says": {k: fix[k] for k in ("title", "time", "price") if fix.get(k)}})
