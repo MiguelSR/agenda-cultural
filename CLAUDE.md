@@ -548,6 +548,10 @@ public address: the repo's `instagram` release (GitHub's redirect works, tested)
 deploy. Meta's API can't change the profile's bio, picture or name, follow accounts or write first to anyone: the owner
 does those in the app. Publishing allows 100 posts a day. First one, done by hand that day: Simón del Desierto +
 Luciférnaga at Sala Juglar (its images are also in site/ as ig-simon-del-desierto*.jpg).
+**The owner's own words** (2026-12-20: "a partir de hoy redactaré un pequeño texto para hacerlo más humano"): `--intro` opens
+the caption, the facts follow (written again from the database on each draft, or given whole with `--text`); shown to the
+owner with the images before publishing. **No link sticker by API**: Meta's publishing API puts no stickers on a story (link,
+mention); a story with a link to the show's page is posted by the owner from the app with the image we draft.
 
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code

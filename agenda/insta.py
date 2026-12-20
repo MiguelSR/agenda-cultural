@@ -40,7 +40,9 @@ NOT_TAGGED = {"media"}  # listings that re-announce a show aren't part of it
 
 
 def _key(s: str) -> str:
-    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    # letters NFKD doesn't split: 'Gascøiiigne' is @gascoiiigne
+    s = (s or "").translate(str.maketrans({"ø": "o", "Ø": "o", "æ": "ae", "Æ": "ae", "œ": "oe", "ß": "ss", "đ": "d"}))
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]", "", s)
 
 
@@ -114,6 +116,8 @@ def _why(username: str, ev: dict) -> str:
 
 def caption(ev: dict, g: str, tags: list[dict]) -> str:
     by_why = {t["why"].split(":")[0]: t["username"] for t in tags}
+    if "sala" not in by_why and "organización (venue)" in by_why:
+        by_why["sala"] = by_why["organización (venue)"]
     bands = [next((t["username"] for t in tags if t["why"] == f"grupo: {a}"), None) for a in ev["artists"]]
     bill = " + ".join(f"@{h}" if h else a for a, h in zip(ev["artists"], bands)) or ev["title"]
     place = f"@{by_why['sala']}" if "sala" in by_why else ev["venue"]
@@ -168,7 +172,7 @@ def _esc(s: str) -> str:
 
 
 def draft(con, key: str, genre_label: str | None = None, band: str | None = None, place: str | None = None,
-          tags: list[str] | None = None, text: str | None = None) -> Path:
+          tags: list[str] | None = None, text: str | None = None, intro: str | None = None) -> Path:
     """Both images and data/insta/<slug>/meta.json (caption, accounts to tag), for the owner to look at."""
     r = con.execute("SELECT key, date, time, title, artists, venue, city, genres, tags, price, image_url "
                     "FROM events WHERE key = ?", (key,)).fetchone()
@@ -192,8 +196,12 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
             "date_label": short_date(ev["date"]),
             "place": place or old.get("place") or " / ".join(x for x in (ev["venue"], ev["city"]) if x),
             "tags": found}
-    # a caption given or kept from an earlier draft wins; new tags write it again
-    meta["caption"] = text or (old.get("caption") if tags is None else None) or caption(ev, g, found)
+    # the owner's own words open the caption (owner, 2026-12-20); the facts follow, written again from the
+    # database on each draft unless given by hand (--text)
+    meta["intro"] = (intro if intro is not None else old.get("intro") or "").strip()
+    meta["text"] = (text if text is not None else old.get("text") or "").strip()
+    facts = meta["text"] or caption(ev, g, found)
+    meta["caption"] = f"{meta['intro']}\n\n{facts}" if meta["intro"] else facts
     if not (d / "poster.jpg").exists():
         _poster_jpg(ev["image"], d / "poster.jpg")
     render(d, meta)

@@ -188,6 +188,7 @@ def main(argv=None) -> None:
     ins.add_argument("action", choices=["draft", "publish"])
     ins.add_argument("key", help="clave del concierto (events.key)")
     ins.add_argument("--genre"); ins.add_argument("--band"); ins.add_argument("--place"); ins.add_argument("--text")
+    ins.add_argument("--intro", help="el texto del dueño, al principio del pie")
     ins.add_argument("--tag", action="append", help="cuenta a etiquetar e invitar (sustituye a las propuestas)")
     ins.add_argument("--only", choices=["post", "story"])
     sub.add_parser("reloj", help="token para que Cloudflare arranque los procesos a su hora (lo ejecuta el dueño)")
@@ -227,7 +228,7 @@ def main(argv=None) -> None:
             return
         from .home import _published
         con = _published()  # the daily run is on GitHub: the published copy is the fresh one
-        d = insta.draft(con, a.key, a.genre, a.band, a.place, a.tag, a.text)
+        d = insta.draft(con, a.key, a.genre, a.band, a.place, a.tag, a.text, a.intro)
         meta = json.loads((d / "meta.json").read_text())
         print(f"{d}/story.jpg\n{d}/post.jpg\n")
         for t in meta["tags"]:

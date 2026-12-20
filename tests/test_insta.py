@@ -35,6 +35,15 @@ def test_a_draft_fills_both_templates_from_the_show(con, tmp_path, monkeypatch):
     meta = json.loads((d / "meta.json").read_text())
     assert [t["username"] for t in meta["tags"]] == ["simon_del_desierto_doom", "lucifernaga_doom", "casajuglar"]
     assert "@simon_del_desierto_doom + @lucifernaga_doom" in meta["caption"]
+    # the owner's text opens the caption and stays on later drafts; the facts are written again
+    insta.draft(con, "2099-01-16|juglar|simon", intro="Hoy recomendamos doom.")
+    insta.draft(con, "2099-01-16|juglar|simon", genre_label="Doom")
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["caption"].startswith("Hoy recomendamos doom.\n\nDoom: @simon_del_desierto_doom")
+
+
+def test_a_handle_spells_a_band_with_letters_like_o_slash():
+    assert insta._why("gascoiiigne", {"artists": ["Gascøiiigne"], "venue": "Ca Revolta"}) == "grupo: Gascøiiigne"
 
 
 def test_a_long_bill_is_cut():

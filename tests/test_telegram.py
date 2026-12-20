@@ -65,7 +65,7 @@ def test_process_adds_shows_accounts_sites_and_notes(tg, con, monkeypatch):
                       msg(2, "lo de Inferno del día 12 es un tributo, quítalo")]
     monkeypatch.setattr(venues, "allowed", lambda url: "laboite" in url)
     monkeypatch.setattr(telegram, "_page", lambda url: None)
-    ev = {"post": "1", "title": "Ósserp + Bocc + Tort", "artists": ["Ósserp", "Bocc", "Tort"], "date": "2026-12-19",
+    ev = {"post": "1", "title": "Ósserp + Bocc + Tort", "artists": ["Ósserp", "Bocc", "Tort"], "date": "2099-12-19",
           "time": "", "venue": "La Boite", "city": "Lleida", "province": "Lleida", "genres": ["metal"],
           "subgenres": [], "price": "10 €", "fit": 3, "description": "Metal extremo en La Boîte."}
     asked = []
