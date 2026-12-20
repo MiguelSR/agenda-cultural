@@ -214,6 +214,10 @@ def instagram(con, items: list[dict]) -> dict:
     for i in items:
         if i.get("dropped"):
             continue
+        if i["key"].split("|")[1:2] == ["libre"]:  # the owner's own posts aren't shows (insta.free)
+            if i.get("done"):
+                per_day[i["at"][:10]]["ig_" + ("posts" if i["kind"] == "post" else "stories")] += 1
+            continue
         shows.setdefault(i["key"], i)
         if i.get("done"):
             per_day[i["at"][:10]]["ig_" + ("posts" if i["kind"] == "post" else "stories")] += 1

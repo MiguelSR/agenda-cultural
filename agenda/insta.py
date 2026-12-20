@@ -178,6 +178,8 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
           tags: list[str] | None = None, text: str | None = None, intro: str | None = None,
           date_label: str | None = None, fix: dict | None = None) -> Path:
     """Both images and data/insta/<slug>/meta.json (caption, accounts to tag), for the owner to look at."""
+    if free(key):
+        return _free_draft(key, tags, text, intro)
     r = con.execute("SELECT key, date, time, title, artists, venue, city, genres, tags, price, image_url "
                     "FROM events WHERE key = ?", (key,)).fetchone()
     if not r:
@@ -218,6 +220,47 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
     if not (d / "poster.jpg").exists():
         _poster_jpg(ev["image"], d / "poster.jpg")
     render(d, meta)
+    (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return d
+
+
+def free(key: str) -> bool:
+    """A post of the owner's own, not a show of the agenda (owner, 2026-12-20: the 28 December poster): key 'DATE|libre|name'."""
+    return key.split("|")[1:2] == ["libre"]
+
+
+def free_draft(key: str, image: Path, title: str, tags: list[str] = (), intro: str = "") -> Path:
+    """The owner's image as it is: the post padded to 4:5 and the story to 9:16 (Meta refuses taller posts), on a
+    blurred copy of itself. Only the caption and the accounts change afterwards."""
+    from PIL import Image, ImageFilter
+    d = DIR / slug(key)
+    d.mkdir(parents=True, exist_ok=True)
+    src = Image.open(image).convert("RGB")
+    src.save(d / "poster.jpg", quality=95)
+    for name, (w, h) in (("post", (1080, 1350)), ("story", (1080, 1920))):
+        bg = src.resize((w, h)).filter(ImageFilter.GaussianBlur(40)).point(lambda v: v * 0.55)
+        im = src.copy()
+        im.thumbnail((w, h), Image.LANCZOS)
+        bg.paste(im, ((w - im.width) // 2, (h - im.height) // 2))
+        bg.save(d / f"{name}.jpg", quality=95)
+    meta = {"key": key, "free": True, "band": title, "tags": [{"username": t, "why": ""} for t in tags],
+            "intro": intro.strip(), "text": ""}
+    meta["caption"] = meta["intro"]
+    (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return d
+
+
+def _free_draft(key: str, tags: list[str] | None, text: str | None, intro: str | None) -> Path:
+    d = DIR / slug(key)
+    meta = json.loads((d / "meta.json").read_text())
+    if meta.get("published"):
+        raise SystemExit(f"ya publicado: {meta['published']}")
+    if tags is not None:
+        meta["tags"] = [{"username": t, "why": ""} for t in tags]
+    for k, v in (("intro", intro), ("text", text)):
+        if v is not None:
+            meta[k] = v.strip()
+    meta["caption"] = "\n\n".join(x for x in (meta["intro"], meta["text"]) if x)
     (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     return d
 

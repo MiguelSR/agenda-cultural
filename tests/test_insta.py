@@ -293,3 +293,22 @@ def test_a_page_without_a_preview_image_gives_its_largest_picture():
             '<img alt="GUADALUPE PLATA" width="3508" height="4961" src="/_next/image?url=https%3A%2F%2Fcdn.example%2Fev.jpg&amp;w=3840">'
             '<img alt="Miniatura del vídeo" width="1280" height="720" src="https://i.ytimg.com/vi/x/hq.jpg">')
     assert enrich.page_poster(page, "https://www.16toneladas.com/events/x") == "https://cdn.example/ev.jpg"
+
+
+def test_a_post_of_the_owners_own_image_without_a_show(con, monkeypatch, tmp_path):
+    """owner, 2026-12-20: "mételo a mano en lo programado… ahora edito yo el texto en la app" (a poster for 28 December)"""
+    from PIL import Image
+    from agenda import insta_ui, metrics
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    Image.new("RGB", (1024, 1536), (40, 30, 20)).save(tmp_path / "egg.jpg")
+    key = "2026-12-28|libre|deathpenalty"
+    d = insta.free_draft(key, tmp_path / "egg.jpg", "Death Penalty")
+    assert Image.open(d / "post.jpg").size == (1080, 1350) and Image.open(d / "story.jpg").size == (1080, 1920)
+    insta.draft(None, key, tags=["witchfinder"], text="", intro="Inocentes")  # no database needed
+    m = json.loads((d / "meta.json").read_text())
+    assert m["caption"] == "Inocentes" and m["tags"][0]["username"] == "witchfinder"
+    assert insta_ui.find_key(con, key) == key
+    page = insta_ui.draft_page(key)
+    assert "Guardar el texto" in page and "Completar con un enlace" not in page and "Grupos en la imagen" not in page
+    got = metrics.instagram(con, [{"key": key, "kind": "post", "at": "2026-12-28 12:00", "done": True}])
+    assert got["ig_recommended"] == 0 and got["per_day"]["2026-12-28"]["ig_posts"] == 1
