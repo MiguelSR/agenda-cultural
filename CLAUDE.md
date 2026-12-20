@@ -576,7 +576,9 @@ pending one off the list. It is also where the owner makes one (owner, same day:
 link (its page here, the Instagram post it came from, or its key) opens a draft whose images are made at once; the owner's
 text, accounts and labels are saved and the images made again with one button; "Programar" schedules them as they are,
 the owner's yes. What is scheduled is edited there too (owner, same day): "Editar" on a pending one opens its draft;
-saving makes the images again and replaces what is scheduled, at the same hours; a time emptied takes that one off. One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
+saving makes the images again and replaces what is scheduled, at the same hours; a time emptied takes that one off. Its
+"Estadísticas" (`/stats`; owner, same day) count what the owner recommended by style, province, town and venue
+(`metrics.instagram`, the show's own record; each show once, published or scheduled). One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
 **In Grafana** (owner, same day: "géneros que pongo en Instagram, ciudades…"): the product dashboard's row "Recomendados en
 Instagram" (`metrics.instagram`, from schedule.json): shows recommended (published or scheduled, each once), by style, province
 and town, and posts and stories published per day. What `insta publish` sends at once is added to schedule.json as done

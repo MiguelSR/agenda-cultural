@@ -181,3 +181,16 @@ def test_editing_a_scheduled_show_changes_what_is_scheduled(monkeypatch, tmp_pat
         assert calls == [("cancel", ("story",)), ("schedule", {"post": "2099-12-22 10:00"})]
     finally:
         srv.shutdown()
+
+
+def test_the_local_page_has_stats_of_what_was_recommended(con):
+    """owner, 2026-12-20: "una sección stats… qué provincias y qué géneros he programado más, también qué salas" """
+    from agenda import insta_ui
+    con.execute("INSERT INTO events(key, date, title, genres, province, city, venue, fit, sources) VALUES"
+                " ('k1', '2099-01-01', 'A', '[\"metal\"]', 'Granada', 'Granada', 'El Tren', 2, '[]'),"
+                " ('k2', '2099-01-02', 'B', '[\"metal\"]', 'Granada', 'Granada', 'El Tren', 2, '[]')")
+    items = [{"key": "k1", "kind": "post", "at": "2099-01-01 12:00", "done": "x"},
+             {"key": "k2", "kind": "story", "at": "2099-01-02 17:00"}]
+    page = insta_ui.stats_page(con, items)
+    assert "<b>2</b> conciertos recomendados" in page
+    assert '<span class="n">El Tren</span>' in page and page.count("<b>2</b></li>") == 4  # style, province, town, venue

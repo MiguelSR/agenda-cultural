@@ -217,10 +217,11 @@ def instagram(con, items: list[dict]) -> dict:
         shows.setdefault(i["key"], i)
         if i.get("done"):
             per_day[i["at"][:10]]["ig_" + ("posts" if i["kind"] == "post" else "stories")] += 1
-    n = {"ig_styles": Counter(), "ig_provinces": Counter(), "ig_cities": Counter()}
+    n = {"ig_styles": Counter(), "ig_provinces": Counter(), "ig_cities": Counter(), "ig_venues": Counter()}
     for key in shows:
-        r = con.execute("SELECT genres, province, city FROM events WHERE key=?", (key,)).fetchone()
-        genres, province, city = r if r else (None, None, None)
+        r = con.execute("SELECT genres, province, city, venue FROM events WHERE key=?", (key,)).fetchone()
+        genres, province, city, venue = r if r else (None, None, None, None)
+        n["ig_venues"][venue or "Sin sala"] += 1
         n["ig_styles"].update({STYLES.get(g, g) for g in styles_of(genres) - {"otros"}} or {"Sin estilo"})
         n["ig_provinces"][province or "Sin provincia"] += 1
         n["ig_cities"][city or province or "Sin ciudad"] += 1

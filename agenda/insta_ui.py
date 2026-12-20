@@ -83,7 +83,7 @@ def _wrap(body: str) -> str:
 <style>
 body{{margin:0;background:#101639;color:#e8e8f0;font:16px/1.45 system-ui,sans-serif}}
 header{{padding:24px 32px;border-bottom:4px solid #ff4aa5}}h1{{margin:0;font-size:28px}}
-header p{{margin:4px 0 0;color:#aab}}main{{padding:8px 32px 48px;max-width:1100px}}
+header p{{margin:4px 0 0;color:#aab}}nav{{margin:10px 0 4px;display:flex;gap:18px;font-weight:700;font-size:17px}}main{{padding:8px 32px 48px;max-width:1100px}}
 h2{{margin:32px 0 12px;font-size:20px;color:#ff4aa5}}details.past{{margin-top:40px;opacity:.7}}details.past summary{{cursor:pointer;font-size:18px;font-weight:700;color:#aab}}
 article{{display:flex;gap:20px;background:#182055;border-radius:6px;padding:16px;margin-bottom:14px}}
 article img{{width:150px;display:block;border:3px solid #ff4aa5}}article.post img{{width:180px}}
@@ -106,10 +106,16 @@ article:has(img.big){{flex-direction:column}}.imgs img.zoom.big{{width:min(640px
 a.edit{{display:inline-block;border:1px solid #ff4aa5;color:#ff8cc6;padding:5px 10px;border-radius:4px;
  text-decoration:none;margin-right:6px}}a.edit:hover{{background:#ff4aa5;color:#101639}}
 .note{{background:#23306e;padding:10px 14px;border-radius:4px}}.note.ok{{background:#1d4a3a}}
+.totals{{font-size:17px}}.stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}}
+.stat{{background:#182055;border-radius:6px;padding:14px 16px}}.stat h3{{margin:0 0 10px;color:#ff4aa5}}
+.stat ol{{list-style:none;margin:0;padding:0}}.stat li{{display:grid;grid-template-columns:9em 1fr 2em;gap:8px;align-items:center;margin:5px 0}}
+.stat .n{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}.stat .bar{{height:12px;background:#ff4aa5;border-radius:2px}}
+.stat li b{{text-align:right}}
 @media(max-width:640px){{article{{flex-direction:column}}main,header{{padding-left:16px;padding-right:16px}}}}
 </style></head><body><header><h1>Instagram programado</h1>
-<p><a href="/">Lo programado</a>: lo que GitHub publicará a su hora (se mira cada hora, a los pocos minutos de la hora
-en punto) y lo ya publicado. Recarga para ver el estado de ahora.</p></header><main>{body}</main>
+<nav><a href="/">Lo programado</a><a href="/stats">Estadísticas</a></nav>
+<p>GitHub publica lo programado a su hora (lo mira cada hora, a los pocos minutos de la hora en punto). Recarga para ver
+el estado de ahora.</p></header><main>{body}</main>
 <script>document.addEventListener("click", e => {{ if (e.target.matches("img.zoom")) e.target.classList.toggle("big"); }});</script>
 </body></html>'''
 
@@ -207,6 +213,33 @@ estaba programado, se quita).</p>
     return _wrap(body)
 
 
+def stats_page(con, items: list[dict]) -> str:
+    """What the owner has recommended most (owner, 2026-12-20: provinces, styles, venues): each show once, published
+    or scheduled; a show of two styles counts in both."""
+    from . import metrics
+    ig = metrics.instagram(con, items)
+    live = [i for i in items if not i.get("dropped")]
+    done = [i for i in live if i.get("done")]
+    count = lambda kind, its: sum(i["kind"] == kind for i in its)
+    head = (f'<p class="totals"><b>{ig["ig_recommended"]}</b> conciertos recomendados · '
+            f'<b>{count("post", done)}</b> publicaciones y <b>{count("story", done)}</b> stories publicadas · '
+            f'<b>{count("post", live) - count("post", done)}</b> publicaciones y <b>{count("story", live) - count("story", done)}</b>'
+            " stories por salir</p>")
+
+    def bars(title: str, rows: list[dict]) -> str:
+        top = max((r["shows"] for r in rows), default=1)
+        li = "".join(f'<li><span class="n">{html.escape(r["name"])}</span><span class="bar" style="width:{r["shows"] / top * 100:.0f}%">'
+                     f'</span><b>{r["shows"]}</b></li>' for r in rows)
+        return f'<section class="stat"><h3>{title}</h3><ol>{li or "<li>Nada aún</li>"}</ol></section>'
+
+    body = (f'<h2>Lo que más has recomendado</h2>{head}<div class="stats">'
+            + bars("Estilos", ig["ig_styles"]) + bars("Provincias", ig["ig_provinces"])
+            + bars("Ciudades", ig["ig_cities"]) + bars("Salas", ig["ig_venues"]) + "</div>"
+            '<p><small>Cada concierto cuenta una vez, publicado o programado. Uno de dos estilos cuenta en los dos. '
+            "Estilo, ciudad y sala son los de su ficha en la web.</small></p>")
+    return _wrap(body)
+
+
 class _Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: str, ctype: str = "text/html; charset=utf-8", **headers) -> None:
         data = body.encode()
@@ -222,6 +255,8 @@ class _Handler(BaseHTTPRequestHandler):
         path, _, qs = self.path.partition("?")
         if path == "/":
             return self._send(200, page(insta.schedule_get()))
+        if path == "/stats":
+            return self._send(200, stats_page(_db(), insta.schedule_get()))
         if path == "/draft":
             ev = parse_qs(qs).get("ev", [""])[0]
             key = find_key(_db(), ev)
