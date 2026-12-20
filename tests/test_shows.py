@@ -388,6 +388,21 @@ def test_a_festivals_line_up_given_by_accounts_is_kept(con):
     assert got == ("Palante Fest: Parquesvr + maddeningflames + zeroazucarband + nomamutband", ["Parquesvr", *bill[1:]])
 
 
+def test_names_replace_the_accounts_of_the_same_bill(con):
+    # owner, 2026-12-20: Fun House's Instagram gave the bill as handles, its website and conciertos.club the names
+    from agenda import db
+    base = {"date": "2099-12-25", "time": "20:30", "venue": "Fun House", "city": "Madrid", "province": "Madrid",
+            "genres": ["punk"], "fit": 3}
+    db.upsert_event(con, {**base, "key": "2099-12-25|funhouse|a", "title": "grizzlygreasy + capitanentresijos + varonaspower",
+                          "artists": ["grizzlygreasy", "capitanentresijos", "varonaspower"]},
+                    {"type": "ig", "url": "https://www.instagram.com/p/fh/", "account": "funhousemusicbar"})
+    db.upsert_event(con, {**base, "key": "2099-12-25|funhouse|b", "title": "Capitán Entresijos + Varonas + Greasy & Grizzly",
+                          "artists": ["Capitán Entresijos", "Varonas", "Greasy & Grizzly"]},
+                    {"type": "web", "url": "https://funhouse.example/c/", "account": "Fun House"})
+    rows = [json.loads(r[0]) for r in con.execute("SELECT artists FROM events WHERE date='2099-12-25'")]
+    assert rows == [["Capitán Entresijos", "Varonas", "Greasy & Grizzly"]]
+
+
 def test_a_band_announced_alone_by_the_festival_plays_at_it(con):
     # owner, 2026-12-17: 'Maddening Flames' was a show apart from Palante Fest
     fest = ("Palante Fest: Parquesvr", ["Parquesvr"], "La Bodega Skate Center", "labodegaskate")

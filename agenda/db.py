@@ -983,7 +983,9 @@ def _fuller_bill(con, ev: dict) -> None:
     # the festival's name, if only the other side had it
     fest = (not FEST.search(row["title"] or "") and ev.get("title") and FEST.search(ev["title"].split(":")[0])
             and ev["title"].split(":")[0].strip())
-    if not union or (len(union) <= len(have) and not fest):
+    # the same bill named instead of given by its accounts (owner, 2026-12-20: 'grizzlygreasy + capitanentresijos +
+    # varonaspower' at Fun House stayed so once its website said 'Greasy & Grizzly', 'Capitán Entresijos', 'Varonas')
+    if not union or (len(union) <= len(have) and names(union) <= names(have) and not fest):
         return
     prefix = fest or next((t.split(":")[0].strip() for t in (row["title"], ev.get("title"))
                    if t and ":" in t and not any(like(_key(t.split(":")[0]), _key(x)) for x in union)), None)

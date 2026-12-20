@@ -674,7 +674,9 @@ Instagram posts that does; 30 changed on the first run.
 Flames'): its line-up posts name the bands as '@maddeningflames @zeroazucarband…', and `_fuller_bill` left handles out as soon as
 the other side had a name, so seven bands were lost. Now a longer list that contains every band of the shorter one is the bill,
 handles included. And a band announced alone by the festival's own account, at the festival's venue that day, is the festival
-(`db.same_fest_account`). Only Palante Fest had lost its bill that way. One of its posts, and its picture, also
+(`db.same_fest_account`). Only Palante Fest had lost its bill that way. And the other way round (owner, 2026-12-20: 'grizzlygreasy + capitanentresijos + varonaspower' at Fun
+House, though its website and conciertos.club named Greasy & Grizzly, Capitán Entresijos, Varonas): a bill as long but with more
+names than handles now replaces the handles. One of its posts, and its picture, also
 showed on Luz Casal's show in Pamplona (the post jokes about her, same day): `posters_from_posts` took any post naming the headliner
 and the date from an account without a known province; now such a post must name the show's town, province or venue.
 
