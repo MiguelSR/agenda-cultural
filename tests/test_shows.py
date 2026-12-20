@@ -413,3 +413,24 @@ def test_one_act_at_two_places_hours_apart_is_two_shows(con):
     moved = {**b, "time": "17:30"}
     assert db.same_show(a, moved) and dupes.suspicious(a, moved)
     assert not db.played_twice(a, {**b, "time": None})
+
+
+def test_two_pages_of_one_site_at_different_hours_are_two_shows():
+    # Tempo Audiophile Club (2026-12-20): 17:30 in the lounge, 23:00 another session; both titles say "Sala Lounge"
+    page = lambda u: json.dumps([{"type": "web", "url": u}])
+    a = ev(title="La Coctelera: Luca Bernascone - Sala Lounge", artists=["Luca Bernascone"], venue="Tempo Audiophile Club",
+           province="Madrid", time="17:30", sources=page("https://tempoclub.es/evento/la-coctelera-luca-bernascone/"))
+    b = ev(title="Roberto Tempo & Fabio Hurtado (Sala Lounge)", artists=["Roberto Tempo", "Fabio Hurtado"],
+           venue="Tempo Audiophile Club", province="Madrid", time="23:00",
+           sources=page("https://tempoclub.es/evento/roberto-tempo-fabio-hurtado/"))
+    assert not db.same_show(a, b)
+    # Marula: the concert at 22:00 and the club night after it, 'boogaloo' in both
+    c = ev(title="Papa Orbe & Salsa Boogaloo Syndicate", artists=["Papa Orbe & Salsa Boogaloo Syndicate"],
+           venue="Marula Café", province="Barcelona", time="22:00", sources=page("https://marulacafe.com/evento/papa-orbe/"))
+    d = ev(title="Much Boogaloo + Blanquito dj", artists=["Much Boogaloo", "Blanquito dj"], venue="Marula Café",
+           province="Barcelona", time="00:00", sources=page("https://marulacafe.com/evento/much-boogaloo-blanquito-dj/"))
+    assert not db.same_show(c, d)
+    # an agenda and the show's own page, a little apart, are still one show
+    e = ev(title="Much Boogaloo", artists=["Much Boogaloo"], venue="Marula Café", province="Barcelona", time="23:30",
+           sources=page("https://marulacafe.com/agenda/"))
+    assert db.same_show(d, e)

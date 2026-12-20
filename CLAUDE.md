@@ -422,6 +422,11 @@ leaves "flamenco" out of a venue's words, and the rule for shows without perform
 **One act, two places, hours apart** (2026-12-17): DJ Joaquín played Planta Baja at 16:30 and Lemon Rock at 22:45, and the review joined them.
 `db.played_twice` (two named places, both times known, over 3 h apart) keeps such a pair apart in the rules, in `dupes` and in the review.
 
+**Two pages of one site, hours apart** (2026-12-20, found by the review's doubts): Tempo Audiophile Club's 17:30 and 23:00
+sessions (both titles say "Sala Lounge") and Marula's 22:00 concert and 00:00 club night ('boogaloo' in both) were joined by
+`same_show`'s shared-word rule, which didn't look at the times. `db.own_pages`: two different pages of one website with times
+over 90 min apart are two shows. Both pairs split by hand and kept apart in `dupe_pairs`.
+
 **A local hour labelled as UTC** (2026-12-17): Fórum Evolución's structured data says 19:30+00:00 for a show its page gives at 19:30, stored
 as 20:30. `structured._local_as_utc`: with +00:00, the hour the reader sees on the page decides.
 

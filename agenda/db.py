@@ -484,6 +484,28 @@ def played_twice(a, b) -> bool:
     return min(abs(ta - tb), 1440 - abs(ta - tb)) > 180
 
 
+def own_pages(a, b) -> bool:
+    """Two pages of one website, their times over 90 min apart: two shows, whatever word their titles share (2026-12-20:
+    Tempo Audiophile Club's 'La Coctelera: Luca Bernascone - Sala Lounge' at 17:30 and 'Roberto Tempo & Fabio
+    Hurtado (Sala Lounge)' at 23:00; Marula's concert 'Papa Orbe & Salsa Boogaloo Syndicate' at 22:00 and its club
+    night 'Much Boogaloo + Blanquito dj' at 00:00)."""
+    g = lambda r, k: r[k] if k in r.keys() else None
+    if _same_time(a, b):  # unknown, or within 90 min (an agenda and the show's own page a little apart)
+        return False
+
+    def pages(r):
+        src = g(r, "sources")
+        src = json.loads(src) if isinstance(src, str) else (src or [])
+        out: dict[str, set[str]] = {}
+        for s in src:
+            u = (s.get("url") or "").split("#")[0].rstrip("/")
+            if s.get("type") == "web" and (m := re.match(r"https?://(?:www\.)?([^/]+)/.+", u)):
+                out.setdefault(m.group(1).lower(), set()).add(u.lower())
+        return out
+    pa, pb = pages(a), pages(b)
+    return any(not pa[h] & pb[h] for h in pa.keys() & pb.keys())
+
+
 def same_account(a, b) -> bool:
     """One of the two has no venue, and the account that announced it is the night itself (owner, 2026-12-16):
     'World Groove Session' at Marula ↔ 'ofmindmusic + …', posted by @worldgroovesession without naming the
@@ -583,7 +605,7 @@ def same_show(a, b) -> bool:
         if len(name) >= 8 and any(name in h for h in hay + [_key(u.rstrip("/").rsplit("/", 1)[-1]) for u in urls]):
             return True
     if wa and wb:
-        return bool(wa & wb)
+        return bool(wa & wb) and not own_pages(a, b)
     # Without names to compare, the venue alone is weak evidence (owner, 2026-12-06: an Instagram post
     # of a techno night, extracted with only "SSF" as title, joined Saratoga's concert the same night
     # at El Tren and replaced its description). Not the same show if the styles or the times disagree.
