@@ -578,7 +578,13 @@ text, accounts and labels are saved and the images made again with one button; "
 the owner's yes. What is scheduled is edited there too (owner, same day): "Editar" on a pending one opens its draft;
 saving makes the images again and replaces what is scheduled, at the same hours; a time emptied takes that one off. Its
 "Estadísticas" (`/stats`; owner, same day) count what the owner recommended by style, province, town and venue
-(`metrics.instagram`, the show's own record; each show once, published or scheduled). One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
+(`metrics.instagram`, the show's own record; each show once, published or scheduled). **A show with little data** (owner, same day: Antinadal at Sala
+Urania, only from conciertos.club, no poster): "Completar con un enlace" takes an Instagram post (from the posts we keep, else
+its account's latest through `ig.fetch`, paced as always) or a web page (robots.txt; no conciertos.club or Córdoba Rock
+pictures), Claude says what it gives of that show (`enrich.py`, facts only, refused if it isn't the same show), the draft is
+made with it and its poster, and the site's record is corrected like a session would: ./pull.sh, `review.fix` (kept by
+`reapply`), styles, source and poster, ./publish.sh, in a thread, its state on the page. "Descartar borrador" removes a draft
+and what of it is still scheduled. Claude runs locally there: an expired `claude` login on the Mac is told on the page. One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
 **In Grafana** (owner, same day: "géneros que pongo en Instagram, ciudades…"): the product dashboard's row "Recomendados en
 Instagram" (`metrics.instagram`, from schedule.json): shows recommended (published or scheduled, each once), by style, province
 and town, and posts and stories published per day. What `insta publish` sends at once is added to schedule.json as done

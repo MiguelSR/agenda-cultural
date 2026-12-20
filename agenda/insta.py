@@ -135,7 +135,9 @@ def _poster_jpg(url: str, dest: Path) -> None:
     """The poster as a JPEG: the original if it still loads (larger), else our own copy."""
     from PIL import Image
     raw = None
-    if url and not posters.expired(url):
+    if not url:
+        raise SystemExit("este concierto no tiene cartel: complétalo con un enlace (un post de Instagram o su web)")
+    if not posters.expired(url):
         try:
             raw = urllib.request.urlopen(url, timeout=30).read()
         except OSError:
@@ -173,7 +175,7 @@ def _esc(s: str) -> str:
 
 def draft(con, key: str, genre_label: str | None = None, band: str | None = None, place: str | None = None,
           tags: list[str] | None = None, text: str | None = None, intro: str | None = None,
-          date_label: str | None = None) -> Path:
+          date_label: str | None = None, fix: dict | None = None) -> Path:
     """Both images and data/insta/<slug>/meta.json (caption, accounts to tag), for the owner to look at."""
     r = con.execute("SELECT key, date, time, title, artists, venue, city, genres, tags, price, image_url "
                     "FROM events WHERE key = ?", (key,)).fetchone()
@@ -185,6 +187,14 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
     d = DIR / slug(key)
     d.mkdir(parents=True, exist_ok=True)
     old = json.loads((d / "meta.json").read_text()) if (d / "meta.json").exists() else {}
+    # what a link the owner gave says of the show (enrich.py), until the published database has it too
+    fix = fix if fix is not None else old.get("fix") or {}
+    for f in ("title", "artists", "time", "price"):
+        if fix.get(f):
+            ev[f] = fix[f]
+    if fix.get("styles"):
+        ev["genres"] = fix["styles"]
+    ev["tags"] = sorted(set(ev["tags"]) | set(fix.get("subgenres") or []))
     if old.get("published"):
         raise SystemExit(f"ya publicado: {old['published']}")
     found = handles(con, ev)
@@ -196,7 +206,8 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
     meta = {"key": key, "genre": g, "band": band or old.get("band") or bill(ev["artists"]) or ev["title"],
             "date_label": date_label or old.get("date_label") or short_date(ev["date"]),
             "place": place or old.get("place") or " / ".join(x for x in (ev["venue"], ev["city"]) if x),
-            "tags": found}
+            "tags": found, **({"fix": fix} if fix else {}),
+            **{k: old[k] for k in ("scheduled", "source") if old.get(k)}}
     # the owner's own words open the caption (owner, 2026-12-20); the facts follow, written again from the
     # database on each draft unless given by hand (--text)
     meta["intro"] = (intro if intro is not None else old.get("intro") or "").strip()

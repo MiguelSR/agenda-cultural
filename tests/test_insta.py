@@ -194,3 +194,54 @@ def test_the_local_page_has_stats_of_what_was_recommended(con):
     page = insta_ui.stats_page(con, items)
     assert "<b>2</b> conciertos recomendados" in page
     assert '<span class="n">El Tren</span>' in page and page.count("<b>2</b></li>") == 4  # style, province, town, venue
+
+
+def test_a_link_completes_a_show_without_data(con, monkeypatch):
+    """owner, 2026-12-20: a show we list with little data ('Antinadal' at Urania, no poster) completed from a post"""
+    from agenda import enrich, llm, review
+    review.ensure_schema(con)
+    con.execute("INSERT INTO events(key, date, time, title, artists, venue, city, province, genres, fit, sources) VALUES"
+                " ('2099-12-26|urania|x', '2099-12-26', '22:00', 'ANTINADAL: ROBOT HUMANO', '[\"ROBOT HUMANO\"]',"
+                " 'Sala Urania', 'Ferrol', 'A Coruña', '[\"otros\"]', 1, '[]')")
+    con.execute("INSERT INTO posts(shortcode, username, caption, image_url, taken_at, extracted) VALUES"
+                " ('ABC', 'sala.urania', 'Antinadal: Robot Humano + Europeos Pálidos. 15 €', '', 1, 1)")
+    src = enrich.read(con, "https://www.instagram.com/p/ABC/?img_index=1")
+    assert src["account"] == "sala.urania" and "Europeos" in src["text"]
+    monkeypatch.setattr(llm, "ask", lambda *a, **k: {
+        "same_show": True, "title": "Antinadal: Robot Humano + Europeos Pálidos", "artists": ["Robot Humano", "Europeos Pálidos"],
+        "time": "", "price": "15 €", "description": "Noche de post-punk.", "styles": ["postpunk"], "subgenres": ["post-punk"]})
+    fix = enrich.judge({"date": "2099-12-26"}, src)
+    changed = enrich.apply(con, "2099-12-26|urania|x", fix, src)
+    r = con.execute("SELECT * FROM events WHERE key='2099-12-26|urania|x'").fetchone()
+    assert json.loads(r["artists"]) == ["Robot Humano", "Europeos Pálidos"] and r["price"] == "15 €"
+    assert json.loads(r["genres"]) == ["postpunk"] and r["time"] == "22:00"  # what the source didn't say stays
+    assert json.loads(r["sources"])[0]["url"] == "https://www.instagram.com/p/ABC/"
+    assert {"artists", "price", "genres"} <= set(changed)
+    assert con.execute("SELECT COUNT(*) FROM review_log WHERE key='2099-12-26|urania|x'").fetchone()[0] >= 2  # kept on rebuilds
+    import pytest
+    with pytest.raises(enrich.Unreadable):
+        enrich.read(con, "https://www.instagram.com/p/NOTKEPT/")  # whose account? asked
+
+
+def test_a_draft_can_be_discarded_with_what_was_scheduled(monkeypatch, tmp_path):
+    """owner, 2026-12-20: "en la edición de un borrador no puedo descartarlo" """
+    import threading
+    import urllib.parse
+    import urllib.request
+    from http.server import HTTPServer
+    from agenda import insta_ui
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    d = insta.DIR / insta.slug("k|x|y")
+    d.mkdir(parents=True)
+    (d / "meta.json").write_text(json.dumps({"key": "k|x|y", "band": "Pintao"}))
+    insta.schedule_put([{"key": "k|x|y", "kind": "story", "at": "2099-12-24 12:00", "title": "Pintao", "params": {}}])
+    assert "Descartar borrador" in insta_ui.draft_page("k|x|y")
+    srv = HTTPServer(("127.0.0.1", 0), insta_ui._Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setattr(insta, "cancel", lambda key, kinds=("post", "story"): insta.schedule_put([]))
+    try:
+        urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{srv.server_port}/discard",
+                                                      urllib.parse.urlencode({"key": "k|x|y"}).encode()))
+    finally:
+        srv.shutdown()
+    assert not d.exists() and insta.schedule_get() == []

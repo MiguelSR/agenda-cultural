@@ -12,6 +12,7 @@ import json
 from collections import defaultdict
 from datetime import datetime
 import re
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, quote, unquote
@@ -136,6 +137,45 @@ def _db():
     return _con["con"]
 
 
+_job = threading.Lock()
+
+
+def _site_state(key: str) -> dict:
+    f = insta.DIR / insta.slug(key) / "site.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def _set_site(key: str, **st) -> None:
+    f = insta.DIR / insta.slug(key) / "site.json"
+    f.write_text(json.dumps({**_site_state(key), **st, "at": time.strftime("%H:%M")}, ensure_ascii=False))
+
+
+def fix_site(key: str, fix: dict, src: dict) -> None:
+    """The show's record on the site, like a session would: ./pull.sh, the change, ./publish.sh (in a thread: minutes)."""
+    import subprocess
+    from . import db, enrich
+    with _job:
+        root = insta.ROOT
+        try:
+            _set_site(key, state="running", text="Bajando la base de datos publicada…")
+            r = subprocess.run(["./pull.sh"], cwd=root, capture_output=True, text=True, timeout=900)
+            if r.returncode:
+                return _set_site(key, state="error", text="No he podido bajar la base de datos: " + (r.stderr or r.stdout)[-300:])
+            con = db.connect()
+            try:
+                changed = enrich.apply(con, key, fix, src)
+            finally:
+                con.close()
+            _set_site(key, state="running", text="Publicando (" + (", ".join(changed) or "solo la fuente") + ")… tarda unos minutos.")
+            r = subprocess.run(["./publish.sh"], cwd=root, capture_output=True, text=True, timeout=3600)
+            if r.returncode:
+                return _set_site(key, state="error", text="No se ha publicado: " + (r.stderr or r.stdout)[-400:])
+            _set_site(key, state="done", text="Ficha de la web corregida y publicada: " + (", ".join(changed) or "fuente añadida")
+                      + ". Se verá en la web en unos minutos.")
+        except Exception as e:  # noqa: BLE001 - told on the page
+            _set_site(key, state="error", text=f"{type(e).__name__}: {e}")
+
+
 def find_key(con, s: str) -> str | None:
     s = s.strip()
     if m := re.search(r"/e/([^/?#]+)", s):
@@ -188,7 +228,29 @@ def draft_page(key: str, error: str = "", note: str = "") -> str:
     note = f'<p class="note ok">{html.escape(note)}</p>' if note else ""
     done = m.get("published", {})
     err = f'<p class="err">{html.escape(error)}</p>' if error else ""
-    body = f'''<h2>{html.escape(m.get("band") or key)}</h2><p><small>{html.escape(key)}</small></p>{err}{note}{waiting}{imgs}
+    site = _site_state(key)
+    site = (f'<p class="note{" ok" if site.get("state") == "done" else ""}">Ficha de la web ({site["at"]}): '
+            f'{html.escape(site["text"])}{" Recarga para ver cómo va." if site.get("state") == "running" else ""}</p>') if site else ""
+    src = m.get("source")
+    enrich_form = f'''<form class="edit" method="post" action="/enrich"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
+<label for="link">Completar con un enlace <small>(un post de Instagram o una página con los datos de este concierto: se toman de
+ahí el cartel, los grupos, la hora, el precio y el estilo, y se corrige también la ficha de la web){
+    " · ahora: " + html.escape(src) if src else ""}</small></label>
+<input type="text" id="link" name="link" placeholder="https://www.instagram.com/p/…" required>
+<label for="account">Cuenta de Instagram del post <small>(solo si te lo pido: un post de una cuenta que no seguimos)</small></label>
+<input type="text" id="account" name="account" placeholder="@cuenta">
+<button class="go">Completar</button> <small>Un post de una cuenta nueva puede tardar un par de minutos.</small></form>'''
+    discard = f'''<form method="post" action="/discard" onsubmit="return confirm('¿Descartar este borrador?{
+        " También se quita lo programado." if sched else ""}')"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
+<button>Descartar borrador</button></form>''' if not done else ""
+    title = m.get("band")
+    if not title:
+        try:
+            title = _db().execute("SELECT title FROM events WHERE key=?", (key,)).fetchone()[0]
+        except Exception:  # noqa: BLE001 - the key will do
+            title = key
+    body = f'''<h2>{html.escape(title)}</h2><p><small>{html.escape(key)}</small></p>{err}{note}{site}{waiting}{imgs}
+{enrich_form}
 <form class="edit" method="post" action="/draft"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
 <label for="intro">Tu texto <small>(abre el pie de la publicación; la story no lleva texto)</small></label>
 <textarea id="intro" name="intro">{v("intro")}</textarea>
@@ -209,7 +271,7 @@ estaba programado, se quita).</p>
 <input type="datetime-local" id="post_at" name="post_at" value="{at("post")}"{" disabled" if "post" in done else ""}></div>
 <div><label for="story_at">Story {("· ya publicada" if "story" in done else "")}</label>
 <input type="datetime-local" id="story_at" name="story_at" value="{at("story")}"{" disabled" if "story" in done else ""}></div></div>
-<button class="go">Programar</button></form>'''
+<button class="go">Programar</button></form>{discard}'''
     return _wrap(body)
 
 
@@ -302,6 +364,45 @@ class _Handler(BaseHTTPRequestHandler):
                 except (SystemExit, Exception) as e:  # noqa: BLE001
                     return self._send(200, draft_page(key, f"Imágenes nuevas, pero lo programado no ha cambiado: {e}"))
                 return self._send(303, "", Location=f"/draft?ev={quote(key)}&ok=1")
+            return self._send(303, "", Location=f"/draft?ev={quote(key)}")
+        if self.path == "/discard" and key:
+            if not _meta(key).get("published"):
+                if pending(key):
+                    insta.cancel(key)
+                import shutil
+                shutil.rmtree(insta.DIR / insta.slug(key), ignore_errors=True)
+            return self._send(303, "", Location="/")
+        if self.path == "/enrich" and key:
+            from . import enrich
+            try:
+                con = _db()
+                ev = dict(con.execute("SELECT * FROM events WHERE key=?", (key,)).fetchone())
+                ev["artists"] = json.loads(ev["artists"] or "[]")
+                src = enrich.read(con, form.get("link", ""), form.get("account", ""))
+                fix = enrich.judge(ev, src)
+                if not fix["same_show"]:
+                    return self._send(200, draft_page(key, "Ese enlace no parece de este concierto (otra fecha o sitio)."))
+                d = insta.DIR / insta.slug(key)
+                d.mkdir(parents=True, exist_ok=True)
+                if src["image"]:
+                    insta._poster_jpg(src["image"], d / "poster.jpg")
+                m = _meta(key)
+                for k in ("band", "genre"):  # made again from what the link says
+                    m.pop(k, None)
+                m["source"] = src["url"]
+                (d / "meta.json").write_text(json.dumps(m, ensure_ascii=False, indent=1))
+                # the accounts the post names (and its own) to tag, unless the owner chose them already
+                tags = None if m.get("tags") else list(dict.fromkeys(
+                    [*([src["account"]] if src["account"] else []), *src["mentions"]]))[:10] or None
+                insta.draft(con, key, tags=tags, fix={k: fix[k] for k in fix if k != "same_show"})
+                if pending(key):
+                    insta.schedule(key, pending(key))
+            except (SystemExit, Exception) as e:  # noqa: BLE001 - told on the page
+                why = ("tu sesión de Claude en este Mac ha caducado: escribe «claude auth login» en una terminal y vuelve a"
+                       " probar" if "authenticate" in str(e) else str(e))
+                return self._send(200, draft_page(key, f"No he podido completarlo: {why}"))
+            _set_site(key, state="running", text="En cola…")
+            threading.Thread(target=fix_site, args=(key, fix, src), daemon=True).start()
             return self._send(303, "", Location=f"/draft?ev={quote(key)}")
         if self.path == "/schedule" and key:
             when = {k: form[f"{k}_at"].replace("T", " ") for k in ("post", "story") if form.get(f"{k}_at")}
