@@ -671,6 +671,10 @@ insert and in `dedupe_events`) catches the plain ones: a performer 'Noche Punk: 
 cc's) is the name plus its bill; 'Noche …', '… Party', '… Weekend', '… Fiesta Presentación', 'Jam Session' go when
 other performers are named; 'DJ Mata' = 'Mata'. 'Wicked: El Musical' or 'The Night Flight Orchestra' stay. 26 fixed.
 
+**A jam is an event, not a band** (owner, 2026-12-20: "Cremita Jam no es un grupo, es un evento recurrente en Granada"; Mini
+Jam, Salsa Jam, Jam Funk had band pages): a performer with the word 'jam' on its own (`db.is_jam`; not Pearl Jam, The Jam or
+'… Jam Trio') is the event's name beside others and no performer alone, and gets no band page. 'Afrojam'-like names stay.
+
 **A festival's full title as its one artist** (owner, 2026-12-12: Buio Omega Fest twice at Sala Riff, 23 Jan 2027):
 union25 gave 'Buio Omega Fest: A Night of Gore' as both title and artist, and the name-less check (`db._words`)
 only compared the artist with the title before ':'. Now either counts; it joined Gruesome Stuff Relish's bill.

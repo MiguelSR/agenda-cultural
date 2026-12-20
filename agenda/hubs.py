@@ -29,6 +29,7 @@ import time
 
 from . import subgenres
 from .config import MERGED_STYLES, STYLES
+from .db import is_jam
 
 HORIZON = 90          # days ahead counted for style and subgenre pages
 ENTER, STAY = 5, 3    # shows in HORIZON to enter the index / to stay in it
@@ -136,7 +137,7 @@ class Hubs:
         for r in rows:
             for a in dict.fromkeys(json.loads(r["artists"] or "[]")):
                 k = slug(a)
-                if len(k) < 3 or k in ART_STOP or k.startswith("tributo") or k.startswith("dj-"):
+                if len(k) < 3 or k in ART_STOP or k.startswith("tributo") or k.startswith("dj-") or is_jam(a):
                     continue
                 if all(x["key"] != r["key"] for x in self.art.get(k, [])):
                     self.art.setdefault(k, []).append(r)

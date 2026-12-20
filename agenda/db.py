@@ -174,6 +174,16 @@ NIGHT = re.compile(r"^(?:noche|fiesta|especial|ciclo)\b|\b(?:party|weekend|fiest
                    r"|^jam session$", re.I)
 
 
+# A jam is an event, not a band (owner, 2026-12-20: "Cremita Jam no es un grupo, es un evento recurrente en Granada";
+# Mini Jam, Salsa Jam, Jam Funk had band pages): the word 'jam' on its own, not Pearl Jam or The Jam, nor 'X Jam Trio'.
+JAM = re.compile(r"(?:^|\s)jam(?:\s|$)", re.I)
+JAM_BAND = re.compile(r"^(?:the|pearl)\s+jam$|\b(?:trio|tr[ií]o|quartet|cuarteto|quintet|quinteto|band|banda)$", re.I)
+
+
+def is_jam(a: str) -> bool:
+    return bool(JAM.search(a.strip())) and not JAM_BAND.search(a.strip())
+
+
 # What the event is, given as who plays (owner, 2026-12-16: 'Concierto benéfico' at Apolo, 'Espectáculo Flamenco' at
 # Café Berlín). Whole names only: 'Gala' and 'JAM' alone may be somebody.
 GENERIC = re.compile(
@@ -317,7 +327,7 @@ def event_name(title: str | None, artists) -> tuple[str | None, list[str]]:
             title = title if name else " + ".join(keep)
             out = keep
     if len(out) > 1:
-        night = lambda a: NIGHT.search(a.strip()) or GENERIC.match(a.strip())
+        night = lambda a: NIGHT.search(a.strip()) or GENERIC.match(a.strip()) or is_jam(a)
         keep = [a for a in out if not night(a)]
         if keep and len(keep) < len(out):
             name = name or next(a for a in out if night(a))
@@ -325,7 +335,7 @@ def event_name(title: str | None, artists) -> tuple[str | None, list[str]]:
         # 'Escuela ESMUVA' + 'ESMUVA': a school once (owner, 2026-12-16)
         schools = {re.sub(r"^(?:escuela|escola)", "", _key(a)) for a in out if re.match(r"escuela |escola ", a, re.I)}
         out = [a for a in out if _key(a) not in schools]
-    elif out and GENERIC.match(out[0].strip()):  # nobody named
+    elif out and (GENERIC.match(out[0].strip()) or is_jam(out[0])):  # nobody named
         return title or out[0], []
     seen, uniq = set(), []
     for a in out:

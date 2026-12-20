@@ -456,3 +456,13 @@ def test_a_listing_read_from_its_data_file_is_credited_with_its_site():
     from agenda import listings
     assert listings.shown_url("https://zgzenvivo.es/data/datos.json") == "https://zgzenvivo.es/"
     assert listings.shown_url("https://www.cordobarock.es/agenda/") == "https://www.cordobarock.es/agenda/"
+
+
+def test_a_jam_is_an_event_not_a_band():
+    """owner, 2026-12-20: "Cremita Jam no es un grupo, es un evento recurrente en Granada" """
+    from agenda import db
+    assert db.event_name("Navijazz: Rubem Dantas + Cremita Jam", ["Rubem Dantas", "Cremita Jam"]) == (
+        "Cremita Jam: Rubem Dantas", ["Rubem Dantas"])
+    assert db.event_name("Mini Jam", ["Mini Jam"]) == ("Mini Jam", [])
+    assert db.event_name("Pearl Jam", ["Pearl Jam"])[1] == ["Pearl Jam"]
+    assert db.event_name("Gumbo Jam Trio", ["Gumbo Jam Trio"])[1] == ["Gumbo Jam Trio"]
