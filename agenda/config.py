@@ -84,7 +84,7 @@ STYLES: dict[str, str] = {
 }
 
 # GoatCounter's site code (owner, 2026-12-20: visits counted, no cookies, no personal data); "" counts nothing.
-GOATCOUNTER = ""
+GOATCOUNTER = "agendaunderground"
 
 
 def count_tag() -> str:
