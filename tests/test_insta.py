@@ -284,3 +284,12 @@ def test_the_owners_corrections_on_a_draft_reach_the_site(con, monkeypatch, tmp_
     key, fix, src, tags, why = sent[0]
     assert fix["artists"] == ["Simón del Desierto"] and fix["styles"] == ["metal"] and src is None
     assert tags == ["simondeldesierto"]
+
+
+def test_a_page_without_a_preview_image_gives_its_largest_picture():
+    """owner, 2026-12-20: 16 Toneladas' page for Guadalupe Plata has no og:image; its poster is a Next.js <img>"""
+    from agenda import enrich
+    page = ('<img alt="Logo" width="300" height="100" src="/logo.png">'
+            '<img alt="GUADALUPE PLATA" width="3508" height="4961" src="/_next/image?url=https%3A%2F%2Fcdn.example%2Fev.jpg&amp;w=3840">'
+            '<img alt="Miniatura del vídeo" width="1280" height="720" src="https://i.ytimg.com/vi/x/hq.jpg">')
+    assert enrich.page_poster(page, "https://www.16toneladas.com/events/x") == "https://cdn.example/ev.jpg"

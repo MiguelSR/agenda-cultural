@@ -82,7 +82,29 @@ def read(con, link: str, account: str = "") -> dict:
         raise Unreadable("Su robots.txt no nos deja leer esa página.")
     from .posters import NOT_OURS  # their pictures are never taken (conciertos.club, Córdoba Rock): facts only
     return {"url": link, "kind": "web", "account": "", "text": page_text(got[0], 6000),
-            "image": "" if NOT_OURS.search(link) else share_image(got[0], got[1]) or "", "shortcode": "", "taken_at": None, "alt": "", "mentions": []}
+            "image": "" if NOT_OURS.search(link) else share_image(got[0], got[1]) or page_poster(got[0], got[1]), "shortcode": "", "taken_at": None, "alt": "", "mentions": []}
+
+
+def page_poster(page: str, url: str) -> str:
+    """A page without og:image (16 Toneladas' event pages, owner 2026-12-20): its largest picture, a framework's resizer
+    (/_next/image?url=…) unwrapped to the original. Logos, sponsors and video thumbnails are smaller or left out."""
+    import html as _html
+    import urllib.parse
+    best, size = "", 0
+    for tag in re.findall(r"<img\b[^>]*>", page, re.I):
+        attr = dict((k.lower(), _html.unescape(v)) for k, v in re.findall(r'([\w-]+)=["\']([^"\']*)["\']', tag))
+        src = attr.get("src") or ""
+        if (q := urllib.parse.parse_qs(urllib.parse.urlsplit(src).query).get("url")) and "/_next/image" in src:
+            src = q[0]
+        src = urllib.parse.urljoin(url, src)
+        try:
+            area = int(attr.get("width", 0)) * int(attr.get("height", 0))
+        except ValueError:
+            area = 0
+        if (src.startswith("https://") and area >= 400 * 400 and area > size
+                and not re.search(r"logo|sponsor|favicon|ytimg|placeholder", src + attr.get("alt", ""), re.I)):
+            best, size = src, area
+    return best
 
 
 def judge(ev: dict, src: dict) -> dict:
