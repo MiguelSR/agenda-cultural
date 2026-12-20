@@ -237,9 +237,8 @@ def draft_page(key: str, error: str = "", note: str = "") -> str:
 ahí el cartel, los grupos, la hora, el precio y el estilo, y se corrige también la ficha de la web){
     " · ahora: " + html.escape(src) if src else ""}</small></label>
 <input type="text" id="link" name="link" placeholder="https://www.instagram.com/p/…" required>
-<label for="account">Cuenta de Instagram del post <small>(solo si te lo pido: un post de una cuenta que no seguimos)</small></label>
-<input type="text" id="account" name="account" placeholder="@cuenta">
-<button class="go">Completar</button> <small>Un post de una cuenta nueva puede tardar un par de minutos.</small></form>'''
+<button class="go">Completar</button> <small>Un post que no tenemos guardado puede tardar un par de minutos: a Instagram se le
+pide sin cuenta y despacio.</small></form>'''
     discard = f'''<form method="post" action="/discard" onsubmit="return confirm('¿Descartar este borrador?{
         " También se quita lo programado." if sched else ""}')"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
 <button>Descartar borrador</button></form>''' if not done else ""

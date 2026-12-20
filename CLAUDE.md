@@ -580,7 +580,7 @@ saving makes the images again and replaces what is scheduled, at the same hours;
 "Estadísticas" (`/stats`; owner, same day) count what the owner recommended by style, province, town and venue
 (`metrics.instagram`, the show's own record; each show once, published or scheduled). **A show with little data** (owner, same day: Antinadal at Sala
 Urania, only from conciertos.club, no poster): "Completar con un enlace" takes an Instagram post (from the posts we keep, else
-its account's latest through `ig.fetch`, paced as always) or a web page (robots.txt; no conciertos.club or Córdoba Rock
+its own public page, `ig.fetch_post`: one request without an account, paced as always; Meta's oEmbed needs App Review) or a web page (robots.txt; no conciertos.club or Córdoba Rock
 pictures), Claude says what it gives of that show (`enrich.py`, facts only, refused if it isn't the same show; a post that is only its poster has the poster read), the draft is
 made with it and its poster, and the site's record is corrected like a session would: ./pull.sh, `review.fix` (kept by
 `reapply`), styles, source and poster, ./publish.sh, in a thread, its state on the page. "Descartar borrador" removes a draft

@@ -59,17 +59,15 @@ def read(con, link: str, account: str = "") -> dict:
         if row:
             post = dict(row)
             account = post["username"]
-        else:
-            if not account:
-                raise Unreadable("No tengo ese post guardado: dime de qué cuenta de Instagram es y lo busco entre sus últimos.")
+        else:  # its own public page, one paced request without an account
             from . import ig
             try:
-                prof = ig.fetch(account)
-            except Exception as e:  # noqa: BLE001 - private, missing, a login wall: told as it is
-                raise Unreadable(f"No he podido leer @{account}: {type(e).__name__} {e}") from e
-            post = next((p for p in prof.posts if p.get("shortcode") == code), None)
-            if not post:
-                raise Unreadable(f"Ese post no está entre los últimos de @{account}.")
+                post = ig.fetch_post(code)
+            except ig.LoginWall:
+                raise Unreadable("Instagram ha pedido iniciar sesión para ver ese post; prueba otra vez dentro de un rato.")
+            except Exception as e:  # noqa: BLE001 - private, missing, a pause: told as it is
+                raise Unreadable(f"No he podido leer ese post: {type(e).__name__} {e}") from e
+            account = post["username"]
         return {"url": url, "kind": "ig", "account": account, "text": post.get("caption") or "",
                 "image": post.get("image_url") or "", "shortcode": code, "taken_at": post.get("taken_at"),
                 "alt": post.get("alt") or "", "mentions": post.get("mentions") or []}

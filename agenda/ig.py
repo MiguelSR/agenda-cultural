@@ -251,6 +251,40 @@ def fetch_many(users, personal=frozenset()):
         stop.set()
 
 
+def fetch_post(code: str) -> dict:
+    """One post by its shortcode, from its public page (one request, paced like the rest; owner, 2026-12-20: a post the
+    owner pastes that we don't keep). The same fields as a Profile's posts, plus "username"."""
+    budget.take("ig")
+    _wait_turn()
+    metrics.count("ig_anon")
+    try:
+        page = _context().get_page_data(f"p/{code}/")
+    except QueryReturnedNotFoundException:
+        _record(True)
+        raise NotFound(code)
+    except LoginRequiredException:
+        metrics.count("ig_walls")
+        raise LoginWall(code)
+    except (ConnectionException, BadResponseException) as e:
+        msg = str(e)
+        if re.search(r"429|401|wait a few minutes|rate limit|checkpoint|login", msg, re.I):
+            _record(False)
+            raise Blocked(msg[:200])
+        _record(True)
+        raise Unreachable(f"{code}: {msg[:200]}")
+    _record(True)
+    m = next((d["xig_polaris_media"] for d in page if isinstance(d.get("xig_polaris_media"), dict)), None)
+    m = (m or {}).get("if_not_gated_logged_out") or m
+    if not m or not (m.get("user") or {}).get("username"):
+        raise NotFound(code)
+    user = m["user"]["username"]
+    cap = m.get("caption")
+    cap = (cap.get("text") if isinstance(cap, dict) else cap) or ""
+    return {"shortcode": code, "username": user, "taken_at": m.get("taken_at") or (post_time(m["pk"]) if m.get("pk") else None),
+            "caption": cap, "alt": m.get("accessibility_caption") or "", "image_url": m.get("display_uri"),
+            "mentions": authors(m, user) + [x for x in mentions(cap) if x not in authors(m, user)]}
+
+
 def fetch_anon(username: str) -> Profile:
     """One request: profile page data with bio and the latest 12 posts."""
     budget.take("ig")

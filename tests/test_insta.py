@@ -218,9 +218,10 @@ def test_a_link_completes_a_show_without_data(con, monkeypatch):
     assert json.loads(r["sources"])[0]["url"] == "https://www.instagram.com/p/ABC/"
     assert {"artists", "price", "genres"} <= set(changed)
     assert con.execute("SELECT COUNT(*) FROM review_log WHERE key='2099-12-26|urania|x'").fetchone()[0] >= 2  # kept on rebuilds
-    import pytest
-    with pytest.raises(enrich.Unreadable):
-        enrich.read(con, "https://www.instagram.com/p/NOTKEPT/")  # whose account? asked
+    from agenda import ig  # a post we don't keep: read from its own page, whose account it says
+    monkeypatch.setattr(ig, "fetch_post", lambda code: {"shortcode": code, "username": "robothumano", "caption": "",
+                                                        "alt": "", "image_url": "https://x/p.jpg", "taken_at": 1, "mentions": []})
+    assert enrich.read(con, "https://www.instagram.com/p/NOTKEPT/")["account"] == "robothumano"
 
 
 def test_a_draft_can_be_discarded_with_what_was_scheduled(monkeypatch, tmp_path):
