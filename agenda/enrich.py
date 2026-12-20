@@ -91,9 +91,25 @@ def judge(ev: dict, src: dict) -> dict:
     import datetime as dt
     show = {k: ev.get(k) for k in ("date", "time", "title", "artists", "venue", "city", "province", "price")}
     source = {"from": src["url"], "account": src["account"], "text": src["text"][:6000], "image_alt": src["alt"]}
-    return llm.ask(PROMPT.format(show=json.dumps(show, ensure_ascii=False), source=json.dumps(source, ensure_ascii=False),
-                                 today=dt.date.today().isoformat(), styles=", ".join(k for k in STYLES if k != "otros")),
-                   SCHEMA)
+    prompt = PROMPT.format(show=json.dumps(show, ensure_ascii=False), source=json.dumps(source, ensure_ascii=False),
+                           today=dt.date.today().isoformat(), styles=", ".join(k for k in STYLES if k != "otros"))
+    poster = _poster_file(src) if len(src["text"]) < 200 else None  # a post that is only its poster: read the poster
+    if poster:
+        prompt += f"\n\nThe source's text says little: its poster is at {poster}; read it with the Read tool."
+    return llm.ask(prompt, SCHEMA, images=bool(poster))
+
+
+def _poster_file(src: dict):
+    from .config import IMG
+    if not src["image"]:
+        return None
+    IMG.mkdir(parents=True, exist_ok=True)
+    f = IMG / f"enrich-{src['shortcode'] or abs(hash(src['url']))}.jpg"
+    try:
+        f.write_bytes(urllib.request.urlopen(src["image"], timeout=30).read())
+    except OSError:
+        return None
+    return f
 
 
 FIELDS = ("title", "artists", "time", "price", "description")
