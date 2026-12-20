@@ -139,7 +139,8 @@ def _poster_jpg(url: str, dest: Path) -> None:
         raise SystemExit("este concierto no tiene cartel: complétalo con un enlace (un post de Instagram o su web)")
     if not posters.expired(url):
         try:
-            raw = urllib.request.urlopen(url, timeout=30).read()
+            from .config import USER_AGENT_CC  # our name, like every site we read (r2.dev refuses Python's own: 16 Toneladas)
+            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT_CC}), timeout=30).read()
         except OSError:
             raw = None
     if raw is None:
