@@ -276,7 +276,19 @@ def publish(key: str, what: tuple[str, ...] = ("post", "story")) -> dict:
         if kind in what and kind not in done:
             done[kind] = _publish_one(_params(meta, kind, d, key))
             (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+            _note_done(key, kind, meta.get("band") or key, done[kind].get("permalink", ""))
     return done
+
+
+def _note_done(key: str, kind: str, title: str, link: str) -> None:
+    """What went out at once is kept in schedule.json too, so the page and Grafana count it (owner, 2026-12-20)."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    at = datetime.now(ZoneInfo("Europe/Madrid")).strftime("%Y-%m-%d %H:%M")
+    try:
+        schedule_put(schedule_get() + [{"key": key, "kind": kind, "at": at, "title": title, "params": {}, "done": link or True}])
+    except Exception as e:  # noqa: BLE001 - published all the same
+        print(f"  instagram: no apuntado en schedule.json ({e})")
 
 
 # --- scheduled publishing (owner, 2026-12-20: the post one day, the story days later, "sin tener que venir yo a

@@ -207,6 +207,30 @@ def new_by_day(con) -> list[dict]:
     return [{"day": f"{int(d[8:])}/{int(d[5:7])}", **rows[d]} for d in days]
 
 
+def instagram(con, items: list[dict]) -> dict:
+    """The shows recommended on Instagram (owner, 2026-12-20: "géneros que pongo en Instagram, ciudades…"): published
+    or scheduled, not dropped; each show once, by style, province and town. And posts and stories published by day."""
+    shows, per_day = {}, defaultdict(Counter)
+    for i in items:
+        if i.get("dropped"):
+            continue
+        shows.setdefault(i["key"], i)
+        if i.get("done"):
+            per_day[i["at"][:10]]["ig_" + ("posts" if i["kind"] == "post" else "stories")] += 1
+    n = {"ig_styles": Counter(), "ig_provinces": Counter(), "ig_cities": Counter()}
+    for key in shows:
+        r = con.execute("SELECT genres, province, city FROM events WHERE key=?", (key,)).fetchone()
+        genres, province, city = r if r else (None, None, None)
+        n["ig_styles"].update({STYLES.get(g, g) for g in styles_of(genres) - {"otros"}} or {"Sin estilo"})
+        n["ig_provinces"][province or "Sin provincia"] += 1
+        n["ig_cities"][city or province or "Sin ciudad"] += 1
+    out = {k: [{"name": a, "name_en": STYLE_EN.get(a, a), "shows": b}
+               for a, b in sorted(c.items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}
+    out["ig_recommended"] = len(shows)
+    out["per_day"] = per_day
+    return out
+
+
 def export(con) -> dict:
     """Everything Grafana reads: one object per day (a figure nobody took that day is missing, not 0)."""
     days: dict[str, dict] = defaultdict(dict)
@@ -245,11 +269,20 @@ def export(con) -> dict:
         row["claude_calls"] = row.get("claude_calls", 0) + 1
         row["claude_in"] = row.get("claude_in", 0) + (u.get("in") or 0)
         row["claude_out"] = row.get("claude_out", 0) + (u.get("out") or 0)
+    try:
+        from . import insta
+        ig = instagram(con, insta.schedule_get())
+    except Exception as e:  # noqa: BLE001 - the rest of the metrics all the same
+        print(f"  métricas: sin lo de Instagram ({e})")
+        ig = {"ig_styles": [], "ig_provinces": [], "ig_cities": [], "ig_recommended": 0, "per_day": {}}
+    for d, c in ig.pop("per_day").items():
+        days[d].update(c)
+    days[today()]["ig_recommended"] = ig.pop("ig_recommended")
     names = sorted({n for d in days.values() for n in d})
     # every key in every row: a column is there even when its first days have no figure
     return {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "days": [{"day": f"{d}T00:00:00Z", **{n: days[d].get(n) for n in names}} for d in sorted(days)],
-            "deploys": deploys, "new_by_day": new_by_day(con), **spread(con)}
+            "deploys": deploys, "new_by_day": new_by_day(con), **spread(con), **ig}
 
 
 # --- upload -----------------------------------------------------------------------------------------------------

@@ -141,3 +141,12 @@ def page(request, browser):
 
 def pytest_sessionfinish(session, exitstatus):
     shutil.rmtree(TMP, ignore_errors=True)
+
+
+@pytest.fixture(autouse=True)
+def _no_instagram_release(monkeypatch):
+    """Tests never read or write the real schedule.json in the `instagram` release (2026-12-20: a publish test did)."""
+    from agenda import insta
+    store: list = []
+    monkeypatch.setattr(insta, "schedule_get", lambda: [dict(i) for i in store])
+    monkeypatch.setattr(insta, "schedule_put", lambda items: store.__setitem__(slice(None), items))

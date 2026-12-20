@@ -1764,7 +1764,7 @@
   {
    "id": 18,
    "type": "row",
-   "title": "Avisos por Telegram",
+   "title": "Recomendados en Instagram",
    "collapsed": false,
    "panels": [],
    "gridPos": {
@@ -1776,7 +1776,7 @@
   },
   {
    "id": 19,
-   "title": "Quién sigue búsquedas en Telegram",
+   "title": "Conciertos recomendados",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -1784,6 +1784,430 @@
    "gridPos": {
     "x": 0,
     "y": 95,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "ig_recommended",
+       "text": "Conciertos",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Publicados o programados en @agendaunderground_es, cada concierto una vez. Desde el 19 de diciembre.",
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 20,
+   "title": "Publicado cada día en Instagram",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 95,
+    "w": 18,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "ig_posts",
+       "text": "Publicaciones",
+       "type": "number"
+      },
+      {
+       "selector": "ig_stories",
+       "text": "Stories",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 1,
+      "fillOpacity": 80,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Publicaciones"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Stories"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 21,
+   "title": "Recomendados, por estilo",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 103,
+    "w": 8,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "ig_styles",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Conciertos",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Un concierto de dos estilos cuenta en los dos.",
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 22,
+   "title": "Recomendados, por provincia",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 103,
+    "w": 8,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "ig_provinces",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Conciertos",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 23,
+   "title": "Recomendados, por ciudad",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 103,
+    "w": 8,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "ig_cities",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Conciertos",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 24,
+   "type": "row",
+   "title": "Avisos por Telegram",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 113,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 25,
+   "title": "Quién sigue búsquedas en Telegram",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 114,
     "w": 24,
     "h": 8
    },
@@ -1892,7 +2316,7 @@
    }
   },
   {
-   "id": 20,
+   "id": 26,
    "title": "Mensajes de Telegram enviados cada día",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1900,7 +2324,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 103,
+    "y": 122,
     "w": 24,
     "h": 8
    },

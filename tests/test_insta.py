@@ -132,3 +132,20 @@ def test_the_local_page_finds_a_show_by_its_link_or_post_and_edits_its_draft(con
     insta.draft(con, key, intro="Doom & amigos")
     page = insta_ui.draft_page(key)
     assert "Doom &amp; amigos" in page and "Programar" in page and f"/img/{insta.slug(key)}/story.jpg" in page
+
+
+def test_grafana_counts_the_shows_recommended_by_style_province_and_town(con):
+    """owner, 2026-12-20: "en el Grafana de producto quiero info de géneros que pongo en Instagram, ciudades…" """
+    from agenda import metrics
+    con.execute("INSERT INTO events(key, date, title, genres, province, city, fit, sources) VALUES"
+                " ('k1', '2099-01-01', 'A', '[\"metal\"]', 'Granada', 'Motril', 2, '[]'),"
+                " ('k2', '2099-01-02', 'B', '[\"punk\", \"rock\"]', 'Madrid', 'Madrid', 2, '[]')")
+    items = [{"key": "k1", "kind": "post", "at": "2099-01-01 12:00", "done": "x"},
+             {"key": "k1", "kind": "story", "at": "2099-01-01 17:00", "done": "y"},
+             {"key": "k2", "kind": "story", "at": "2099-01-02 17:00"},
+             {"key": "k3", "kind": "story", "at": "2099-01-02 17:00", "dropped": True}]
+    ig = metrics.instagram(con, items)
+    assert ig["ig_recommended"] == 2
+    assert {x["name"]: x["shows"] for x in ig["ig_cities"]} == {"Motril": 1, "Madrid": 1}
+    assert {x["name"] for x in ig["ig_styles"]} == {"Metal", "Punk / Hardcore", "Rock / Garage"}
+    assert ig["per_day"]["2099-01-01"] == {"ig_posts": 1, "ig_stories": 1}

@@ -1764,7 +1764,7 @@
   {
    "id": 18,
    "type": "row",
-   "title": "Telegram alerts",
+   "title": "Recommended on Instagram",
    "collapsed": false,
    "panels": [],
    "gridPos": {
@@ -1776,7 +1776,7 @@
   },
   {
    "id": 19,
-   "title": "Who follows searches on Telegram",
+   "title": "Shows recommended",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -1784,6 +1784,430 @@
    "gridPos": {
     "x": 0,
     "y": 95,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "ig_recommended",
+       "text": "Shows",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Published or scheduled on @agendaunderground_es, each show once. Since 19 December.",
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 20,
+   "title": "Published on Instagram each day",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 95,
+    "w": 18,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "ig_posts",
+       "text": "Posts",
+       "type": "number"
+      },
+      {
+       "selector": "ig_stories",
+       "text": "Stories",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "timeseries",
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 1,
+      "fillOpacity": 80,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Posts"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Stories"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 21,
+   "title": "Recommended, by style",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 103,
+    "w": 8,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "ig_styles",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name_en",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Shows",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "A show of two styles counts in both.",
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 22,
+   "title": "Recommended, by province",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 103,
+    "w": 8,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "ig_provinces",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name_en",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Shows",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 23,
+   "title": "Recommended, by town",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 103,
+    "w": 8,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "ig_cities",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "name_en",
+       "text": "Nombre",
+       "type": "string"
+      },
+      {
+       "selector": "shows",
+       "text": "Shows",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "type": "barchart",
+   "options": {
+    "orientation": "horizontal",
+    "xField": "Nombre",
+    "showValue": "always",
+    "barWidth": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     },
+     "min": 0,
+     "custom": {
+      "fillOpacity": 80,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 24,
+   "type": "row",
+   "title": "Telegram alerts",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 113,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 25,
+   "title": "Who follows searches on Telegram",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 114,
     "w": 24,
     "h": 8
    },
@@ -1892,7 +2316,7 @@
    }
   },
   {
-   "id": 20,
+   "id": 26,
    "title": "Telegram messages sent each day",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -1900,7 +2324,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 103,
+    "y": 122,
     "w": 24,
     "h": 8
    },

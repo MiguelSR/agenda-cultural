@@ -576,6 +576,11 @@ pending one off the list. It is also where the owner makes one (owner, same day:
 link (its page here, the Instagram post it came from, or its key) opens a draft whose images are made at once; the owner's
 text, accounts and labels are saved and the images made again with one button; "Programar" schedules them as they are,
 the owner's yes. One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
+**In Grafana** (owner, same day: "géneros que pongo en Instagram, ciudades…"): the product dashboard's row "Recomendados en
+Instagram" (`metrics.instagram`, from schedule.json): shows recommended (published or scheduled, each once), by style, province
+and town, and posts and stories published per day. What `insta publish` sends at once is added to schedule.json as done
+(`_note_done`; the first two, by hand). Tests never touch the release (conftest's `_no_instagram_release`: a publish test
+had written to it).
 
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code

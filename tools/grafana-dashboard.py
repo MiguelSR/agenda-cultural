@@ -72,6 +72,14 @@ PRODUCT = [
     "La red",
     ("Organizaciones en el directorio", {"directory": "Directorio", "sites_read": "Webs que leemos"}, {"kind": "line"}),
     ("Organizaciones nuevas en el directorio", {"new_directory": "Nuevas"}, {}),
+    "Recomendados en Instagram",
+    ("Conciertos recomendados", {"ig_recommended": "Conciertos"}, {"kind": "stat", "w": 6,
+     "help": "Publicados o programados en @agendaunderground_es, cada concierto una vez. Desde el 19 de diciembre."}),
+    ("Publicado cada día en Instagram", {"ig_posts": "Publicaciones", "ig_stories": "Stories"}, {"stack": True, "w": 18}),
+    ("Recomendados, por estilo", {"shows": "Conciertos"}, {"kind": "ranking", "root": "ig_styles", "w": 8, "h": 10,
+     "help": "Un concierto de dos estilos cuenta en los dos."}),
+    ("Recomendados, por provincia", {"shows": "Conciertos"}, {"kind": "ranking", "root": "ig_provinces", "w": 8, "h": 10}),
+    ("Recomendados, por ciudad", {"shows": "Conciertos"}, {"kind": "ranking", "root": "ig_cities", "w": 8, "h": 10}),
     "Avisos por Telegram",
     ("Quién sigue búsquedas en Telegram", {"tg_users": "Personas suscritas", "tg_searches": "Búsquedas distintas"},
      {"kind": "line", "w": 24, "help": "Personas: chats que siguen al menos una búsqueda. Búsquedas distintas: cada combinación "
@@ -148,7 +156,12 @@ EN = {
     "Avisos por Telegram": "Telegram alerts", "Quién sigue búsquedas en Telegram": "Who follows searches on Telegram",
     "Personas suscritas": "Subscribers", "Búsquedas distintas": "Distinct searches",
     "Mensajes de Telegram enviados cada día": "Telegram messages sent each day", "Novedades de la mañana": "Morning news",
-    "Bienvenidas": "Welcomes",
+    "Bienvenidas": "Welcomes", "Recomendados en Instagram": "Recommended on Instagram",
+    "Conciertos recomendados": "Shows recommended", "Publicado cada día en Instagram": "Published on Instagram each day",
+    "Publicaciones": "Posts", "Recomendados, por estilo": "Recommended, by style",
+    "Recomendados, por provincia": "Recommended, by province", "Recomendados, por ciudad": "Recommended, by town",
+    "Publicados o programados en @agendaunderground_es, cada concierto una vez. Desde el 19 de diciembre.":
+        "Published or scheduled on @agendaunderground_es, each show once. Since 19 December.",
     "Novedades: un mensaje por persona cada mañana, con lo nuevo de todas sus búsquedas (si no hay nada nuevo, no se manda). "
     "Bienvenidas: los próximos 7 días que recibe quien añade una búsqueda. Desde el 19 de diciembre.":
         "Morning news: one message per person each morning, with what's new in all their searches (nothing new, nothing "
@@ -203,7 +216,7 @@ EN = {
     "Descubrimiento": "Discovery", "Extracción": "Extraction", "Red": "Network", "Webs": "Websites", "Prensa": "Press",
     "Entradas": "Tickets", "Estilos": "Styles", "Duplicados": "Duplicates", "Carteles": "Posters", "Clasificación": "Classification",
     "Generar la web": "Building the site"}
-SAME = {"Instagram", "Radar", "conciertos.club", "union25", "MB", "Metal", "Punk / Hardcore", "Rock", "Indie",
+SAME = {"Instagram", "Stories", "Radar", "conciertos.club", "union25", "MB", "Metal", "Punk / Hardcore", "Rock", "Indie",
         "Jazz / Blues", "Folk", "Hip-hop", "Flamenco", *list(DAY_PROVINCES.values())[:-1]}
 
 
