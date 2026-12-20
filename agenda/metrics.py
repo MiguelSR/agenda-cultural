@@ -176,6 +176,14 @@ def styles_of(genres: str | None) -> set[str]:
     return {MERGED_STYLES.get(g, g) for g in json.loads(genres or "[]")}
 
 
+def _same_name(c: Counter) -> Counter:
+    """'Valencia' and 'València' are one (owner, 2026-12-20: "no te fijes en las tildes"), shown as the commonest spelling."""
+    groups: dict[str, Counter] = defaultdict(Counter)
+    for name, k in c.items():
+        groups[plain(name)][name] += k
+    return Counter({g.most_common(1)[0][0]: sum(g.values()) for g in groups.values()})
+
+
 def plain(name: str) -> str:
     """'A Coruña' → a_coruna: the figures' keys."""
     return re.sub(r"\W+", "_", unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode())
@@ -230,7 +238,7 @@ def instagram(con, items: list[dict]) -> dict:
         n["ig_provinces"][province or "Sin provincia"] += 1
         n["ig_cities"][city or province or "Sin ciudad"] += 1
     out = {k: [{"name": a, "name_en": STYLE_EN.get(a, a), "shows": b}
-               for a, b in sorted(c.items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}
+               for a, b in sorted(_same_name(c).items(), key=lambda x: (-x[1], x[0]))] for k, c in n.items()}
     out["ig_recommended"] = len(shows)
     out["per_day"] = per_day
     return out

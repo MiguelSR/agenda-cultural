@@ -578,7 +578,7 @@ text, accounts and labels are saved and the images made again with one button; "
 the owner's yes. What is scheduled is edited there too (owner, same day): "Editar" on a pending one opens its draft;
 saving makes the images again and replaces what is scheduled, at the same hours; a time emptied takes that one off. Its
 "Estadísticas" (`/stats`; owner, same day) count what the owner recommended by style, province, town and venue
-(`metrics.instagram`, the show's own record; each show once, published or scheduled). **A show with little data** (owner, same day: Antinadal at Sala
+(`metrics.instagram`, the show's own record; each show once, published or scheduled; names that differ only in accents are one, `metrics._same_name`: Valencia/València). **A show with little data** (owner, same day: Antinadal at Sala
 Urania, only from conciertos.club, no poster): "Completar con un enlace" takes an Instagram post (from the posts we keep, else
 its own public page, `ig.fetch_post`: one request without an account, paced as always; Meta's oEmbed needs App Review) or a web page (robots.txt; no conciertos.club or Córdoba Rock
 pictures; a page without og:image gives its largest picture, `enrich.page_poster`: 16 Toneladas), Claude says what it gives of that show (`enrich.py`, facts only, refused if it isn't the same show; a post that is only its poster has the poster read), the draft is

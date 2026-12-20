@@ -312,3 +312,12 @@ def test_a_post_of_the_owners_own_image_without_a_show(con, monkeypatch, tmp_pat
     assert "Guardar el texto" in page and "Completar con un enlace" not in page and "Grupos en la imagen" not in page
     got = metrics.instagram(con, [{"key": key, "kind": "post", "at": "2026-12-28 12:00", "done": True}])
     assert got["ig_recommended"] == 0 and got["per_day"]["2026-12-28"]["ig_posts"] == 1
+
+
+def test_instagram_figures_ignore_accents(con):
+    """owner, 2026-12-20: Valencia and València counted apart"""
+    from agenda import metrics
+    for k, city in (("a|x|1", "Valencia"), ("b|x|2", "València"), ("c|x|3", "Valencia")):
+        con.execute("INSERT INTO events(key, date, title, city, province) VALUES (?, '2099-01-01', 't', ?, 'Valencia')", (k, city))
+    got = metrics.instagram(con, [{"key": k, "kind": "post", "at": "2099-01-01 12:00"} for k in ("a|x|1", "b|x|2", "c|x|3")])
+    assert got["ig_cities"] == [{"name": "Valencia", "name_en": "Valencia", "shows": 3}]
