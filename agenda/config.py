@@ -83,6 +83,16 @@ STYLES: dict[str, str] = {
     "otros": "Otros",
 }
 
+# GoatCounter's site code (owner, 2026-12-20: visits counted, no cookies, no personal data); "" counts nothing.
+GOATCOUNTER = ""
+
+
+def count_tag() -> str:
+    """The visit counter: GoatCounter's own script, served from our domain (site/count.js, ISC); only the count goes out."""
+    return (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/count" async src="/count.js"></script>'
+            if GOATCOUNTER else "")
+
+
 # The public Telegram bot that sends followed searches (follow.py); "" hides "Seguir esta búsqueda en Telegram" until it exists.
 FOLLOW_BOT = "agendaunderground_subs_bot"
 

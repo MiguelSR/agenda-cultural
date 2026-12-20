@@ -466,3 +466,13 @@ def test_a_jam_is_an_event_not_a_band():
     assert db.event_name("Mini Jam", ["Mini Jam"]) == ("Mini Jam", [])
     assert db.event_name("Pearl Jam", ["Pearl Jam"])[1] == ["Pearl Jam"]
     assert db.event_name("Gumbo Jam Trio", ["Gumbo Jam Trio"])[1] == ["Gumbo Jam Trio"]
+
+
+def test_visits_are_counted_by_goatcounter_from_our_own_script(monkeypatch):
+    """owner, 2026-12-20: "Metamos GoatCounter en la página"; nothing else loads from other domains"""
+    from agenda import config
+    assert config.count_tag() == "" or "goatcounter" in config.count_tag()
+    monkeypatch.setattr(config, "GOATCOUNTER", "agendaunderground")
+    tag = config.count_tag()
+    assert 'src="/count.js"' in tag and "https://agendaunderground.goatcounter.com/count" in tag
+    assert (config.ROOT / "site" / "count.js").read_text().count("document.cookie") == 0

@@ -1188,6 +1188,10 @@ place, while it runs**: zsh reads a script as it goes.
   ad-free option (owner, 2026-12-06) — not that AI is what makes a site ad-free. The address is the site's own mailbox (owner, 2026-12-06), stored reversed
   and XOR-ed (`MAILX`) and put into the text as a `mailto:` link when the about page opens (no "show"
   button any more), so it is never in the HTML or script as text.
+- **Visits counted by GoatCounter** (owner, 2026-12-20: "Metamos GoatCounter en la página"): no cookies, no personal data
+  kept. Its script (ISC) is served from our domain (`site/count.js`, a copy of gc.zgo.at/count.js), so the only request that
+  goes out is the count itself to `<code>.goatcounter.com`; on every page (`config.count_tag`: the home's head, `pages.py`'s
+  two layouts). `config.GOATCOUNTER` is the site's code, "" counts nothing. The about page says so and links its public figures.
 - **Radar as inspiration** (owner, 2026-12-19): the about page's first part says the site is inspired by radar.squat.net, the agenda
   of social centres and self-managed spaces, for a wider audience and focused on music, with a link. No comparison of ethics
   (owner: "no quiero meterme en todo el berenjenal político").

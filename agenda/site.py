@@ -13,7 +13,8 @@ import json
 from zoneinfo import ZoneInfo
 
 from . import review
-from .config import FOLLOW_BOT, PROVINCES, ROOT, SITE, STYLES
+from . import config
+from .config import FOLLOW_BOT, PROVINCES, ROOT, SITE, STYLES, count_tag
 
 NEAR_DAYS = 21          # shows in data.js; the rest come in data-more.js
 STATIC_DAYS = 7         # the home page's static block: scene shows of the next days
@@ -107,7 +108,7 @@ def build(con, log=print) -> None:
         o["ev"] = [index[k] for k in o.pop("ek") if k in index]
     data = {"built": dt.datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"), "styles": STYLES,
             "sub": {k: subgenres.label(k) for k in sorted(used)}, "provinces": list(PROVINCES), "directory": directory,
-            **({"bot": FOLLOW_BOT} if FOLLOW_BOT else {})}
+            **({"bot": FOLLOW_BOT} if FOLLOW_BOT else {}), **({"gc": config.GOATCOUNTER} if config.GOATCOUNTER else {})}
     from . import follow
     SITE.mkdir(exist_ok=True)
     (SITE / "seguir.json").write_text(json.dumps(follow.site_file(), ensure_ascii=False))
@@ -129,6 +130,7 @@ def build(con, log=print) -> None:
     SITE.mkdir(exist_ok=True)
     (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     page = TEMPLATE.read_text()
+    page = page.replace("</head>", count_tag() + "</head>", 1)
     if FOLLOW_BOT:  # in the first paint, so it doesn't push the list down when the script shows it (follow.py)
         page = page.replace('<a class="follow" id="follow" target="_blank" rel="noopener" hidden data-nosnippet></a>',
                             f'<a class="follow" id="follow" target="_blank" rel="noopener" data-nosnippet'

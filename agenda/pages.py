@@ -163,6 +163,8 @@ ul.provs a{color:var(--ink);text-decoration:none;font-weight:700}ul.provs a:hove
 # Archivo (variable width) is the site's type: condensed heavy for titles and dates. One stylesheet, one
 # woff2 for Latin; text shows in the system font until it arrives.
 # The night/day choice made on the home page (agenda.theme), applied before the CSS.
+from .config import count_tag  # noqa: E402
+
 THEME = ('<script>try{const t=JSON.parse(localStorage.getItem("agenda.theme"));'  # night by default (owner, 2026-12-11)
          'if(t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>')
 # Served from our own domain: Google Fonts would get every reader's IP (owner, 2026-12-15).
@@ -385,7 +387,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <meta property="og:image" content="{e(img or SITE_URL + 'og-noche.png')}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>
-{_page_ld(url, upd.isoformat(timespec="seconds"))}{crumbs}{THEME}{FONTS}<style>{CSS}</style>
+{_page_ld(url, upd.isoformat(timespec="seconds"))}{crumbs}{THEME}{FONTS}<style>{CSS}</style>{count_tag()}
 </head>
 <body>
 <div class="wrap">
@@ -446,7 +448,7 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{SITE_URL}og-noche.png">
 <meta name="twitter:card" content="summary_large_image">
-{extra}{THEME}{FONTS}<style>{CSS}</style>
+{extra}{THEME}{FONTS}<style>{CSS}</style>{count_tag()}
 </head>
 <body>
 <div class="wrap">
