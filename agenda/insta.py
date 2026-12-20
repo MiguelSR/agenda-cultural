@@ -179,7 +179,7 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
           date_label: str | None = None, fix: dict | None = None) -> Path:
     """Both images and data/insta/<slug>/meta.json (caption, accounts to tag), for the owner to look at."""
     if free(key):
-        return _free_draft(key, tags, text, intro)
+        return _free_draft(key, tags, text, intro, genre_label, band, place, date_label)
     r = con.execute("SELECT key, date, time, title, artists, venue, city, genres, tags, price, image_url "
                     "FROM events WHERE key = ?", (key,)).fetchone()
     if not r:
@@ -229,28 +229,25 @@ def free(key: str) -> bool:
     return key.split("|")[1:2] == ["libre"]
 
 
-def free_draft(key: str, image: Path, title: str, tags: list[str] = (), intro: str = "") -> Path:
-    """The owner's image as it is: the post padded to 4:5 and the story to 9:16 (Meta refuses taller posts), on a
-    blurred copy of itself. Only the caption and the accounts change afterwards."""
-    from PIL import Image, ImageFilter
+def free_draft(key: str, image: Path, title: str, tags: list[str] = (), intro: str = "", genre_label: str = "",
+               place: str = "", date_label: str = "") -> Path:
+    """The owner's own image in our usual frame (owner, same day: "también debes usar nuestro formato habitual"):
+    the line above the bill, the bill, date and place are written by hand; then only what the owner edits changes."""
+    from PIL import Image
     d = DIR / slug(key)
     d.mkdir(parents=True, exist_ok=True)
-    src = Image.open(image).convert("RGB")
-    src.save(d / "poster.jpg", quality=95)
-    for name, (w, h) in (("post", (1080, 1350)), ("story", (1080, 1920))):
-        bg = src.resize((w, h)).filter(ImageFilter.GaussianBlur(40)).point(lambda v: v * 0.55)
-        im = src.copy()
-        im.thumbnail((w, h), Image.LANCZOS)
-        bg.paste(im, ((w - im.width) // 2, (h - im.height) // 2))
-        bg.save(d / f"{name}.jpg", quality=95)
-    meta = {"key": key, "free": True, "band": title, "tags": [{"username": t, "why": ""} for t in tags],
+    Image.open(image).convert("RGB").save(d / "poster.jpg", quality=95)
+    meta = {"key": key, "free": True, "band": title, "genre": genre_label, "place": place,
+            "date_label": date_label or short_date(key[:10]), "tags": [{"username": t, "why": ""} for t in tags],
             "intro": intro.strip(), "text": ""}
     meta["caption"] = meta["intro"]
+    render(d, meta)
     (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     return d
 
 
-def _free_draft(key: str, tags: list[str] | None, text: str | None, intro: str | None) -> Path:
+def _free_draft(key: str, tags: list[str] | None, text: str | None, intro: str | None, genre_label: str | None = None,
+                band: str | None = None, place: str | None = None, date_label: str | None = None) -> Path:
     d = DIR / slug(key)
     meta = json.loads((d / "meta.json").read_text())
     if meta.get("published"):
@@ -260,7 +257,11 @@ def _free_draft(key: str, tags: list[str] | None, text: str | None, intro: str |
     for k, v in (("intro", intro), ("text", text)):
         if v is not None:
             meta[k] = v.strip()
+    for k, v in (("genre", genre_label), ("band", band), ("place", place), ("date_label", date_label)):
+        if v is not None:
+            meta[k] = v.strip()
     meta["caption"] = "\n\n".join(x for x in (meta["intro"], meta["text"]) if x)
+    render(d, meta)
     (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     return d
 

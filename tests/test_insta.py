@@ -302,14 +302,17 @@ def test_a_post_of_the_owners_own_image_without_a_show(con, monkeypatch, tmp_pat
     monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
     Image.new("RGB", (1024, 1536), (40, 30, 20)).save(tmp_path / "egg.jpg")
     key = "2026-12-28|libre|deathpenalty"
-    d = insta.free_draft(key, tmp_path / "egg.jpg", "Death Penalty")
-    assert Image.open(d / "post.jpg").size == (1080, 1350) and Image.open(d / "story.jpg").size == (1080, 1920)
+    drawn = []
+    monkeypatch.setattr(insta, "render", lambda d, meta: drawn.append(dict(meta)))  # our usual frame
+    d = insta.free_draft(key, tmp_path / "egg.jpg", "Witchfinder General", genre_label="Doom metal", place="Movistar Arena / Madrid")
+    assert drawn[0]["band"] == "Witchfinder General" and drawn[0]["date_label"] == insta.short_date("2026-12-28")
     insta.draft(None, key, tags=["witchfinder"], text="", intro="Inocentes")  # no database needed
+    assert len(drawn) == 2 and drawn[1]["genre"] == "Doom metal"
     m = json.loads((d / "meta.json").read_text())
     assert m["caption"] == "Inocentes" and m["tags"][0]["username"] == "witchfinder"
     assert insta_ui.find_key(con, key) == key
     page = insta_ui.draft_page(key)
-    assert "Guardar el texto" in page and "Completar con un enlace" not in page and "Grupos en la imagen" not in page
+    assert "Completar con un enlace" not in page and "Grupos en la imagen" in page and "Datos del pie" not in page
     got = metrics.instagram(con, [{"key": key, "kind": "post", "at": "2026-12-28 12:00", "done": True}])
     assert got["ig_recommended"] == 0 and got["per_day"]["2026-12-28"]["ig_posts"] == 1
 

@@ -585,8 +585,8 @@ pictures; a page without og:image gives its largest picture, `enrich.page_poster
 made with it and its poster, and the site's record is corrected like a session would: ./pull.sh, `review.fix` (kept by
 `reapply`), styles, source and poster, ./publish.sh, in a thread, its state on the page. "Descartar borrador" removes a draft
 and what of it is still scheduled. **A post of the owner's own** (owner, same day: a poster for 28 December, "mételo a mano en lo programado"): key
-`DATE|libre|name` (`insta.free`), made by `insta.free_draft` from the image as it is (padded to 4:5 and 9:16 on a blurred
-copy: Meta refuses taller posts); the page edits only its caption and accounts, nothing reaches the site, Grafana counts
+`DATE|libre|name` (`insta.free`), made by `insta.free_draft` in our usual frame (owner: "también debes usar nuestro formato habitual"),
+the image's lines (style, bill, date, place) written by hand; the page edits those, the caption and the accounts, nothing reaches the site, Grafana counts
 it as published but not as a recommended show. **The owner's corrections feed the site** (owner, same day: "¿se nutre de estas
 correcciones?… ¡claro!"): a bill or style line changed by hand on a draft (`enrich.from_draft`: 'Doom metal' → metal + doom;
 a cut 'y N más' isn't a bill) and the accounts tagged that the network lacks (`enrich.add_tags`: pending, priority 4) go to

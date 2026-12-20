@@ -264,13 +264,13 @@ pide sin cuenta y despacio.</small></form>'''
 <label for="tags">Cuentas a etiquetar <small>(separadas por espacios; las 5 primeras se invitan como colaboradoras){
     " · ahora: " + html.escape(why) if why else ""}</small></label>
 <input type="text" id="tags" name="tags" value="{html.escape(tags, quote=True)}">
-{"" if m.get("free") else f'''<div class="row"><div><label for="genre">Estilo en la imagen</label><input type="text" id="genre" name="genre" value="{v("genre")}"></div>
+<div class="row"><div><label for="genre">Estilo en la imagen</label><input type="text" id="genre" name="genre" value="{v("genre")}"></div>
 <div><label for="date">Fecha en la imagen</label><input type="text" id="date" name="date" value="{v("date_label")}"></div></div>
 <div class="row"><div><label for="band">Grupos en la imagen</label><input type="text" id="band" name="band" value="{v("band")}"></div>
 <div><label for="place">Sala / ciudad en la imagen</label><input type="text" id="place" name="place" value="{v("place")}"></div></div>
-<label for="text">Datos del pie <small>(vacío: se escriben solos desde la ficha)</small></label>
+{"" if m.get("free") else f'''<label for="text">Datos del pie <small>(vacío: se escriben solos desde la ficha)</small></label>
 <textarea id="text" name="text">{v("text")}</textarea>'''}
-<button class="go">{"Guardar el texto" if m.get("free") else "Guardar y volver a generar las imágenes"}</button></form>
+<button class="go">Guardar y volver a generar las imágenes</button></form>
 <form class="edit" method="post" action="/schedule"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
 <h2>Programar</h2><p>Con las imágenes de arriba tal como están. Deja vacía la hora de lo que no quieras publicar (si ya
 estaba programado, se quita).</p>
