@@ -66,3 +66,40 @@ def test_publishing_both_once_with_collaborators(tmp_path, monkeypatch):
     assert story["media_type"] == "STORIES" and [t["username"] for t in json.loads(story["user_tags"])] == ["a", "b"]
     insta.publish("2099-01-16|juglar|simon")  # already done: nothing goes twice
     assert len(sent) == 2
+
+
+def test_a_scheduled_story_goes_out_at_its_hour_once_and_tells_the_owner(tmp_path, monkeypatch):
+    """owner, 2026-12-20: the post one day, the story days later, without opening a session"""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    monkeypatch.setattr(insta, "DIR", tmp_path)
+    key = "2099-12-25|alpujarrako|pintao"
+    d = tmp_path / insta.slug(key)
+    d.mkdir()
+    (d / "meta.json").write_text(json.dumps({"caption": "Fiesta", "band": "Pintao", "tags": [{"username": "a", "why": ""}]}))
+    store, sent, told = [], [], []
+    monkeypatch.setattr(insta, "schedule_get", lambda: json.loads(json.dumps(store)))
+    monkeypatch.setattr(insta, "schedule_put", lambda items: store.__setitem__(slice(None), items))
+    monkeypatch.setattr(insta, "_upload", lambda path, name: f"https://x/{name}")
+    monkeypatch.setattr(insta, "_publish_one", lambda p: sent.append(p) or {"permalink": "https://ig/1"})
+    insta.schedule(key, {"post": "2099-12-21 12:00", "story": "2099-12-25 12:00"})
+    assert [i["params"]["image_url"] for i in store] == ["https://x/2099-12-25-alpujarrako-pintao.jpg",
+                                                         "https://x/2099-12-25-alpujarrako-pintao-story.jpg"]
+    at = lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo("Europe/Madrid"))
+    assert insta.due(at("2099-12-21 11:59"), told.append) == 0 and not sent
+    assert insta.due(at("2099-12-21 12:07"), told.append) == 1 and sent[0]["caption"] == "Fiesta"
+    assert insta.due(at("2099-12-22 12:07"), told.append) == 0  # not twice
+    assert insta.due(at("2099-12-25 12:07"), told.append) == 1 and sent[1]["media_type"] == "STORIES"
+    assert len(told) == 2 and "story de Pintao" in told[1]
+
+
+def test_a_story_missed_by_hours_is_not_published(tmp_path, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    store = [{"key": "k", "kind": "story", "at": "2099-12-25 12:00", "title": "Pintao", "params": {}}]
+    sent, told = [], []
+    monkeypatch.setattr(insta, "schedule_get", lambda: store)
+    monkeypatch.setattr(insta, "schedule_put", lambda items: None)
+    monkeypatch.setattr(insta, "_publish_one", lambda p: sent.append(p))
+    insta.due(datetime(2099, 12, 26, 9, tzinfo=ZoneInfo("Europe/Madrid")), told.append)
+    assert not sent and store[0]["dropped"] and "ya no la publico" in told[0]

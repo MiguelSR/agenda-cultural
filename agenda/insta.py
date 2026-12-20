@@ -172,7 +172,8 @@ def _esc(s: str) -> str:
 
 
 def draft(con, key: str, genre_label: str | None = None, band: str | None = None, place: str | None = None,
-          tags: list[str] | None = None, text: str | None = None, intro: str | None = None) -> Path:
+          tags: list[str] | None = None, text: str | None = None, intro: str | None = None,
+          date_label: str | None = None) -> Path:
     """Both images and data/insta/<slug>/meta.json (caption, accounts to tag), for the owner to look at."""
     r = con.execute("SELECT key, date, time, title, artists, venue, city, genres, tags, price, image_url "
                     "FROM events WHERE key = ?", (key,)).fetchone()
@@ -193,7 +194,7 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
         found = old["tags"]
     g = genre_label if genre_label is not None else old.get("genre") or genre(ev["genres"], ev["tags"])
     meta = {"key": key, "genre": g, "band": band or old.get("band") or bill(ev["artists"]) or ev["title"],
-            "date_label": short_date(ev["date"]),
+            "date_label": date_label or old.get("date_label") or short_date(ev["date"]),
             "place": place or old.get("place") or " / ".join(x for x in (ev["venue"], ev["city"]) if x),
             "tags": found}
     # the owner's own words open the caption (owner, 2026-12-20); the facts follow, written again from the
@@ -255,19 +256,115 @@ def user_tags(tags: list[dict]) -> str:
                        for i, t in enumerate(tags[:MAX_TAGS])])
 
 
+def _params(meta: dict, kind: str, d: Path, key: str) -> dict:
+    """What Meta's API is sent for one image; the image goes up to the release first (a public address)."""
+    s = slug(key)
+    if kind == "post":
+        return {"image_url": _upload(d / "post.jpg", f"{s}.jpg"), "caption": meta["caption"],
+                "user_tags": user_tags(meta["tags"]),
+                "collaborators": json.dumps([t["username"] for t in meta["tags"]][:5])}
+    return {"image_url": _upload(d / "story.jpg", f"{s}-story.jpg"), "media_type": "STORIES",
+            "user_tags": user_tags(meta["tags"])}
+
+
 def publish(key: str, what: tuple[str, ...] = ("post", "story")) -> dict:
     """Only after the owner said yes to both images in the session."""
     d = DIR / slug(key)
     meta = json.loads((d / "meta.json").read_text())
     done = meta.setdefault("published", {})
-    s = slug(key)
-    if "post" in what and "post" not in done:
-        url = _upload(d / "post.jpg", f"{s}.jpg")
-        done["post"] = _publish_one({"image_url": url, "caption": meta["caption"], "user_tags": user_tags(meta["tags"]),
-                                     "collaborators": json.dumps([t["username"] for t in meta["tags"]][:5])})
-        (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
-    if "story" in what and "story" not in done:
-        url = _upload(d / "story.jpg", f"{s}-story.jpg")
-        done["story"] = _publish_one({"image_url": url, "media_type": "STORIES", "user_tags": user_tags(meta["tags"])})
-        (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    for kind in ("post", "story"):
+        if kind in what and kind not in done:
+            done[kind] = _publish_one(_params(meta, kind, d, key))
+            (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     return done
+
+
+# --- scheduled publishing (owner, 2026-12-20: the post one day, the story days later, "sin tener que venir yo a
+# claude"). Meta's API can't schedule, so the images go up now and the list of what is due lives in the release as
+# schedule.json; `insta due`, run every hour on GitHub (telegram.yml), publishes what is due and tells the owner.
+SCHEDULE = "schedule.json"
+LATE_HOURS = 12  # a story for a night that went past: not published at all
+
+
+def _madrid(at: str):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    return datetime.strptime(at, "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo("Europe/Madrid"))
+
+
+def schedule_get() -> list[dict]:
+    r = subprocess.run(["gh", "release", "download", RELEASE, "-p", SCHEDULE, "-O", "-", "-R", REPO],
+                       capture_output=True, text=True)
+    return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else []
+
+
+def schedule_put(items: list[dict]) -> None:
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / SCHEDULE
+        f.write_text(json.dumps(items, ensure_ascii=False, indent=1))
+        subprocess.run(["gh", "release", "upload", RELEASE, str(f), "--clobber", "-R", REPO], check=True,
+                       capture_output=True)
+
+
+def schedule(key: str, when: dict[str, str]) -> list[dict]:
+    """Only after the owner's yes to both images: each kind at its Madrid time ('2026-12-21 12:00')."""
+    d = DIR / slug(key)
+    meta = json.loads((d / "meta.json").read_text())
+    items = schedule_get()
+    for kind, at in when.items():
+        _madrid(at)  # a malformed time fails here, not on GitHub
+        if kind in meta.get("published", {}):
+            raise SystemExit(f"{kind} ya publicado: {meta['published'][kind].get('permalink')}")
+        items = [i for i in items if not (i["key"] == key and i["kind"] == kind and not i.get("done"))]
+        items.append({"key": key, "kind": kind, "at": at, "title": meta["band"], "params": _params(meta, kind, d, key)})
+        meta.setdefault("scheduled", {})[kind] = at
+    schedule_put(items)
+    (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return [i for i in items if not i.get("done")]
+
+
+def cancel(key: str, kinds: tuple[str, ...] = ("post", "story")) -> list[dict]:
+    """What is still pending for that show, off the list."""
+    items = schedule_get()
+    keep = [i for i in items if i.get("done") or i.get("dropped") or not (i["key"] == key and i["kind"] in kinds)]
+    schedule_put(keep)
+    d = DIR / slug(key)
+    if (d / "meta.json").exists():
+        meta = json.loads((d / "meta.json").read_text())
+        for k in kinds:
+            meta.get("scheduled", {}).pop(k, None)
+        (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return [i for i in keep if not i.get("done")]
+
+
+def due(now=None, notify=None) -> int:
+    """What is due, published (on GitHub, every hour). A failure is told once and tried again for LATE_HOURS."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    if notify is None:
+        from .telegram import notify
+    now = now or datetime.now(ZoneInfo("Europe/Madrid"))
+    items, n, changed = schedule_get(), 0, False
+    for i in items:
+        if i.get("done") or i.get("dropped") or _madrid(i["at"]) > now:
+            continue
+        what = "la publicación" if i["kind"] == "post" else "la story"
+        changed = True
+        if now - _madrid(i["at"]) > timedelta(hours=LATE_HOURS):
+            i["dropped"] = now.isoformat(timespec="minutes")
+            notify(f"⚠️ No he podido publicar {what} de {i['title']} a su hora ({i['at']}); ya no la publico.")
+            continue
+        try:
+            r = _publish_one(i["params"])
+        except (SystemExit, Exception) as e:  # noqa: BLE001 - told to the owner, tried again next hour
+            if not i.get("error"):
+                notify(f"⚠️ Instagram no ha aceptado {what} de {i['title']}: {e}. Lo intento cada hora.")
+            i["error"] = str(e)[:300]
+            continue
+        i["done"] = r.get("permalink") or "ok"
+        n += 1
+        notify(f"📸 Publicada {what} de {i['title']}\n{i['done']}")
+    if changed:
+        schedule_put(items)
+    return n

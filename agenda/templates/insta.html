@@ -53,11 +53,26 @@ body{position:relative;font-family:A;color:#fff;background:radial-gradient(ellip
 </div>
 <script>
 // long bills and places shrink until they fit: two lines at most in a story, one in a post
-document.fonts.ready.then(() => {
+// the frame takes the poster's shape (owner, 2026-12-20: a wide poster lost its sides): same bottom edge, centred,
+// as wide as the page allows; a narrower poster keeps the height
+const img = document.querySelector(".hole img");
+const shaped = (img.complete ? Promise.resolve() : new Promise(r => { img.onload = img.onerror = r; })).then(() => {
+  const h = document.querySelector(".hole"), r = img.naturalWidth / img.naturalHeight;
+  if (!r) return;
+  const H = h.offsetHeight - 14, W = h.offsetWidth - 14, bottom = h.offsetTop + h.offsetHeight;
+  const maxW = document.body.className === "story" ? 880 : 760;
+  let w = H * r, hh = H;
+  if (w > maxW) { w = maxW; hh = w / r; }
+  h.style.width = w + 14 + "px"; h.style.height = hh + 14 + "px";
+  h.style.left = (1080 - w - 14) / 2 + "px"; h.style.top = bottom - hh - 14 + "px";
+});
+Promise.all([document.fonts.ready, shaped]).then(() => {
   const b = document.querySelector(".band"), m = document.querySelector(".meta"), story = document.body.className === "story";
   const fs = el => parseFloat(getComputedStyle(el).fontSize);
   const lh = fs(b) * .98;
   while (fs(b) > 30 && (b.scrollWidth > b.clientWidth + 1 || b.offsetHeight > lh * (story ? 2 : 1) + 4)) b.style.fontSize = fs(b) - 2 + "px";
+  // two lines in a story push the address under Instagram's reply bar: smaller
+  if (story && b.offsetHeight > lh * 1.5 && fs(b) > 66) b.style.fontSize = "66px";
   // a centred flex row overflows on both sides, which scrollWidth doesn't see: measure its items
   const wide = () => [...m.children].reduce((w, c) => w + c.offsetWidth, 0) + 60 > m.clientWidth;
   while (fs(m) > 24 && wide()) m.style.fontSize = fs(m) - 2 + "px";

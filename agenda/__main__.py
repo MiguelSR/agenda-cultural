@@ -185,10 +185,13 @@ def main(argv=None) -> None:
     sub.add_parser("nube", help="sube a GitHub los secretos del proceso diario (lo ejecuta el dueño)")
     sub.add_parser("tokens", help="avisa por Telegram de los tokens que caducan en una semana")
     ins = sub.add_parser("insta", help="recomendar un concierto en Instagram: story y publicación (desde una sesión)")
-    ins.add_argument("action", choices=["draft", "publish"])
-    ins.add_argument("key", help="clave del concierto (events.key)")
+    ins.add_argument("action", choices=["draft", "publish", "schedule", "cancel", "due", "list"])
+    ins.add_argument("key", nargs="?", help="clave del concierto (events.key)")
+    ins.add_argument("--post-at", help="programar la publicación: 'AAAA-MM-DD HH:MM', hora de Madrid")
+    ins.add_argument("--story-at", help="programar la story: 'AAAA-MM-DD HH:MM', hora de Madrid")
     ins.add_argument("--genre"); ins.add_argument("--band"); ins.add_argument("--place"); ins.add_argument("--text")
     ins.add_argument("--intro", help="el texto del dueño, al principio del pie")
+    ins.add_argument("--date", help="la fecha en la imagen ('Noche 24-25 dic')")
     ins.add_argument("--tag", action="append", help="cuenta a etiquetar e invitar (sustituye a las propuestas)")
     ins.add_argument("--only", choices=["post", "story"])
     sub.add_parser("reloj", help="token para que Cloudflare arranque los procesos a su hora (lo ejecuta el dueño)")
@@ -222,13 +225,28 @@ def main(argv=None) -> None:
         return
     if a.cmd == "insta":
         from . import insta
+        if a.action == "due":  # GitHub, every hour (telegram.yml)
+            print(f"instagram: {insta.due()} publicadas")
+            return
+        if a.action == "cancel":
+            insta.cancel(a.key, (a.only,) if a.only else ("post", "story"))
+            a.action = "list"
+        if a.action in ("schedule", "list"):
+            when = {k: v for k, v in (("post", a.post_at), ("story", a.story_at)) if v}
+            if a.action == "schedule" and (not a.key or not when):
+                raise SystemExit("insta schedule KEY --post-at 'AAAA-MM-DD HH:MM' y/o --story-at …")
+            items = insta.schedule(a.key, when) if a.action == "schedule" else insta.schedule_get()
+            for i in items:
+                state = i.get("done") or ("no publicada" if i.get("dropped") else i.get("error") and "error") or "pendiente"
+                print(f"{i['at']}  {i['kind']:5}  {i['title']}  {state}")
+            return
         if a.action == "publish":
             for kind, r in insta.publish(a.key, (a.only,) if a.only else ("post", "story")).items():
                 print(kind, r.get("permalink"))
             return
         from .home import _published
         con = _published()  # the daily run is on GitHub: the published copy is the fresh one
-        d = insta.draft(con, a.key, a.genre, a.band, a.place, a.tag, a.text, a.intro)
+        d = insta.draft(con, a.key, a.genre, a.band, a.place, a.tag, a.text, a.intro, a.date)
         meta = json.loads((d / "meta.json").read_text())
         print(f"{d}/story.jpg\n{d}/post.jpg\n")
         for t in meta["tags"]:

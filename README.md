@@ -332,7 +332,10 @@ fills the story (1080×1920) and post (1080×1350) templates (`agenda/templates/
 style, bill, date and place, and proposes a caption and the accounts to tag (`--tag` replaces them, `--genre`,
 `--band`, `--place`, `--text` correct the rest) in `data/insta/<key>/`. Once the owner says yes to both images,
 `python -m agenda insta publish "<event key>"` uploads them to the `instagram` release (Meta downloads them from a
-public address) and publishes the post, with the tagged accounts invited as collaborators, and the story.
+public address) and publishes the post, with the tagged accounts invited as collaborators, and the story. `--intro` puts the
+owner's own text before the facts, `--date` the date shown on the images. To publish later instead:
+`insta schedule "<event key>" --post-at "2026-12-21 12:00" --story-at "2026-12-25 12:00"` (Madrid time); GitHub's hourly
+`telegram.yml` runs `insta due` and tells the owner on Telegram. `insta list` and `insta cancel` show and undo it.
 
 ## Metrics
 

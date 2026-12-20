@@ -34,3 +34,12 @@ jobs:
           [ -n "$TELEGRAM_CONFIG" ] || { echo "sin TELEGRAM_CONFIG"; exit 0; }
           mkdir -p data/telegram && (umask 077; printf '%s' "$TELEGRAM_CONFIG" > data/telegram/config.json)
           python -m agenda telegram poll
+      - name: Instagram, what is scheduled
+        if: ${{ !cancelled() }}
+        # the owner's recommendations: post and story at the hours chosen in a session (agenda/insta.py)
+        env:
+          IGAPI_CONFIG: ${{ secrets.IGAPI_CONFIG }}
+        run: |
+          [ -n "$IGAPI_CONFIG" ] || { echo "sin IGAPI_CONFIG"; exit 0; }
+          mkdir -p data/igapi && (umask 077; printf '%s' "$IGAPI_CONFIG" > data/igapi/config.json)
+          python -m agenda insta due
