@@ -261,6 +261,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   403 to us and to the in-app browser. **User agent and robots.txt**: a robots.txt that disallows ClaudeBot or
   anthropic-ai (La Ganzúa, Songkick, Bandsintown, DICE) keeps them out whatever our user agent: the content goes
   to Claude, and a new name to get past the rule would be evading it.
+- **Several sites at once** (owner, 2026-12-20: the daily run is slow, "paralelizar entre ellas"; the step `webs` took 30–123
+  min, one site after another): `venues.crawl` reads 4 sites at a time (`AGENDA_WEB_WORKERS`), each thread with its own SQLite
+  connection; the sites of one host go in one thread, and `_wait` keeps HOST_DELAY per host across threads, so no site gets
+  more requests than before. Claude's calls for those sites run at the same time too.
 - **Venue event pages without a date** (owner's list of missing shows, 2026-12-02): Barracudas' event
   pages carry only the title; the date is in the agenda's link text. That text goes with each page as
   `listing`. Pages that gave 0 events were forgotten so they're read again with it.

@@ -16,6 +16,8 @@ import datetime as dt
 import html
 import json
 import re
+import sqlite3
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -31,6 +33,7 @@ HOST_DELAY = 5.0
 RECRAWL_DAYS = 3          # agenda pages are re-read at most this often
 EMPTY_DAYS = 30           # a site where no event links were found twice is retried after this
 # first-time sites per day: budget.LIMITS["new_sites"]
+WORKERS = int(__import__("os").environ.get("AGENDA_WEB_WORKERS", 4))  # sites read at once
 MAX_PAGES = 30            # new event pages per venue and run
 BATCH = 5                 # event pages per Claude call
 TICKETING = re.compile(r"entradium|dice\.fm|wegow|ticketmaster|eventbrite|enterticket|giglon|"
@@ -137,11 +140,19 @@ _robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
 _last_hit: dict[str, float] = {}
 
 
+_host_locks: dict[str, threading.Lock] = {}
+_locks_lock = threading.Lock()
+
+
 def _wait(host: str) -> None:
-    gap = time.time() - _last_hit.get(host, 0)
-    if gap < HOST_DELAY:
-        time.sleep(HOST_DELAY - gap)
-    _last_hit[host] = time.time()
+    """HOST_DELAY between two requests to one host, whichever thread asks (crawl reads several sites at once)."""
+    with _locks_lock:
+        lock = _host_locks.setdefault(host, threading.Lock())
+    with lock:
+        gap = time.time() - _last_hit.get(host, 0)
+        if gap < HOST_DELAY:
+            time.sleep(HOST_DELAY - gap)
+        _last_hit[host] = time.time()
 
 
 def allowed(url: str) -> bool:
@@ -500,75 +511,123 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
             continue
         due.append(v)
     news = sum(v["last_crawled"] is None for v in due)  # only as many as today's budget allows are read
-    skipped, total = 0, len(due) - news + min(news, budget.usage()["new_sites"][1] - budget.usage()["new_sites"][0])
-    for i, v in enumerate(due):
-        metrics.progress(i - skipped, total)
-        if v["last_crawled"] is None and not only and not budget.try_take("new_sites"):  # a venue named by hand isn't growth
-            skipped += 1
-            continue
-        # Structured data (JSON-LD events, iCal feed) is read with code; Claude only judges (structured.py)
+    total = len(due) - news + min(news, budget.usage()["new_sites"][1] - budget.usage()["new_sites"][0])
+    todo = [v for v in due if v["last_crawled"] is not None or only or budget.try_take("new_sites")]  # a venue named by hand isn't growth
+    # Several sites at once (owner, 2026-12-20: "paralelizar entre ellas"): the sites of one host in one thread, one
+    # after another, so a host still gets one request every HOST_DELAY; each thread its own SQLite connection.
+    groups: dict[str, list[dict]] = {}
+    for v in todo:
+        groups.setdefault(urllib.parse.urlsplit(v["agenda_url"] or v["site"]).hostname or v["name"], []).append(v)
+    con.commit()
+    path = con.execute("PRAGMA database_list").fetchone()[2]
+    done = [0]
+    lock = threading.Lock()
+    stop = threading.Event()
+
+    def run(group: list[dict]) -> None:
+        c = con
+        if path and WORKERS > 1:
+            c = sqlite3.connect(path, timeout=300)
+            c.row_factory = sqlite3.Row
         try:
-            _follow_year(con, v, log)
-        except Exception as e:
-            log(f"  · {v['name']}: agenda del año siguiente: {type(e).__name__}: {e}")
-        try:
-            from . import structured
-            first = fetch(v["agenda_url"] or v["site"])
-            st = first and structured.read(con, v, first[0], v["agenda_url"] or v["site"], today, fetch, log)
+            for v in group:
+                if stop.is_set():
+                    return
+                got = _crawl_one(c, v, today, log)
+                with lock:
+                    for k, n in got.items():
+                        stats[k] += n
+                    done[0] += 1
+                    metrics.progress(done[0], total)
         except budget.Exhausted:
+            stop.set()
             raise
-        except Exception as e:
-            log(f"  · {v['name']}: datos estructurados: {type(e).__name__}: {e}")
-            st = None
-        if st is not None:
-            con.execute("UPDATE venue_sites SET last_crawled=?, empty_runs=0 WHERE name=?", (time.time(), v["name"]))
-            con.commit()
-            stats["venues"] += 1; stats["events"] += st[0]; stats["promoters"] += st[1]
-            # structured data often covers only the next few shows (Clasijazz: 5 of 251 in its sitemap)
-            try:
-                urls = sitemap_events(v["agenda_url"] or v["site"], v.get("structured_urls") or [], today)
-            except Exception:
-                urls = []
-            if not urls:
-                continue
-        try:
-            if st is None:
-                urls = _event_links(v, today, log)
-                urls += sitemap_events(v["agenda_url"] or v["site"], urls, today)
-        except budget.Exhausted:
-            raise
-        except Exception as e:
-            log(f"  ✗ {v['name']}: {type(e).__name__}: {e}")
-            continue
-        # a series with a page per date (Clasijazz's weekly "intercambio de idiomas") that gave no
-        # show once isn't read again for its other dates
-        dull = {DATE_IN_URL.sub("", r["url"]) for r in con.execute(
-            "SELECT url FROM venue_pages WHERE venue=? AND events=0", (v["name"],))}
-        new = [u for u in dict.fromkeys(urls) if DATE_IN_URL.sub("", u) not in dull
-               and not con.execute("SELECT 1 FROM venue_pages WHERE url=?", (u,)).fetchone()][:MAX_PAGES]
-        found = bool(urls or v.get("inline_page"))
-        con.execute("UPDATE venue_sites SET agenda_url=?, last_crawled=?, empty_runs=? WHERE name=?",
-                    (v["agenda_url"], time.time(), 0 if found else (v["empty_runs"] or 0) + 1, v["name"]))
+        finally:
+            if c is not con:
+                c.close()
+
+    if not path or WORKERS == 1 or len(groups) == 1:
+        for g in groups.values():
+            run(g)
+        return stats
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(WORKERS) as pool:
+        futures = [pool.submit(run, g) for g in groups.values()]
+        errors = [f.exception() for f in futures]
+    if exhausted := next((e for e in errors if isinstance(e, budget.Exhausted)), None):
+        raise exhausted
+    for e in errors:
+        if e:
+            log(f"  ✗ {type(e).__name__}: {e}")
+    return stats
+
+
+def _crawl_one(con, v: dict, today: str, log) -> dict:
+    """One site: its agenda, its new event pages, what they say. Its own counts."""
+    stats = {"venues": 0, "pages": 0, "events": 0, "promoters": 0, "new_accounts": 0}
+    # Structured data (JSON-LD events, iCal feed) is read with code; Claude only judges (structured.py)
+    try:
+        _follow_year(con, v, log)
+    except Exception as e:
+        log(f"  · {v['name']}: agenda del año siguiente: {type(e).__name__}: {e}")
+    try:
+        from . import structured
+        first = fetch(v["agenda_url"] or v["site"])
+        st = first and structured.read(con, v, first[0], v["agenda_url"] or v["site"], today, fetch, log)
+    except budget.Exhausted:
+        raise
+    except Exception as e:
+        log(f"  · {v['name']}: datos estructurados: {type(e).__name__}: {e}")
+        st = None
+    if st is not None:
+        con.execute("UPDATE venue_sites SET last_crawled=?, empty_runs=0 WHERE name=?", (time.time(), v["name"]))
         con.commit()
-        pages = []
-        for u in new:
-            try:
-                got = fetch(u)
-            except Exception as e:
-                log(f"    ✗ {u}: {e}")
-                continue
-            if got:
-                pages.append({"url": u, "listing": _listing(v, u, got[0]), "text": page_text(got[0]),
-                              "image": share_image(got[0], u), "html": got[0]})
-        if v.get("inline_page"):  # re-read on every crawl: its content changes
-            pages.append(v["inline_page"])
-        n_ev = n_pr = 0
-        for i in range(0, len(pages), BATCH):
-            e, p, a = _extract(con, v, pages[i:i + BATCH], today)
-            n_ev += e; n_pr += p; stats["new_accounts"] += a
-        stats["venues"] += 1; stats["pages"] += len(pages); stats["events"] += n_ev; stats["promoters"] += n_pr
-        log(f"  {v['name']} ({v['province']}): {len(urls)} eventos en la agenda, {len(pages)} nuevos leídos"
-            f" → {n_ev} eventos, {n_pr} menciones de promotoras")
+        stats["venues"] += 1; stats["events"] += st[0]; stats["promoters"] += st[1]
+        # structured data often covers only the next few shows (Clasijazz: 5 of 251 in its sitemap)
+        try:
+            urls = sitemap_events(v["agenda_url"] or v["site"], v.get("structured_urls") or [], today)
+        except Exception:
+            urls = []
+        if not urls:
+            return stats
+    try:
+        if st is None:
+            urls = _event_links(v, today, log)
+            urls += sitemap_events(v["agenda_url"] or v["site"], urls, today)
+    except budget.Exhausted:
+        raise
+    except Exception as e:
+        log(f"  ✗ {v['name']}: {type(e).__name__}: {e}")
+        return stats
+    # a series with a page per date (Clasijazz's weekly "intercambio de idiomas") that gave no
+    # show once isn't read again for its other dates
+    dull = {DATE_IN_URL.sub("", r["url"]) for r in con.execute(
+        "SELECT url FROM venue_pages WHERE venue=? AND events=0", (v["name"],))}
+    new = [u for u in dict.fromkeys(urls) if DATE_IN_URL.sub("", u) not in dull
+           and not con.execute("SELECT 1 FROM venue_pages WHERE url=?", (u,)).fetchone()][:MAX_PAGES]
+    found = bool(urls or v.get("inline_page"))
+    con.execute("UPDATE venue_sites SET agenda_url=?, last_crawled=?, empty_runs=? WHERE name=?",
+                (v["agenda_url"], time.time(), 0 if found else (v["empty_runs"] or 0) + 1, v["name"]))
+    con.commit()
+    pages = []
+    for u in new:
+        try:
+            got = fetch(u)
+        except Exception as e:
+            log(f"    ✗ {u}: {e}")
+            continue
+        if got:
+            pages.append({"url": u, "listing": _listing(v, u, got[0]), "text": page_text(got[0]),
+                          "image": share_image(got[0], u), "html": got[0]})
+    if v.get("inline_page"):  # re-read on every crawl: its content changes
+        pages.append(v["inline_page"])
+    n_ev = n_pr = 0
+    for i in range(0, len(pages), BATCH):
+        e, p, a = _extract(con, v, pages[i:i + BATCH], today)
+        n_ev += e; n_pr += p; stats["new_accounts"] += a
+    stats["venues"] += 1; stats["pages"] += len(pages); stats["events"] += n_ev; stats["promoters"] += n_pr
+    log(f"  {v['name']} ({v['province']}): {len(urls)} eventos en la agenda, {len(pages)} nuevos leídos"
+        f" → {n_ev} eventos, {n_pr} menciones de promotoras")
     return stats
 
 
