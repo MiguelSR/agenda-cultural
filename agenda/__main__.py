@@ -185,7 +185,7 @@ def main(argv=None) -> None:
     sub.add_parser("nube", help="sube a GitHub los secretos del proceso diario (lo ejecuta el dueño)")
     sub.add_parser("tokens", help="avisa por Telegram de los tokens que caducan en una semana")
     ins = sub.add_parser("insta", help="recomendar un concierto en Instagram: story y publicación (desde una sesión)")
-    ins.add_argument("action", choices=["draft", "publish", "schedule", "cancel", "due", "list"])
+    ins.add_argument("action", choices=["draft", "publish", "schedule", "cancel", "due", "list", "ui"])
     ins.add_argument("key", nargs="?", help="clave del concierto (events.key)")
     ins.add_argument("--post-at", help="programar la publicación: 'AAAA-MM-DD HH:MM', hora de Madrid")
     ins.add_argument("--story-at", help="programar la story: 'AAAA-MM-DD HH:MM', hora de Madrid")
@@ -225,6 +225,10 @@ def main(argv=None) -> None:
         return
     if a.cmd == "insta":
         from . import insta
+        if a.action == "ui":  # the owner's local page of what is scheduled
+            from . import insta_ui
+            insta_ui.serve()
+            return
         if a.action == "due":  # GitHub, every hour (telegram.yml)
             print(f"instagram: {insta.due()} publicadas")
             return

@@ -103,3 +103,18 @@ def test_a_story_missed_by_hours_is_not_published(tmp_path, monkeypatch):
     monkeypatch.setattr(insta, "_publish_one", lambda p: sent.append(p))
     insta.due(datetime(2099, 12, 26, 9, tzinfo=ZoneInfo("Europe/Madrid")), told.append)
     assert not sent and store[0]["dropped"] and "ya no la publico" in told[0]
+
+
+def test_the_local_page_lists_what_is_scheduled_by_day():
+    """owner, 2026-12-20: "prepárame una UI para que entre en local" to see the scheduled stories and posts"""
+    from datetime import datetime
+    from agenda import insta_ui
+    items = [{"key": "k1", "kind": "story", "at": "2099-12-24 12:00", "title": "Pintao",
+              "params": {"image_url": "https://x/s.jpg", "user_tags": json.dumps([{"username": "alpujarrakofest"}])}},
+             {"key": "k2", "kind": "post", "at": "2099-12-21 12:00", "title": "Varonas", "done": "https://ig/p/1",
+              "params": {"image_url": "https://x/p.jpg", "caption": "Punk & rock", "user_tags": "[]",
+                         "collaborators": json.dumps(["varonaspower"])}}]
+    html = insta_ui.page(items, datetime(2099, 12, 20))
+    assert html.index("Lunes 21 de diciembre") < html.index("Jueves 24 de diciembre")
+    assert "@alpujarrakofest" in html and "Punk &amp; rock" in html and "https://ig/p/1" in html
+    assert html.count("Quitar de la lista") == 1  # only what is still pending

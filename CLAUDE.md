@@ -562,7 +562,10 @@ mention); a story with a link to the show's page is posted by the owner from the
 `schedule.json` in the `instagram` release; `insta due`, a step of the hourly telegram.yml (started by the Worker at :07),
 publishes what is due and tells the owner on Telegram (also a refusal, once; tried again each hour; dropped 12 h late).
 `insta list`, `insta cancel KEY [--only …]`. Meta's API can't schedule. A wide poster no longer loses its sides: the frame
-takes the poster's shape. `--date` writes the date on the images ('Noche 24-25 dic').
+takes the poster's shape. `--date` writes the date on the images ('Noche 24-25 dic'). **A local page** (owner, same day: "esto es un infierno así hablado,
+prepárame una UI para que entre en local"): `python -m agenda insta ui` (`insta_ui.py`, http://localhost:8766, only
+127.0.0.1; launch.json 'instagram') shows schedule.json by day with images, hour, accounts, caption and state, and takes a
+pending one off the list. Scheduling itself is still done in a session, after the owner has seen the images.
 
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code
