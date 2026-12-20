@@ -105,7 +105,7 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Las Novias (11 Dec, Oasis) was already shown; 'Lágrimas de Mermelada + Los Furtivos' isn't in any source we read.
   Then (owner, 2026-12-10) two Zaragoza listings (`listings.txt`): **ZGZ en vivo** (zgzenvivo.es: its page is
   built in JavaScript from `data/datos.json`, ~700 upcoming shows gathered from Aragón Musical, Zaragoza Heavy and
-  venues; read with code by `listings.json_listing`, one line per show; 568 shows on the first read). **Aragón en
+  venues; read with code by `listings.json_listing`, one line per show; 568 shows on the first read); credited with zgzenvivo.es/, not its data file: `listings.shown_url`, owner, 2026-12-20). **Aragón en
   Vivo** (aragonenvivo.com) left out: ZGZ en vivo already had its shows (`venues.PAGED` takes its '/página/2/' anyway).
   **Songkick** (owner asked, same day): robots.txt disallows ClaudeBot, not a source.
 - **Mardi Gras and La Boîte** (owner, 2026-12-11). 'Black Panda + Crucifucked' (A Coruña, 16 Jan 2027) was

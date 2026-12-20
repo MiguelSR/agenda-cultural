@@ -110,6 +110,12 @@ def json_listing(raw: str) -> str:
     return "\n".join(sorted(lines))
 
 
+def shown_url(url: str) -> str:
+    """The address a reader can open: a listing read from its data file (zgzenvivo.es/data/datos.json) is credited
+    with its site (owner, 2026-12-20: "enlazamos un json… ¡raro!")."""
+    return urllib.parse.urljoin(url, "/") if url.split("?")[0].endswith(".json") else url
+
+
 def next_page(page: str, url: str) -> str | None:
     """The link to the next page of a paginated listing ('?pag=3' on '?pag=2'), if any."""
     m = PAGED.search(url)
@@ -186,7 +192,7 @@ def crawl(con, log=print, force: bool = False) -> dict:
         if isinstance(res, Exception):
             log(f"  ✗ {s['name']}: {type(res).__name__}: {res}")
             continue
-        src = {"type": "web", "url": s["url"], "account": s["name"]}
+        src = {"type": "web", "url": shown_url(s["url"]), "account": s["name"]}
         n = 0
         for raw in res["events"]:
             ev = _clean(raw)

@@ -449,3 +449,10 @@ def test_two_pages_of_one_site_at_different_hours_are_two_shows():
     e = ev(title="Much Boogaloo", artists=["Much Boogaloo"], venue="Marula Café", province="Barcelona", time="23:30",
            sources=page("https://marulacafe.com/agenda/"))
     assert db.same_show(d, e)
+
+
+def test_a_listing_read_from_its_data_file_is_credited_with_its_site():
+    """owner, 2026-12-20: a show's sources linked zgzenvivo.es/data/datos.json"""
+    from agenda import listings
+    assert listings.shown_url("https://zgzenvivo.es/data/datos.json") == "https://zgzenvivo.es/"
+    assert listings.shown_url("https://www.cordobarock.es/agenda/") == "https://www.cordobarock.es/agenda/"
