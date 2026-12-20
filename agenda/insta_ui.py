@@ -59,7 +59,7 @@ def page(items: list[dict], now: datetime | None = None) -> str:
                 f'{html.escape(i["title"], quote=True)}?\')"><input type="hidden" name="key" value="{html.escape(i["key"])}">'
                 f'<input type="hidden" name="kind" value="{i["kind"]}"><button>Quitar de la lista</button></form>')
             caption = f'<pre>{html.escape(p["caption"])}</pre>' if p.get("caption") else ""
-            img = (f'<a href="{html.escape(p["image_url"])}" target="_blank"><img src="{html.escape(p["image_url"])}" alt="" loading="lazy"></a>'
+            img = (f'<img class="zoom" src="{html.escape(p["image_url"])}" alt="" loading="lazy" title="Ver más grande">'
                    if p.get("image_url") else "")
             cards.append(f'''<article class="{state} {i["kind"]}">
 {img}
@@ -100,10 +100,14 @@ button.go{{border-color:#ff4aa5;background:#ff4aa5;color:#101639;font-weight:700
 button.go:hover{{background:#ff8cc6}}.imgs{{display:flex;gap:20px;flex-wrap:wrap;margin:16px 0}}
 .imgs img{{width:300px;border:3px solid #ff4aa5}}.err{{background:#5a1f2e;padding:10px 14px;border-radius:4px}}
 .row{{display:flex;gap:16px;flex-wrap:wrap}}.row>div{{flex:1;min-width:200px}}h2 a{{color:inherit}}
+img.zoom{{cursor:zoom-in;transition:width .15s}}article img.zoom.big{{width:min(540px,100%);cursor:zoom-out}}
+article:has(img.big){{flex-direction:column}}
 @media(max-width:640px){{article{{flex-direction:column}}main,header{{padding-left:16px;padding-right:16px}}}}
 </style></head><body><header><h1>Instagram programado</h1>
 <p><a href="/">Lo programado</a>: lo que GitHub publicará a su hora (se mira cada hora, a los pocos minutos de la hora
-en punto) y lo ya publicado. Recarga para ver el estado de ahora.</p></header><main>{body}</main></body></html>'''
+en punto) y lo ya publicado. Recarga para ver el estado de ahora.</p></header><main>{body}</main>
+<script>document.addEventListener("click", e => {{ if (e.target.matches("img.zoom")) e.target.classList.toggle("big"); }});</script>
+</body></html>'''
 
 
 NEW_FORM = '''<form class="new" method="get" action="/draft"><h2>Nueva recomendación</h2>
