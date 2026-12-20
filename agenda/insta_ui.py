@@ -57,7 +57,8 @@ def page(items: list[dict], now: datetime | None = None) -> str:
             cancel = "" if state != "pending" else (
                 f'<form method="post" action="/cancel" onsubmit="return confirm(\'¿Quitar {kind.lower()} de '
                 f'{html.escape(i["title"], quote=True)}?\')"><input type="hidden" name="key" value="{html.escape(i["key"])}">'
-                f'<input type="hidden" name="kind" value="{i["kind"]}"><button>Quitar de la lista</button></form>')
+                f'<input type="hidden" name="kind" value="{i["kind"]}"><a class="edit" href="/draft?ev={quote(i["key"])}">'
+                f'Editar</a> <button>Quitar de la lista</button></form>')
             caption = f'<pre>{html.escape(p["caption"])}</pre>' if p.get("caption") else ""
             img = (f'<img class="zoom" src="{html.escape(p["image_url"])}" alt="" loading="lazy" title="Ver más grande">'
                    if p.get("image_url") else "")
@@ -101,7 +102,10 @@ button.go:hover{{background:#ff8cc6}}.imgs{{display:flex;gap:20px;flex-wrap:wrap
 .imgs img{{width:300px;border:3px solid #ff4aa5}}.err{{background:#5a1f2e;padding:10px 14px;border-radius:4px}}
 .row{{display:flex;gap:16px;flex-wrap:wrap}}.row>div{{flex:1;min-width:200px}}h2 a{{color:inherit}}
 img.zoom{{cursor:zoom-in;transition:width .15s}}article img.zoom.big{{width:min(540px,100%);cursor:zoom-out}}
-article:has(img.big){{flex-direction:column}}
+article:has(img.big){{flex-direction:column}}.imgs img.zoom.big{{width:min(640px,100%);cursor:zoom-out}}
+a.edit{{display:inline-block;border:1px solid #ff4aa5;color:#ff8cc6;padding:5px 10px;border-radius:4px;
+ text-decoration:none;margin-right:6px}}a.edit:hover{{background:#ff4aa5;color:#101639}}
+.note{{background:#23306e;padding:10px 14px;border-radius:4px}}.note.ok{{background:#1d4a3a}}
 @media(max-width:640px){{article{{flex-direction:column}}main,header{{padding-left:16px;padding-right:16px}}}}
 </style></head><body><header><h1>Instagram programado</h1>
 <p><a href="/">Lo programado</a>: lo que GitHub publicará a su hora (se mira cada hora, a los pocos minutos de la hora
@@ -154,21 +158,31 @@ def _drafts() -> str:
     return f"<h2>Borradores sin programar</h2><ul>{''.join(rows)}</ul>" if rows else ""
 
 
-def draft_page(key: str, error: str = "") -> str:
+def pending(key: str) -> dict[str, str]:
+    """What of this show is still waiting to go out: {kind: 'YYYY-MM-DD HH:MM'}."""
+    return {i["kind"]: i["at"] for i in insta.schedule_get()
+            if i["key"] == key and not i.get("done") and not i.get("dropped")}
+
+
+def draft_page(key: str, error: str = "", note: str = "") -> str:
     m = _meta(key)
     v = lambda k: html.escape(m.get(k) or "", quote=True)
     s = insta.slug(key)
     stamp = int(time.time())
-    imgs = (f'<div class="imgs"><a href="/img/{s}/post.jpg" target="_blank"><img src="/img/{s}/post.jpg?{stamp}"></a>'
-            f'<a href="/img/{s}/story.jpg" target="_blank"><img src="/img/{s}/story.jpg?{stamp}"></a></div>'
+    imgs = (f'<div class="imgs"><img class="zoom" src="/img/{s}/post.jpg?{stamp}" title="Ver más grande">'
+            f'<img class="zoom" src="/img/{s}/story.jpg?{stamp}" title="Ver más grande"></div>'
             f'<pre>{html.escape(m.get("caption", ""))}</pre>') if m else "<p>Aún sin imágenes.</p>"
     tags = " ".join(t["username"] for t in m.get("tags", []))
     why = "; ".join(f'@{t["username"]}: {t["why"]}' for t in m.get("tags", []))
-    sched = m.get("scheduled", {})
+    sched = pending(key)
     at = lambda k: (sched.get(k) or "").replace(" ", "T")
+    kinds = {"post": "la publicación", "story": "la story"}
+    waiting = (f'<p class="note">Programado: {", ".join(f"{kinds[k]} el {_day(a)[0].lower() + _day(a)[1:]} a las {a[11:]}" for k, a in sorted(sched.items()))}. '
+               "Lo que guardes aquí cambia también lo programado.</p>") if sched else ""
+    note = f'<p class="note ok">{html.escape(note)}</p>' if note else ""
     done = m.get("published", {})
     err = f'<p class="err">{html.escape(error)}</p>' if error else ""
-    body = f'''<h2>{html.escape(m.get("band") or key)}</h2><p><small>{html.escape(key)}</small></p>{err}{imgs}
+    body = f'''<h2>{html.escape(m.get("band") or key)}</h2><p><small>{html.escape(key)}</small></p>{err}{note}{waiting}{imgs}
 <form class="edit" method="post" action="/draft"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
 <label for="intro">Tu texto <small>(abre el pie de la publicación; la story no lleva texto)</small></label>
 <textarea id="intro" name="intro">{v("intro")}</textarea>
@@ -183,11 +197,12 @@ def draft_page(key: str, error: str = "") -> str:
 <textarea id="text" name="text">{v("text")}</textarea>
 <button class="go">Guardar y volver a generar las imágenes</button></form>
 <form class="edit" method="post" action="/schedule"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
-<h2>Programar</h2><p>Con las imágenes de arriba tal como están. Deja vacío lo que no quieras publicar.</p>
+<h2>Programar</h2><p>Con las imágenes de arriba tal como están. Deja vacía la hora de lo que no quieras publicar (si ya
+estaba programado, se quita).</p>
 <div class="row"><div><label for="post_at">Publicación {("· ya publicada" if "post" in done else "")}</label>
-<input type="datetime-local" id="post_at" name="post_at" value="{at("post")}"></div>
+<input type="datetime-local" id="post_at" name="post_at" value="{at("post")}"{" disabled" if "post" in done else ""}></div>
 <div><label for="story_at">Story {("· ya publicada" if "story" in done else "")}</label>
-<input type="datetime-local" id="story_at" name="story_at" value="{at("story")}"></div></div>
+<input type="datetime-local" id="story_at" name="story_at" value="{at("story")}"{" disabled" if "story" in done else ""}></div></div>
 <button class="go">Programar</button></form>'''
     return _wrap(body)
 
@@ -217,7 +232,8 @@ class _Handler(BaseHTTPRequestHandler):
                     insta.draft(_db(), key)
                 except (SystemExit, Exception) as e:  # noqa: BLE001 - shown on the page
                     return self._send(200, draft_page(key, f"No he podido generar las imágenes: {e}"))
-            return self._send(200, draft_page(key))
+            ok = parse_qs(qs).get("ok") == ["1"]
+            return self._send(200, draft_page(key, note="Guardado: lo programado ya lleva estas imágenes y este texto." if ok else ""))
         if m := re.fullmatch(r"/img/([a-z0-9-]+)/(post|story)\.jpg", path):
             f = insta.DIR / m.group(1) / f"{m.group(2)}.jpg"
             if f.exists():
@@ -245,13 +261,23 @@ class _Handler(BaseHTTPRequestHandler):
                             tags, form.get("text", ""), form.get("intro", ""), form.get("date") or None)
             except (SystemExit, Exception) as e:  # noqa: BLE001
                 return self._send(200, draft_page(key, f"No he podido generar las imágenes: {e}"))
+            if waiting := pending(key):  # what is scheduled goes out as it looks now
+                try:
+                    insta.schedule(key, waiting)
+                except (SystemExit, Exception) as e:  # noqa: BLE001
+                    return self._send(200, draft_page(key, f"Imágenes nuevas, pero lo programado no ha cambiado: {e}"))
+                return self._send(303, "", Location=f"/draft?ev={quote(key)}&ok=1")
             return self._send(303, "", Location=f"/draft?ev={quote(key)}")
         if self.path == "/schedule" and key:
             when = {k: form[f"{k}_at"].replace("T", " ") for k in ("post", "story") if form.get(f"{k}_at")}
-            if not when:
+            off = tuple(k for k in pending(key) if k not in when)
+            if not when and not off:
                 return self._send(200, draft_page(key, "Pon al menos una hora."))
             try:
-                insta.schedule(key, when)
+                if off:
+                    insta.cancel(key, off)
+                if when:
+                    insta.schedule(key, when)
             except (SystemExit, Exception) as e:  # noqa: BLE001
                 return self._send(200, draft_page(key, f"No se ha podido programar: {e}"))
             return self._send(303, "", Location="/")

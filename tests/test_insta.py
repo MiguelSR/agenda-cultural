@@ -151,3 +151,33 @@ def test_grafana_counts_the_shows_recommended_by_style_province_and_town(con):
     assert {x["name"]: x["shows"] for x in ig["ig_cities"]} == {"Motril": 1, "Madrid": 1}
     assert {x["name"] for x in ig["ig_styles"]} == {"Metal", "Punk / Hardcore", "Rock / Garage"}
     assert ig["per_day"]["2099-01-01"] == {"ig_posts": 1, "ig_stories": 1}
+
+
+def test_editing_a_scheduled_show_changes_what_is_scheduled(monkeypatch, tmp_path):
+    """owner, 2026-12-20: "quiero poder editar las publicaciones y stories programadas" """
+    import threading
+    import urllib.parse
+    import urllib.request
+    from http.server import HTTPServer
+    from agenda import insta_ui
+    insta.schedule_put([{"key": "k|x|y", "kind": "post", "at": "2099-12-21 12:00", "title": "Pintao", "params": {}},
+                        {"key": "k|x|y", "kind": "story", "at": "2099-12-24 12:00", "title": "Pintao", "params": {}}])
+    assert 'href="/draft?ev=k%7Cx%7Cy">Editar' in insta_ui.page(insta.schedule_get())
+    calls = []
+    monkeypatch.setattr(insta_ui, "_db", lambda: None)
+    monkeypatch.setattr(insta_ui, "find_key", lambda con, s: s)
+    monkeypatch.setattr(insta, "draft", lambda *a: calls.append(("draft", a[7])))
+    monkeypatch.setattr(insta, "schedule", lambda key, when: calls.append(("schedule", dict(when))))
+    monkeypatch.setattr(insta, "cancel", lambda key, kinds: calls.append(("cancel", kinds)))
+    srv = HTTPServer(("127.0.0.1", 0), insta_ui._Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    post = lambda path, form: urllib.request.urlopen(urllib.request.Request(
+        f"http://127.0.0.1:{srv.server_port}{path}", urllib.parse.urlencode(form).encode()))
+    try:
+        post("/draft", {"key": "k|x|y", "intro": "Otro texto", "tags": ""})
+        assert calls[:2] == [("draft", "Otro texto"), ("schedule", {"post": "2099-12-21 12:00", "story": "2099-12-24 12:00"})]
+        calls.clear()
+        post("/schedule", {"key": "k|x|y", "post_at": "2099-12-22T10:00", "story_at": ""})  # the story taken off
+        assert calls == [("cancel", ("story",)), ("schedule", {"post": "2099-12-22 10:00"})]
+    finally:
+        srv.shutdown()
