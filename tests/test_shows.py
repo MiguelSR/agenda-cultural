@@ -451,6 +451,23 @@ def test_two_pages_of_one_site_at_different_hours_are_two_shows():
     assert db.same_show(d, e)
 
 
+
+def test_two_pages_of_one_site_without_a_performer_in_common_are_two_shows():
+    # 2026-12-21, review's doubts: Auditorio Nacional's two rooms at 19:30 were joined on 'navidad'
+    page = lambda u: json.dumps([{"type": "web", "url": u}])
+    a = ev(title="Orquesta Sinfónica de Madrid: Concierto de Navidad", artists=["Orquesta Sinfónica de Madrid", "Miguel Romea"],
+           venue="Auditorio Nacional", province="Madrid", time="19:30",
+           sources=page("https://auditorionacional.inaem.gob.es/es/programacion/orquesta-sinfonica-de-madrid-juanjo-mena-6"))
+    b = ev(title="Excelentia. Gala de Navidad", artists=["Ruth Terán", "Miguel Borrallo"], venue="Auditorio Nacional",
+           province="Madrid", time="19:30",
+           sources=page("https://auditorionacional.inaem.gob.es/es/programacion/excelentia-gala-de-navidad-3"))
+    assert not db.same_show(a, b)
+    # one show given on two pages of a site names the same performers
+    c = {**b, "title": "Ara Malikian: Intruso", "artists": json.dumps(["Ara Malikian"]),
+         "sources": page("https://www.teatroreal.es/es/espectaculo/ara-malikian-intruso")}
+    d = {**c, "sources": page("https://www.teatroreal.es/es/espectaculo/ara-malikian-intruso-0")}
+    assert db.same_show(c, d)
+
 def test_a_listing_read_from_its_data_file_is_credited_with_its_site():
     """owner, 2026-12-20: a show's sources linked zgzenvivo.es/data/datos.json"""
     from agenda import listings

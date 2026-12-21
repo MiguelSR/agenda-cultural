@@ -524,8 +524,6 @@ def own_pages(a, b) -> bool:
     Hurtado (Sala Lounge)' at 23:00; Marula's concert 'Papa Orbe & Salsa Boogaloo Syndicate' at 22:00 and its club
     night 'Much Boogaloo + Blanquito dj' at 00:00)."""
     g = lambda r, k: r[k] if k in r.keys() else None
-    if _same_time(a, b):  # unknown, or within 90 min (an agenda and the show's own page a little apart)
-        return False
 
     def pages(r):
         src = g(r, "sources")
@@ -537,7 +535,17 @@ def own_pages(a, b) -> bool:
                 out.setdefault(m.group(1).lower(), set()).add(u.lower())
         return out
     pa, pb = pages(a), pages(b)
-    return any(not pa[h] & pb[h] for h in pa.keys() & pb.keys())
+    apart = any(not pa[h] & pb[h] for h in pa.keys() & pb.keys())
+    if not apart:
+        return False
+    # The same time, two rooms (2026-12-21, review's doubts: Auditorio Nacional's 'Concierto de Navidad' by the Orquesta
+    # Sinfónica de Madrid and 'Excelentia. Gala de Navidad', both 19:30, joined on 'navidad'): two pages of one site
+    # whose performers have none in common are two shows. A page given twice (Teatro Real's '…-intruso' and
+    # '…-intruso-0') names the same performers.
+    pf_a, pf_b = _performers(a), _performers(b)
+    if pf_a and pf_b and not any(x == y or x.startswith(y) or y.startswith(x) for x in pf_a for y in pf_b):
+        return True
+    return not _same_time(a, b)  # unknown, or within 90 min (an agenda and the show's own page a little apart)
 
 
 def same_account(a, b) -> bool:

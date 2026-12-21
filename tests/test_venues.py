@@ -168,3 +168,10 @@ def test_promoter_tour_page_without_towns_gives_no_show(con, monkeypatch):
     assert con.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
     venues._extract(con, {"name": "Sala X", "province": "Granada", "kind": "venue", "ig": None}, pages, "2099-01-01")
     assert con.execute("SELECT province FROM events").fetchone()[0] == "Granada"
+
+
+def test_utc_with_milliseconds_is_madrid_time():
+    # 2026-12-21, review's doubts: Mardi Gras's 'Punk Para Perretes' (page 22:30) was stored at 21:30
+    from agenda import structured
+    assert structured._when("2026-12-26T21:30:00.000Z") == ("2026-12-26", "22:30")
+    assert structured._when("2026-07-26T19:30:00.5+00:00") == ("2026-07-26", "21:30")

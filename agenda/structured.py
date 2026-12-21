@@ -63,7 +63,8 @@ def _text(s) -> str:
 
 def _when(value: str) -> tuple[str | None, str | None]:
     """'2026-12-12T21:30:00+01:00' / '2026-12-12' → ('2026-12-12', '21:30'), in Madrid time."""
-    m = re.match(r"(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2})?(Z|[+-]\d{2}:?\d{2})?)?", value or "")
+    # milliseconds before the zone (Mardi Gras: '2026-12-26T21:30:00.000Z', a show at 22:30, was stored at 21:30)
+    m = re.match(r"(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?", value or "")
     if not m:
         return None, None
     day, hm, tz = m.groups()

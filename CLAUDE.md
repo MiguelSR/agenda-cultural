@@ -432,10 +432,15 @@ leaves "flamenco" out of a venue's words, and the rule for shows without perform
 **Two pages of one site, hours apart** (2026-12-20, found by the review's doubts): Tempo Audiophile Club's 17:30 and 23:00
 sessions (both titles say "Sala Lounge") and Marula's 22:00 concert and 00:00 club night ('boogaloo' in both) were joined by
 `same_show`'s shared-word rule, which didn't look at the times. `db.own_pages`: two different pages of one website with times
-over 90 min apart are two shows. Both pairs split by hand and kept apart in `dupe_pairs`.
+over 90 min apart are two shows. Both pairs split by hand and kept apart in `dupe_pairs`. And at the same time (2026-12-21, review's doubts: Auditorio Nacional's Sala
+Sinfónica and Sala de Cámara at 19:30, 'Concierto de Navidad' and 'Excelentia. Gala de Navidad', joined on 'navidad'; the same
+the next day with two Mesías): two pages of one site whose performers have none in common are two shows. Split by hand, with
+DJ Symphonic's two passes in Valencia (17:30 and 20:30, joined through ventaoficial and union25).
 
 **A local hour labelled as UTC** (2026-12-17): Fórum Evolución's structured data says 19:30+00:00 for a show its page gives at 19:30, stored
-as 20:30. `structured._local_as_utc`: with +00:00, the hour the reader sees on the page decides.
+as 20:30. `structured._local_as_utc`: with +00:00, the hour the reader sees on the page decides. And a UTC start with milliseconds
+('2026-12-26T21:30:00.000Z', Mardi Gras and Garufa Club's site, 2026-12-21) lost its zone in `structured._when` and was stored as
+local, one or two hours early: 35 upcoming shows corrected from their pages.
 
 **A promoter's tour page without towns** (2026-12-18, found by the review's doubts): HFMN Crew's pages for Ignite and Chuck
 Ragan list every date of the tour; extraction gave some dates with the band as venue and no town, put in Barcelona (the agency's
@@ -715,7 +720,7 @@ Instagram posts that does; 30 changed on the first run.
 Flames'): its line-up posts name the bands as '@maddeningflames @zeroazucarband…', and `_fuller_bill` left handles out as soon as
 the other side had a name, so seven bands were lost. Now a longer list that contains every band of the shorter one is the bill,
 handles included. A band's full name replaces its short form when sources join (owner, 2026-12-21: Loncha Velasco's tour
-post said "los Loncha", and The Metal Family's 'Loncha Velasco' had joined each date without renaming it; 14 dates fixed). And a band announced alone by the festival's own account, at the festival's venue that day, is the festival
+post said "los Loncha", and The Metal Family's 'Loncha Velasco' had joined each date without renaming it; 8 dates fixed). And a band announced alone by the festival's own account, at the festival's venue that day, is the festival
 (`db.same_fest_account`). Only Palante Fest had lost its bill that way. And the other way round (owner, 2026-12-20: 'grizzlygreasy + capitanentresijos + varonaspower' at Fun
 House, though its website and conciertos.club named Greasy & Grizzly, Capitán Entresijos, Varonas): a bill as long but with more
 names than handles now replaces the handles. One of its posts, and its picture, also
