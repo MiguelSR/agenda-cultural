@@ -117,6 +117,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **DEE Fest and the Escuela de Handpan** (owner, 2026-12-21, two posts we didn't have): @deefestival (Dílar, 19 Jun 2027:
   091, Depresión Sonora, Rufus T. Firefly, Juventude; the date only on the poster) and @escuela_granada_sew_handpan (a handpan
   duo at Taberna del Beso, 19 Dec) had never been @mentioned by a tracked account. Both are owner seeds; the shows added by hand.
+  Same day, **Canteras** (@canteras_festival, La Zubia, 8 May 2027; its poster wasn't online yet, the owner sent a photo of it
+  on the street, used as its picture): an owner seed; the festival and its afterparty at Industrial Copera added by hand.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.
