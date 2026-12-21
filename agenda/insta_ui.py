@@ -7,6 +7,7 @@ the owner's text, "Generar imágenes" to see both images, and "Programar" once t
 """
 from __future__ import annotations
 
+import datetime as dt
 import html
 import json
 from collections import defaultdict
@@ -216,6 +217,19 @@ def pending(key: str) -> dict[str, str]:
             if i["key"] == key and not i.get("done") and not i.get("dropped")}
 
 
+def default_times(key: str, now: dt.datetime | None = None) -> dict[str, str]:
+    """The hours the owner most often picks (2026-12-21: "pre-rellenes esos text box… evitamos error humano"): the post
+    3 days before the show at 12:00, the story on the day at 12:00. An hour already gone is left empty."""
+    try:
+        day = dt.date.fromisoformat(key[:10])
+    except ValueError:
+        return {}
+    now = now or dt.datetime.now()
+    out = {"post": dt.datetime.combine(day - dt.timedelta(days=3), dt.time(12)),
+           "story": dt.datetime.combine(day, dt.time(12))}
+    return {k: f"{v:%Y-%m-%d %H:%M}" for k, v in out.items() if v > now}
+
+
 def draft_page(key: str, error: str = "", note: str = "") -> str:
     m = _meta(key)
     v = lambda k: html.escape(m.get(k) or "", quote=True)
@@ -227,7 +241,8 @@ def draft_page(key: str, error: str = "", note: str = "") -> str:
     tags = " ".join(t["username"] for t in m.get("tags", []))
     why = "; ".join(f'@{t["username"]}: {t["why"]}' for t in m.get("tags", []))
     sched = pending(key)
-    at = lambda k: (sched.get(k) or "").replace(" ", "T")
+    usual = {} if sched else default_times(key)  # a new one: the owner's usual hours, filled in, never scheduled by themselves
+    at = lambda k: (sched.get(k) or usual.get(k) or "").replace(" ", "T")
     kinds = {"post": "la publicación", "story": "la story"}
     waiting = (f'<p class="note">Programado: {", ".join(f"{kinds[k]} el {_day(a)[0].lower() + _day(a)[1:]} a las {a[11:]}" for k, a in sorted(sched.items()))}. '
                "Lo que guardes aquí cambia también lo programado.</p>") if sched else ""

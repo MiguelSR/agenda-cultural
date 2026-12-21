@@ -324,3 +324,13 @@ def test_instagram_figures_ignore_accents(con):
         con.execute("INSERT INTO events(key, date, title, city, province) VALUES (?, '2099-01-01', 't', ?, 'Valencia')", (k, city))
     got = metrics.instagram(con, [{"key": k, "kind": "post", "at": "2099-01-01 12:00"} for k in ("a|x|1", "b|x|2", "c|x|3")])
     assert got["ig_cities"] == [{"name": "Valencia", "name_en": "Valencia", "shows": 3}]
+
+
+def test_a_new_draft_comes_with_the_usual_hours():
+    # owner, 2026-12-21: post 3 days before at 12:00, story on the day at 12:00, filled in (not scheduled)
+    from datetime import datetime
+    from agenda import insta_ui
+    now = datetime(2099, 12, 20, 9)
+    assert insta_ui.default_times("2099-12-28|sala|x", now) == {"post": "2099-12-25 12:00", "story": "2099-12-28 12:00"}
+    assert insta_ui.default_times("2099-12-22|sala|x", now) == {"story": "2099-12-22 12:00"}  # the post's hour is gone
+    assert insta_ui.default_times("raro", now) == {}
