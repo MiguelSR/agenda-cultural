@@ -476,3 +476,17 @@ def test_visits_are_counted_by_goatcounter_from_our_own_script(monkeypatch):
     tag = config.count_tag()
     assert 'src="/count.js"' in tag and "https://agendaunderground.goatcounter.com/count" in tag
     assert (config.ROOT / "site" / "count.js").read_text().count("document.cookie") == 0
+
+
+def test_a_bands_full_name_replaces_its_short_form(con):
+    # owner, 2026-12-21: "Has puesto concierto de Loncha en Almería pero es Loncha Velasco" (its tour post said "los Loncha")
+    from agenda import db
+    base = {"date": "2099-12-24", "time": "21:00", "venue": "The Time Club", "city": "El Ejido", "province": "Almería",
+            "genres": ["punk"], "fit": 3}
+    db.upsert_event(con, {**base, "key": "2099-12-24|time|loncha", "title": "Loncha", "artists": ["Loncha"]},
+                    {"type": "ig", "url": "https://www.instagram.com/p/lv/", "account": "elpurgatorioproducciones"})
+    db.upsert_event(con, {**base, "key": "2099-12-24|time|lonchavelasco", "title": "Loncha Velasco",
+                          "artists": ["Loncha Velasco"]},
+                    {"type": "web", "url": "https://metalfamily.es/eventos/", "account": "The Metal Family"})
+    rows = [(r[0], json.loads(r[1])) for r in con.execute("SELECT title, artists FROM events WHERE date='2099-12-24'")]
+    assert rows == [("Loncha Velasco", ["Loncha Velasco"])]

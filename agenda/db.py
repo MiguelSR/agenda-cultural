@@ -1013,6 +1013,14 @@ def _fuller_bill(con, ev: dict) -> None:
         handles = [a for a in extra if handle(a) and not any(like(_key(a), _key(b)) for b in base)]
     else:
         handles = []
+    # a band's full name over its short form (owner, 2026-12-21: Loncha Velasco's tour post said "los Loncha", and The
+    # Metal Family's 'Loncha Velasco' joined it without renaming it): a name of more words that starts with it
+    words = lambda a: len(a.split())
+    fuller = lambda a: next((b for b in extra if not handle(b) and words(b) > words(a) and not FEST.search(b)
+                             and _key(b).startswith(_key(a)) and len(_key(a)) >= 4), None)
+    renamed = [fuller(a) or a for a in base]
+    grew = renamed != base
+    base = renamed
     union = base + handles + [a for a in extra if not handle(a) and _key(a) not in place  # 'Riff' at Sala Riff
                     and not any(like(_key(a), _key(b)) for b in base)]
     # who one side calls the headliner, before a handle of the other ('pinchadiscos_djs', Macy Gray's warm-up)
@@ -1024,7 +1032,7 @@ def _fuller_bill(con, ev: dict) -> None:
             and ev["title"].split(":")[0].strip())
     # the same bill named instead of given by its accounts (owner, 2026-12-20: 'grizzlygreasy + capitanentresijos +
     # varonaspower' at Fun House stayed so once its website said 'Greasy & Grizzly', 'Capitán Entresijos', 'Varonas')
-    if not union or (len(union) <= len(have) and names(union) <= names(have) and not fest):
+    if not union or (len(union) <= len(have) and names(union) <= names(have) and not fest and not grew):
         return
     prefix = fest or next((t.split(":")[0].strip() for t in (row["title"], ev.get("title"))
                    if t and ":" in t and not any(like(_key(t.split(":")[0]), _key(x)) for x in union)), None)
