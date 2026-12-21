@@ -81,7 +81,9 @@ def state(log: str, now: dt.datetime) -> dict | None:
     seen = [n for n in re.findall(r"^-- (.+)$", log, re.M) if n in STEPS]
     began_at, ended_at = _marks("->", log), _marks("<-", log)
     published, deployed = _stamp("publicado", log), _stamp("despliegue terminado", log)
-    refused = "no se publica" in log
+    # publish.sh's own refusal only: the review's lines say "no se publica" of a tribute (2026-12-21: Grafana showed
+    # the publishing step as failed though it had gone well)
+    refused = bool(re.search(r"^publish: .*no se publica", log, re.M))
     with closing(metrics._open()) as m:
         took, usual = _minutes(m, seen, day), _usual(m, day)
         part = m.execute("SELECT done, total, at FROM progress").fetchone()

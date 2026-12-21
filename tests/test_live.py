@@ -110,3 +110,17 @@ def test_two_lanes_at_once(monkeypatch):
     assert (r["Instagram"]["state"], r["conciertos.club"]["state"], r["Radar"]["state"]) == ("en marcha", "en marcha", "pendiente")
     assert r["Instagram"]["part"] == "50 / 450" and r["conciertos.club"]["part"] == ""
     assert r["Instagram: personal accounts"]["state"] == "hecho" and r["Instagram"]["minutes"] == 10.0
+
+
+def test_a_review_line_is_not_a_refused_publish():
+    # 2026-12-21: "✓ … | fuera | Es un tributo/versiones, no se publica." made Grafana show "Publicar" as failed
+    history()
+    for n in list(live.STEPS)[:-2]:
+        metrics.step(n, 10, DAY)
+    log = HEAD + "".join(f"-- {n}\n" for n in list(live.STEPS)[:-2])
+    log += "  ✓ 2027-01-16 Segunda Ronda (Cadillac Solitario) | fuera | Es un tributo/versiones, no se publica.\n"
+    log += f"publicado {DAY} 09:17:00\ndespliegue terminado {DAY} 09:22:00 --ok\n"
+    d = live.state(log, at("11:00:00"))
+    assert d["now"][0]["now"] == "Terminado" and rows(d)["Publishing"]["state"] == "hecho"
+    bad = HEAD + "publish: la base de datos no pasa la comprobación; no se publica (copias en el release backups)\n"
+    assert rows(live.state(bad, at("06:00:00")))["Publishing"]["state"] == "falló"
