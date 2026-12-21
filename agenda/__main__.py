@@ -79,6 +79,7 @@ def refresh(con, max_fetch: int) -> None:
                                       " < p.at ORDER BY p.at LIMIT 30")]
     due = [((False, 0), u) for u in want] + [d for d in due if d[1] not in want]
     con.execute("DELETE FROM poster_refetch")
+    con.commit()  # before hours of waiting for Meta: the websites' lane writes meanwhile (run_lanes)
     print(f"cuentas seguidas: {len(rows)}; toca revisar {len(due)} ({len(want)} por carteles caducados);"
           f" se revisan {min(len(due), max_fetch)}")
     blocked, elsewhere = False, 0
@@ -106,6 +107,73 @@ def refresh(con, max_fetch: int) -> None:
             print(f"  ✗ {u}: {type(got).__name__}: {got}")
     if elsewhere:
         print(f"  {elsewhere} cuentas personales quedan para el Mac (home.py)")
+
+
+def run_step(con, name: str, fn) -> None:
+    """One step of the daily run; one failing source (or a spent daily budget) must not stop the rest. Its start and
+    end are stamped in the log (live.py: two steps can go at once)."""
+    print(f"-- {name}\n-> {name} {time.strftime('%Y-%m-%d %H:%M:%S')}", flush=True)
+    t0, day = time.time(), metrics.today()
+    metrics.CURRENT.step = name
+    metrics.progress(0, 0)
+    try:
+        fn(con)
+    except budget.Exhausted as e:
+        print(f"  · {name}: {e}")
+    except Exception as e:
+        print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
+        metrics.count("step_errors")
+    finally:
+        try:
+            con.commit()  # nothing of a step left uncommitted: the other lane would wait for it
+        except Exception:  # noqa: BLE001
+            pass
+        metrics.CURRENT.step = None
+    metrics.step(name, (time.time() - t0) / 60, day)
+    print(f"<- {name} {time.strftime('%Y-%m-%d %H:%M:%S')}", flush=True)
+
+
+def run_lanes(con, steps: list) -> None:
+    """The daily run's steps in order, but those of live.LANES' two lanes at once (owner, 2026-12-21: Instagram waits
+    hours for Meta's hourly limit while the websites could be read). Each lane has its own connection; SQLite lets
+    one writer at a time and the others wait in line for it (busy timeout), so no two writes ever overlap.
+    Lanes only fetch, ask and write: what one lane needs of the other (extraction, the network) comes after both."""
+    import threading
+    from .live import LANES
+    names = [n for n, _ in steps]
+    i = 0
+    while i < len(steps):
+        name = names[i]
+        lane = next((ln for ln in LANES if name in ln), None)
+        if lane is None:
+            run_step(con, name, steps[i][1])
+            i += 1
+            continue
+        group = [st for st in steps[i:] if any(st[0] in ln for ln in LANES)]
+        i += len(group)
+        con.commit()
+        threads = []
+        for ln in LANES:
+            mine = [st for st in group if st[0] in ln]
+            if not mine:
+                continue
+            def go(mine=mine):
+                c = db.connect(timeout=LANE_WAIT)
+                db.watch(c)
+                try:
+                    for n, fn in mine:
+                        run_step(c, n, fn)
+                finally:
+                    if c is not con:  # a test's database is one connection
+                        c.close()
+            threads.append(threading.Thread(target=go, name="carril " + mine[0][0], daemon=True))
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+
+LANE_WAIT = 1800  # seconds a lane may wait for the other's write: a step commits as it goes, this is only a bound
 
 
 def status(con) -> None:
@@ -340,45 +408,37 @@ def main(argv=None) -> None:
         refresh(con, a.max)
     elif a.cmd == "daily":
         print(time.strftime("== %Y-%m-%d %H:%M"))
-        steps = [("avisos de Telegram", lambda: telegram.process(con)),  # the owner's additions first
-                 ("conciertos.club", lambda: cc.update(con)), ("radar", lambda: events.update_radar(con)),
-                 ("cuentas personales", lambda: home.ingest(con)),  # what the Mac read (home.py)
-                 # Meta's API reads ~200 accounts an hour: on GitHub 450 a day, not the anonymous lane's 150
-                 # (owner, 2026-12-19: 944 of 1,310 were due, Sala X and Moby Dick unread for 6 days)
-                 ("instagram", lambda: refresh(con, REFRESH_API if ig.NO_ANON else a.max)),
-                 ("descubrimiento", lambda: print(discover.run(con, a.discover, 2))),
-                 ("extracción", lambda: events.extract_ig(con)),
-                 ("red", lambda: (orgs.sync(con), orgs.classify(con), orgs.find_sites(con))),
-                 ("webs", lambda: (print(venues.crawl(con)), venues.resolve(con))),
-                 ("imágenes de webs", lambda: venues.page_images(con)),
-                 ("entradas", lambda: tickets.fill(con)),
-                 ("agendas de prensa", lambda: print(listings.crawl(con))),
-                 ("union25", lambda: (print(union25.crawl(con)), union25.crawl_venues(con))),
-                 ("venta oficial", lambda: print(ventaoficial.crawl(con))),  # owner, 2026-12-19
-                 ("guía del rock", lambda: print(guide.crawl(con))),
-                 ("estilos", lambda: styles.fill(con)),  # the shows that came without one (owner, 2026-12-16)
-                 ("duplicados", lambda: dupes.judge(con)),  # before publishing (owner, 2026-12-15)
-                 ("revisión", lambda: review.run(con)),  # whole days, compared (owner, 2026-12-16)
+        # Each step takes the connection it is to use: since 2026-12-21 (owner: "¿no se puede hacer una especie de
+        # cola…?") Instagram and the websites go at once, each lane with its own connection (see run_lanes).
+        steps = [("avisos de Telegram", lambda c: telegram.process(c)),  # the owner's additions first
+                 # lane A, Meta's API: ~200 accounts an hour, 450 a day on GitHub (owner, 2026-12-19)
+                 ("cuentas personales", lambda c: home.ingest(c)),  # what the Mac read (home.py)
+                 ("instagram", lambda c: refresh(c, REFRESH_API if ig.NO_ANON else a.max)),
+                 ("descubrimiento", lambda c: print(discover.run(c, a.discover, 2))),
+                 # lane B, websites and listings, while lane A waits for Meta
+                 ("conciertos.club", lambda c: cc.update(c)), ("radar", lambda c: events.update_radar(c)),
+                 ("webs", lambda c: (print(venues.crawl(c)), venues.resolve(c))),
+                 ("imágenes de webs", lambda c: venues.page_images(c)),
+                 ("entradas", lambda c: tickets.fill(c)),
+                 ("agendas de prensa", lambda c: print(listings.crawl(c))),
+                 ("union25", lambda c: (print(union25.crawl(c)), union25.crawl_venues(c))),
+                 ("venta oficial", lambda c: print(ventaoficial.crawl(c))),  # owner, 2026-12-19
+                 ("guía del rock", lambda c: print(guide.crawl(c))),
+                 # one after another again
+                 ("extracción", lambda c: events.extract_ig(c)),
+                 ("red", lambda c: (orgs.sync(c), orgs.classify(c), orgs.find_sites(c))),
+                 ("estilos", lambda c: styles.fill(c)),  # the shows that came without one (owner, 2026-12-16)
+                 ("duplicados", lambda c: dupes.judge(c)),  # before publishing (owner, 2026-12-15)
+                 ("revisión", lambda c: review.run(c)),  # whole days, compared (owner, 2026-12-16)
                  # after every source: union25's new shows waited a day for their copy
-                 ("carteles", lambda: (db.posters_from_posts(con), db.fix_images(con), posters.fetch(con),
-                                       posters.prune(con))),
-                 ("clasificación", lambda: (orgs.sync(con), orgs.classify(con), orgs.translate_notes(con))),
-                 ("organizaciones sin actividad", lambda: orgs.monthly_stale(con)),
-                 ("web", lambda: (orgs.sync(con), explored(con), site.build(con)))]  # apart: a spent budget must not stop it
+                 ("carteles", lambda c: (db.posters_from_posts(c), db.fix_images(c), posters.fetch(c),
+                                         posters.prune(c))),
+                 ("clasificación", lambda c: (orgs.sync(c), orgs.classify(c), orgs.translate_notes(c))),
+                 ("organizaciones sin actividad", lambda c: orgs.monthly_stale(c)),
+                 ("web", lambda c: (orgs.sync(c), explored(c), site.build(c)))]  # apart: a spent budget must not stop it
         cut = [n for n, _ in steps].index("extracción")
         steps = steps[:cut] if a.part == 1 else steps[cut:] if a.part == 2 else steps
-        for name, fn in steps:  # one failing source (or a spent daily budget) must not stop the rest
-            print(f"-- {name}")
-            t0, day = time.time(), metrics.today()
-            metrics.progress(0, 0)
-            try:
-                fn()
-            except budget.Exhausted as e:
-                print(f"  · {name}: {e}")
-            except Exception as e:
-                print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
-                metrics.count("step_errors")
-            metrics.step(name, (time.time() - t0) / 60, day)
+        run_lanes(con, steps)
     elif a.cmd == "home":
         home.ingest(con)
     elif a.cmd == "styles":

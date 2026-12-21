@@ -24,13 +24,19 @@ BRANCH = "live"
 EVERY = 300  # GitHub keeps serving the old file for 5 minutes anyway
 USUAL_DAYS = 7
 # the daily run's steps, in order (a test checks it against __main__), and publish.sh's two
-STEPS = {"avisos de Telegram": "Telegram tips", "conciertos.club": "conciertos.club", "radar": "Radar",
-         "cuentas personales": "Instagram: personal accounts", "instagram": "Instagram", "descubrimiento": "Discovery", "extracción": "Extraction", "red": "Network",
+STEPS = {"avisos de Telegram": "Telegram tips",
+         "cuentas personales": "Instagram: personal accounts", "instagram": "Instagram", "descubrimiento": "Discovery",
+         "conciertos.club": "conciertos.club", "radar": "Radar",
          "webs": "Websites", "imágenes de webs": "Website images", "entradas": "Tickets",
          "agendas de prensa": "Press listings", "union25": "union25", "venta oficial": "Venta Oficial", "guía del rock": "Guía del Rock",
+         "extracción": "Extraction", "red": "Network",
          "estilos": "Styles", "duplicados": "Duplicates", "revisión": "Review", "carteles": "Posters",
          "clasificación": "Classification", "organizaciones sin actividad": "Quiet organisations",
          "web": "Building the site", "publicar": "Publishing", "despliegue": "Deploy on GitHub"}
+# steps that go at once, a lane each (__main__.run_lanes; owner, 2026-12-21): Meta's API and the websites
+LANES = (("cuentas personales", "instagram", "descubrimiento"),
+         ("conciertos.club", "radar", "webs", "imágenes de webs", "entradas", "agendas de prensa", "union25",
+          "venta oficial", "guía del rock"))
 SHOWN = {"avisos de Telegram": "Avisos de Telegram", "venta oficial": "Venta Oficial", "cuentas personales": "Instagram: cuentas personales", "web": "Generar la web", "despliegue": "Despliegue en GitHub"}
 STATE_EN = {"hecho": "done", "en marcha": "running", "pendiente": "waiting", "falló": "failed", "a medias": "cut short"}
 
@@ -59,6 +65,12 @@ def _stamp(word: str, text: str) -> dt.datetime | None:
     return m and dt.datetime.fromisoformat(f"{m[1]} {m[2]}{m[3] or ''}")
 
 
+def _marks(word: str, log: str) -> dict[str, dt.datetime]:
+    """'-> instagram 2026-12-21 05:33:10': when each step started (->) or ended (<-), run_step's stamps."""
+    return {m[1]: dt.datetime.fromisoformat(m[2]) for m in re.finditer(rf"^{word} (.+?) (\d{{4}}-\d\d-\d\d \d\d:\d\d:\d\d)$", log, re.M)
+            if m[1] in STEPS}
+
+
 def state(log: str, now: dt.datetime) -> dict | None:
     """The run in this log text, as Grafana shows it. None: it hasn't started."""
     log = "== inicio" + log.rpartition("== inicio")[2]  # `--force`: the day's last run
@@ -67,64 +79,89 @@ def state(log: str, now: dt.datetime) -> dict | None:
         return None
     day = start.date().isoformat()
     seen = [n for n in re.findall(r"^-- (.+)$", log, re.M) if n in STEPS]
+    began_at, ended_at = _marks("->", log), _marks("<-", log)
     published, deployed = _stamp("publicado", log), _stamp("despliegue terminado", log)
     refused = "no se publica" in log
     with closing(metrics._open()) as m:
         took, usual = _minutes(m, seen, day), _usual(m, day)
         part = m.execute("SELECT done, total, at FROM progress").fetchone()
-        n = dict(m.execute("SELECT name, value FROM daily WHERE day=?", (day,)).fetchall())
-    # only the last step can be unfinished: yesterday's or an earlier run's figure for it doesn't count until the
-    # run is past it, i.e. until publish.sh has spoken
-    current = seen[-1] if seen else None
-    began = start + dt.timedelta(minutes=sum(took.get(s, 0) for s in seen[:-1]))
-    if current == "web" and took.get("web") is not None:
-        current, began = "publicar", began + dt.timedelta(minutes=took["web"])
-    elif current:
-        took.pop(current, None)
+        parts = {r["name"]: r for r in m.execute("SELECT name, done, total, at FROM step_progress")}
+        n = dict(m.execute("SELECT name, value FROM daily WHERE day=? AND name LIKE 'ig_%'", (day,)).fetchall())
+    if began_at:  # stamped steps (2026-12-21 on): two may be running at once
+        running = [s for s in STEPS if s in began_at and s not in ended_at]
+        for s in running:
+            took.pop(s, None)
+        began = {s: began_at[s] for s in running}
+        done = {s for s in STEPS if s in ended_at}
+        after_web = ended_at.get("web")
+    else:  # an older log: one step after another, only the last unfinished
+        last = seen[-1] if seen else None
+        running = [last] if last else []
+        began = {last: start + dt.timedelta(minutes=sum(took.get(x, 0) for x in seen[:-1]))} if last else {}
+        done = set(seen[:-1])
+        after_web = None
+        if last == "web" and took.get("web") is not None:
+            running, done, after_web = [], done | {"web"}, began["web"] + dt.timedelta(minutes=took["web"])
+        elif last:
+            took.pop(last, None)
+    # after the site is built: publish.sh's two steps
+    if not running and after_web and not published:
+        running, began = ["publicar"], {"publicar": after_web}
     if published:
-        took["publicar"] = max(0, (published - began).total_seconds() / 60) if current == "publicar" else 0
-        current, began = "despliegue", published
+        took["publicar"] = max(0, (published - after_web).total_seconds() / 60) if after_web else 0
+        done |= {"publicar"}
+        running, began = (["despliegue"], {"despliegue": published}) if not deployed else ([], {})
     if deployed:
         took["despliegue"] = (deployed - published).total_seconds() / 60 if published else 0
+        done |= {"despliegue"}
     if deployed or refused:
-        current = None
-    elapsed = max(0.0, (now - began).total_seconds() / 60)
-    done_of = part if part and current and part["total"] and part["at"] >= began.timestamp() - 60 else None
+        running = []
+    elapsed = {s: max(0.0, (now - began[s]).total_seconds() / 60) for s in running}
+
+    def done_of(s):
+        r = parts.get(s) or (part if len(running) == 1 else None)
+        return r if r and r["total"] and r["at"] >= began[s].timestamp() - 60 else None
 
     def left(step: str) -> float:
-        if step in took:
+        if step in done or step in took:
             return 0
-        if step != current:
+        if step not in running:
             return usual.get(step, 0)
-        if done_of and done_of["done"] >= 5:
-            return elapsed * (done_of["total"] - done_of["done"]) / done_of["done"]
-        return max(usual.get(step, 0) - elapsed, 0)
+        d = done_of(step)
+        if d and d["done"] >= 5:
+            return elapsed[step] * (d["total"] - d["done"]) / d["done"]
+        return max(usual.get(step, 0) - elapsed[step], 0)
 
-    over, names = not current and bool(deployed or refused), list(STEPS)
-    todo = 0 if over else sum(map(left, names))
-    spent = sum(took.values()) + (elapsed if current else 0)
+    over, names = not running and bool(deployed or refused), list(STEPS)
+    # the lanes go at once: what is left of them is the longer lane's
+    lanes = [sum(map(left, ln)) for ln in LANES]
+    todo = 0 if over else sum(left(x) for x in names if not any(x in ln for ln in LANES)) + max(lanes)
+    spent = sum(took.values()) + sum(elapsed.values())
     known = len(usual) > len(STEPS) // 2  # the first day there is nothing to compare with
-    at = names.index(current) if current else len(names) if over else 0
+    at = names.index(running[0]) if running else len(names) if over else 0
     percent = 100 if over else min(99, round(100 * spent / (spent + todo))) if known and spent else round(100 * at / len(names))
     rows = []
     for i, s in enumerate(names):
         bad = re.search(rf"^  ✗ {re.escape(s)}: ", log, re.M) or (s == "publicar" and refused) or \
             (s == "despliegue" and "con fallo" in log)
         cut = re.search(rf"^  · {re.escape(s)}: tope diario", log, re.M)
-        st = "en marcha" if s == current else "falló" if bad else "a medias" if cut else "hecho" if i < at else "pendiente"
+        finished = s in done
+        st = "en marcha" if s in running else "falló" if bad else "a medias" if cut else "hecho" if finished else "pendiente"
         if over and refused and s == "despliegue":
             st = "pendiente"
         name = SHOWN.get(s, s[0].upper() + s[1:] if s not in ("conciertos.club", "union25") else s)
+        d = done_of(s) if s in running else None
         rows.append({"n": i + 1, "step": name, "step_en": STEPS[s], "state": st, "state_en": STATE_EN[st],
-                     "minutes": round(elapsed if s == current else took[s], 1) if s == current or s in took else None,
+                     "minutes": round(elapsed[s] if s in running else took[s], 1) if s in running or s in took else None,
                      "usual": round(usual[s], 1) if s in usual else None,
-                     "part": f"{done_of['done']} / {done_of['total']}" if s == current and done_of else ""})
+                     "part": f"{d['done']} / {d['total']}" if d else ""})
     if over:
         es, en = ("Terminado", "Finished") if deployed and "con fallo" not in log else ("Terminado con fallos", "Finished with failures")
         end = deployed or now
     else:
-        r = rows[at]
-        es, en = f"{r['step']} ({at + 1} de {len(names)})", f"{r['step_en']} ({at + 1} of {len(names)})"
+        rs = [rows[names.index(x)] for x in running] or [rows[at]]
+        es = " + ".join(r["step"] for r in rs) + f" ({at + 1} de {len(names)})"
+        en = " + ".join(r["step_en"] for r in rs) + f" ({at + 1} of {len(names)})"
         end = now + dt.timedelta(minutes=todo) if known else None
     used = budget._read()
     head = {"now": es, "now_en": en, "percent": percent, "day": f"{start.day}/{start.month}", "start": f"{start:%H:%M}",

@@ -55,9 +55,32 @@ SCENE_HOST = ("(a.kind='venue' AND a.org_id IN (SELECT oe.org_id FROM org_events
               " WHERE oe.role='venue' AND e.fit>=2 AND e.date>=date('now', '-180 days')))")
 
 
-def connect() -> sqlite3.Connection:
+HELD_TOO_LONG = 60  # seconds
+
+
+def watch(con: sqlite3.Connection, log=None) -> None:
+    """Say when this connection keeps a write open long (it holds the line: the other lane's writes wait for it), so
+    the step that does it can commit sooner. Only told, never cut."""
+    import sys
+    import threading
+    opened = [0.0]
+
+    def trace(sql: str) -> None:
+        word = sql.lstrip()[:8].upper()
+        if word.startswith("BEGIN"):
+            opened[0] = time.time()
+        elif word.startswith(("COMMIT", "ROLLBACK")) and opened[0]:
+            held, opened[0] = time.time() - opened[0], 0.0
+            if held > HELD_TOO_LONG:
+                (log or (lambda m: print(m, file=sys.stderr)))(
+                    f"  ! base de datos: escritura abierta {held:.0f} s ({threading.current_thread().name})")
+    con.set_trace_callback(trace)
+
+
+def connect(timeout: float = 600) -> sqlite3.Connection:
     DATA.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH, timeout=120)  # discovery and extraction may run at the same time
+    # writers wait in line for SQLite's lock: the daily run's two lanes, the threads of a step (venues.crawl)
+    con = sqlite3.connect(DB_PATH, timeout=timeout)
     con.execute("PRAGMA journal_mode=WAL")
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)

@@ -151,13 +151,17 @@ def test_a_new_api_token_works_at_once_after_a_broken_one(monkeypatch, tmp_path)
 def test_the_daily_run_splits_in_two_at_extraction(monkeypatch, con):
     ran = []
     for mod, fn in [("telegram", "process"), ("cc", "update"), ("events", "update_radar"), ("home", "ingest"),
-                    ("discover", "run"), ("events", "extract_ig")]:
-        monkeypatch.setattr(getattr(cli, mod), fn, lambda *a, _n=fn, **k: ran.append(_n))
+                    ("discover", "run"), ("events", "extract_ig"), ("venues", "crawl"), ("venues", "resolve"),
+                    ("venues", "page_images"), ("tickets", "fill"), ("listings", "crawl"), ("union25", "crawl"),
+                    ("union25", "crawl_venues"), ("ventaoficial", "crawl"), ("guide", "crawl")]:
+        monkeypatch.setattr(getattr(cli, mod), fn, lambda *a, _n=f"{mod}.{fn}", **k: ran.append(_n))
     monkeypatch.setattr(cli, "refresh", lambda *a: ran.append("refresh"))
-    monkeypatch.setattr(cli.db, "connect", lambda: con)
     monkeypatch.setattr(cli.metrics, "step", lambda *a: None)
-    cli.main(["daily", "--part", "1"])
-    assert ran == ["process", "update", "update_radar", "ingest", "refresh", "run"]
+    cli.main(["daily", "--part", "1"])  # each lane opens its own connection to the test's database
+    assert ran[0] == "telegram.process" and "events.extract_ig" not in ran
+    lane_a, lane_b = ["home.ingest", "refresh", "discover.run"], ["cc.update", "events.update_radar", "venues.crawl"]
+    assert [x for x in ran if x in lane_a] == lane_a and [x for x in ran if x in lane_b] == lane_b  # each lane in order
+    assert len(ran) == 15
 
 
 def test_the_mac_lane_figures_reach_the_metrics(con, releases, monkeypatch):
@@ -217,7 +221,7 @@ def test_on_github_the_api_reads_more_accounts_a_day(monkeypatch):
     from agenda import __main__ as m
     assert m.REFRESH_API >= 400
     src = (Path(m.__file__)).read_text()
-    assert "refresh(con, REFRESH_API if ig.NO_ANON else a.max)" in src
+    assert "refresh(c, REFRESH_API if ig.NO_ANON else a.max)" in src
 
 
 def test_a_token_about_to_expire_is_told_on_telegram(monkeypatch):

@@ -805,6 +805,18 @@ perjudique"; AGPL was offered), for the code only: posters and data come from ot
 typed by the owner with `setup` and kept in `data/grafana/config.json` (0600), never printed or committed (owner, same day: "no puedo
 pasarte un token y tú lo haces?").
 
+**Two lanes at once** (owner, 2026-12-21: "¿no se puede hacer una especie de cola a la que escriban los procesos…?"):
+Instagram (personal accounts, refresh, discovery) spends hours waiting for Meta's hourly limit, so the websites and listings
+(conciertos.club, radar, webs, their images and tickets, press, union25, Venta Oficial, Guía del Rock) go meanwhile in a
+second lane (`__main__.run_lanes`, `live.LANES`), both in the first part on GitHub; extraction and what follows come after
+both. Each lane has its own connection; SQLite's lock is the queue: one write at a time, the other waits in line (busy
+timeout 30 min, a bound only). Our own queue of writes was weighed: every step reads before it writes (is this show known,
+a duplicate…), so it would have meant moving each step's writes into tasks; SQLite already serializes them. What matters is
+that a step doesn't keep a write open while it waits on the network: `run_step` commits after each step, `refresh` before
+waiting for Meta, and `db.watch` logs "escritura abierta N s" when a lane holds one over a minute — fix the step it names.
+Sites found by the network step are read the next day (webs used to come after it). Each step stamps its start and end in
+the log (`-> name stamp`, `<- name stamp`) and its progress under its name (`metrics.CURRENT`), so Grafana shows both.
+
 **Today's run, live** (`live.py`; owner, 2026-12-17: "métricas en tiempo real de cómo va el proceso de cada día"): the technical
 dashboard's first row: the step it is at, how far, when it should end, each step's minutes against its median of 7 days.
 `run-daily.sh` starts `agenda live --pid` beside the run; it only reads (the log, metrics.db, agenda.db read-only), so it can't

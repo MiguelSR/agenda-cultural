@@ -14,6 +14,7 @@ import datetime as dt
 import json
 import re
 import sqlite3
+import threading
 import subprocess
 import time
 import unicodedata
@@ -30,6 +31,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily (day TEXT, name TEXT, value REAL, est INTEGER DEFAULT 0, PRIMARY KEY (day, name));
 CREATE TABLE IF NOT EXISTS deploys (id INTEGER PRIMARY KEY, at TEXT, event TEXT, minutes REAL, ok INTEGER);
 CREATE TABLE IF NOT EXISTS progress (id INTEGER PRIMARY KEY CHECK (id=1), done INTEGER, total INTEGER, at REAL);
+CREATE TABLE IF NOT EXISTS step_progress (name TEXT PRIMARY KEY, done INTEGER, total INTEGER, at REAL);
 """
 EVENT_ES = {"push": "código", "workflow_dispatch": "datos", "schedule": "madrugada"}
 
@@ -72,11 +74,17 @@ def step(name: str, minutes: float, day: str) -> None:
     put("step_" + plain(name), round(minutes, 1), day)
 
 
+# the daily run's step this thread is doing: two go at once since 2026-12-21 (__main__.daily's lanes)
+CURRENT = threading.local()
+
+
 def progress(done: int, total: int) -> None:
     """How far the step under way is (live.py). 0 of 0: a step that doesn't say."""
     try:
         with closing(_open()) as con, con:
             con.execute("INSERT OR REPLACE INTO progress VALUES (1,?,?,?)", (done, total, time.time()))
+            if name := getattr(CURRENT, "step", None):
+                con.execute("INSERT OR REPLACE INTO step_progress VALUES (?,?,?,?)", (name, done, total, time.time()))
     except (sqlite3.Error, OSError):
         pass
 

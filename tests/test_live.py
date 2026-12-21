@@ -40,7 +40,7 @@ def test_a_first_day_has_nothing_to_compare_with():
     log = HEAD + "-- avisos de Telegram\n-- conciertos.club\n  ✗ conciertos.club: HTTPError: secret-name\n-- radar\n"
     d = live.state(log, at("05:45:00"))
     h, r = d["now"][0], rows(d)
-    assert (h["now"], h["now_en"], h["end"], h["start"]) == ("Radar (3 de 24)", "Radar (3 of 24)", "Aún no se sabe", "05:32")
+    assert (h["now"], h["now_en"], h["end"], h["start"]) == ("Radar (6 de 24)", "Radar (6 of 24)", "Aún no se sabe", "05:32")
     assert (r["Radar"]["state"], r["Radar"]["minutes"], r["Instagram"]["state"]) == ("en marcha", 5.0, "pendiente")
     assert r["conciertos.club"]["state"] == "falló" and r["Telegram tips"]["state_en"] == "done"
     assert "secret-name" not in json.dumps(d)  # the file is public
@@ -50,12 +50,13 @@ def test_the_end_comes_from_other_days_and_from_how_far_the_step_is(monkeypatch)
     history()
     metrics.step("avisos de Telegram", 10, DAY)
     log = HEAD + "-- avisos de Telegram\n-- conciertos.club\n"
-    h = live.state(log, at("05:46:00"))["now"][0]  # 4 min into it: 6 left and 20 steps of 10
-    assert (h["end"], h["percent"]) == ("09:32", 6)  # 10 min more each: "cuentas personales" and "venta oficial" have no history yet
+    # 4 min into it: 6 left; its lane 8 more steps of 10, the other lane's 3 go meanwhile; then 11 steps of 10
+    h = live.state(log, at("05:46:00"))["now"][0]
+    assert (h["end"], h["percent"]) == ("09:02", 7)
     monkeypatch.setattr(metrics.time, "time", lambda: at("05:46:00").timestamp())
     metrics.progress(10, 60)  # 4 min for 10: 20 more for the other 50
     d = live.state(log, at("05:46:00"))
-    assert d["now"][0]["end"] == "09:46" and rows(d)["conciertos.club"]["part"] == "10 / 60"
+    assert d["now"][0]["end"] == "09:16" and rows(d)["conciertos.club"]["part"] == "10 / 60"
 
 
 def test_publishing_deploying_and_finished():
@@ -89,3 +90,23 @@ def test_following_ends_with_the_run_and_survives_no_network(monkeypatch):
     monkeypatch.setattr(live.time, "sleep", lambda s: None)
     live.follow(1)
     assert len(said) == 3
+
+
+def test_two_lanes_at_once(monkeypatch):
+    """owner, 2026-12-21: Instagram and the websites go at once; Grafana shows both"""
+    history()
+    metrics.step("avisos de Telegram", 1, DAY)
+    log = (HEAD + f"-- avisos de Telegram\n-> avisos de Telegram {DAY} 05:32:00\n<- avisos de Telegram {DAY} 05:33:00\n"
+           f"-- cuentas personales\n-> cuentas personales {DAY} 05:33:00\n-- conciertos.club\n-> conciertos.club {DAY} 05:33:00\n"
+           f"<- cuentas personales {DAY} 05:34:00\n-- instagram\n-> instagram {DAY} 05:34:00\n")
+    metrics.step("cuentas personales", 1, DAY)
+    monkeypatch.setattr(metrics.time, "time", lambda: at("05:44:00").timestamp())
+    metrics.CURRENT.step = "instagram"
+    metrics.progress(50, 450)
+    metrics.CURRENT.step = None
+    d = live.state(log, at("05:44:00"))
+    r = rows(d)
+    assert d["now"][0]["now"] == "Instagram + conciertos.club (3 de 24)"
+    assert (r["Instagram"]["state"], r["conciertos.club"]["state"], r["Radar"]["state"]) == ("en marcha", "en marcha", "pendiente")
+    assert r["Instagram"]["part"] == "50 / 450" and r["conciertos.club"]["part"] == ""
+    assert r["Instagram: personal accounts"]["state"] == "hecho" and r["Instagram"]["minutes"] == 10.0
