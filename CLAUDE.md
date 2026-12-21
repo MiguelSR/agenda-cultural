@@ -571,7 +571,7 @@ Luciférnaga at Sala Juglar (its images are also in site/ as ig-simon-del-desier
 **The owner's own words** (2026-12-20: "a partir de hoy redactaré un pequeño texto para hacerlo más humano"): `--intro` opens
 the caption, the facts follow (written again from the database on each draft, or given whole with `--text`); shown to the
 owner with the images before publishing. **No link sticker by API**: Meta's publishing API puts no stickers on a story (link,
-mention); a story with a link to the show's page is posted by the owner from the app with the image we draft.
+mention); its docs say mentioning users without a sticker is supported (our `user_tags`): Meta takes them, but nothing shows on the story (owner, 2026-12-21); a story with a link to the show's page is posted by the owner from the app with the image we draft.
 **Scheduled** (owner, 2026-12-20: the post a few days before, the story on the day, "sin tener que venir yo a claude"):
 `insta schedule KEY --post-at 'AAAA-MM-DD HH:MM' --story-at …` (Madrid time) uploads the images at once and adds them to
 `schedule.json` in the `instagram` release; `insta due`, a step of the hourly telegram.yml (started by the Worker at :07),
