@@ -158,16 +158,31 @@ def render(d: Path, meta: dict) -> None:
                  "poster": (d / "poster.jpg").as_uri(), "genre": meta["genre"], "band": meta["band"],
                  "date": meta["date_label"], "place": meta["place"]}.items():
         html = html.replace("{" + k + "}", v if k in ("fonts", "crowd", "poster") else _esc(v))
-    with sync_playwright() as p:
-        b = p.chromium.launch()
-        for kind, h in SIZES.items():
-            page = b.new_page(viewport={"width": 1080, "height": h})
-            (d / f"{kind}.html").write_text(html.replace('class="{kind}"', f'class="{kind}"'))
-            page.goto((d / f"{kind}.html").as_uri())
-            page.wait_for_selector("body[data-ready]")
-            page.screenshot(path=str(d / f"{kind}.jpg"), type="jpeg", quality=92)
-            page.close()
-        b.close()
+
+    def shoot():
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            for kind, h in SIZES.items():
+                page = b.new_page(viewport={"width": 1080, "height": h})
+                (d / f"{kind}.html").write_text(html.replace('class="{kind}"', f'class="{kind}"'))
+                page.goto((d / f"{kind}.html").as_uri())
+                page.wait_for_selector("body[data-ready]")
+                page.screenshot(path=str(d / f"{kind}.jpg"), type="jpeg", quality=92)
+                page.close()
+            b.close()
+    # in a thread of its own: Playwright's sync API refuses a thread that already runs an event loop (the tests' browser)
+    import threading
+    err = []
+    def run():
+        try:
+            shoot()
+        except BaseException as e:  # noqa: BLE001 - raised again in the caller's thread
+            err.append(e)
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    t.join()
+    if err:
+        raise err[0]
 
 
 def _esc(s: str) -> str:

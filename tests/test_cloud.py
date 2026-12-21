@@ -106,9 +106,19 @@ def test_github_stores_what_the_mac_read(con, releases, monkeypatch):
 def test_the_mac_no_longer_polls_telegram(monkeypatch):
     monkeypatch.setattr(telegram, "CLOUD", False)
     monkeypatch.delenv("AGENDA_TELEGRAM_HERE", raising=False)
-    monkeypatch.setattr(telegram, "_on_github", lambda: True)
+    monkeypatch.setattr(telegram, "_on_github", lambda: False)  # gh unreachable on waking up (2026-12-21): still not
     monkeypatch.setattr(telegram, "_poll", lambda log: pytest.fail("polled on the Mac"))
     assert telegram.poll(log=lambda *a: None) == 0
+
+
+def test_two_pollers_at_once_is_no_failure(monkeypatch):
+    """2026-12-21: 409 Conflict failed the hourly "poll" run; the messages simply wait for the next hour"""
+    import urllib.error
+    monkeypatch.setattr(telegram, "_conf", lambda: {"token": "T", "offset": 3})
+    def conflict(*a, **k):
+        raise urllib.error.HTTPError("u", 409, "Conflict", {}, None)
+    monkeypatch.setattr(telegram, "_api", conflict)
+    assert telegram._poll(lambda *a: None) == 0
 
 
 def test_notes_for_claude_travel_through_the_release(releases, monkeypatch, tmp_path):

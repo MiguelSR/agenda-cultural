@@ -36,7 +36,7 @@ def test_each_search_gets_only_its_new_shows_once(con, monkeypatch):
     import datetime as dt
     F.load(con)
     y = (dt.date.today() - dt.timedelta(days=1)).isoformat()
-    con.execute("UPDATE events SET born='2000-01-01'")
+    con.execute("UPDATE events SET born='2000-01-01', born_at=NULL")
     con.execute("UPDATE events SET born=? WHERE key=?", (y, F.AVULSED))
     gr = follow.encode(["Granada"])
     subs = [{"chat_id": 1, "code": gr, "upto": "2000-01-02"}, {"chat_id": 2, "code": follow.encode(["Ceuta"]), "upto": "2000-01-02"},
@@ -53,7 +53,21 @@ def test_each_search_gets_only_its_new_shows_once(con, monkeypatch):
     assert "Para empezar" in by[4]  # a new follower gets what there is
     assert "A partir de ahora" in by[4] and "A partir de ahora" not in by[1]
     done = {d["chat_id"]: d["upto"] for d in posted[-1]["done"]}
-    assert done == {1: y, 2: y, 4: y} and posted[-1]["gone"] == [5]
+    assert set(done) == {1, 2, 3, 4} and posted[-1]["gone"] == [5]
+    assert all(u.startswith(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT")) for u in done.values())  # this moment
+
+
+def test_a_show_found_in_today_s_run_goes_in_today_s_send(con, monkeypatch):
+    """owner, 2026-12-21: the 9:00 send went before the day's update; now it goes right after it, with all it found"""
+    import datetime as dt
+    from agenda.db import stamp
+    F.load(con)
+    before = stamp(dt.datetime.now().timestamp() - 3600)
+    con.execute("UPDATE events SET born='2000-01-01', born_at='2000-01-01T00:00:00'")
+    con.execute("UPDATE events SET born=?, born_at=? WHERE key=?", (dt.date.today().isoformat(), stamp(), F.AVULSED))
+    got = follow.shows(con, before, stamp())
+    assert [x["k"] for x in got] == [F.AVULSED.replace("|", "_")]
+    assert follow.shows(con, stamp(dt.datetime.now().timestamp() + 1), stamp(dt.datetime.now().timestamp() + 2)) == []
 
 
 def test_the_agenda_links_its_search_to_the_bot(site, page):
@@ -268,3 +282,13 @@ def test_messages_sent_reach_the_metrics(tmp_path, monkeypatch):
         got = {(d, n): v for d, n, v in m.execute("SELECT day, name, value FROM daily WHERE name LIKE 'tg_sent%'")}
     assert got == {("2026-12-18", "tg_sent_welcome"): 3, ("2026-12-19", "tg_sent_daily"): 4,
                    ("2026-12-19", "tg_sent_welcome"): 1}
+
+
+def test_the_telegram_link_is_only_as_wide_as_its_words_on_a_phone(site, phone):
+    """owner, 2026-12-21: it took the whole width and a thumb scrolling the page opened it"""
+    phone.add_init_script(BOT)
+    p = home(phone, site[0])
+    w = p.evaluate("(() => { const a = document.getElementById('follow'); const r = document.createRange();"
+                   " r.selectNodeContents(a); return [a.getBoundingClientRect().width, r.getBoundingClientRect().width,"
+                   " a.parentElement.getBoundingClientRect().width] })()")
+    assert w[0] <= w[1] + 2 and w[0] < w[2] - 20

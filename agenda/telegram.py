@@ -23,6 +23,7 @@ import re
 import secrets
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -189,7 +190,9 @@ def poll(log=print) -> int:
     """New messages → inbox.jsonl. Only the owner's; the rest are dropped. Answers 'recibido'.
     On GitHub the inbox then goes to the `telegram` release; on the Mac (launchd's hourly job) nothing is done any
     more, so that one poller takes every message (AGENDA_TELEGRAM_HERE=1 to poll here anyway)."""
-    if not CLOUD and os.environ.get("AGENDA_TELEGRAM_HERE") != "1" and _on_github():
+    # whatever gh says: on 2026-12-21 the Mac, waking up, couldn't ask GitHub, polled at :07 like telegram.yml, and
+    # Telegram refused one of the two (409 Conflict: two getUpdates at once) — the failed "poll" runs the owner got
+    if not CLOUD and os.environ.get("AGENDA_TELEGRAM_HERE") != "1":
         log("  Telegram: lo lee GitHub cada hora (telegram.yml)")
         return 0
     with _Lock():
@@ -209,7 +212,13 @@ def _poll(log) -> int:
         return 0
     n = 0
     while True:
-        ups = _api(c["token"], "getUpdates", offset=c.get("offset", 0), timeout=30)
+        try:
+            ups = _api(c["token"], "getUpdates", offset=c.get("offset", 0), timeout=30)
+        except urllib.error.HTTPError as e:
+            if e.code != 409:
+                raise
+            log("  Telegram: otro lector a la vez (409); los mensajes esperan a la próxima hora")
+            break
         if not ups:
             break
         for u in ups:

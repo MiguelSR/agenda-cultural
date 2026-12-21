@@ -513,7 +513,10 @@ each morning's send), so new kinds of update need no token typed again. The abou
 Each message is made once per (search, last day sent) and sent to all its followers; the shows since a day are read once
 (owner, same day: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"). Grafana's product dashboard counts
 followers and distinct searches (owner): the Worker's public `/stats` (counts only), taken by `metrics.snapshot` on the Mac
-from the address `follow setup` keeps in data/follow.json. Messages sent per day too (owner, 2026-12-19): the Worker counts them in D1's `sent` table
+from the address `follow setup` keeps in data/follow.json. **Sent right after the daily run** (owner, 2026-12-21: the 9:00 send went while the day's update was still running, so
+its new shows waited a day): daily-run's last step starts follow.yml (`after_run`), which sends what came in until that
+moment (`events.born_at`, UTC to the second; `upto` is that moment; a date alone means that whole day). Its clocks (GitHub's
+and Cloudflare's, 13:00 UTC) are a fallback: they send nothing while the day's run goes on or once it ran. Messages sent per day too (owner, 2026-12-19): the Worker counts them in D1's `sent` table
 ('daily' from `/done`, 'welcome' when it sends the first 7 days) and `/stats` gives the last 30 days; on GitHub `follow.stats`
 reads `FOLLOW_URL`. Counted from that day (its morning message added by hand).
 
@@ -830,7 +833,8 @@ place, while it runs**: zsh reads a script as it goes.
   next run on GitHub stores them first ("cuentas personales") and deletes them. The Mac writes no database; when
   it's off, those accounts wait. Its figures (accounts due and read, requests, login walls, minutes) go up as a `stats-*` file and
   into metrics.db under the day they were read: Grafana's technical board, "Instagram: cuentas personales" (owner: "quiero
-  seguir monitorizándolo"; the boards are public, so personal vs professional accounts, never "el Mac"). **The inbox bot** is polled hourly by `telegram.yml`; messages, notes for Claude
+  seguir monitorizándolo"; the boards are public, so personal vs professional accounts, never "el Mac"). **The inbox bot** is polled hourly by `telegram.yml` and only there (2026-12-21: the Mac's launchd poll, unable to ask gh on
+waking up, polled at :07 too and Telegram answered 409 to one of them: the failed "poll" runs; a 409 now waits for the next hour); messages, notes for Claude
   (queue-*) and Claude's answers (answered-*) travel as files of the `telegram` release; the Mac's launchd poll
   does nothing now. **Changing data by hand** (a session, the `telegram-claude` task): `./pull.sh`, change,
   `./publish.sh`, which refuses while daily-run is in progress or when the published copy changed since the pull.

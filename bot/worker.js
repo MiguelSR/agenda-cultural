@@ -201,7 +201,7 @@ const authed = (req, env) => env.FOLLOW_KEY && req.headers.get("Authorization") 
 
 // GitHub's own schedule comes hours late or not at all (2026-12-19: no daily run, no 9:00 send): Cloudflare's clock
 // starts those workflows instead (wrangler.toml's crons, in UTC), with a token that can only start this repo's workflows
-export const CRONS = { "30 4 * * *": "daily-run.yml", "0 8 * * *": "follow.yml", "7 * * * *": "telegram.yml" };
+export const CRONS = { "30 4 * * *": "daily-run.yml", "0 13 * * *": "follow.yml", "7 * * * *": "telegram.yml" };
 
 export default {
   async scheduled(ev, env) {

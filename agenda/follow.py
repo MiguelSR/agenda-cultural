@@ -97,7 +97,10 @@ def shows(con, since: str | None, until: str) -> list[dict]:
     if since is None:
         sql, args = "date>=? AND date<=? AND COALESCE(fit,1)>0", (today, (dt.date.today() + dt.timedelta(days=WEEK - 1)).isoformat())
     else:
-        sql, args = "date>=? AND COALESCE(fit,1)>0 AND born>? AND born<=?", (today, since, until)
+        # moments since 2026-12-21 (born_at); a date alone, older rows' and older sends', is that whole day
+        whole = lambda d: d if "T" in d else d + "T23:59:59"
+        sql, args = ("date>=? AND COALESCE(fit,1)>0 AND COALESCE(born_at, born || 'T23:59:59')>? "
+                     "AND COALESCE(born_at, born || 'T23:59:59')<=?", (today, whole(since), whole(until)))
     out = []
     for r in con.execute(f"SELECT * FROM events WHERE {sql} ORDER BY date, time", args):
         r = shown_row(r)
@@ -213,7 +216,10 @@ def send(con, dry: bool = False, log=print) -> int:
     hook = _req(url.rstrip("/") + "/hook", {}, key=key)  # the Worker keeps Telegram's webhook as it needs it (buttons too)
     log(f"seguir: webhook {'al día' if (hook or {}).get('ok') else 'sin confirmar'}")
     subs = _req(url.rstrip("/") + "/subs", key=key)
-    until = (dt.date.today() - dt.timedelta(days=1)).isoformat()  # whole days only: a show born today goes tomorrow
+    # Right after the daily run (owner, 2026-12-21: "¿no deberían llegar después de la actualización?"): everything that
+    # came in until now; the next send takes what came in after this moment, so nothing goes twice and nothing is missed.
+    from .db import stamp
+    until = stamp()
     # One message a chat, with the shows of all its searches, each once (owner, 2026-12-18). Still nothing is worked
     # out per follower: the shows since a day are read once, each (search, last day sent) is matched once, and chats
     # following the very same searches share one message (owner: "si hay 1000 suscritos… no lo calculemos 1000 veces").

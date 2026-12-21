@@ -140,3 +140,6 @@ jobs:
           LOG=$(ls -t logs/daily-*.log | head -1)
           AGENDA_CLOUD=1 ./publish.sh 2>&1 | tee -a "$LOG"
           python -m agenda live >/dev/null 2>&1 || true
+      - name: The followed searches' messages, now that the day's shows are published (follow.yml)
+        if: ${{ success() }}
+        run: gh workflow run follow.yml -R "$GITHUB_REPOSITORY" -f after_run=true

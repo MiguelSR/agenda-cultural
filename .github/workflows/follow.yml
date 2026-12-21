@@ -1,12 +1,21 @@
 name: follow
 # The morning's messages of searches followed on Telegram (agenda/follow.py; owner, 2026-12-18: "no me gusta q
 # dependan de mi mac"). The database is the one the Mac last published; the followers' rows are in Cloudflare (bot/).
+# Sent right after the daily run publishes (daily-run.yml starts it with after_run; owner, 2026-12-21: the 9:00 send
+# went before the day's update). The clocks (GitHub's 13:00 UTC, Cloudflare's 8:00 UTC) are only a fallback: they send
+# nothing while the day's run is going or once it published, since that run's own send went or goes then.
 on:
   schedule:
-    - cron: "0 8 * * *"   # 9:00 in Madrid in winter, 10:00 in summer
+    - cron: "0 13 * * *"
   workflow_dispatch:
+    inputs:
+      after_run:
+        description: "sent by the daily run, right after publishing"
+        type: boolean
+        default: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: follow
 jobs:
@@ -27,4 +36,13 @@ jobs:
       - run: |
           mkdir -p data
           gh release download data -p state.tar.gz -D /tmp && tar xzf /tmp/state.tar.gz
-      - run: python -m agenda follow send
+      - name: Only a fallback when the day's run didn't send
+        id: when
+        if: ${{ inputs.after_run != true }}
+        env: { TZ: Europe/Madrid }
+        run: |
+          ran=$(python3 -c "import sqlite3,time; r=sqlite3.connect('data/agenda.db').execute(\"SELECT at FROM runs WHERE name='daily'\").fetchone(); print(int(bool(r) and time.strftime('%F', time.localtime(r[0])) == time.strftime('%F')))")
+          going=$(gh run list -R "$GITHUB_REPOSITORY" -w daily-run.yml -s in_progress --json databaseId -q length)
+          if [ "$ran" = 1 ] || [ "$going" != 0 ]; then echo "la actualización de hoy manda los avisos al terminar"; echo skip=1 >> "$GITHUB_OUTPUT"; fi
+      - if: ${{ steps.when.outputs.skip != '1' }}
+        run: python -m agenda follow send

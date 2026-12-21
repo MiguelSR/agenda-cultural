@@ -70,7 +70,8 @@ def connect() -> sqlite3.Connection:
             con.execute(f"ALTER TABLE accounts ADD COLUMN {col} {typ}")
     # tags: subgenres Claude named (see subgenres.py); seo_pages: which generated pages are indexed
     # born, born_by: the day a show came in and what brought it (metrics.py); posts.via: api | anon (ig.py)
-    for table, col in (("events", "tags"), ("events", "born"), ("events", "born_by"), ("posts", "via")):
+    # born_at: the moment, UTC, ISO (follow.py sends what came in since its last send, right after the daily run)
+    for table, col in (("events", "tags"), ("events", "born"), ("events", "born_by"), ("posts", "via"), ("events", "born_at")):
         if col not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
             con.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
     con.execute("CREATE TABLE IF NOT EXISTS seo_pages (path TEXT PRIMARY KEY, kind TEXT, indexed INTEGER,"
@@ -818,8 +819,8 @@ def _dedupe_pass(con) -> int:
             gone.update((keep["key"], drop["key"]))  # keep's row is stale now: next pass
             con.execute("DELETE FROM events WHERE key=?", (drop["key"],))
             if (drop["born"] or "") < (keep["born"] or ""):  # the show is as old as the first of the two
-                con.execute("UPDATE events SET born=?, born_by=? WHERE key=?",
-                            (drop["born"], drop["born_by"], keep["key"]))
+                con.execute("UPDATE events SET born=?, born_by=?, born_at=? WHERE key=?",
+                            (drop["born"], drop["born_by"], drop["born_at"], keep["key"]))
             ev = {k: drop[k] for k in ("date", "time", "title", "venue", "city", "province", "price", "fit",
                                        "description", "image_url")}
             ev.update(key=keep["key"], artists=[] if judged else json.loads(drop["artists"] or "[]"),
@@ -867,6 +868,11 @@ def source_text(con, url: str | None) -> str | None:
     con.execute("CREATE TABLE IF NOT EXISTS source_text (url TEXT PRIMARY KEY, text TEXT, at REAL)")
     r = con.execute("SELECT text FROM source_text WHERE url=?", (url,)).fetchone()
     return r[0] if r else None
+
+
+def stamp(t: float | None = None) -> str:
+    """A moment as follow.py compares it: UTC, ISO to the second ('2026-12-21T09:41:07')."""
+    return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t if t is not None else time.time()))
 
 
 def born_by(con, source: dict) -> str:
@@ -924,12 +930,12 @@ def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     if row is None:
         con.execute(
             "INSERT INTO events(key,date,time,title,artists,venue,city,province,genres,price,fit,"
-            "description,image_url,sources,updated_at,tags,born,born_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "description,image_url,sources,updated_at,tags,born,born_by,born_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (ev["key"], ev["date"], ev.get("time"), ev.get("title"), json.dumps(ev.get("artists") or [], ensure_ascii=False),
              ev.get("venue"), ev.get("city"), ev.get("province"), json.dumps(ev.get("genres") or []),
              ev.get("price"), ev.get("fit"), ev.get("description"), ev.get("image_url"),
              json.dumps([source], ensure_ascii=False), now, json.dumps(subs, ensure_ascii=False) if subs else None,
-             time.strftime("%Y-%m-%d"), born_by(con, source)))
+             time.strftime("%Y-%m-%d"), born_by(con, source), stamp()))
         return ev["key"], True
     sources = json.loads(row["sources"])
     old = json.loads(row["tags"] or "[]")
