@@ -507,3 +507,12 @@ def test_a_bands_full_name_replaces_its_short_form(con):
                     {"type": "web", "url": "https://metalfamily.es/eventos/", "account": "The Metal Family"})
     rows = [(r[0], json.loads(r[1])) for r in con.execute("SELECT title, artists FROM events WHERE date='2099-12-24'")]
     assert rows == [("Loncha Velasco", ["Loncha Velasco"])]
+
+
+def test_a_past_show_a_listing_still_shows_isnt_moved_to_next_year():
+    # 2026-12-21: MariskalRock's guide listed 091 at Tótem on 11 Dec without a year; it came as 2027
+    from agenda.listings import gone_by
+    assert gone_by("2027-12-11", "11 Diciembre - Villava - Tótem: 091", "2026-12-21")
+    assert not gone_by("2027-12-11", "11/12/2027 - Villava - Tótem: 091", "2026-12-21")  # the year is written
+    assert not gone_by("2027-03-11", "11 Marzo - Villava", "2026-12-21")  # an ordinary date ahead
+    assert not gone_by("2027-06-19", "19 Junio", "2026-12-21")  # its day a year back is long gone

@@ -56,3 +56,6 @@ yeti.produccions         # Yeti Produccions, Lleida: extreme-metal shows (Ósser
 malasombra_almerimar     # Malasombra, Almerimar (El Ejido); co-organises Pecho Cuchillo's anniversary in Celín (Dalías)
 lateteriaubeda           # La Tetería, Úbeda (C/ Cruz de Hierro 3; owner, 2026-12-14; a web search had given lateteria.ubeda, which doesn't exist)
 cafenumero31             # Café Número 31, Úbeda (Plaza Primero de Mayo; owner)
+# Owner, 2026-12-21 (posts we didn't have: neither account had been @mentioned by a tracked one)
+deefestival              # DEE Fest, Dílar (Granada): 6th edition 19 Jun 2027, 091, Depresión Sonora, Rufus T. Firefly, Juventude
+escuela_granada_sew_handpan  # Escuela de Handpan, Granada: workshops and handpan concerts (La Taberna del Beso)

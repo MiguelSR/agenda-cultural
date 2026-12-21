@@ -32,7 +32,8 @@ CHUNK_MIN, CHUNK_MAX = 5000, 9000   # characters of listing text per Claude call
 PROMPT = """This is part of the concert listing of the Spanish music website "{name}" ({url}).
 Today is {today}. Extract every upcoming show in Spain it lists. Use "{url}" as "post".
 Listings often give the year only once, or not at all ("16 Enero - Madrid - La Riviera"): take the
-next such date on or after today. A tour or festival is one item per date and place.
+next such date on or after today, but a date without a year that passed in the last few months is a show
+already gone that the listing still shows: leave it out, never move it to next year. A tour or festival is one item per date and place.
 venue/city/province: from the listing (never guess a venue that isn't written).
 A festival or named night keeps its name first in the title, then the bill:
 "Mediterranean Metal Maniacs Fest VI: Vulture + Witchtower + Alien Force" (people search by it).
@@ -108,6 +109,18 @@ def json_listing(raw: str) -> str:
                 walk(v)
     walk(json.loads(raw))
     return "\n".join(sorted(lines))
+
+
+def gone_by(date: str, text: str, today: str) -> bool:
+    """A show a year ahead whose day passed in the last 4 months, with that year nowhere in the text: a past show the
+    listing still shows, moved to next year (2026-12-21: MariskalRock's guide gave 43 of November and December 2026 as
+    2027, 091 at Tótem twice)."""
+    d, t = dt.date.fromisoformat(date), dt.date.fromisoformat(today)
+    try:
+        before = d.replace(year=d.year - 1)
+    except ValueError:  # 29 February
+        return False
+    return t - dt.timedelta(days=120) <= before < t and str(d.year) not in text
 
 
 def shown_url(url: str) -> str:
@@ -196,7 +209,7 @@ def crawl(con, log=print, force: bool = False) -> dict:
         n = 0
         for raw in res["events"]:
             ev = _clean(raw)
-            if ev and ev["date"] >= today and ev["province"]:
+            if ev and ev["date"] >= today and ev["province"] and not gone_by(ev["date"], part, today):
                 upsert_event(con, ev, src)
                 n += 1
         con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)", (key, s["name"], time.time(), n, "[]"))

@@ -114,6 +114,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Lleida, 12 Dec): La Boîte (@laboitelleida, only @mentioned once by Cotton Club Lleida) had never been read, and the
   show's post was by Yeti Produccions (@yeti.produccions, a collab on Ósserp's grid) with the date only on the poster.
   Both are owner seeds now; the shows were added from those posts (and Portugalete, 16 Jan, from the same tour).
+- **DEE Fest and the Escuela de Handpan** (owner, 2026-12-21, two posts we didn't have): @deefestival (Dílar, 19 Jun 2027:
+  091, Depresión Sonora, Rufus T. Firefly, Juventude; the date only on the poster) and @escuela_granada_sew_handpan (a handpan
+  duo at Taberna del Beso, 19 Dec) had never been @mentioned by a tracked account. Both are owner seeds; the shows added by hand.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.
@@ -288,6 +291,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   "no le robemos las imágenes"): only facts are taken (date, bill, venue, price), never its images or
   article text; listings never store an image (`listings.py`), so its shows have none unless another
   source brings one.
+- **A past date without a year isn't next year's** (2026-12-21, found while adding the owner's DEE Fest): the listings'
+  prompt said "the next such date on or after today", so MariskalRock's guide, still showing November and December 2026
+  without a year, gave 43 of them as 2027 (091 at Tótem twice). Now the prompt says a date that just passed is a gone show,
+  and `listings.gone_by` drops a show a year ahead whose day passed in the last 4 months when that year isn't in the text.
+  The 43 were hidden with `review --set … fit 0` (kept by `reapply`).
 - Listings with countdowns ("⏳ Faltan 12 días", "HOY") have them stripped before chunking, so a chunk
   keeps its hash from one day to the next.
 - **Sitemaps for infinite-scroll agendas** (owner, 2026-12-06: Apolo's agenda loads more shows as you
