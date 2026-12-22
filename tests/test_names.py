@@ -41,7 +41,7 @@ def test_the_oddballs(con, monkeypatch):
 
 def test_clean_and_of_handle():
     assert names.clean("𝖜𝖎𝖙𝖍𝖗𝖊𝖉𝖉") == "withredd" and names.clean("Turboanx 🔥 | noise rock") == "Turboanx"
-    assert names.clean("Avulsed Official") == "Avulsed"
+    assert names.clean("Avulsed Official") == "Avulsed" and names.clean("༺i.rat.i༻") == "i.rat.i"
     assert names.of_handle("PD Zorras", "pdz0rras") and not names.of_handle("Guillerme", "babyromeo.wav")
 
 
@@ -54,3 +54,12 @@ def test_meta_s_limit_leaves_the_rest_for_another_day(con, monkeypatch):
     monkeypatch.setattr(igapi, "name", full)
     assert names.fill(con, log=lambda *a: None) == 0
     assert con.execute("SELECT COUNT(*) FROM handle_names").fetchone()[0] == 0
+
+
+def test_a_part_of_the_name_is_not_better(con):
+    con.execute("INSERT INTO posts(shortcode, username, caption, mentions) VALUES ('AAA', 'x', 'con laurine_slowlife', '[]')")
+    names.ensure(con)
+    con.execute("INSERT INTO handle_names VALUES ('laurine_slowlife', 'Laurine', 9e9)")
+    show(con, "a", ["Laurine Slowlife"])
+    names.apply(con)
+    assert bill(con, "a")[1] == ["Laurine Slowlife"]

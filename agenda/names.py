@@ -33,7 +33,7 @@ def clean(name: str | None) -> str:
     """'𝖜𝖎𝖙𝖍𝖗𝖊𝖉𝖉' → 'withredd'; 'Turboanx 🔥 | noise rock' → 'Turboanx'."""
     s = unicodedata.normalize("NFKC", name or "")
     s = re.split(r"\s*[|•·/(\[]|\s+[-–—]\s+", s.strip())[0]
-    s = "".join(ch for ch in s if unicodedata.category(ch) not in ("So", "Cs", "Co", "Cn", "Cf", "Sk"))
+    s = "".join(ch for ch in s if not (ord(ch) > 0x7f and unicodedata.category(ch) in ("Ps", "Pe")) and unicodedata.category(ch) not in ("So", "Cs", "Co", "Cn", "Cf", "Sk"))
     s = _TAIL.sub("", " ".join(s.split())).strip(" .,:;-_")
     return " ".join(w.capitalize() for w in s.split()) if s.islower() and " " in s else s  # 'luna orleans'
 
@@ -122,6 +122,9 @@ def apply(con) -> int:
                 b = known.get(_pkey(names[k]), names[k])
                 # a name that already reads well isn't changed for a longer or merely restyled one
                 if not handle_like(a) and (_pkey(b) == _pkey(a) or len(b.split()) > len(a.split())):
+                    b = a
+                # nor for a part of it that no other source uses ('Laurine Slowlife' → 'Laurine')
+                elif not handle_like(a) and _pkey(b) in _key(a) and _pkey(b) not in known:
                     b = a
             if all(_pkey(b) != _pkey(x) for x in new):
                 new.append(b)
