@@ -705,6 +705,8 @@ def fix_images(con) -> int:
     (`poster_refetch`): new links for its latest 12 posts. A venue's own page image (not Instagram) is kept."""
     from . import posters
     have = {p.name for p in posters.POSTERS.glob("*.webp")} if posters.POSTERS.exists() else set()
+    # Venta Oficial's own pictures are never shown (its legal notice; owner, 2026-12-19: facts only)
+    con.execute("UPDATE events SET image_url=NULL WHERE image_url LIKE '%ventaoficial.es/%'")
     con.execute("CREATE TABLE IF NOT EXISTS poster_refetch (username TEXT PRIMARY KEY, at REAL)")
     posts = {r["shortcode"]: r for r in con.execute("SELECT shortcode, username, caption, alt, image_url FROM posts")}
     n = 0
@@ -924,6 +926,10 @@ def born_by(con, source: dict) -> str:
 def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     """Insert an event or merge a new source into an existing one with the same key.
     Returns (the stored event's key, whether it is new)."""
+    if not con.in_transaction:
+        # the turn to write is taken before looking for the show: two lanes (Instagram's extraction and the websites,
+        # 2026-12-22) can't both find it missing and store it twice
+        con.execute("BEGIN IMMEDIATE")
     if "says" not in source:  # what this very source gave, before joining others (review.py compares them)
         source = {**source, "says": {k: ev[k] for k in ("time", "price", "venue", "title") if ev.get(k)}}
     ev = {**ev, "description": reader_text(ev.get("description"))}

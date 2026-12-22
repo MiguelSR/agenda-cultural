@@ -19,6 +19,7 @@ import re
 import sqlite3
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import urllib.robotparser
@@ -30,6 +31,7 @@ from .db import add_account, save_text, upsert_event
 from .events import EVENT, RULES, _clean
 
 HOST_DELAY = 5.0
+IMAGE_RETRY = 14  # days
 RECRAWL_DAYS = 3          # agenda pages are re-read at most this often
 EMPTY_DAYS = 30           # a site where no event links were found twice is retried after this
 # first-time sites per day: budget.LIMITS["new_sites"]
@@ -201,18 +203,31 @@ def share_image(page: str, url: str) -> str | None:
 def page_images(con, limit: int = 200, log=print) -> int:
     """Upcoming shows without an image whose source page was a page per show (one event): the page's
     og:image, read again with code (no Claude). For pages read before images were taken or while a
-    filter dropped them (Apolo)."""
+    filter dropped them (Apolo). Never Venta Oficial's pictures (its legal notice; 51 had come in this way until
+    2026-12-22). A page without one is looked at again after IMAGE_RETRY days, and a site that doesn't answer twice is
+    left for another day: on 2026-12-22 its 64 pages, a minute each until they timed out, made this step last 101 min."""
+    con.execute("CREATE TABLE IF NOT EXISTS image_tries (url TEXT PRIMARY KEY, at REAL)")
     rows = con.execute(
         "SELECT DISTINCT e.key, p.url FROM events e, json_each(e.sources) j JOIN venue_pages p"
         " ON p.url=json_extract(j.value, '$.url') WHERE e.date>=date('now') AND COALESCE(e.fit, 1)>=1"
-        " AND e.image_url IS NULL AND p.events=1 ORDER BY e.date LIMIT ?", (limit,)).fetchall()
-    found = []
+        " AND e.image_url IS NULL AND p.events=1 AND p.url NOT LIKE '%ventaoficial.es/%'"
+        " AND p.url NOT IN (SELECT url FROM image_tries WHERE at>?) ORDER BY e.date LIMIT ?",
+        (time.time() - IMAGE_RETRY * 86400, limit)).fetchall()
+    found, silent = [], {}
     for r in rows:
+        host = urllib.parse.urlsplit(r["url"]).netloc
+        if silent.get(host, 0) >= 2:
+            continue
         try:
             got = fetch(r["url"])
         except Exception as e:
             log(f"    ✗ {r['url']}: {e}")
-            continue
+            if not isinstance(e, urllib.error.HTTPError):  # no answer at all, not "this page is gone"
+                silent[host] = silent.get(host, 0) + 1
+                continue
+            got = None
+        con.execute("INSERT OR REPLACE INTO image_tries VALUES (?,?)", (r["url"], time.time()))
+        con.commit()
         img = got and share_image(got[0], r["url"])
         if img:
             found.append((r["key"], img))

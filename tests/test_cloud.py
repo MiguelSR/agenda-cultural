@@ -148,7 +148,7 @@ def test_a_new_api_token_works_at_once_after_a_broken_one(monkeypatch, tmp_path)
     assert igapi.configured()
 
 
-def test_the_daily_run_splits_in_two_at_extraction(monkeypatch, con):
+def test_the_daily_run_splits_in_two_at_the_network(monkeypatch, con):
     ran = []
     for mod, fn in [("telegram", "process"), ("cc", "update"), ("events", "update_radar"), ("home", "ingest"),
                     ("discover", "run"), ("events", "extract_ig"), ("venues", "crawl"), ("venues", "resolve"),
@@ -158,10 +158,10 @@ def test_the_daily_run_splits_in_two_at_extraction(monkeypatch, con):
     monkeypatch.setattr(cli, "refresh", lambda *a: ran.append("refresh"))
     monkeypatch.setattr(cli.metrics, "step", lambda *a: None)
     cli.main(["daily", "--part", "1"])  # each lane opens its own connection to the test's database
-    assert ran[0] == "telegram.process" and "events.extract_ig" not in ran
+    assert ran[0] == "telegram.process" and "events.extract_ig" in ran  # its own lane (2026-12-22)
     lane_a, lane_b = ["home.ingest", "refresh", "discover.run"], ["cc.update", "events.update_radar", "venues.crawl"]
     assert [x for x in ran if x in lane_a] == lane_a and [x for x in ran if x in lane_b] == lane_b  # each lane in order
-    assert len(ran) == 15
+    assert len(ran) == 16
 
 
 def test_the_mac_lane_figures_reach_the_metrics(con, releases, monkeypatch):

@@ -175,3 +175,53 @@ def test_utc_with_milliseconds_is_madrid_time():
     from agenda import structured
     assert structured._when("2026-12-26T21:30:00.000Z") == ("2026-12-26", "22:30")
     assert structured._when("2026-07-26T19:30:00.5+00:00") == ("2026-07-26", "21:30")
+
+
+def test_a_listing_is_read_and_its_shows_stored(con, monkeypatch):
+    # 2026-12-22: the whole step failed on a wrong variable name, and no test read a listing to the end
+    from agenda import listings, llm
+    monkeypatch.setattr(listings, "load", lambda: [{"name": "Metal Web", "url": "https://mw.test/agenda"}])
+    monkeypatch.setattr(listings, "fetch", lambda u: ("<p>14/03/2027 Avulsed, Sala X, Granada</p>", u))
+    ev = {"date": "2027-03-14", "time": "21:00", "title": "Avulsed", "artists": ["Avulsed"], "venue": "Sala X", "city": "Granada",
+          "province": "Granada", "genres": ["metal"], "subgenres": [], "price": None, "fit": 3, "description": None}
+    monkeypatch.setattr(llm, "ask", lambda *a, **k: {"events": [ev]})
+    said = []
+    stats = listings.crawl(con, log=said.append)
+    assert (stats["listings"], stats["events"]) == (1, 1), said
+    assert con.execute("SELECT title FROM events").fetchone()[0] == "Avulsed"
+    assert listings.crawl(con, log=said.append, force=True)["chunks"] == 0  # the same text isn't asked again
+
+
+def test_page_images_leaves_a_silent_site_and_does_not_ask_every_day(con, monkeypatch):
+    # 2026-12-22: 101 minutes for no image, waiting for a site that didn't answer
+    import datetime as dt
+    import json
+    import urllib.error
+    venues.ensure_schema(con)
+    day = (dt.date.today() + dt.timedelta(days=5)).isoformat()
+    urls = [f"https://mudo.es/{i}" for i in range(5)] + ["https://sala.es/a", "https://sala.es/b", "https://ventaoficial.es/c/x"]
+    for i, u in enumerate(urls):
+        con.execute("INSERT INTO events(key, date, title, fit, sources) VALUES (?,?,?,2,?)", (f"k{i}", day, u, json.dumps([{"type": "web", "url": u}])))
+        con.execute("INSERT INTO venue_pages VALUES (?,?,?,1,'[]')", (u, "v", 1.0))
+    asked = []
+
+    def fetch(u):
+        asked.append(u)
+        if "mudo" in u:
+            raise urllib.error.URLError("timed out")
+        return ('<meta property="og:image" content="https://sala.es/cartel-a.jpg">' if u.endswith("/a") else ""), u
+
+    monkeypatch.setattr(venues, "fetch", fetch)
+    assert venues.page_images(con, log=lambda *a: None) == 1
+    assert sum("mudo" in u for u in asked) == 2 and not any("ventaoficial" in u for u in asked)
+    asked.clear()
+    venues.page_images(con, log=lambda *a: None)
+    assert "https://sala.es/b" not in asked  # looked at today, nothing there
+
+
+def test_venta_oficial_pictures_are_dropped(con):
+    from agenda import db
+    con.execute("INSERT INTO events(key, date, title, fit, sources, image_url) VALUES ('k', '2099-01-01', 'X', 2, '[]',"
+                " 'https://ventaoficial.es/wp-content/uploads/vo-fotos/x.webp')")
+    db.fix_images(con)
+    assert con.execute("SELECT image_url FROM events").fetchone()[0] is None

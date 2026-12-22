@@ -85,3 +85,83 @@ def test_each_stops_when_the_budget_is_spent(monkeypatch):
 
     with pytest.raises(budget.Exhausted):
         list(llm.each(fn, range(10)))
+
+
+def _posts(con, names):
+    con.execute("INSERT OR IGNORE INTO accounts(username, status, kind, fit, country, source) VALUES ('sala', 'ok', 'venue', 2, 'ES', 'seed')")
+    con.executemany("INSERT INTO posts(shortcode, username, caption, taken_at, extracted) VALUES (?,?,?,?,0)",
+                    [(n, "sala", "concierto", time.time()) for n in names])
+    con.commit()
+
+
+def test_extraction_takes_posts_while_the_accounts_are_being_read(tmp_path, monkeypatch):
+    """owner, 2026-12-22: "que empiece desde el primer momento" and ends when the sources do"""
+    from agenda import db, events
+    con = fresh_db(tmp_path / "agenda.db")
+    _posts(con, [f"a{i}" for i in range(10)])
+    asked = []
+    monkeypatch.setattr(events, "_ask_posts", lambda rows, today: (asked.append(len(rows)), ({"events": []}, None))[1])
+    read = threading.Event()
+
+    def lane():
+        c = db.sqlite3.connect(tmp_path / "agenda.db", timeout=10)
+        c.row_factory = db.sqlite3.Row
+        events.extract_ig(c, log=lambda *a: None, until=read, every=0.02)
+        c.close()
+
+    t = threading.Thread(target=lane)
+    t.start()
+    time.sleep(0.3)
+    assert asked == [8] and t.is_alive()  # a whole batch at once; the other two posts wait for company
+    _posts(con, [f"b{i}" for i in range(7)])
+    time.sleep(0.3)
+    assert asked == [8, 8]
+    read.set()
+    t.join(5)
+    assert asked == [8, 8, 1] and not t.is_alive()
+    assert con.execute("SELECT COUNT(*) FROM posts WHERE extracted=0").fetchone()[0] == 0
+
+
+def test_a_batch_that_fails_early_is_tried_again_at_the_end(con, monkeypatch):
+    from agenda import events
+    _posts(con, [f"a{i}" for i in range(8)])
+    read, calls = threading.Event(), []
+
+    def ask(rows, today):
+        calls.append(len(rows))
+        if len(calls) == 1:
+            read.set()
+            raise RuntimeError("Claude no responde")
+        return {"events": []}, None
+
+    monkeypatch.setattr(events, "_ask_posts", ask)
+    events.extract_ig(con, log=lambda *a: None, until=read, every=0.01)
+    assert calls == [8, 8]
+    assert con.execute("SELECT COUNT(*) FROM posts WHERE extracted=0").fetchone()[0] == 0
+
+
+def test_two_lanes_storing_the_same_show_at_once_store_it_once(tmp_path):
+    from agenda import db
+    fresh_db(tmp_path / "agenda.db").close()
+    errors, start = [], threading.Barrier(4)
+
+    def lane(n):
+        c = db.sqlite3.connect(tmp_path / "agenda.db", timeout=20)
+        c.row_factory = db.sqlite3.Row
+        try:
+            start.wait()
+            for d in range(10, 25):
+                day = f"2027-03-{d}"
+                db.upsert_event(c, {"key": f"{day}|sala x|{n}", "date": day, "time": "21:00", "title": "Avulsed", "artists": ["Avulsed"],
+                                    "venue": "Sala X", "city": "Granada", "province": "Granada", "genres": ["metal"], "fit": 3},
+                                {"type": "web", "url": f"https://{n}.es/{d}", "account": str(n)})
+                c.commit()
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+        c.close()
+
+    ts = [threading.Thread(target=lane, args=(n,)) for n in range(4)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    c = db.sqlite3.connect(tmp_path / "agenda.db")
+    assert not errors and c.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 15

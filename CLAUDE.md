@@ -834,6 +834,17 @@ waiting for Meta, and `db.watch` logs "escritura abierta N s" when a lane holds 
 Sites found by the network step are read the next day (webs used to come after it). Each step stamps its start and end in
 the log (`-> name stamp`, `<- name stamp`) and its progress under its name (`metrics.CURRENT`), so Grafana shows both.
 
+**Extraction from the first moment** (owner, 2026-12-22: "que empiece desde el primer momento"): the step `extracción` (Claude
+reading Instagram's posts; websites were always read and extracted at once) is a third lane, `events.extract_ig(until=…)`: whole
+batches of 8 as the posts are stored (a call for one post costs nearly the same as for eight), the rest when the other lanes
+end; a batch that fails is tried again then. It saves its 10–20 min, not more: Meta's hourly limit is what makes the run long.
+Two lanes now write shows, so `upsert_event` takes the turn to write (BEGIN IMMEDIATE) before looking whether the show exists.
+On GitHub the first job now ends with it (`daily --part`, cut at "red").
+**Two slips of the first run with lanes** (same day): `prensa` failed whole (a wrong variable name, `listings.crawl` had no
+test; now it has), and `imágenes de webs` took 101 min for no image: ventaoficial.es didn't answer GitHub that day and its 64
+pages were waited for one by one. `page_images` leaves a site after two silences, looks at a page again only after 14 days, and
+never at Venta Oficial's: 51 of its pictures had come in this way, against the owner's rule (facts only); `fix_images` drops them.
+
 **Today's run, live** (`live.py`; owner, 2026-12-17: "métricas en tiempo real de cómo va el proceso de cada día"): the technical
 dashboard's first row: the step it is at, how far, when it should end, each step's minutes against its median of 7 days.
 `run-daily.sh` starts `agenda live --pid` beside the run; it only reads (the log, metrics.db, agenda.db read-only), so it can't
@@ -850,7 +861,7 @@ place, while it runs**: zsh reads a script as it goes.
   CNAME to `miguelsr.github.io`. `pages.SITE_URL` and the template's canonical/og URLs use it.
 - **The daily run is on GitHub** (owner, 2026-12-18: "no quiero depender de mi ordenador… dejemos por ahora solo
   las de instagram no profesionales"). `daily-run.yml`: 05:30 in Madrid, two jobs (GitHub gives a job 6 h, the run
-  takes 6-8; `daily --part 1|2`, cut at "extracción", the database and the log passed as an artifact), concurrency
+  takes 6-8; `daily --part 1|2`, cut at "red" (until 2026-12-22 at "extracción"), the database and the log passed as an artifact), concurrency
   group `writer`. Claude runs with the owner's subscription (`CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`,
   the official way for GitHub Actions; the owner had refused it on 2026-11-30 when there was no hurry). Meta's API
   token and the inbox bot's config are secrets too (`IGAPI_CONFIG`, `TELEGRAM_CONFIG`), written as the files the

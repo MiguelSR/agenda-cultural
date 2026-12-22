@@ -151,25 +151,47 @@ def _save(con, items: list[dict], sources: dict[str, dict], images: dict[str, st
     return n
 
 
-def extract_ig(con, days: int = 60, batch: int = 8, log=print) -> int:
+def extract_ig(con, days: int = 60, batch: int = 8, log=print, until=None, every: float = 30) -> int:
     """Posts not yet processed, from relevant accounts (or seeds), posted in the last `days`. Batches of `batch` posts
-    go to Claude llm.WORKERS at a time; the answers are stored here, in this thread."""
+    go to Claude llm.WORKERS at a time; the answers are stored here, in this thread.
+    `until` (a threading.Event): the accounts are still being read (owner, 2026-12-22: "que empiece desde el primer
+    momento"): it takes posts as they come, whole batches only (a call for one post costs nearly the same as for
+    eight), and does the rest once the event is set. A batch that fails is tried once more at the end."""
     since = time.time() - days * 86400
     today = dt.date.today().isoformat()
     where = (" WHERE p.extracted=0 AND p.taken_at>=? AND (a.fit>=1 OR a.source='seed' OR " + db.SCENE_HOST + ")"
              " AND COALESCE(a.country,'ES')='ES'")
     total = done = 0
+    failed: set[str] = set()
+    again = False
     waiting = con.execute("SELECT COUNT(*) FROM posts p JOIN accounts a USING(username)" + where, (since,)).fetchone()[0]
+    size = batch * max(llm.WORKERS, 1) * 4
     while True:
+        last = until is None or until.is_set()  # looked at before the posts: none stored in between is missed
         rows = con.execute("SELECT p.*, a.full_name, a.kind, a.province, a.city, a.note FROM posts p JOIN accounts a"
                            " USING(username)" + where + " ORDER BY p.taken_at DESC LIMIT ?",
-                           (since, batch * max(llm.WORKERS, 1) * 4)).fetchall()
-        if not rows:
+                           (since, size + len(failed))).fetchall()
+        rows = [r for r in rows if r["shortcode"] not in failed][:size]
+        if not last:
+            rows = rows[:len(rows) // batch * batch]
+            if not rows:
+                until.wait(every)
+                continue
+            waiting = done + con.execute("SELECT COUNT(*) FROM posts p JOIN accounts a USING(username)" + where,
+                                         (since,)).fetchone()[0]
+        elif not rows:
+            if failed and not again:
+                failed, again = set(), True
+                continue
             return total
         batches = [rows[i:i + batch] for i in range(0, len(rows), batch)]
         for part, got in llm.each(lambda part: _ask_posts(part, today), batches):
             if isinstance(got, Exception):
-                raise got
+                if until is None or again:
+                    raise got
+                log(f"  · {len(part)} posts para el final: {type(got).__name__}: {str(got)[:200]}")
+                failed |= {r["shortcode"] for r in part}
+                continue
             res, poster_res = got
             by = {r["shortcode"]: r for r in part}
             sources = {c: {"type": "ig", "url": f"https://www.instagram.com/p/{c}/", "account": r["username"]}

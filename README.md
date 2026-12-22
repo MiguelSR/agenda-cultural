@@ -147,6 +147,7 @@ upcoming shows first. A website is accepted if it loads, `robots.txt` lets us re
    last 60 days count. Websites: each show's own page, or the agenda itself if it has none.
 2. **Extract** (extracción). Claude takes the shows out of the text. It looks at the poster only when the text lacks the date or
    the place. This applies to accounts with fit 1 or more, and to seeds.
+   It goes on while the accounts are still being read, eight posts at a time.
 3. **Join** (duplicados). The same day and place with a name in common is the same show: its sources are added up. Doubtful pairs
    are judged by Claude.
 4. **Style** (estilos). Shows that came without one get the band's usual style, if known.

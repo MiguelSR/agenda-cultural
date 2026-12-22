@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import sys
+import threading
 import time
 
 from . import budget, cc, classify, db, discover, dupes, events, guide, home, ig, igapi, listings, metrics, orgs, posters, review, site, styles, telegram, tickets, union25, venues, ventaoficial
@@ -133,12 +134,12 @@ def run_step(con, name: str, fn) -> None:
     print(f"<- {name} {time.strftime('%Y-%m-%d %H:%M:%S')}", flush=True)
 
 
-def run_lanes(con, steps: list) -> None:
-    """The daily run's steps in order, but those of live.LANES' two lanes at once (owner, 2026-12-21: Instagram waits
+def run_lanes(con, steps: list, read=None) -> None:
+    """The daily run's steps in order, but those of live.LANES' lanes at once (owner, 2026-12-21: Instagram waits
     hours for Meta's hourly limit while the websites could be read). Each lane has its own connection; SQLite lets
     one writer at a time and the others wait in line for it (busy timeout), so no two writes ever overlap.
-    Lanes only fetch, ask and write: what one lane needs of the other (extraction, the network) comes after both."""
-    import threading
+    What needs everything read (the network) comes after them. The extraction's lane takes Instagram's posts as they
+    are stored, and `read` (a threading.Event) tells it the other lanes have ended (owner, 2026-12-22)."""
     from .live import LANES
     names = [n for n, _ in steps]
     i = 0
@@ -152,7 +153,7 @@ def run_lanes(con, steps: list) -> None:
         group = [st for st in steps[i:] if any(st[0] in ln for ln in LANES)]
         i += len(group)
         con.commit()
-        threads = []
+        threads, last = [], []
         for ln in LANES:
             mine = [st for st in group if st[0] in ln]
             if not mine:
@@ -166,10 +167,15 @@ def run_lanes(con, steps: list) -> None:
                 finally:
                     if c is not con:  # a test's database is one connection
                         c.close()
-            threads.append(threading.Thread(target=go, name="carril " + mine[0][0], daemon=True))
-        for t in threads:
+            (last if "extracción" in ln else threads).append(
+                threading.Thread(target=go, name="carril " + mine[0][0], daemon=True))
+        for t in threads + last:
             t.start()
         for t in threads:
+            t.join()
+        if read:
+            read.set()
+        for t in last:
             t.join()
 
 
@@ -248,7 +254,7 @@ def main(argv=None) -> None:
     r = sub.add_parser("refresh"); r.add_argument("--max", type=int, default=150)
     dl = sub.add_parser("daily"); dl.add_argument("--max", type=int, default=150)
     dl.add_argument("--discover", type=int, default=150)
-    # GitHub gives a job 6 h and the run takes 6-8: two jobs, the second from the "extracción" step on
+    # GitHub gives a job 6 h and the run takes 6-8: two jobs, the second from the "red" step on
     dl.add_argument("--part", type=int, choices=[1, 2], help="solo la primera o la segunda mitad de los pasos")
     sub.add_parser("nube", help="sube a GitHub los secretos del proceso diario (lo ejecuta el dueño)")
     sub.add_parser("tokens", help="avisa por Telegram de los tokens que caducan en una semana")
@@ -410,6 +416,7 @@ def main(argv=None) -> None:
         print(time.strftime("== %Y-%m-%d %H:%M"))
         # Each step takes the connection it is to use: since 2026-12-21 (owner: "¿no se puede hacer una especie de
         # cola…?") Instagram and the websites go at once, each lane with its own connection (see run_lanes).
+        read = threading.Event()  # every source has been read
         steps = [("avisos de Telegram", lambda c: telegram.process(c)),  # the owner's additions first
                  # lane A, Meta's API: ~200 accounts an hour, 450 a day on GitHub (owner, 2026-12-19)
                  ("cuentas personales", lambda c: home.ingest(c)),  # what the Mac read (home.py)
@@ -424,8 +431,9 @@ def main(argv=None) -> None:
                  ("union25", lambda c: (print(union25.crawl(c)), union25.crawl_venues(c))),
                  ("venta oficial", lambda c: print(ventaoficial.crawl(c))),  # owner, 2026-12-19
                  ("guía del rock", lambda c: print(guide.crawl(c))),
+                 # lane C, Instagram's posts to Claude as they come (owner, 2026-12-22)
+                 ("extracción", lambda c: events.extract_ig(c, until=read)),
                  # one after another again
-                 ("extracción", lambda c: events.extract_ig(c)),
                  ("red", lambda c: (orgs.sync(c), orgs.classify(c), orgs.find_sites(c))),
                  ("estilos", lambda c: styles.fill(c)),  # the shows that came without one (owner, 2026-12-16)
                  ("duplicados", lambda c: dupes.judge(c)),  # before publishing (owner, 2026-12-15)
@@ -436,9 +444,9 @@ def main(argv=None) -> None:
                  ("clasificación", lambda c: (orgs.sync(c), orgs.classify(c), orgs.translate_notes(c))),
                  ("organizaciones sin actividad", lambda c: orgs.monthly_stale(c)),
                  ("web", lambda c: (orgs.sync(c), explored(c), site.build(c)))]  # apart: a spent budget must not stop it
-        cut = [n for n, _ in steps].index("extracción")
+        cut = [n for n, _ in steps].index("red")
         steps = steps[:cut] if a.part == 1 else steps[cut:] if a.part == 2 else steps
-        run_lanes(con, steps)
+        run_lanes(con, steps, read)
     elif a.cmd == "home":
         home.ingest(con)
     elif a.cmd == "styles":

@@ -201,7 +201,7 @@ def crawl(con, log=print, force: bool = False) -> dict:
         return llm.ask(PROMPT.format(name=s["name"], url=s["url"], today=today,
                                      text=json.dumps(part, ensure_ascii=False)), SCHEMA)
 
-    for (s, key, _), res in llm.each(ask, asks):
+    for (s, key, part), res in llm.each(ask, asks):
         if isinstance(res, Exception):
             log(f"  ✗ {s['name']}: {type(res).__name__}: {res}")
             continue

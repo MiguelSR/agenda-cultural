@@ -36,7 +36,8 @@ STEPS = {"avisos de Telegram": "Telegram tips",
 # steps that go at once, a lane each (__main__.run_lanes; owner, 2026-12-21): Meta's API and the websites
 LANES = (("cuentas personales", "instagram", "descubrimiento"),
          ("conciertos.club", "radar", "webs", "imágenes de webs", "entradas", "agendas de prensa", "union25",
-          "venta oficial", "guía del rock"))
+          "venta oficial", "guía del rock"),
+         ("extracción",))  # as the posts come, until the others end (owner, 2026-12-22)
 SHOWN = {"avisos de Telegram": "Avisos de Telegram", "venta oficial": "Venta Oficial", "cuentas personales": "Instagram: cuentas personales", "web": "Generar la web", "despliegue": "Despliegue en GitHub"}
 STATE_EN = {"hecho": "done", "en marcha": "running", "pendiente": "waiting", "falló": "failed", "a medias": "cut short"}
 

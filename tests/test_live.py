@@ -50,13 +50,13 @@ def test_the_end_comes_from_other_days_and_from_how_far_the_step_is(monkeypatch)
     history()
     metrics.step("avisos de Telegram", 10, DAY)
     log = HEAD + "-- avisos de Telegram\n-- conciertos.club\n"
-    # 4 min into it: 6 left; its lane 8 more steps of 10, the other lane's 3 go meanwhile; then 11 steps of 10
+    # 4 min into it: 6 left; its lane 8 more steps of 10, the other lanes go meanwhile; then 10 steps of 10
     h = live.state(log, at("05:46:00"))["now"][0]
-    assert (h["end"], h["percent"]) == ("09:02", 7)
+    assert (h["end"], h["percent"]) == ("08:52", 7)
     monkeypatch.setattr(metrics.time, "time", lambda: at("05:46:00").timestamp())
     metrics.progress(10, 60)  # 4 min for 10: 20 more for the other 50
     d = live.state(log, at("05:46:00"))
-    assert d["now"][0]["end"] == "09:16" and rows(d)["conciertos.club"]["part"] == "10 / 60"
+    assert d["now"][0]["end"] == "09:06" and rows(d)["conciertos.club"]["part"] == "10 / 60"
 
 
 def test_publishing_deploying_and_finished():
