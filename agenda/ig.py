@@ -56,7 +56,7 @@ class Elsewhere(Exception):
         self.pro = pro
 
 
-FULL_WAIT, FULL_WAIT_MAX = 600, 2.5 * 3600  # on GitHub, Meta's hourly limit is waited for (10 min at a time, 2.5 h at most per batch of reads: a GitHub job has 6 h)
+FULL_WAIT_MAX = 2.5 * 3600  # on GitHub, Meta's hourly limit is waited for, 2.5 h at most per batch of reads (a job has 6 h)
 WALLS_TO_BLOCK = 3      # consecutive login walls are treated as a block (cooldown)
 
 
@@ -173,7 +173,7 @@ def fetch(username: str) -> Profile:
 
 def fetch_many(users, personal=frozenset()):
     """Yield (username, Profile or the exception it raised) for every user, in the order they finish.
-    Two lanes at once (owner, 2026-12-13): Meta's API (2 s apart under 70% of its hourly limit) and the
+    Two lanes at once (owner, 2026-12-13): Meta's API (2 s apart, up to its hourly limit) and the
     anonymous page (≥90 s apart, as always: one request at a time). The API lane takes the accounts in
     order; what it can't read (personal, unavailable) goes to the anonymous lane, which also takes the
     accounts already known to be personal (`personal`, accounts.pro=0) without asking the API.
@@ -199,10 +199,10 @@ def fetch_many(users, personal=frozenset()):
                         try:
                             prof = igapi.fetch(u)
                             break
-                        except igapi.Full:
+                        except igapi.Full as full:
                             # on GitHub nothing else reads these accounts: wait for the rolling hour rather than
                             # pass the rest on (2026-12-19: discovery read 11 accounts, 157 were left for the Mac)
-                            if not NO_ANON or time.time() > deadline or stop.wait(FULL_WAIT):
+                            if not NO_ANON or time.time() > deadline or stop.wait(full.wait):
                                 raise
                     prof.pro = True
                     results.put((u, prof))

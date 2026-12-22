@@ -30,10 +30,13 @@ DIR = DATA / "igapi"
 CONF = DIR / "config.json"      # {"token", "ig_user", "version"}
 GRAPH = "https://graph.facebook.com"
 VERSION = "v27.0"
-# Meta's platform limit is 200 calls per user and rolling hour; each answer's X-App-Usage header says how much of
-# it is used (call_count, %). Calls go 2 s apart while under BUSY %, 20 s apart (180/hour) above it, and stop
-# until the usage drops below FULL % (owner, 2026-12-12: "me parece muy lento" with a fixed 20 s).
-MIN_GAP, SLOW_GAP, BUSY, FULL = 2, 20, 70, 90
+# Meta's platform limit: 200 calls per user and rolling hour, Business Discovery included. We count our own calls and stop
+# at CAP; each answer's X-App-Usage header (%), which also sees what another machine spends, stops us at FULL.
+# Until 2026-12-22 calls went 20 s apart from 70% and, once at 90%, 10 minutes were waited each time: 136 an hour of
+# the 200 (owner: "¿no lo podemos ajustar un poco más?"). Now 2 s apart up to CAP, then until the oldest call is an hour old.
+MIN_GAP, CAP, FULL, HOUR = 2, 190, 95, 3600
+FULL_RETRY = 120  # full by the header alone: no call refreshes it, so one is tried after this
+LIMIT_CODES = (4, 17, 32, 613)  # Meta's "too many calls"
 POSTS = 25
 FIELDS = ("username,name,biography,website,followers_count,media_count,"
           f"media.limit({POSTS}){{caption,media_type,media_url,thumbnail_url,permalink,timestamp}}")
@@ -48,7 +51,10 @@ class Unavailable(Exception):
 
 
 class Full(Unavailable):
-    """Meta's hourly limit is nearly spent: the rolling hour frees calls again within minutes."""
+    """Meta's hourly limit is nearly spent: the rolling hour frees calls again in `wait` seconds."""
+    def __init__(self, msg: str, wait: float = 120):
+        super().__init__(msg)
+        self.wait = max(wait, 1)
 
 
 def _conf() -> dict | None:
@@ -99,6 +105,7 @@ def _get(path: str, token: str, version: str = VERSION, **params) -> dict:
             _note_usage(r.headers.get("x-app-usage"))
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
+        _note_usage(e.headers.get("x-app-usage") if e.headers else None)
         try:
             err = json.loads(e.read()).get("error") or {}
         except ValueError:
@@ -122,36 +129,34 @@ def _note_usage(header: str | None) -> None:
 
 
 def usage() -> float:
-    """The share of the hourly limit last reported (0 if over an hour old)."""
+    """The share of the hourly limit last reported (0 when that is too old to go by)."""
     try:
         u = json.loads((DIR / "usage").read_text())
     except (OSError, ValueError):
         return 0
-    age = time.time() - u["at"]
-    # when full, no call refreshes the figure: try again 10 min later (the hour is rolling)
-    return u["pct"] if age < (600 if u["pct"] >= FULL else 3600) else 0
+    return u["pct"] if time.time() - u["at"] < (FULL_RETRY if u["pct"] >= FULL else HOUR) else 0
 
 
-def _gap() -> float:
-    pct = usage()
-    if pct >= FULL:
-        raise Full(f"límite horario de Meta al {pct}%")
-    return SLOW_GAP if pct >= BUSY else MIN_GAP
+def _calls() -> list[float]:
+    """When our calls of the last hour were made, oldest first."""
+    try:
+        return [t for t in json.loads((DIR / "calls").read_text()) if t > time.time() - HOUR]
+    except (OSError, ValueError, TypeError):
+        return []
 
 
 def _wait_turn() -> None:
     DIR.mkdir(parents=True, exist_ok=True)
     with open(DIR / ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        st = DIR / "last"
-        try:
-            last = float(st.read_text())
-        except (OSError, ValueError):
-            last = 0
-        gap = _gap()
-        if last + gap > time.time():
-            time.sleep(last + gap - time.time())
-        st.write_text(str(time.time()))
+        calls = _calls()
+        if len(calls) >= CAP:
+            raise Full(f"{len(calls)} llamadas en la última hora", calls[-CAP] + HOUR - time.time() + 1)
+        if (pct := usage()) >= FULL:
+            raise Full(f"límite horario de Meta al {pct}%", FULL_RETRY)
+        if calls and calls[-1] + MIN_GAP > time.time():
+            time.sleep(calls[-1] + MIN_GAP - time.time())
+        (DIR / "calls").write_text(json.dumps([round(t, 1) for t in calls] + [round(time.time(), 1)]))
 
 
 SHORTCODE = re.compile(r"instagram\.com/(?:[^/]+/)?(?:p|reel|tv)/([A-Za-z0-9_-]+)")
@@ -190,6 +195,8 @@ def fetch(username: str):
         if e.code in (110, 100) or e.subcode == 2207013:
             raise NotPro(str(e)) from None
         metrics.count("ig_api_errors")
+        if e.code in LIMIT_CODES:
+            raise Full(str(e), 300) from None
         if e.code == 190:
             _broken(str(e))
         raise Unavailable(str(e)) from None

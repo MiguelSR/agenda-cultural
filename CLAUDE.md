@@ -131,7 +131,7 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **Meta's official API first** (`igapi.py`; owner, 2026-12-12, a proof of concept: "ganamos tiempo… datos
   mejores"): the site's own professional account 'Agenda Underground' (linked to a Facebook Page; an app in
   development mode, no App Review) reads other professional accounts through Business Discovery: bio and 25 posts,
-  2 s apart while Meta's X-App-Usage header is under 70% of its 200 calls/hour per user, 20 s above, none over 90%
+  2 s apart, up to 190 of its 200 calls/hour (until 2026-12-22 20 s apart over 70%, none over 90%)
   (owner: a fixed 20 s was "muy lento"; the hourly cap still makes ~470 accounts take ~2.5 h), no login walls, from any IP. `ig.fetch` tries it first;
   a personal account (error 110/2207013) or any API trouble falls back to the anonymous page. `accounts.pro`: 1 the
   API read it, 0 it said personal. Lost on the API path: collab posts on another grid (Terminal Violence on Napalm
@@ -182,6 +182,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   and Moby Dick, who post every few days, unread for 6 days; 944 of 1,310 tracked accounts due, 489 over 3 days late). The 150 a
   day came from the anonymous lane's 90 s; Meta's API reads ~200 an hour, so on GitHub `refresh` reads `REFRESH_API` (450,
   ~2.5 h; `AGENDA_REFRESH_API`). Discovery stays at 150. The Mac's lane keeps its own 150.
+- **The whole of Meta's hourly limit** (owner, 2026-12-22: "¿no lo podemos ajustar un poco más?"): Meta allows 200 calls per
+  user and rolling hour (Business Discovery included, its docs); the 20 s from 70% and the fixed 10-minute waits at 90% gave 136 an
+  hour (533 accounts, 05:34–09:30). Now `igapi` keeps the time of each call: 2 s apart up to 190 in the rolling hour, then it waits
+  only until the oldest is an hour old; the header still stops it at 95% (another machine's calls count too), and Meta's own
+  "too many calls" (4, 17, 32, 613) is a wait, not a failure. Not more users to raise the limit: that is evading it.
 - **On GitHub, Meta's hourly limit is waited for** (2026-12-19: only 10 new organisations; the API was at 90% when discovery
   started, so it read 11 accounts and passed 157 to the Mac's lane, which reads ≤150 a day). With `AGENDA_NO_ANON` nothing else
   reads them, so `ig.fetch_many` waits for the rolling hour (10 min at a time, 2.5 h at most per batch; a job has 6 h) and the

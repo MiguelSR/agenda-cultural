@@ -37,13 +37,14 @@ def test_on_github_a_personal_account_is_left_for_the_mac(anon, monkeypatch):  #
 def test_on_github_meta_s_hourly_limit_is_waited_for(anon, monkeypatch):  # noqa: F811
     # 2026-12-19: with the limit at 90%, discovery read 11 accounts and passed 157 on to the Mac
     monkeypatch.setattr(ig, "NO_ANON", True)
-    monkeypatch.setattr(ig, "FULL_WAIT", 0.01)
     calls = []
+    full = igapi.Full("190 llamadas en la última hora")
+    full.wait = 0.01
 
     def fetch(u):
         calls.append(u)
         if len(calls) < 3:
-            raise igapi.Full("límite horario de Meta al 92%")
+            raise full
         return ig.Profile(username=u)
     monkeypatch.setattr(igapi, "configured", lambda: True)
     monkeypatch.setattr(igapi, "fetch", fetch)

@@ -25,7 +25,6 @@ def anon(monkeypatch, tmp_path):
     monkeypatch.setattr(igapi, "CONF", tmp_path / "igapi" / "config.json")
     monkeypatch.setattr(igapi, "BROKEN", tmp_path / "igapi" / "broken.json")
     monkeypatch.setattr(igapi, "MIN_GAP", 0)
-    monkeypatch.setattr(igapi, "SLOW_GAP", 0)
     user = dict(USER)
     calls = []
 
@@ -103,15 +102,36 @@ def test_api_trouble_never_stops_the_anonymous_path(anon, monkeypatch):
     assert prof.via == "anon" and prof.pro is None and anon["calls"]
 
 
-def test_api_pace_follows_meta_reported_usage(anon):
-    # owner, 2026-12-12: a fixed 20 s was slow; Meta's X-App-Usage says how much of 200 calls/hour is used
-    igapi.SLOW_GAP, igapi.MIN_GAP = 20, 2
-    assert igapi._gap() == 2
+def test_the_api_goes_up_to_meta_s_hourly_limit_and_waits_only_what_it_must(anon, monkeypatch):
+    # owner, 2026-12-22: "¿no lo podemos ajustar un poco más?": 136 calls an hour were made of the 200 allowed
+    now = [1_000_000.0]
+    monkeypatch.setattr(igapi.time, "time", lambda: now[0])
+    monkeypatch.setattr(igapi.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    monkeypatch.setattr(igapi, "MIN_GAP", 2)
+    made = []
+    while len(made) < 500:
+        try:
+            igapi._wait_turn()
+            made.append(now[0])
+        except igapi.Full as full:
+            now[0] += full.wait
+    assert max(sum(t <= x < t + 3600 for x in made) for t in made) <= igapi.CAP < 200  # never over, in any rolling hour
+    assert made[-1] - made[0] < 2.2 * 3600  # 190 at once, 190 an hour later, 120 the next
+    now[0] += 3700
     igapi._note_usage('{"call_count": 75, "total_cputime": 1, "total_time": 3}')
-    assert igapi.usage() == 75 and igapi._gap() == 20
-    igapi._note_usage('{"call_count": 95, "total_cputime": 1, "total_time": 3}')
-    with pytest.raises(igapi.Unavailable):
-        igapi._gap()  # the anonymous page takes over meanwhile
+    igapi._wait_turn()
+    igapi._note_usage('{"call_count": 96, "total_cputime": 1, "total_time": 3}')  # someone else spent it (the Mac)
+    with pytest.raises(igapi.Full):
+        igapi._wait_turn()
+    now[0] += igapi.FULL_RETRY + 1
+    igapi._wait_turn()
+
+
+def test_meta_s_too_many_calls_is_waited_for(anon, monkeypatch):
+    api_on(monkeypatch, igapi.ApiError(4, None, "Application request limit reached"))
+    with pytest.raises(igapi.Full) as e:
+        igapi.fetch("salatren")
+    assert e.value.wait == 300
 
 
 def test_invalid_token_turns_the_api_off_and_tells_the_owner(anon, monkeypatch):
