@@ -266,3 +266,19 @@ def test_directory_notes_are_translated_once(con, monkeypatch):
     assert orgs.translate_notes(con, log=lambda *a: None) == 2 and len(calls) == 1
     assert orgs.translate_notes(con, log=lambda *a: None) == 0 and len(calls) == 1  # once
     assert {d["no"]: d["ne"] for d in orgs.directory(con, "2000-01-01")}["Sala de rock."].startswith("EN")
+
+
+def test_a_venue_without_a_town_takes_the_one_its_shows_name(con):
+    # 2026-12-22, review's doubts: La Perrera and nine more "sin ciudad", though their shows said it; 'Dalías', a town, was a venue
+    from agenda import review
+    _event(con, "l1", "La Perrera", "Gipuzkoa")
+    _event(con, "d1", "Dalías", "Almería")
+    con.execute("UPDATE events SET city='Lezo' WHERE key='l1'")
+    con.execute("UPDATE events SET city='Dalías' WHERE key='d1'")
+    con.execute("INSERT INTO accounts(username, full_name, status, kind, country, province, fit, genres, note, doubt, source)"
+                " VALUES ('zine', 'Un Zine', 'ok', 'media', 'ES', NULL, 2, '[]', 'Fanzine.', 'No consta la sede.', 'mention')")
+    orgs.sync(con, lambda *a: None)
+    (o,) = con.execute("SELECT * FROM orgs WHERE name='La Perrera'").fetchall()
+    assert o["city"] == "Lezo" and orgs._evidence(con, o["id"])[0]["city"] == "Lezo"
+    assert not con.execute("SELECT 1 FROM orgs WHERE name='Dalías'").fetchone()
+    assert "Un Zine" not in {f["name"] for f in review.open_flags(con)}

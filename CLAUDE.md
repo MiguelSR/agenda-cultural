@@ -487,6 +487,10 @@ province …`, kept by `reapply_orgs`), and asks on Telegram only what it can't 
 networks; Rubihaus by its website (Alcalá de Henares), which the owner found.
 A corrected province can meet an older entry of the same name: each sync joins them (`merge(exact=True)`; 5 that day).
 `place_by_shows` now counts for a venue only shows at itself (Rainbow, Granada, had gone to Armilla, where it announced one).
+**A venue's town from its shows** (2026-12-22: ten doubts a day were "ciudad no indicada" for venues whose shows named it: La Perrera,
+Lezo): the evidence given to Claude lacked the shows' town; now it has it, and `place_by_shows` gives a venue without a town the one
+most of its own shows name. A town given as the venue ('Dalías') makes no venue. The media's doubts (16 that day: where a podcast is
+based) aren't listed: they mislead nobody.
 
 **A venue off the scene that hosts the scene** (owner, 2026-12-18: Kraanium at The Time, El Ejido, missing). The Time's Instagram
 was classified fit 0 on 2026-12-07 (tributes, pop, cocktails), so it was never read again nor its posts extracted, though it hosts

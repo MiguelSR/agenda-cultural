@@ -302,7 +302,9 @@ def sync(con, log=print) -> None:
     #    conciertos.club, owner 2026-12-05).
     for e in con.execute("SELECT venue, province, COUNT(*) AS n, SUM(fit>=2) AS good, MAX(fit) AS top,"
                          " SUM(date>=date('now') AND COALESCE(fit,1)>=1) AS up FROM events"
-                         " WHERE venue IS NOT NULL AND province IS NOT NULL GROUP BY venue, province").fetchall():
+                         # a town given as the venue isn't a place ('Dalías', 2026-12-22)
+                         " WHERE venue IS NOT NULL AND province IS NOT NULL AND venue IS NOT city"
+                         " GROUP BY venue, province").fetchall():
         name = clean_name(e["venue"])
         if (e["good"] or 0) >= 2 or e["top"] == 3 or (e["up"] or 0) >= BUSY_VENUE:
             if usable_venue(name, e["province"]):
@@ -356,7 +358,8 @@ def place_by_shows(con, log=print) -> int:
     Okkult Session and Rock The Sun, both at Barcelona's Poble Espanyol, in Madrid because Madness Live! is). Also
     the venues and collectives without a province. Only when all their shows are in one; never over the province
     of an Instagram account, nor for promoters, who work anywhere. A venue is only placed by shows at itself, not by
-    one it announces elsewhere (Rainbow, a pub in Granada, went to Armilla for a show at Sala Riff)."""
+    one it announces elsewhere (Rainbow, a pub in Granada, went to Armilla for a show at Sala Riff). A venue without
+    a town takes the one most of those shows name (La Perrera, Lezo)."""
     n = 0
     own = lambda o, r: r["role"] == "venue" or db.same_venue(*({"venue": v, "city": "", "province": "", "title": ""}
                                                                for v in (r["venue"], o["name"])))
@@ -373,6 +376,13 @@ def place_by_shows(con, log=print) -> int:
         con.execute("UPDATE promoters SET province=? WHERE key IN (?,?)", (at[0]["province"], o["key"], norm(o["name"])))
         log(f"  · {o['name']}: {o['province'] or 'sin provincia'} → {at[0]['province']}, donde son sus conciertos")
         n += 1
+    for o in con.execute("SELECT * FROM orgs WHERE kind='venue' AND COALESCE(city, '')='' AND province IS NOT NULL").fetchall():
+        towns = [r["city"] for r in con.execute(
+            "SELECT e.city, e.venue, oe.role FROM org_events oe JOIN events e ON e.key=oe.event_key"
+            " WHERE oe.org_id=? AND e.province=? AND COALESCE(e.city, '')<>''", (o["id"], o["province"])) if own(o, r)]
+        town = max(sorted(set(towns)), key=towns.count, default=None)
+        if town and towns.count(town) * 2 > len(towns):
+            con.execute("UPDATE orgs SET city=? WHERE id=?", (town, o["id"]))
     con.commit()
     return n
 
@@ -547,7 +557,7 @@ Organisations (JSON):
 def _events(con, oid: int) -> list:
     """The org's events but the vetoed ones (tributes, Candlelight): a venue is judged by the rest of its
     nights (owner, 2026-12-08: La Casa del Loco, fit 1 from its tribute nights, has normal concerts too)."""
-    return [r for r in con.execute("SELECT e.date, e.title, e.artists, e.venue, e.genres, e.fit, oe.role"
+    return [r for r in con.execute("SELECT e.date, e.title, e.artists, e.venue, e.city, e.genres, e.fit, oe.role"
                                    " FROM org_events oe JOIN events e ON e.key=oe.event_key WHERE oe.org_id=?"
                                    # events that say what they are first: a sample of the latest only was
                                    # mostly bare band names from conciertos.club (Lemon Rock, 2026-12-03)
@@ -556,7 +566,7 @@ def _events(con, oid: int) -> list:
 
 
 def _evidence(con, oid: int) -> list[dict]:
-    return [{"date": r["date"], "title": r["title"], "venue": r["venue"], "role": r["role"],
+    return [{"date": r["date"], "title": r["title"], "venue": r["venue"], "city": r["city"], "role": r["role"],
              "styles": json.loads(r["genres"] or "[]"), "fit": r["fit"]} for r in _events(con, oid)[:12]]
 
 

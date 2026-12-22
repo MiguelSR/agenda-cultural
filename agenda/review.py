@@ -414,7 +414,7 @@ ORG_FIELDS = ("province", "city", "kind", "note", "fit")
 def org_doubts(con) -> int:
     """Each directory organisation's doubt, once: what the classification wasn't sure of; a place, collective or
     festival without a province; a venue whose shows (3+) are all in another one (La Bohemia, Castellón, was in
-    Valencia). Run by `orgs.sync`."""
+    Valencia). Not of the media: where a magazine or a podcast is based misleads nobody. Run by `orgs.sync`."""
     ensure_schema(con)
     n = 0
     away = {r["id"]: ELSEWHERE.format(r["here"], r["there"]) for r in con.execute(
@@ -422,7 +422,7 @@ def org_doubts(con) -> int:
         " JOIN events e ON e.key=oe.event_key WHERE o.kind='venue' AND e.province IS NOT NULL GROUP BY o.id"
         " HAVING COUNT(DISTINCT e.key)>=3 AND MIN(e.province)=MAX(e.province) AND MIN(e.province)<>o.province")}
     for o in con.execute("SELECT * FROM orgs WHERE fit>=2 AND COALESCE(country, 'ES')='ES'"
-                         " AND kind IN ('venue', 'collective', 'festival', 'promoter', 'media')"
+                         " AND kind IN ('venue', 'collective', 'festival', 'promoter')"
                          " AND (COALESCE(doubt, '')<>'' OR province IS NULL AND kind IN ('venue', 'collective', 'festival')"
                          f" OR id IN ({','.join(map(str, away)) or 0}))"
                          " AND NOT EXISTS (SELECT 1 FROM review_log l WHERE l.key='org:' || orgs.id AND l.op='flag')").fetchall():
