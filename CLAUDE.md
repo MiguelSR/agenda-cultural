@@ -605,7 +605,8 @@ link (its page here, the Instagram post it came from, or its key) opens a draft 
 text, accounts and labels are saved and the images made again with one button; "Programar" schedules them as they are,
 the owner's yes. What is scheduled is edited there too (owner, same day): "Editar" on a pending one opens its draft;
 saving makes the images again and replaces what is scheduled, at the same hours; a time emptied takes that one off. A new draft comes with the owner's usual hours filled in (owner, 2026-12-21: "evitamos error humano"): the post 3 days
-before at 12:00, the story on the day at 12:00 (`insta_ui.default_times`; an hour already gone stays empty); nothing is scheduled until "Programar". Its
+before at 12:00, the story on the day at 12:00 (`insta_ui.default_times`; an hour already gone stays empty); nothing is scheduled until "Programar". The page starts itself again when
+the code changes (2026-12-22: the owner's had been started 3 minutes before that change and never showed it). Its
 "Estadísticas" (`/stats`; owner, same day) count what the owner recommended by style, province, town and venue
 (`metrics.instagram`, the show's own record; each show once, published or scheduled; names that differ only in accents are one, `metrics._same_name`: Valencia/València). **A show with little data** (owner, same day: Antinadal at Sala
 Urania, only from conciertos.club, no poster): "Completar con un enlace" takes an Instagram post (from the posts we keep, else

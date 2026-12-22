@@ -10,9 +10,12 @@ from __future__ import annotations
 import datetime as dt
 import html
 import json
+import os
 from collections import defaultdict
 from datetime import datetime
+from pathlib import Path
 import re
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -20,7 +23,7 @@ from urllib.parse import parse_qs, quote, unquote
 
 from . import insta
 
-PORT = 8766
+PORT = int(os.environ.get("AGENDA_INSTA_PORT", 8766))
 DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MONTHS = insta.MONTHS_LONG
 
@@ -457,6 +460,39 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
 
+def _code() -> float:
+    """When the code last changed."""
+    return max(p.stat().st_mtime for p in Path(__file__).parent.glob("*.py"))
+
+
+def _stale(started: float, now: float | None = None) -> bool:
+    """New code is there, whole (untouched for 5 s, and it compiles), and nothing of ours is half done."""
+    changed = _code()
+    if changed <= started or (now or time.time()) - changed < 5 or threading.active_count() > 1:
+        return False
+    try:
+        for p in Path(__file__).parent.glob("*.py"):
+            compile(p.read_text(), str(p), "exec")
+    except SyntaxError:
+        return False
+    return True
+
+
+class _Server(HTTPServer):
+    """Starts itself again when the code changes (owner, 2026-12-22: the usual hours, added 3 minutes after this page
+    had been started, were missing from it for a day)."""
+    started = 0.0
+
+    def service_actions(self):  # between requests, twice a second
+        if _stale(self.started):
+            print("Hay una versión nueva: me reinicio.", flush=True)
+            self.server_close()
+            os.execv(sys.executable, [sys.executable, "-m", "agenda", *sys.argv[1:]])
+
+
 def serve(port: int = PORT) -> None:
-    print(f"Instagram programado: http://localhost:{port}/  (Ctrl+C para parar)")
-    HTTPServer(("127.0.0.1", port), _Handler).serve_forever()  # one request at a time: one SQLite connection
+    started = _code()
+    print(f"Instagram programado: http://localhost:{port}/  (Ctrl+C para parar)", flush=True)
+    server = _Server(("127.0.0.1", port), _Handler)  # one request at a time: one SQLite connection
+    server.started = started
+    server.serve_forever()

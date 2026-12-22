@@ -334,3 +334,17 @@ def test_a_new_draft_comes_with_the_usual_hours():
     assert insta_ui.default_times("2099-12-28|sala|x", now) == {"post": "2099-12-25 12:00", "story": "2099-12-28 12:00"}
     assert insta_ui.default_times("2099-12-22|sala|x", now) == {"story": "2099-12-22 12:00"}  # the post's hour is gone
     assert insta_ui.default_times("raro", now) == {}
+
+
+def test_the_page_starts_again_with_new_code_only_when_it_is_safe(monkeypatch):
+    # owner, 2026-12-22: started 3 minutes before the usual hours were added, it never showed them
+    import threading
+    import time as t
+    from agenda import insta_ui
+    monkeypatch.setattr(threading, "active_count", lambda: 1)
+    changed = insta_ui._code()
+    assert not insta_ui._stale(changed, t.time() + 60)            # nothing new
+    assert insta_ui._stale(changed - 1, changed + 60)             # new code, settled
+    assert not insta_ui._stale(changed - 1, changed + 1)          # still being written
+    monkeypatch.setattr(threading, "active_count", lambda: 2)
+    assert not insta_ui._stale(changed - 1, changed + 60)         # the site's record is being corrected
