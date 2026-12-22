@@ -599,10 +599,8 @@ class Hubs:
             out.append((subgenres.label(k), self.sub_url(k)))
         return out
 
-    def sitemap(self) -> list[str]:
-        from .pages import SITE_URL
-        lm = f"<lastmod>{self.today}</lastmod><changefreq>daily</changefreq>"
-        return [f"<url><loc>{SITE_URL}{p}</loc>{lm}</url>" for p, ok in sorted(self.indexed.items()) if ok]
+    def sitemap_paths(self) -> list[str]:
+        return [p for p, ok in sorted(self.indexed.items()) if ok]
 
     def llms(self) -> str:
         from .pages import SITE_URL

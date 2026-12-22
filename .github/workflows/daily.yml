@@ -44,7 +44,10 @@ jobs:
             for t in /tmp/posters/*.tar; do tar xf "$t" -C data/posters; done
           fi
           ls data/posters | wc -l
+      # when each page last changed: the live site's own memory (agenda/changes.py; owner, 2026-12-22)
+      - run: curl -sS --compressed --fail --retry 4 --retry-all-errors -o data/pages-seen.json https://agendaunderground.es/pages-seen.json || rm -f data/pages-seen.json
       - run: python -m agenda cloud ${{ github.event_name == 'push' && '--no-cc' || '' }}
+        env: { AGENDA_PING: "${{ github.event_name != 'push' && '1' || '' }}" }
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
   # Tests (tests/, a fixture database, headless Chromium; owner, 2026-12-06): a code push that breaks one

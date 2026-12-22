@@ -662,13 +662,14 @@ def write(con, log=print) -> int:
         (d / "index.html").write_text(_province_page(prov, shows, orgs, counts, H))
     (SITE / "provincias").mkdir(exist_ok=True)
     (SITE / "provincias" / "index.html").write_text(_provinces_index(counts))
-    # sitemap: the home page, province pages and upcoming shows (past ones are noindex)
-    lm = f"<lastmod>{today}</lastmod><changefreq>daily</changefreq>"
+    # sitemap: the home page, province pages and upcoming shows (past ones are noindex), each with the day it
+    # really changed (changes.py; owner, 2026-12-22)
     con.commit()
-    urls = [f"<url><loc>{SITE_URL}</loc>{lm}</url>", f"<url><loc>{SITE_URL}provincias/</loc>{lm}</url>"] + H.sitemap() + [
-        f"<url><loc>{SITE_URL}e/{e(page_id(r['key']))}</loc>"
-        f"<lastmod>{dt.datetime.fromtimestamp(r['updated_at'] or 0).date().isoformat()}</lastmod></url>"
-        for r in rows if r["date"] >= today]
+    from . import changes
+    paths = {"provincias/": None} | {p: None for p in H.sitemap_paths()} | {
+        f"e/{page_id(r['key'])}": r["updated_at"] for r in rows if r["date"] >= today}
+    urls = [f"<url><loc>{SITE_URL}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq></url>"] + [
+        f"<url><loc>{SITE_URL}{e(p)}</loc><lastmod>{when}</lastmod></url>" for p, when in changes.stamp(paths).items()]
     (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + "\n".join(urls) + "\n</urlset>\n")

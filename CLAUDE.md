@@ -1153,6 +1153,13 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   account: after each scheduled/dispatched deploy (not pushes, to avoid resending the same URLs) the
   deploy job reads the live sitemap and posts the home page, province pages and shows changed in the
   last day. The key is public by design (`site/<key>.txt`, committed). The step never fails the deploy.
+  **Only what really changed** (`changes.py`; owner, 2026-12-22, Bing: "/provincias/ discovered but not crawled", only the home
+  indexed): each deploy sent ~6,700 addresses, several times a day; ~3,400 band, venue, style and province pages always said
+  "changed today", shows moved with `updated_at` whenever a source was read again. Now each indexed page has a fingerprint of what
+  a reader sees (not the design, the dates of update or the day's other shows) and its `lastmod` and `dateModified` move only with
+  it. The memory is `pages-seen.json` on the live site (GitHub's build never uploads the database): daily.yml brings it to data/
+  before building; IndexNow sends the pages changed since the last build that told it, once this run's file is live (Pages can serve the old
+  one for 10 minutes). Nothing on our side was found to block Bing (200, no noindex, robots, sitemap, links from the home): a new domain.
 - **Full schema.org MusicEvent** (`pages.event_ld`; owner, 2026-12-06, Search Console's first report
   flagged missing offers, organizer, endDate, image, performer): times carry Madrid's UTC offset;
   `endDate` is an estimate (same day without a time, else start + 3 h); `organizer` is the directory's
@@ -1180,7 +1187,7 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   JSON-LD next to the show's `MusicEvent`; the home's `WebSite`) and a visible date ("Datos de este
   concierto actualizados el …" on show pages from the event's `updated_at`; owner, 2026-12-07, read the
   shorter "Datos actualizados" as the site's date, today on province pages and the home's static
-  block); the sitemap has `lastmod` for every URL.
+  block); the sitemap has `lastmod` for every URL (since 2026-12-22 the page's real last change, see IndexNow).
 - **Subgenres** (`subgenres.py`; owner, 2026-12-06): people search "grindcore Madrid", "techno Bilbao";
   our styles are broad on purpose. Each show gets subgenre tags from a dictionary (regexes over title
   and description, with band and venue names removed, and never over conciertos.club's "description",

@@ -3,17 +3,19 @@
 ChatGPT, Copilot and other assistants search with Bing's index, so new show pages should reach it
 quickly (owner, 2026-12-06, for GEO). IndexNow is a free ping: POST the changed URLs with a key; the
 engine checks the key at https://agendaunderground.es/<key>.txt (site/<key>.txt, committed; the key
-is public by design). Run after a deploy (daily.yml), reading the live sitemap: the home page, the
-province pages and the shows whose page changed in the last day.
+is public by design). Run after a deploy (daily.yml), reading the live pages-seen.json (changes.py): the
+home page and the pages whose content changed since the last time (owner, 2026-12-22; until then ~6,700
+addresses each time, half of them unchanged).
 
-    python -m agenda.indexnow [--days 1] [--dry-run]
+    python -m agenda.indexnow [--dry-run]
 """
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
-import re
+import os
+import time
+import urllib.parse
 import urllib.request
 
 KEY = "dceb88d619d0509364e701779a14f811"
@@ -23,26 +25,29 @@ ENDPOINT = "https://api.indexnow.org/indexnow"
 UA = "agenda-underground (+https://agendaunderground.es/)"
 
 
-def changed_urls(sitemap: str, days: int) -> list[str]:
-    since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
-    urls = []
-    for block in re.findall(r"<url>(.*?)</url>", sitemap, re.S):
-        loc = re.search(r"<loc>(.*?)</loc>", block)
-        mod = re.search(r"<lastmod>(.*?)</lastmod>", block)
-        if loc and (not mod or mod[1] >= since):  # no lastmod: home and province pages, daily
-            urls.append(loc[1].replace("&amp;", "&"))
-    return urls
+def changed_urls(state: dict) -> list[str]:
+    return [SITE_URL] + [SITE_URL + urllib.parse.quote(p) for p, (_, when) in state["pages"].items()
+                         if when > state["since"]]
+
+
+def live_state(get, run: str, tries: int = 24) -> dict:
+    """The deployed memory; GitHub Pages can serve the one before for up to 10 minutes: wait for this run's."""
+    for i in range(tries):
+        state = json.loads(get(f"{SITE_URL}pages-seen.json").read())
+        if not run or state["run"] == run:
+            return state
+        time.sleep(30)
+    raise SystemExit("IndexNow: the live site isn't this run's yet")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--days", type=int, default=1)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=30)
     if get(f"{SITE_URL}{KEY}.txt").read().decode().strip() != KEY:
         raise SystemExit("IndexNow: the key file isn't live yet")
-    urls = changed_urls(get(f"{SITE_URL}sitemap.xml").read().decode(), a.days)[:10000]
+    urls = changed_urls(live_state(get, os.environ.get("GITHUB_RUN_ID", "")))[:10000]
     print(f"IndexNow: {len(urls)} direcciones")
     if a.dry_run or not urls:
         return
