@@ -282,3 +282,11 @@ def test_a_venue_without_a_town_takes_the_one_its_shows_name(con):
     assert o["city"] == "Lezo" and orgs._evidence(con, o["id"])[0]["city"] == "Lezo"
     assert not con.execute("SELECT 1 FROM orgs WHERE name='Dalías'").fetchone()
     assert "Un Zine" not in {f["name"] for f in review.open_flags(con)}
+
+
+def test_a_name_ending_inside_a_word_of_another_is_not_it(con):
+    # 2026-12-22, review's doubts: AliveAsturias, a fan's account, was joined to Tribeca Live, a venue in Oviedo
+    tribeca = add_org(con, "Tribeca Live", "Asturias")
+    assert orgs.by_name(con, orgs.norm("AliveAsturias"), "Asturias", name="AliveAsturias") is None
+    wagon = add_org(con, "Sala Lab Wagon", "Madrid")
+    assert orgs.by_name(con, orgs.norm("Wagon"), "Madrid", name="Wagon") == wagon != tribeca

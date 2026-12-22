@@ -142,6 +142,15 @@ def institution(key: str, name: str | None = None) -> bool:
     return bool(INSTITUTION.match(key) or (name and INSTITUTION_NAME.search(norm_words(name))))
 
 
+def _ends(long: str, short: str, name: str | None) -> bool:
+    """`long` ends in `short`, at a word of its name when that has several ('Sala Lab Wagon' ↔ 'Wagon', not
+    'Tribeca Live' ↔ 'Alive Asturias', 2026-12-22: a fan's account was Tribeca's org)."""
+    if not long.endswith(short):
+        return False
+    words = [w for w in map(norm, re.split(r"\s+", name or "")) if w]
+    return len(words) < 2 or "".join(words) != long or any("".join(words[i:]) == short for i in range(len(words)))
+
+
 def by_name(con, key: str, province: str | None, exclude: int | None = None, name: str | None = None) -> int | None:
     """Same normalised name (or one starting the other, in the same province), same province if both known.
     Also matches an Instagram handle that is the name ('slowlywepromote' ↔ 'Slowly We Promote')."""
@@ -170,7 +179,7 @@ def by_name(con, key: str, province: str | None, exclude: int | None = None, nam
             if not exact and fuzzy_ok and not institution(r["key"], r["name"]) and province and r["province"] \
                     and len(key2) >= 4 and any(
                     c and len(c) >= 4 and (c.startswith(key2) or key2.startswith(c)
-                                           or (min(len(c), len(key2)) >= 5 and (c.endswith(key2) or key2.endswith(c)))
+                                           or (min(len(c), len(key2)) >= 5 and (_ends(c, key2, r["name"]) or _ends(key2, c, name)))
                                            or (len(key2) >= 8 and SequenceMatcher(None, c, key2).ratio() >= 0.93))
                     for c in cands):  # also 'Sala Lab Wagon' ↔ 'Wagon', 'Guineuta' ↔ 'Guineueta' 
                 return r["id"]
