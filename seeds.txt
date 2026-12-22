@@ -60,3 +60,5 @@ cafenumero31             # Café Número 31, Úbeda (Plaza Primero de Mayo; owne
 deefestival              # DEE Fest, Dílar (Granada): 6th edition 19 Jun 2027, 091, Depresión Sonora, Rufus T. Firefly, Juventude
 escuela_granada_sew_handpan  # Escuela de Handpan, Granada: workshops and handpan concerts (La Taberna del Beso)
 canteras_festival        # Canteras, La Zubia (Granada): music, nature and family festival, 8 May 2027 (owner, 2026-12-21, a photo of its street poster)
+# Owner, 2026-12-22 (This House + Superpuestas + Bortize? at Wurlitzer, 16 Jan, only came through Venta Oficial)
+lopezvicenteraul         # Raúl López Vicente, Madrid: noise, post-punk, experimental shows (Wurlitzer, CS El Nido; El Ángulo Muerto); a personal account
