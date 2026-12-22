@@ -11,10 +11,10 @@ from __future__ import annotations
 import json
 import re
 
-from . import llm
+from . import ig, llm
 
 GUESSES = ["promoter", "venue", "collective", "festival", "media", "label", "band_es", "artist_es",
-           "band_foreign", "designer_photographer", "brand", "person", "other"]
+           "band_foreign", "designer_photographer", "brand", "person", "other", "word"]
 
 SCHEMA = {
     "type": "object",
@@ -30,6 +30,8 @@ SCHEMA = {
 PROMPT = """We map the underground music/culture scene in Spain (concert promoters, venues, CSA /
 self-managed spaces, festivals). Below are Instagram handles that other accounts mentioned, with the
 text around each mention and who mentioned them. Guess what each handle is, without browsing.
+Some texts lost their @, so a few of these aren't accounts but ordinary words (Basque, Galician, slang,
+a typo, a genre): when the sentence uses it as a word, guess "word", priority 0. A name is not a word.
 
 priority: 3 = probably a Spanish promoter, venue, collective/CSA or festival (these are what we want);
 2 = probably Spanish media/agenda/label/booking; 1 = probably a Spanish band or artist;
@@ -43,38 +45,48 @@ Handles (JSON):
 """
 
 
-def _context(con, handle: str) -> list[dict]:
-    out = []
-    pat = re.compile(rf"(?<![\w.])@{re.escape(handle)}(?![\w])", re.I)
-    for r in con.execute("SELECT p.username, p.caption, a.kind, a.province FROM posts p JOIN accounts a USING(username)"
-                         " WHERE p.mentions LIKE ? LIMIT 3", (f'%"{handle}"%',)):
-        m = pat.search(r["caption"] or "")
-        if m:
-            snippet = (r["caption"][max(0, m.start() - 120): m.end() + 80]).replace("\n", " ")
-            out.append({"by": r["username"], "by_kind": r["kind"], "by_province": r["province"], "text": snippet})
-    bio = con.execute("SELECT username, bio FROM accounts WHERE bio LIKE ? LIMIT 2", (f"%@{handle}%",)).fetchall()
-    out += [{"by": b["username"], "text": "bio: " + (b["bio"] or "")[:200]} for b in bio]
+def _contexts(con, wanted: set[str]) -> dict[str, list[dict]]:
+    """Up to three posts and two bios that name each handle, with the text around it."""
+    out: dict[str, list[dict]] = {u: [] for u in wanted}
+    for r in con.execute("SELECT p.username, p.caption, p.mentions, a.kind, a.province FROM posts p"
+                         " JOIN accounts a USING(username) WHERE p.mentions<>'[]'"):
+        for u in wanted.intersection(json.loads(r["mentions"] or "[]")):
+            if len(out[u]) < 3 and (m := re.search(rf"(?<![\w.])@?{re.escape(u)}(?!\w)", r["caption"] or "", re.I)):
+                snippet = (r["caption"][max(0, m.start() - 120): m.end() + 80]).replace("\n", " ")
+                out[u].append({"by": r["username"], "by_kind": r["kind"], "by_province": r["province"], "text": snippet})
+    bios: dict[str, int] = {}
+    for b in con.execute("SELECT username, bio FROM accounts WHERE bio LIKE '%@%'"):
+        for u in wanted.intersection(ig.mentions(b["bio"])):
+            if bios.get(u, 0) < 2:
+                bios[u] = bios.get(u, 0) + 1
+                out[u].append({"by": b["username"], "text": "bio: " + (b["bio"] or "")[:200]})
     return out
 
 
 def run(con, batch: int = 40, log=print) -> int:
-    done = 0
-    while True:
-        rows = con.execute("SELECT username, mentions FROM accounts WHERE status='pending' AND source='mention'"
-                           " AND guess IS NULL ORDER BY mentions DESC LIMIT ?", (batch,)).fetchall()
-        if not rows:
-            break
-        data = [{"username": r["username"], "times_mentioned": r["mentions"], "mentions": _context(con, r["username"])}
-                for r in rows]
-        res = llm.ask(PROMPT.format(data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
+    rows = con.execute("SELECT username, mentions FROM accounts WHERE status='pending' AND source='mention'"
+                       " AND guess IS NULL ORDER BY mentions DESC").fetchall()
+    if not rows:
+        return 0
+    said = _contexts(con, {r["username"] for r in rows})
+    data = [{"username": r["username"], "times_mentioned": r["mentions"], "mentions": said[r["username"]]} for r in rows]
+    done = words = 0
+    for part, res in llm.each(lambda part: llm.ask(PROMPT.format(data=json.dumps(part, ensure_ascii=False, indent=1)), SCHEMA),
+                              [data[i:i + batch] for i in range(0, len(data), batch)]):
+        if isinstance(res, Exception):  # asked again on the next run
+            log(f"  ! triaje: {type(res).__name__}: {str(res)[:120]}")
+            continue
         got = {i["username"].lower().lstrip("@"): i for i in res["items"]}
-        for r in rows:
-            i = got.get(r["username"], {"guess": "other", "priority": 1})
-            con.execute("UPDATE accounts SET guess=?, priority=? WHERE username=?",
-                        (i["guess"], i["priority"], r["username"]))
+        for d in part:
+            i = got.get(d["username"], {"guess": "other", "priority": 1})
+            word = i["guess"] == "word"
+            con.execute("UPDATE accounts SET guess=?, priority=?, status=CASE WHEN ? THEN 'word' ELSE status END"
+                        " WHERE username=? AND status='pending'",
+                        (i["guess"], 0 if word else i["priority"], word, d["username"]))
+            words += word
         con.commit()
-        done += len(rows)
+        done += len(part)
     if done:
         dist = dict(con.execute("SELECT priority, COUNT(*) FROM accounts WHERE status='pending' GROUP BY priority").fetchall())
-        log(f"  triaje: {done} cuentas; pendientes por prioridad {dist}")
+        log(f"  triaje: {done} cuentas ({words} eran palabras); pendientes por prioridad {dist}")
     return done

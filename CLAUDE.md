@@ -862,10 +862,20 @@ day, soonest first; it shares the hourly limit); another source's spelling of th
 Not taken when it has nothing of the handle (@carcoma_lfo is 'Pablo Barros', its owner). Personal accounts can't be asked: they
 stay as they were. Each build applies it (`names.apply`), also a venue given as its handle ('core.disco' → 'Sala Core').
 **Meta's API gives captions without the "@"** ('nuestros amados los_putos_oddballs'), so posts read by it keep no mentions (8 of
-18,647 posts): `names.BARE` finds handles by their dots and underscores; discovery doesn't yet.
+18,647 posts): see **Accounts without their @** below.
 **That show was over**: posted on 27 November as "mañana sábado 28.12.26" (a slip for 28.11; 28 December is a Monday). The rules
 now say a weekday or "mañana" wins over the written date, and `review.weekday_clash` makes it a doubt for the second reading
 (618 upcoming shows agreed that day, 20 didn't, most of them another date of the same post).
+
+**Accounts without their @** (`handles.py`; owner, 2026-12-22: "podemos tener un diccionario del español almacenado y marcar como
+sospechosas palabras que no sean del diccionario?", e.g. 'salvardonana'). Since 2026-12-12 discovery lived only on bios and the
+anonymous lane's posts. An account is a token with a dot, an underscore or digits; or one we know that is no word; any other
+that no dictionary has is a suspect: it enters as a mention and `triage` (Claude, with its sentence, as for every pending
+account) may call it a "word" (`status` 'word': never fetched nor asked again). Dictionary: `agenda/words/words.txt.gz`, 944,000 words of
+Spanish, Catalan, English, Portuguese, French, Italian (wordfreq's lists, CC BY-SA, not MIT) and of our own posts, built by
+`tools/build-words.py`. Basque and Galician aren't in it: there a suspect must also be spelt out nearby ('Salvar Doñana'). Measured on
+4,491 posts whose real mentions we had: 92% right, ~95% found (58% of mentions have no dot or underscore, so those alone gave 38%).
+`agenda handles` applied it once to the last 60 days' posts.
 
 **First-time websites, the scene's first** (owner, 2026-12-22, asking whether we read Sala Palo Palo's): the queue went by province
 name, so the ones waiting were always Sevilla, Valencia, Zaragoza (117 of them); now by fit, then the longest in the queue.

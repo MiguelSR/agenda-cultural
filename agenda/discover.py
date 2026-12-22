@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import time
 
-from . import budget, classify, ig, metrics, triage
+from . import budget, classify, handles, ig, metrics, triage
 
 EDGES = """CREATE TABLE IF NOT EXISTS edges (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst))"""
 
@@ -21,9 +21,12 @@ def store_profile(con, prof: ig.Profile) -> None:
                 " pro=COALESCE(?, pro), last_fetched=?, last_post=COALESCE(?, last_post) WHERE username=?",
                 (prof.full_name, prof.bio, prof.followers, prof.external_url, getattr(prof, "fb_page", ""),
                  None if getattr(prof, "pro", None) is None else int(prof.pro), time.time(), last, prof.username))
+    known = handles.usernames(con) if getattr(prof, "via", None) == "api" else None
     for p in prof.posts:
         if not p["shortcode"]:
             continue
+        if known is not None and not p["mentions"]:  # Meta's API takes the @ away
+            p["mentions"] = [u for u in handles.find(p["caption"], known) if u != prof.username]
         con.execute("INSERT INTO posts(shortcode, username, taken_at, caption, alt, image_url, mentions, via)"
                     " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(shortcode) DO UPDATE SET caption=excluded.caption,"
                     " image_url=excluded.image_url",
