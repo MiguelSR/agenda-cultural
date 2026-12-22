@@ -117,6 +117,19 @@ def _styles() -> set[str]:
     return {db._key(s) for s in CC_STYLE}
 
 
+WEEKDAY = {w: i for i, ws in enumerate((("lunes", "dilluns"), ("martes", "dimarts"), ("miercoles", "dimecres"),
+           ("jueves", "dijous"), ("viernes", "divendres"), ("sabado", "dissabte"), ("domingo", "diumenge"))) for w in ws}
+_DAY = re.compile(r"\b(" + "|".join(WEEKDAY) + r")\s*,?\s*(?:dia\s+)?(\d{1,2})\b(?!\s*[:h])")
+
+
+def weekday_clash(text: str, date: str) -> str | None:
+    """The weekday a text gives that day of the month, when the show's date falls on another one ('Mañana sábado
+    28.12.26', posted on 27 November: the 28th of December is a Monday; it was the 28th of November)."""
+    d = dt.date.fromisoformat(date)
+    said = [w for w, n in _DAY.findall(db._plain(text)) if int(n) == d.day]
+    return said[0] if said and all(WEEKDAY[w] != d.weekday() for w in said) else None
+
+
 def hints(con, r, day: list) -> list[str]:
     """Suspicions code can find."""
     out = []
@@ -143,6 +156,9 @@ def hints(con, r, day: list) -> list[str]:
             out.append(f"time {r['time']} isn't in the texts, which say {', '.join(sorted(hours)[:4])}")
         if re.match(r"gratis|entrada libre", r["price"] or "", re.I) and re.search(r"\d\s*(?:€|eur)|free pass|lista\b", body, re.I):
             out.append("free, but the texts mention a price, a pass or a list")
+    if w := weekday_clash(body, r["date"]):
+        out.append(f"the texts say {w} {int(r['date'][8:])}, but {r['date']} is another weekday: maybe a wrong month (see "
+                   "when it was posted) and the show is gone")
     if not r["venue"]:
         out.append("no venue")
     for s in json.loads(r["sources"] or "[]"):

@@ -495,7 +495,8 @@ A corrected province can meet an older entry of the same name: each sync joins t
 **A venue's town from its shows** (2026-12-22: ten doubts a day were "ciudad no indicada" for venues whose shows named it: La Perrera,
 Lezo): the evidence given to Claude lacked the shows' town; now it has it, and `place_by_shows` gives a venue without a town the one
 most of its own shows name. A town given as the venue ('Dalías') makes no venue. The media's doubts (16 that day: where a podcast is
-based) aren't listed: they mislead nobody.
+based) aren't listed: they mislead nobody. Same day: a name's ending matches another's only at a word (`orgs._ends`:
+AliveAsturias had joined 'Tribeca Live' by 'alive').
 
 **A venue off the scene that hosts the scene** (owner, 2026-12-18: Kraanium at The Time, El Ejido, missing). The Time's Instagram
 was classified fit 0 on 2026-12-07 (tributes, pop, cocktails), so it was never read again nor its posts extracted, though it hosts
@@ -854,6 +855,18 @@ test; now it has), and `imágenes de webs` took 101 min for no image: ventaofici
 pages were waited for one by one. `page_images` leaves a site after two silences, looks at a page again only after 14 days, and
 never at Venta Oficial's: 51 of its pictures had come in this way, against the owner's rule (facts only); `fix_images` drops them.
 
+**A band's name, not its handle** (`names.py`; owner, 2026-12-22: '@los_putos_oddballs' shown as "Los Putos Oddballs"; it's The
+Oddballs: "de nuevo has usado un handle"). Turning a handle into words gives names nobody uses. For bands of upcoming shows known
+only by their handle, or only from Instagram, Meta's API is asked once for the account's own name (daily step `estilos`, 60 a
+day, soonest first; it shares the hourly limit); another source's spelling of that band wins ('Los Oddballs' → 'The Oddballs').
+Not taken when it has nothing of the handle (@carcoma_lfo is 'Pablo Barros', its owner). Personal accounts can't be asked: they
+stay as they were. Each build applies it (`names.apply`), also a venue given as its handle ('core.disco' → 'Sala Core').
+**Meta's API gives captions without the "@"** ('nuestros amados los_putos_oddballs'), so posts read by it keep no mentions (8 of
+18,647 posts): `names.BARE` finds handles by their dots and underscores; discovery doesn't yet.
+**That show was over**: posted on 27 November as "mañana sábado 28.12.26" (a slip for 28.11; 28 December is a Monday). The rules
+now say a weekday or "mañana" wins over the written date, and `review.weekday_clash` makes it a doubt for the second reading
+(618 upcoming shows agreed that day, 20 didn't, most of them another date of the same post).
+
 **First-time websites, the scene's first** (owner, 2026-12-22, asking whether we read Sala Palo Palo's): the queue went by province
 name, so the ones waiting were always Sevilla, Valencia, Zaragoza (117 of them); now by fit, then the longest in the queue.
 
@@ -889,7 +902,9 @@ place, while it runs**: zsh reads a script as it goes.
 waking up, polled at :07 too and Telegram answered 409 to one of them: the failed "poll" runs; a 409 now waits for the next hour); messages, notes for Claude
   (queue-*) and Claude's answers (answered-*) travel as files of the `telegram` release; the Mac's launchd poll
   does nothing now. **Changing data by hand** (a session, the `telegram-claude` task): `./pull.sh`, change,
-  `./publish.sh`, which refuses while daily-run is in progress or when the published copy changed since the pull.
+  `./publish.sh`, which refuses while daily-run is in progress or when the published copy changed since the pull. `./pull.sh` refuses too
+  (2026-12-22: the Telegram task pulled over a session's corrections) while another process has the database open or when it
+  changed in the last hour and wasn't published; `--force` to pull anyway.
   The state release now carries metrics.db, llm_usage.jsonl and a broken API token's mark (`igapi.BROKEN`, keyed by
   the token's fingerprint, so a new secret works at once) besides the database.
 - **GitHub's schedule isn't a clock** (2026-12-19: no daily run at 05:30 and no 9:00 send; daily.yml's 04:17 cron had come at

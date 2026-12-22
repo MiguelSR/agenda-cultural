@@ -58,6 +58,7 @@ def _day(ts: float | None) -> str | None:
 
 
 def build(con, log=print) -> None:
+    from . import names
     from .db import apply_veto, clean_stored, dedupe_events, fix_images, merge_styles, shown_row
     fill_places(con)
     merge_styles(con)
@@ -66,6 +67,7 @@ def build(con, log=print) -> None:
         log(f"  {n} eventos vetados (veto.txt)")
     clean_stored(con)
     review.reapply(con)
+    names.apply(con)  # the bands' names, not their handles, before looking for the same show twice
     n = dedupe_events(con)
     if n:
         log(f"  {n} eventos duplicados juntados")

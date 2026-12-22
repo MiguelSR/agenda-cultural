@@ -173,3 +173,11 @@ def test_a_venue_judged_off_scene_that_hosts_scene_shows_is_still_read(con, monk
     monkeypatch.setattr(llm, "ask", lambda prompt, schema, **k: seen.append(prompt) or {"items": [], "events": [], "needs_poster": []})
     events.extract_ig(con)
     assert "thetime1" in seen[0] and "copas1" not in "".join(seen)
+
+
+def test_a_weekday_that_does_not_match_the_date_is_a_doubt():
+    # owner's link, 2026-12-22: a farewell of 28 November was on the agenda on 28 December
+    assert review.weekday_clash("Mañana sábado 28.12.26 se despiden", "2026-12-28") == "sabado"
+    assert review.weekday_clash("Lunes 28 de diciembre", "2026-12-28") is None
+    assert review.weekday_clash("Sábado 26 y lunes 28", "2026-12-28") is None
+    assert review.weekday_clash("El 28 en la sala", "2026-12-28") is None

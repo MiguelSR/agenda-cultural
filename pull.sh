@@ -5,6 +5,21 @@
 cd "$(dirname "$0")" || exit 1
 set -e
 R=MiguelSR/agenda-cultural
+# Someone is writing to it (another Claude session, an `agenda` command): replacing the file would lose what they do
+# (2026-12-22: the Telegram task pulled over a session's corrections). `insta ui` only reads its own copy.
+if [[ "${1:-}" != "--force" ]]; then
+  for p in $(lsof -t data/agenda.db 2>/dev/null); do
+    if ! ps -o command= -p "$p" | grep -q "insta ui"; then
+      echo "pull: otro proceso está usando data/agenda.db ($p); espera a que acabe (--force para bajarla igualmente)"
+      exit 1
+    fi
+  done
+  # corrections made here and not published yet
+  if [[ -f data/agenda.db && -f data/pulled.txt && -n "$(find data/agenda.db data/agenda.db-wal -newer data/pulled.txt -mmin -60 -size +0 2>/dev/null)" ]]; then
+    echo "pull: data/agenda.db ha cambiado en la última hora y no consta que se haya publicado; publícala antes, o --force"
+    exit 1
+  fi
+fi
 TMP=$(mktemp -d)
 gh release download data -R $R -p state.tar.gz -D "$TMP"
 [[ -f data/agenda.db ]] && sqlite3 data/agenda.db ".backup 'data/agenda.db.bak-pull'"

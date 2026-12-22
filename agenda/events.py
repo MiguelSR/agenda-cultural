@@ -52,6 +52,8 @@ RULES = """Rules:
 - Resolve relative dates ("SÁBADO 28", "este viernes", "mañana") against the post date: the event is
   on or after the post date (within ~4 months). Never invent a date: if unknown, skip the event
   (or list the post in needs_poster when the image probably has it).
+  When a weekday or "mañana" contradicts the written date, the date is a slip: "Mañana sábado 28.12.26" posted
+  on 27 November is 28 November.
 - venue/city/province: use the account context when the post doesn't say (a venue's own posts are at
   that venue). province must be one of the allowed Spanish provinces.
 - fit: 3 core underground (metal, hardcore, punk, DIY, CSA), 2 independent/niche (incl. flamenco,

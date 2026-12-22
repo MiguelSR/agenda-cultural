@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from . import budget, cc, classify, db, discover, dupes, events, guide, home, ig, igapi, listings, metrics, orgs, posters, review, site, styles, telegram, tickets, union25, venues, ventaoficial
+from . import budget, cc, classify, db, discover, dupes, events, guide, home, ig, igapi, listings, metrics, names, orgs, posters, review, site, styles, telegram, tickets, union25, venues, ventaoficial
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -233,6 +233,8 @@ def main(argv=None) -> None:
     sub.add_parser("tickets")
     sub.add_parser("dupes")
     sub.add_parser("styles")
+    nm = sub.add_parser("names", help="los nombres de los grupos que solo conocemos por su cuenta de Instagram")
+    nm.add_argument("--max", type=int, default=names.PER_DAY)
     rv = sub.add_parser("review", help="relee la agenda por día y provincia y corrige incoherencias")
     rv.add_argument("--days", type=int, default=review.DAYS)
     rv.add_argument("--max", type=int, default=review.MAX_CALLS)
@@ -435,7 +437,7 @@ def main(argv=None) -> None:
                  ("extracción", lambda c: events.extract_ig(c, until=read)),
                  # one after another again
                  ("red", lambda c: (orgs.sync(c), orgs.classify(c), orgs.find_sites(c))),
-                 ("estilos", lambda c: styles.fill(c)),  # the shows that came without one (owner, 2026-12-16)
+                 ("estilos", lambda c: (names.fill(c), styles.fill(c))),  # the shows that came without one (owner, 2026-12-16)
                  ("duplicados", lambda c: dupes.judge(c)),  # before publishing (owner, 2026-12-15)
                  ("revisión", lambda c: review.run(c)),  # whole days, compared (owner, 2026-12-16)
                  # after every source: union25's new shows waited a day for their copy
@@ -449,6 +451,9 @@ def main(argv=None) -> None:
         run_lanes(con, steps, read)
     elif a.cmd == "home":
         home.ingest(con)
+    elif a.cmd == "names":
+        names.fill(con, a.max)
+        print("  conciertos corregidos:", names.apply(con))
     elif a.cmd == "styles":
         styles.fill(con)
     elif a.cmd == "metrics":

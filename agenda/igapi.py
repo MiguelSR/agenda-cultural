@@ -212,6 +212,27 @@ def fetch(username: str):
     return prof
 
 
+def name(username: str) -> str:
+    """The name a professional account gives itself (names.py)."""
+    c = _conf()
+    if not configured():
+        raise Unavailable("sin configurar")
+    _wait_turn()
+    metrics.count("ig_api")
+    try:
+        data = _get(c["ig_user"], c["token"], c.get("version", VERSION),
+                    fields=f"business_discovery.username({username}){{username,name}}")
+    except ApiError as e:
+        if e.code in (110, 100) or e.subcode == 2207013:
+            raise NotPro(str(e)) from None
+        if e.code == 190:
+            _broken(str(e))
+        raise Unavailable(str(e)) from None
+    except (OSError, ValueError) as e:
+        raise Unavailable(f"{type(e).__name__}: {e}") from None
+    return (data.get("business_discovery") or {}).get("name") or ""
+
+
 # --- setup (run by the owner in a terminal) ------------------------------------------------------------------
 
 PERMS = "instagram_basic, instagram_manage_insights, pages_show_list, pages_read_engagement, business_management"
