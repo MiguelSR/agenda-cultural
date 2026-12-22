@@ -165,3 +165,20 @@ def test_two_lanes_storing_the_same_show_at_once_store_it_once(tmp_path):
     [t.join() for t in ts]
     c = db.sqlite3.connect(tmp_path / "agenda.db")
     assert not errors and c.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 15
+
+
+def test_first_time_sites_go_by_the_scene_not_by_province_name(con, monkeypatch):
+    # 2026-12-22: Sevilla, Valencia, Zaragoza waited behind every new site of A Coruña… ('Sala Palo Palo', never read)
+    from agenda import budget
+    venues.ensure_schema(con)
+    for i, (name, prov, fit) in enumerate([("Auditorio", "A Coruña", 1), ("Bar", "Sevilla", 2), ("Sala", "Zaragoza", 3)], 1):
+        con.execute("INSERT INTO orgs(id, key, name, kind, province, fit) VALUES (?,?,?,'venue',?,?)", (i, name.lower(), name, prov, fit))
+        con.execute("INSERT INTO venue_sites (name, province, site, auto, org_id) VALUES (?,?,?,1,?)", (name, prov, f"https://{i}.es/", i))
+    con.commit()
+    left = [2]
+    monkeypatch.setattr(venues, "load", lambda c: None)
+    monkeypatch.setattr(budget, "try_take", lambda k: left.__setitem__(0, left[0] - 1) or left[0] >= 0)
+    read = []
+    monkeypatch.setattr(venues, "_crawl_one", lambda c, v, *a: read.append(v["name"]) or {})
+    venues.crawl(con, log=lambda *a: None)
+    assert sorted(read) == ["Bar", "Sala"]

@@ -517,7 +517,10 @@ def crawl(con, log=print, force: bool = False, only: str | None = None) -> dict:
     today = dt.date.today().isoformat()
     stats = {"venues": 0, "pages": 0, "events": 0, "promoters": 0, "new_accounts": 0}
     due = []
-    for row in con.execute("SELECT * FROM venue_sites ORDER BY auto, province, name").fetchall():
+    # never read yet: the scene's first, then those waiting longest (2026-12-22: the order was the province's name, so
+    # with 25 a day the 117 in the queue were Sevilla's, Valencia's, Zaragoza's: 'Sala Palo Palo', Fun Club, Sala Even)
+    for row in con.execute("SELECT v.* FROM venue_sites v LEFT JOIN orgs o ON o.id=v.org_id ORDER BY v.auto,"
+                           " COALESCE(o.fit, 0) DESC, v.rowid").fetchall():
         v = dict(row)
         if only and v["name"].lower() != only.lower():
             continue

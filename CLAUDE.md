@@ -845,6 +845,9 @@ test; now it has), and `imágenes de webs` took 101 min for no image: ventaofici
 pages were waited for one by one. `page_images` leaves a site after two silences, looks at a page again only after 14 days, and
 never at Venta Oficial's: 51 of its pictures had come in this way, against the owner's rule (facts only); `fix_images` drops them.
 
+**First-time websites, the scene's first** (owner, 2026-12-22, asking whether we read Sala Palo Palo's): the queue went by province
+name, so the ones waiting were always Sevilla, Valencia, Zaragoza (117 of them); now by fit, then the longest in the queue.
+
 **Today's run, live** (`live.py`; owner, 2026-12-17: "métricas en tiempo real de cómo va el proceso de cada día"): the technical
 dashboard's first row: the step it is at, how far, when it should end, each step's minutes against its median of 7 days.
 `run-daily.sh` starts `agenda live --pid` beside the run; it only reads (the log, metrics.db, agenda.db read-only), so it can't
