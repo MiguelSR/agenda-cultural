@@ -46,6 +46,41 @@ ABOUT = SITE + "/#acerca"
 HANDLE = re.compile(r"^[a-z0-9_.]{2,30}$")
 
 
+# --- Private while they wait ------------------------------------------------------------------
+# The repository is public, and so are its releases (owner, 2026-12-23: "los mensajes que yo le mando a telegram los puede
+# ver alguien en el repo no?"): the messages go up encrypted. The key comes from the bot's token, which only this Mac and
+# GitHub's secrets have; `telegram setup` with a new token makes the files still waiting unreadable (they are kept).
+
+def _box():
+    import base64
+    import hashlib
+    from cryptography.fernet import Fernet
+    key = hashlib.scrypt(_conf()["token"].encode(), salt=b"agenda-telegram-release", n=2**14, r=8, p=1, dklen=32)
+    return Fernet(base64.urlsafe_b64encode(key))
+
+
+def _upload_private(f: Path) -> None:
+    """A file of messages to the release, encrypted; the plain one goes from this disk."""
+    from . import gh
+    f.write_bytes(_box().encrypt(f.read_bytes()))
+    gh.upload(RELEASE, f, NOTES_REL)
+    f.unlink()
+
+
+def _download_private(name: str, tmp: Path) -> str | None:
+    """Its text; None if this token can't open it."""
+    from cryptography.fernet import InvalidToken
+    from . import gh
+    raw = gh.download(RELEASE, name, tmp).read_bytes()
+    if raw.lstrip()[:1] == b"{":  # from before 2026-12-23
+        return raw.decode()
+    try:
+        return _box().decrypt(raw).decode()
+    except InvalidToken:
+        print(f"  ✗ Telegram: {name} no se puede abrir con el token de ahora")
+        return None
+
+
 # --- Telegram API ------------------------------------------------------------------------------
 
 def _conf() -> dict | None:
@@ -198,11 +233,9 @@ def poll(log=print) -> int:
     with _Lock():
         n = _poll(log)
         if CLOUD and INBOX.exists() and INBOX.read_text().strip():
-            from . import gh
             f = DIR / f"inbox-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
             INBOX.rename(f)
-            gh.upload(RELEASE, f, NOTES_REL)
-            f.unlink()
+            _upload_private(f)
         return n
 
 
@@ -437,7 +470,9 @@ def _queued() -> tuple[list[dict], dict[str, set], set]:
     tmp, by_asset, answered = Path(tempfile.mkdtemp()), {}, set()
     for a in gh.assets(RELEASE):
         if a.startswith("queue-"):
-            got = [json.loads(l) for l in gh.download(RELEASE, a, tmp).read_text().split("\n") if l.strip()]
+            if (text := _download_private(a, tmp)) is None:
+                continue
+            got = [json.loads(l) for l in text.split("\n") if l.strip()]
             notes += got
             by_asset[a] = {n.get("id") or 0 for n in got}
         elif a.startswith("answered-"):
@@ -493,9 +528,11 @@ def process(con, log=print) -> int:
         from . import gh
         tmp = Path(tempfile.mkdtemp())
         for a in gh.assets(RELEASE, "inbox-"):
+            if (text := _download_private(a, tmp)) is None:
+                continue
             DIR.mkdir(parents=True, exist_ok=True)
             with INBOX.open("a") as f:
-                f.write(gh.download(RELEASE, a, tmp).read_text())
+                f.write(text)
             pulled.append(a)
     if not INBOX.exists() or not INBOX.read_text().strip():
         return 0
@@ -573,8 +610,7 @@ def process(con, log=print) -> int:
         if QUEUE.exists() and QUEUE.read_text().strip():  # notes for the Claude Code session on the Mac
             f = DIR / f"queue-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
             QUEUE.rename(f)
-            gh.upload(RELEASE, f, NOTES_REL)
-            f.unlink()
+            _upload_private(f)
     try:
         for it in items:
             ls = by_post.get(str(it["id"])) or ["Leído, pero no saqué nada de este mensaje."]

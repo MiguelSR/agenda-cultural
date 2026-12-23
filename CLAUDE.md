@@ -831,6 +831,11 @@ bot answers "📨 Se lo paso a Claude". A scheduled Claude Code task in the desk
 (tests, commit, push, publish) and replies on Telegram with `python -m agenda telegram answer --id N --text …`,
 which drops it from the queue. `notas.md` stays as a log. In a normal session, check `telegram pending` too.
 
+**The owner's messages are private** (owner, 2026-12-23: "los puede ver alguien en el repo no?"): they were. The repo's releases and
+artifacts are public, and the published state carried `done.jsonl` and `notas.md` (nothing reads them) while the `telegram` release held the
+waiting ones in clear. Now nothing of data/telegram is published, and inbox-*/queue-* files are encrypted (`telegram._box`, Fernet, a key made
+from the bot's token, which only the Mac and GitHub's secrets have). **Whatever goes to a release, an artifact or an Actions log is public.**
+
 **Tests** (owner, 2026-12-06: "la web ya va teniendo cierta complejidad"): `tests/`, pytest + Playwright
 (headless Chromium, free). A fixture database in a temporary folder (`AGENDA_DATA`, `AGENDA_SITE` in
 `config.py`), never the real one. Every behaviour the owner asks for or reports as a bug gets a test

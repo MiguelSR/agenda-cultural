@@ -36,8 +36,9 @@ if [[ -z "$AGENDA_FORCE_PUBLISH" ]]; then
   fi
 fi
 # The database and the little state the next run needs (metrics, Claude's usage log, a broken API token's mark).
+# The release is public: nothing of data/telegram, the owner's messages (2026-12-23).
 STATE=(data/agenda.db)
-for f in data/metrics.db data/llm_usage.jsonl data/igapi/broken.json data/telegram/done.jsonl data/telegram/notas.md; do
+for f in data/metrics.db data/llm_usage.jsonl data/igapi/broken.json; do
   [[ -f "$f" ]] && STATE+=("$f")
 done
 tar czf "$TMP/state.tar.gz" "${STATE[@]}"

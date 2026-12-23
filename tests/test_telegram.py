@@ -168,3 +168,36 @@ def test_an_answer_to_the_bot_carries_the_question(tg):
     telegram.poll(log=lambda *a: None)
     t = json.loads(telegram.INBOX.read_text().splitlines()[-1])["text"]
     assert "Chuck Ragan" in t and t.endswith("la de 20:45")
+
+
+def test_the_owners_messages_never_reach_the_public_release_in_clear(tg, monkeypatch, tmp_path):
+    # owner, 2026-12-23: "los mensajes que yo le mando a telegram los puede ver alguien en el repo no?"
+    from agenda import gh
+    from agenda.config import ROOT
+    release = {}
+    monkeypatch.setattr(telegram, "CLOUD", True)
+    monkeypatch.setattr(gh, "assets", lambda r, prefix="": sorted(a for a in release if a.startswith(prefix)))
+    monkeypatch.setattr(gh, "upload", lambda r, f, notes: release.update({f.name: f.read_bytes()}))
+
+    def download(r, name, dest):
+        (dest / name).write_bytes(release[name])
+        return dest / name
+    monkeypatch.setattr(gh, "download", download)
+    tg["updates"].append(msg(7, "Concierto secreto en Motril"))
+    assert telegram.poll(log=lambda *a: None) == 1
+    (name, raw), = release.items()
+    assert name.startswith("inbox-") and b"secreto" not in raw and b"text" not in raw
+    assert not list(telegram.DIR.glob("inbox-*"))
+    assert "Concierto secreto en Motril" in telegram._download_private(name, tmp_path)
+    # a note for Claude: the same, and read back on the Mac
+    q = telegram.DIR / "queue-1.jsonl"
+    q.write_text(json.dumps({"id": 7, "note": "quita el secreto"}) + "\n")
+    telegram._upload_private(q)
+    assert b"secreto" not in release["queue-1.jsonl"]
+    assert [n["note"] for n in telegram.pending()] == ["quita el secreto"]
+    # another token can't open them: they stay, nothing breaks
+    telegram._save_conf({**telegram._conf(), "token": "OTRO"})
+    assert telegram.pending() == []
+    # and the published state and the run's artifact carry nothing of data/telegram
+    assert "data/telegram/" not in "".join(l for l in (ROOT / "publish.sh").read_text().splitlines() if not l.startswith("#"))
+    assert "!data/telegram/\n" in (ROOT / ".github/workflows/daily-run.yml").read_text()

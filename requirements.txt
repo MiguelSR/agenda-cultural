@@ -1,3 +1,4 @@
 instaloader==4.16
 truststore==0.10.5
 pillow==13.0.0      # our copies of the posters (posters.py), also on GitHub
+cryptography==51.0.1  # the owner's Telegram messages, encrypted while they wait in a public release (telegram.py)

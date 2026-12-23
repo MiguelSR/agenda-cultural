@@ -101,7 +101,7 @@ jobs:
             data/
             !data/img/
             !data/igapi/config.json
-            !data/telegram/config.json
+            !data/telegram/
             logs/
 
   part2:
