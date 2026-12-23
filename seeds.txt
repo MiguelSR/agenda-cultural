@@ -69,3 +69,4 @@ colilla_records          # Colilla Records, Sevilla (Triana): DIY punk label tha
 hecatombe_records        # Hecatombe Records, Almería: grindcore and death metal label that puts on shows (owner; its recent posts are all records)
 masesparragofestival     # Festival +Espárrago, Huétor Tájar (Granada): 3 Apr 2027 (owner: it was in the directory as a venue)
 almendrosgrx             # Colectivo Los Almendros, Granada: DIY noise, ambient, post-hardcore nights (owner, 2026-12-23)
+crida.pro                # CRIDA Pro, Barcelona/Mataró: booking agency that puts on shows, punk, ska, metal (owner sent Avida Dollars' tour, 2026-12-23)
