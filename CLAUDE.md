@@ -462,6 +462,10 @@ be listed; it wasn't in the network, nobody had @mentioned it (now in seeds.txt 
 and its structured data gives the next day's date, so 4 of 11 came a day late ('Noche de Reyes' on the 6th).
 `structured._announced_night` takes the day in the page's title when it is the one before; the pages' prompt says it too.
 
+**Several accounts, one organisation: the owner's seed writes it** (2026-12-23): after the daily run PUBLÏC CLUB was hidden from the
+directory by 'Órbita // Püblic Club', one of its nights (fit 0), joined by the name and read after it; Sala Copérnico, a seed from
+the first day, by Copérnico The Club. `orgs.sync` takes the seeds last. Between accounts that aren't seeds the last one still wins.
+
 **A promoter's tour page without towns** (2026-12-18, found by the review's doubts): HFMN Crew's pages for Ignite and Chuck
 Ragan list every date of the tour; extraction gave some dates with the band as venue and no town, put in Barcelona (the agency's
 province), so they never joined the real dates in Donostia, Oviedo, Castelló, Madrid. A show from a promoter's, collective's or

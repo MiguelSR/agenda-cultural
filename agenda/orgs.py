@@ -268,8 +268,10 @@ def sync(con, log=print) -> None:
     from .union25 import fix_places
     fix_places(con, log)
 
-    # 1. Instagram accounts classified as organisations (their classification wins).
-    for a in con.execute("SELECT * FROM accounts WHERE status='ok' AND kind IN (%s)" %
+    # 1. Instagram accounts classified as organisations (their classification wins). An organisation can have several
+    #    accounts and the last one read writes it: the owner's seeds go last (2026-12-23: 'Órbita // Püblic Club', a
+    #    club night, hid PUBLÏC CLUB from the directory, and Copérnico The Club hid Sala Copérnico).
+    for a in con.execute("SELECT * FROM accounts WHERE status='ok' AND kind IN (%s) ORDER BY source IS 'seed', rowid" %
                          ",".join("?" * len(ORG_KINDS)), ORG_KINDS).fetchall():
         oid = upsert(con, account_name(a["full_name"], a["username"]), a["province"], a["kind"],
                      [("instagram", a["username"]), ("web", bio_site(a["external_url"]))], "instagram")

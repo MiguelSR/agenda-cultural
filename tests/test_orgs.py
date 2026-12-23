@@ -290,3 +290,16 @@ def test_a_name_ending_inside_a_word_of_another_is_not_it(con):
     assert orgs.by_name(con, orgs.norm("AliveAsturias"), "Asturias", name="AliveAsturias") is None
     wagon = add_org(con, "Sala Lab Wagon", "Madrid")
     assert orgs.by_name(con, orgs.norm("Wagon"), "Madrid", name="Wagon") == wagon != tribeca
+
+
+def test_another_account_of_a_seeds_place_doesnt_hide_it(con):
+    # 2026-12-23: 'Órbita // Püblic Club', a club night at fit 0, joined PUBLÏC CLUB's organisation and overwrote it
+    for u, name, source, kind, fit in (("public_oviedo", "PUBLÏC CLUB", "seed", "venue", 0),
+                                       ("orbita_indie", "Órbita // Püblic Club", "mention", "promoter", 0)):
+        con.execute("INSERT INTO accounts(username, full_name, status, source, kind, country, province, city, fit, note,"
+                    " genres, classified_at) VALUES (?,?,'ok',?,?,'ES','Asturias','Oviedo',?,'','[]',1)",
+                    (u, name, source, kind, fit))
+    orgs.sync(con, log=lambda *_: None)
+    o = con.execute("SELECT o.* FROM orgs o JOIN accounts a ON a.org_id=o.id WHERE a.username='public_oviedo'").fetchone()
+    both = con.execute("SELECT COUNT(DISTINCT org_id) FROM accounts WHERE username IN ('public_oviedo', 'orbita_indie')").fetchone()[0]
+    assert both == 1 and (o["kind"], o["fit"]) == ("venue", 2)
