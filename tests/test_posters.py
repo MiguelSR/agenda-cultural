@@ -139,3 +139,19 @@ def test_a_poster_from_an_account_of_unknown_province_must_name_the_place(con):
     post("REAL", "gira", f"Luz Casal, {when}, Pamplona")
     assert db.posters_from_posts(con, log=lambda *a: None) == 1
     assert "REAL" in con.execute("SELECT image_url FROM events WHERE key='luz'").fetchone()[0]
+
+
+def test_a_poster_already_in_the_release_isnt_downloaded_again(con, monkeypatch, tmp_path):
+    # 2026-12-23: on the Mac, without the posters GitHub's run had kept, a fetch began to download them all again
+    monkeypatch.setattr(posters, "POSTERS", tmp_path)
+    posters.ensure_schema(con)
+    con.execute("DELETE FROM events")
+    day = __import__("datetime").date.today().isoformat()
+    for u in ("https://s.es/kept.jpg", "https://s.es/new.jpg"):
+        con.execute("INSERT INTO events(key, date, title, fit, image_url, sources) VALUES (?,?,?,2,?,'[]')", (u, day, u, u))
+    con.execute("INSERT INTO posters(file, src, fetched, uploaded) VALUES (?,?,1,1)",
+                (posters.file_for("https://s.es/kept.jpg"), "https://s.es/kept.jpg"))
+    asked = []
+    monkeypatch.setattr(posters, "_get", lambda u: asked.append(u))
+    posters.fetch(con, log=lambda *_: None)
+    assert asked == ["https://s.es/new.jpg"]

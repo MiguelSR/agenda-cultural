@@ -991,6 +991,7 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   Kept as long as the show's page (`PAGE_DAYS_BACK`, 120 days; owner: no point in a 7-day TTL at this
   size). Legal: hosting a copy is a reproduction (CJEU Renckhoff), unlike linking; low risk (posters made
   to circulate, small, credited by the sources link, removed on request), the owner's choice.
+  `fetch` skips the ones already in the release, not only those on this disk (2026-12-23: on the Mac, which lacks the ones GitHub kept, it began to download all again).
   Upload: no S3-like bucket on GitHub; `publish.sh` uploads only the posters not uploaded yet as one tar to
   the `posters` release, the deploy downloads every tar into data/posters. Tars older than 130 days are
   deleted after their posters still in use went into the new tar (`repack`: a show announced months ahead).

@@ -99,7 +99,9 @@ def fetch(con, days_back: int = 120, limit: int = 3000, log=print) -> int:
     Instagram URL can still come from the poster file Claude read (data/img/<shortcode>.jpg)."""
     ensure_schema(con)
     POSTERS.mkdir(parents=True, exist_ok=True)
-    have = _have()
+    # the ones already in the `posters` release too: this Mac lacks those GitHub's daily run kept, and a fetch here
+    # started to download them all again (2026-12-23)
+    have = _have() | {r[0] for r in con.execute("SELECT file FROM posters WHERE uploaded IS NOT NULL")}
     rows = con.execute("SELECT key, image_url, sources FROM events WHERE date>=date('now', ?)"
                        " AND image_url LIKE 'https://%' AND COALESCE(fit, 1)>=1 ORDER BY date",
                        (f"-{days_back} day",)).fetchall()
