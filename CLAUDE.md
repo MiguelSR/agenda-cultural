@@ -152,6 +152,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   **Bio links to one show elsewhere** (`orgs.bio_site`; owner, 2026-12-13): Al-Andalus Dub Culture's bio linked its date at El Tren and the account became El Tren's org; Bloody Fest and Alergia Fest (salavol.com/agenda/…) were VOL, three ra.co party crews Elements Cave. Ticket shops (ra.co, fourvenues, passline, ticketandroll…) aren't websites.
   Token: `python -m agenda igapi setup` (the owner types app id, secret and an Explorer token; a Page token that
   doesn't expire is kept in data/igapi/config.json, 0600, never seen by Claude).
+- **Collab posts, read by the Mac** (owner, 2026-12-24: "este no lo tenemos a pesar de seguir la riff, q raro"). Meta's API leaves out every post another account
+  signs, though it is on the profile's grid: for Sala Riff its newest was of 30 November, while the page had four of December. Measured on the grids
+  read before 2026-12-12: 36% of the posts of our professional organisers (2,693 of 7,471), half or more for 164 accounts. `home.collabs`: the Mac's lane also
+  reads, every 5 days, the professional ones with 30% or more signed by others (and once a month those never read that way), seeds and fit 3
+  first, up to 50 of its 150 requests a day; same pace. They stay `pro=1`, read by the API each day as before.
 - **One request per profile**: `get_page_data("<user>/")` returns bio + the 12 latest posts with
   caption, 640px poster URL and id (post time = `(pk >> 23) + 1314220021721` ms). Instaloader's
   `get_posts()` must not be used: it requests full metadata per post, which fails logged out.

@@ -280,3 +280,17 @@ def test_radar_is_one_request_a_day(con, monkeypatch):
     events.update_radar(con, log=lambda *a: None)
     assert len(asked) == 1 and "facets%5Bdate%5D" not in asked[0] and "country%5D%5B%5D=ES" in asked[0]
     assert [r[0] for r in con.execute("SELECT url FROM radar_seen")] == ["https://radar.squat.net/es/event/a"]
+
+
+def test_venues_that_live_off_collab_posts_are_read_by_the_mac_too(con):
+    # owner, 2026-12-24: "este no lo tenemos a pesar de seguir la riff": Meta's API leaves collab posts out
+    con.execute("DELETE FROM accounts")
+    con.executemany("INSERT INTO accounts(username, full_name, status, source, kind, country, fit, pro) VALUES (?,?,'ok','mention',?,'ES',?,?)",
+                    [("sala_riff", "Sala Riff", "venue", 3, 1), ("propia", "La Propia", "venue", 3, 1), ("sinleer", "Sin Leer", "venue", 2, 1),
+                     ("personal", "Personal", "venue", 3, 0), ("banda", "Banda", "artist", 3, 1)])
+    for u, who in (("sala_riff", "A Band"), ("propia", "La Propia")):
+        con.executemany("INSERT INTO posts(shortcode, username, taken_at, alt) VALUES (?,?,0,?)",
+                        [(f"{u}{i}", u, f"Photo by {who} on December 0{i + 1}, 2026. May be a poster.") for i in range(7)])
+    now = time.time()
+    assert home.collabs(con, {}) == ["sala_riff", "sinleer"]
+    assert home.collabs(con, {"collab:sala_riff": now - 86400}) == ["sinleer"]

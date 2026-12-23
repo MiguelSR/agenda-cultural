@@ -12,10 +12,12 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import re
 import sqlite3
 import tarfile
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 from . import budget, gh, ig, names
@@ -26,6 +28,8 @@ DIR = DATA / "home"
 SENT = DIR / "sent.json"      # what this lane already read, and when: the published copy learns it a day later
 BATCH = 10                    # results per uploaded file
 MAX = 150                     # requests a day (≥90 s apart: ~4 h)
+COLLABS, COLLAB_EVERY = 50, 5 * 86400  # of them, for professional accounts whose collab posts the API leaves out (`collabs`)
+BY = re.compile(r"(?:Photo|Video)(?: shared)? by (.+?) (?:on|in) \w+")  # Instagram's alt text names who signs a post
 NAMES = 30                    # of them, at most, for the names of bands with a personal account (names.personal), after the rest
 
 
@@ -65,6 +69,32 @@ def due(con, sent: dict, now: float | None = None) -> list[str]:
     return [u for *_, u in sorted(out)] + [u for u in pending if now - sent.get(u, 0) > 86400]
 
 
+def collabs(con, sent: dict, now: float | None = None) -> list[str]:
+    """Professional organisers whose grids live off other people's posts, to be read here too: Meta's API leaves collab
+    posts out (owner, 2026-12-24, on a show of Sala Riff's we lacked: the API's newest post was from 30 November, its page had four of
+    December). First those where 30% or more of what the page showed was signed by others, then those never read this way."""
+    now = now or time.time()
+    out = []
+    for r in con.execute("SELECT username, full_name, source, fit FROM accounts WHERE status='ok' AND pro=1 AND (source='seed' OR"
+                         " (fit>=2 AND country='ES')) AND kind IN ('promoter','venue','collective','festival')").fetchall():
+        own = {_plain(r["full_name"])[:8], _plain(r["username"])[:8]} - {""}
+        by = [m[1] for (alt,) in con.execute("SELECT alt FROM posts WHERE username=? AND alt LIKE '%by %'", (r["username"],))
+              if (m := BY.match(alt or "")) and _plain(m[1])]
+        others = sum(_plain(x)[:8] not in own for x in by)
+        known = len(by) >= 6
+        if known and others < len(by) * 0.3:
+            continue
+        last = sent.get("collab:" + r["username"], 0)
+        if now - last >= (COLLAB_EVERY if known else 30 * 86400):
+            core = r["source"] == "seed" or (r["fit"] or 0) >= 3
+            out.append((not known, not core, last, -others, r["username"]))
+    return [u for *_, u in sorted(out)]
+
+
+def _plain(s: str | None) -> str:
+    return re.sub(r"\W", "", unicodedata.normalize("NFKC", s or "").lower())
+
+
 def _result(u: str, got) -> dict | None:
     if isinstance(got, ig.Profile):
         got.pro = False
@@ -98,13 +128,17 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
     sent = json.loads(SENT.read_text()) if SENT.exists() else {}
     con = _published()
     bands = [u for u in names.personal(con) if time.time() - sent.get("name:" + u, 0) > 7 * 86400][:NAMES]
-    todo = due(con, sent)[:max(0, max_fetch - min(len(bands), 10))]  # ten places are theirs even on a full day
+    shared = collabs(con, sent)[:COLLABS]
+    room = max(0, max_fetch - min(len(bands), 10))  # ten places are theirs even on a full day
+    todo = due(con, sent)[:max(0, room - min(len(shared), COLLABS // 2))]  # and half of theirs to the collab posts
+    shared = [u for u in shared if u not in todo][:max(0, room - len(todo))]
+    todo = todo + shared
     bands = [u for u in bands if u not in todo][:max_fetch - len(todo)]
     con.close()
-    log(f"cuentas personales: {len(todo)} para leer desde este Mac, y {len(bands)} nombres de grupos")
+    log(f"cuentas personales: {len(todo) - len(shared)} para leer desde este Mac, {len(shared)} con posts compartidos, y {len(bands)} nombres de grupos")
     # what this lane did, for the owner's Grafana (owner, 2026-12-18: "quiero seguir monitorizándolo"): its own file,
     # stored in metrics.db by the next run on GitHub (`ingest`), under the day it was read
-    st = {"day": time.strftime("%Y-%m-%d"), "home_due": len(todo), "ig_anon": 0, "ig_walls": 0, "home_read": 0,
+    st = {"day": time.strftime("%Y-%m-%d"), "home_due": len(todo) - len(shared), "ig_anon": 0, "ig_walls": 0, "home_read": 0,
           "home_blocked": 0}
     t0 = time.time()
     batch, n = [], 0
@@ -122,8 +156,10 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
             got = e
         except Exception as e:  # noqa: BLE001 - one account must not stop the rest
             got = e
-        sent["name:" + u if band else u] = time.time()
+        sent["name:" + u if band else "collab:" + u if u in shared else u] = time.time()
         r = _result(u, got)
+        if r is not None and r["kind"] == "profile" and u in shared:
+            r["p"]["pro"] = True  # still read by the API every day
         if band and r is not None:
             batch.append({"u": u, "at": r["at"], "kind": "name", "name": got.full_name if r["kind"] == "profile" else ""})
             log(f"  ✓ {u}: se llama {batch[-1]['name'] or '(sin nombre)'}")

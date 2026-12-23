@@ -81,3 +81,5 @@ elpueblocafecultural    # El Pueblo Café Cultural, Ourense: venue; Terminal Ter
 laratoneracsa           # CSA La Ratonera, Venta de Baños (Palencia): on XpresidentX's tour (owner, 2026-12-24)
 manerasdevivirr         # Maneras de Vivir, Almazán (Soria): venue, same tour
 barbano.rock            # Barbaño Rock, Montijo (Badajoz): free festival, 22 May 2027, same tour
+contra_culto            # Contra Culto: editorial that puts on post-rock/doom shows (owner, 2026-12-24)
+acandeloria             # A Candeloria, Vegadeo (Asturias): festival Pista Extra da Veiga, 27 Nov 2027 (owner, 2026-12-24)

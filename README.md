@@ -282,6 +282,7 @@ read by the owner's Mac (`run-daily.sh`, launchd job in `launchd/`; `agenda home
 uploaded to the `home` release for the next run on GitHub. The Mac never writes the published database. To change
 data by hand on the Mac: `./pull.sh`, change it, `./publish.sh` (which refuses while the daily run is going or when
 the published copy changed since the pull).
+It also reads, every 5 days, the professional accounts whose pages are largely other people's posts (collabs), which the API leaves out.
 
 Secrets (set once by the owner on the Mac with `python -m agenda nube`): `CLAUDE_CODE_OAUTH_TOKEN` (from
 `claude setup-token`), `IGAPI_CONFIG` and `TELEGRAM_CONFIG` (from data/igapi and data/telegram).
