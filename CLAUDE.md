@@ -566,6 +566,13 @@ shows agree on (two at least; one listing alone gave Malú 'indie'), then Claude
 the show's words or from a band it really knows; "unknown" stays as it was and is asked again after 60 days. A "DJ session" alone
 is not electronica. `build` repeats both with code only (`styles.apply`). First run: 540 got one. Of the 1,451 left, ~760 unknown,
 ~430 were music our 13 styles lacked and ~260 aren't concerts.
+**Better clues for the shows without a style** (owner, 2026-12-23: "¿qué hacemos con esos 718 sin pistas?"; 1,168 upcoming shows had
+none, ~700 of them just a band's name). Claude saw only our summary ("Concierto de X en …") and an "unknown" lasted 60 days. Now it gets
+the source's own words (`styles.announcement`: the post's caption or the page's text), the venue and town, and the styles of the
+band's other bills as a hint; an unknown one is asked again as soon as any of that changes (`bill_styles.seen`). Tried and not worth
+it, on samples: web search (2 of 20, 160,000 tokens), MusicBrainz (4 of the 10 it answered, 1 with a style), the venue's usual style
+(21 shows, a guess). The band's own Instagram named it in ~6 of 16, and an account is known for ~137 shows: not done yet. World
+music isn't a style (~80 shows, nearly all already in folk, jazz or electronica): owner, same day, "déjalo como está".
 **Four more styles** (owner, same day: "Sip!"): Pop, Reggae / Ska, Latina, Clásica; urbana and trap stay in Hip-hop. Claude's
 earlier answers become them by code (`styles.WAS_OTHER`); conciertos.club's and union25's categories map to them.
 **Punk and hardcore are one style**, "Punk / Hardcore" (key `punk`; owner, same day), and Emo / Post-hardcore (4 upcoming shows) went in too; 15 in all: `config.MERGED_STYLES`, joined in the

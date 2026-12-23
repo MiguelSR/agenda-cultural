@@ -45,12 +45,43 @@ def test_claude_is_asked_once_per_bill_and_may_not_know(con, monkeypatch):
     assert dict(con.execute("SELECT bill, other FROM bill_styles"))["t:conciertodeorgano"] == "no_concierto"
 
 
+def test_an_unknown_band_is_asked_again_when_there_is_something_new(con, monkeypatch):
+    # owner, 2026-12-23: 718 shows "sin pistas"; Claude saw only our summary, and "unknown" lasted 60 days
+    event(con, "h", ["Hetta"], [])
+    seen = []
+
+    def ask(prompt, schema, model):
+        show = json.loads(prompt[prompt.index("[{"):])[0]
+        seen.append(show)
+        known = "screamo" in show.get("announcement", "")
+        return {"shows": [{"id": 0, "basis": "text" if known else "unknown", "styles": ["punk"] if known else [], "other": "ninguno"}]}
+
+    monkeypatch.setattr(styles.llm, "ask", ask)
+    styles.fill(con, log=lambda s: None)
+    styles.fill(con, log=lambda s: None)
+    assert len(seen) == 1  # nothing new: not asked again
+    con.execute("CREATE TABLE IF NOT EXISTS source_text (url TEXT PRIMARY KEY, text TEXT, at REAL)")
+    con.execute("INSERT INTO source_text VALUES ('https://sala.example/hetta', ?, 0)",
+                ("Otra cosa. " * 200 + "Hetta, screamo desde Portugal",))
+    con.execute("UPDATE events SET sources=? WHERE key='h'", (json.dumps([{"type": "web", "url": "https://sala.example/hetta"}]),))
+    styles.fill(con, log=lambda s: None)
+    assert len(seen) == 2 and len(seen[1]["announcement"]) <= 900
+    assert genres(con, "h") == ["punk"]
+
+
+def test_the_bands_other_bills_are_a_hint(con):
+    event(con, "a", ["Hora Zulu", "Def Con Dos"], ["punk", "rock"])
+    event(con, "b", ["Hora Zulu", "XpresidentX"], [])
+    r = con.execute("SELECT * FROM events WHERE key='b'").fetchone()
+    assert styles._brief(con, r, styles._elsewhere(con))["elsewhere"] == ["punk", "rock"]
+
+
 def test_answers_from_before_the_new_styles_are_used(con):
     # owner, 2026-12-16: classical, pop, reggae/ska and latin, out of "Otros"; urbana with hip-hop
     for key, other in (("Coral", "clasica"), ("Skatalà", "reggae_ska"), ("Trapero", "urbana"), ("Humorista", "no_concierto")):
         event(con, key, [key], ["otros"])
         styles.ensure_schema(con)
-        con.execute("INSERT INTO bill_styles VALUES (?,'[]',?,'text',0)", (styles.db._pkey(key), other))
+        con.execute("INSERT INTO bill_styles(bill, styles, other, basis, at) VALUES (?,'[]',?,'text',0)", (styles.db._pkey(key), other))
     styles.apply(con)
     assert [genres(con, k) for k in ("Coral", "Skatalà", "Trapero", "Humorista")] == [
         ["clasica"], ["reggae"], ["hiphop"], ["otros"]]
