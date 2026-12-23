@@ -628,7 +628,15 @@ organisers and handles spelling a band or the venue were; now also the account o
 promoters a post about that show alone names. A band's own account isn't its show's organiser, and of a venue's accounts the one the post
 names is taken (@bar_mutante is the old one). And a band's account is first one of the post's, spelt almost alike too
 (@linhos12inch, Liños); else its handle must begin with the name: @elmolinosi (Liños) and @djlukas (Lukas) were on scheduled posts. **Colilla Records** itself was added as an owner seed (a promoter: labels aren't in the directory, and it puts on
-shows), and `orgs._signers` links a collab post's shows to who signs it, not only to the page where we read it. **A post of the owner's own** (owner, same day: a poster for 28 December, "mételo a mano en lo programado"): key
+shows), and `orgs._signers` links a collab post's shows to who signs it, not only to the page where we read it. **Labels that put on shows are promoters** (owner, same day: "si organizan
+conciertos nos interesan"): labels aren't in the directory, so `classify.PROMPT` now calls such a label a promoter. The 89 Spanish ones were
+judged once from their posts (own words that they organise; tour dates of their bands aren't enough) and checked by hand: 30 went in, among
+them La Agonía de Vivir (its 20th anniversary fest) and Hecatombe Records (an owner seed; Claude had
+said no: its show posts are only the poster, without a caption). An account in a person's name gets the organisation's by `review._fix_org` (`name`). **Accounts that share a link aren't one organisation** (2026-12-23, found with the
+labels): a website joined accounts, and ticket shops, link pages and youtu.be passed for websites; 51 accounts (Bola 8, Xerez Hardcore, Relapso
+Records, Psilocybenea, Stone Garden…) were inside other entries, some with the wrong town. Those addresses are in `orgs.SOCIAL` now, an
+account joins an entry that already has one by the website only when they share a word of their names (`orgs._kin`), and of an entry's accounts the
+one with the highest fit writes it. **A post of the owner's own** (owner, same day: a poster for 28 December, "mételo a mano en lo programado"): key
 `DATE|libre|name` (`insta.free`), made by `insta.free_draft` in our usual frame (owner: "también debes usar nuestro formato habitual"),
 the image's lines (style, bill, date, place) written by hand; the page edits those, the caption and the accounts, nothing reaches the site, Grafana counts
 it as published but not as a recommended show. **The owner's corrections feed the site** (owner, same day: "¿se nutre de estas

@@ -62,6 +62,8 @@ SOCIAL = re.compile(r"instagram|facebook|linktr\.ee|lnk\.bio|linkin\.bio|beacons
                     r"youtube|spotify|bandcamp|entradium|dice\.fm|wegow|amzn|amazon|whatsapp|t\.me|"
                     r"google\.|goo\.gl|bit\.ly|smartmenu|netlify|entradas|tickets?\b|ticketgate|qr4events|compralaentrada|"
                     r"forms\.gle|gofund|mtrbio|paypal|bio\.site|hoo\.be|campsite\.bio|solo\.to|carrd\.co|taplink|allmylinks|entrees\.es|tomaticket|ticketmaster|eventbrite|"
+                    r"youtu\.be|mtr\.bio|atom\.bio|share\.google|\bg\.co\b|wa\.me|linkfly|notikumi|soundcloud|mixcloud|helloasso|"
+                    r"weezevent|ticketrona|musikaze|giglon|mutick|lostmerch|"
                     r"\bra\.co\b|fourvenues|passline|ticketandroll|xceed|shotgun\.live", re.I)
 
 
@@ -79,9 +81,14 @@ def readable(name: str) -> bool:
     return len(letters) >= 2 and all(ord(c) < 0x250 for c in letters)
 
 
+_NO_NAME = {"sala", "conciertos", "concierto", "de", "en", "club", "live", "music", "musica", "música"} | {p.lower() for p in PROVINCES}
+
+
 def account_name(full_name: str | None, username: str) -> str:
     n = clean_name(full_name)
-    return n if readable(n) else re.sub(r"[_.]+", " ", username).strip().title()
+    # 'Conciertos Madrid.' (@stonegardencompany), 'Sala de conciertos' (@changoconciertos): no name at all, it joined any venue
+    says_nothing = all(w in _NO_NAME for w in re.findall(r"\w+", n.lower()))
+    return n if readable(n) and not says_nothing else re.sub(r"[_.]+", " ", username).strip().title()
 
 
 JUNK_VENUE = re.compile(r"^(varios|varias|online|streaming|por confirmar|tba|tbc|secret[oa]?|lugar secreto|"
@@ -186,14 +193,40 @@ def by_name(con, key: str, province: str | None, exclude: int | None = None, nam
     return None
 
 
+_COMMON = set("""sala club music musica live festival fest conciertos concierto rock records producciones promotora teatro centro
+    cultural asociacion oficial official espacio casa social centre civic cafe events eventos band concerts sound metal punk
+    hardcore local jazz del las los the bar""".split()) | {norm(p) for p in PROVINCES}
+
+
+def _kin(con, oid: int, name: str, username: str) -> bool:
+    """Is this account the organisation's, or only one that links the same website? They share a word of their names
+    (2026-12-23: Bola 8, Xerez Hardcore, Sala Marte, Relapso Records were inside other organisations' entries: they had the
+    same ticket shop or link page in their bio, or a promoter linked the venue it works with)."""
+    def words(*xs):
+        return {w for x in xs for w in re.split(r"[^a-z0-9]+", unicodedata.normalize("NFKD", unicodedata.normalize(
+            "NFKC", x or "")).encode("ascii", "ignore").decode().lower().replace("_", " ")) if len(w) >= 4 and w not in _COMMON}
+    flat = lambda *xs: " ".join(re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", unicodedata.normalize(
+        "NFKC", x or "")).encode("ascii", "ignore").decode().lower()) for x in xs)
+    o = con.execute("SELECT name FROM orgs WHERE id=?", (oid,)).fetchone()
+    theirs = [o["name"]] + [r[0] for r in con.execute(
+        "SELECT value FROM channels WHERE org_id=? AND type IN ('instagram', 'name')", (oid,))]
+    a, b = flat(name, username), flat(*theirs)
+    return any(w in b for w in words(name, username)) or any(w in a for w in words(*theirs))
+
+
 def upsert(con, name: str, province: str | None, kind_hint: str | None = None,
            channels: list[tuple[str, str | None]] = (), origin: str | None = None) -> int:
     """The organisation for these channels/name, created if new; adds the missing channels."""
     name = clean_name(name) or name
     key = norm(name)
     oid = None
+    ig = next((v for t, v in channels if t == "instagram" and v), None)
     for t, v in channels:
-        oid = oid or by_channel(con, t, v)
+        if oid is None and (found := by_channel(con, t, v)):
+            if t == "web" and ig and con.execute("SELECT 1 FROM channels WHERE org_id=? AND type='instagram'", (found,)).fetchone() \
+                    and not _kin(con, found, name, ig):
+                continue
+            oid = found
     oid = oid or by_name(con, key, province, name=name)
     if oid is None:
         oid = con.execute("INSERT INTO orgs(name, key, kind, province, created, origin, found_at)"
@@ -270,8 +303,10 @@ def sync(con, log=print) -> None:
 
     # 1. Instagram accounts classified as organisations (their classification wins). An organisation can have several
     #    accounts and the last one read writes it: the owner's seeds go last (2026-12-23: 'Órbita // Püblic Club', a
-    #    club night, hid PUBLÏC CLUB from the directory, and Copérnico The Club hid Sala Copérnico).
-    for a in con.execute("SELECT * FROM accounts WHERE status='ok' AND kind IN (%s) ORDER BY source IS 'seed', rowid" %
+    #    club night, hid PUBLÏC CLUB from the directory, and Copérnico The Club hid Sala Copérnico), and before them the one
+    #    with the highest fit (Club Villanos, party nights, hid Sala Villanos).
+    for a in con.execute("SELECT * FROM accounts WHERE status='ok' AND kind IN (%s) ORDER BY source IS 'seed', COALESCE(fit, 0),"
+                         " rowid" %
                          ",".join("?" * len(ORG_KINDS)), ORG_KINDS).fetchall():
         oid = upsert(con, account_name(a["full_name"], a["username"]), a["province"], a["kind"],
                      [("instagram", a["username"]), ("web", bio_site(a["external_url"]))], "instagram")

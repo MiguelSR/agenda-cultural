@@ -38,7 +38,8 @@ too. It leaves out tribute/cover bands and nightclub/party promoters.
 For each account give:
 - kind: promoter (organises concerts), venue (sala/bar/space with shows), collective (CSA, ateneo,
   asociación cultural that programmes events), festival, band, artist (solo musician/DJ), media
-  (blog/radio/fanzine/agenda), label, shop, other (poster designers, photographers, people...)
+  (blog/radio/fanzine/agenda), label (only releases records or books its bands; a label that also puts on shows
+  itself, 'organizamos', its own label night, series or festival, is a promoter), shop, other (poster designers, photographers, people...)
 - country (ISO code), province (Spanish province from the list, '' if not in Spain or unknown), city
 - genres: styles it is about (from the list), empty if none
 - fit (the site is about non-commercial, independent live music of any style): 3 = core underground scene

@@ -66,3 +66,4 @@ lopezvicenteraul         # Raúl López Vicente, Madrid: noise, post-punk, exper
 public_oviedo            # PUBLÏC CLUB, Oviedo (C/ González Besada 25): house, techno, vinyl, local DJs
 # Owner, 2026-12-23 (it signed the post of Doctrina + Esmeralda at Mutante; a personal account, waiting in the Mac's queue)
 colilla_records          # Colilla Records, Sevilla (Triana): DIY punk label that puts on shows
+hecatombe_records        # Hecatombe Records: grindcore and death metal label that puts on shows (owner; its recent posts are all records)

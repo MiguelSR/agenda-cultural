@@ -316,3 +316,14 @@ def test_a_collab_post_is_also_its_author_s_announcement(con):
                 " 'Mutante', 'Sevilla', 3, '[{\"type\": \"ig\", \"url\": \"https://www.instagram.com/p/DhC/\", \"account\": \"doctrinapunk\"}]')")
     orgs.link_events(con)
     assert [tuple(r) for r in con.execute("SELECT org_id, role FROM org_events WHERE event_key='k91'")] == [(91, "announcer")]
+
+
+def test_two_accounts_with_the_same_link_are_not_one_organisation(con):
+    # 2026-12-23: Relapso Records was inside SQUALO CLUB (both link share.google), Stone Garden inside Sala Copérnico
+    assert orgs.site_of("https://share.google/6cldF") is None and orgs.site_of("https://mtr.bio/x") is None
+    ig = lambda u, site: [("instagram", u), ("web", site)]
+    a = orgs.upsert(con, "Sala Copérnico Madrid", "Madrid", "venue", ig("sala_copernico_conciertos", "https://conciertoscopernico.com"))
+    assert orgs.upsert(con, "Copérnico The Club", "Madrid", "venue", ig("copernicotheclub", "https://conciertoscopernico.com")) == a
+    b = orgs.upsert(con, orgs.account_name("Conciertos Madrid.", "stonegardencompany"), "Madrid", "promoter", ig("stonegardencompany", "https://conciertoscopernico.com"))
+    assert b != a
+    assert orgs.upsert(con, orgs.account_name("Conciertos Madrid.", "stonegardencompany"), "Madrid", "promoter", ig("stonegardencompany", "https://conciertoscopernico.com")) == b

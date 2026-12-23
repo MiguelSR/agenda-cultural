@@ -424,7 +424,7 @@ def open_flags(con) -> list[dict]:
 
 NO_PLACE = "No sabemos en qué provincia está: no sale al filtrar por provincia."
 ELSEWHERE = "Está en {0}, pero todos sus conciertos son en {1}."
-ORG_FIELDS = ("province", "city", "kind", "note", "fit")
+ORG_FIELDS = ("province", "city", "kind", "note", "fit", "name")
 
 
 def org_doubts(con) -> int:
@@ -467,6 +467,8 @@ def _org_flags(con) -> list[dict]:
 def _set_org(con, oid: int, field: str, value: str) -> None:
     """In the organisation and where `orgs.sync` takes it from: its Instagram account, its site, its promoter row."""
     con.execute(f"UPDATE orgs SET {field}=? WHERE id=?", (value, oid))
+    if field == "name":  # an account in its owner's name ('Pedro Alcalde' is Hecatombe Records, 2026-12-23): the account keeps it
+        return
     con.execute(f"UPDATE accounts SET {field}=? WHERE org_id=?", (value, oid))
     if field == "province":
         con.execute("UPDATE venue_sites SET province=? WHERE org_id=?", (value, oid))
