@@ -98,6 +98,33 @@ def fill(con, limit: int = PER_DAY, log=print) -> int:
     return n
 
 
+def personal(con) -> list[str]:
+    """Performers whose account is a personal one, which Meta's API can't read, soonest first: the Mac's lane asks their
+    page for the name (home.py; owner, 2026-12-23: @desarrollos.esmeralda is Esmeralda, its account says so)."""
+    left = {_key(r[0]): r[0] for r in con.execute("SELECT username FROM handle_names WHERE name IS NULL")}
+    out = []
+    for r, arts, said in _shows(con):
+        for a in arts:
+            if u := left.pop(_key(a), None):
+                out.append(u)
+    return out
+
+
+def store(con, username: str, name: str | None, at: float) -> None:
+    """What the account's page said; '' when there was no name to read (missing, private): not asked again for now."""
+    ensure(con)
+    con.execute("INSERT OR REPLACE INTO handle_names VALUES (?,?,?)", (username, name or "", at))
+
+
+def only_handle(a: str, handle: str, name: str) -> bool:
+    """The performer is just the handle written as words ('Laurine Slowlife', laurine_slowlife), so the name its account
+    gives ('Laurine') is the better one; not when it only lacks a 'Band' (`clean` takes it away)."""
+    parts = [_key(w) for w in re.split(r"[._]+", handle) if w]
+    words = [_key(w) for w in a.split()]
+    less = " ".join(w for w in a.split() if _key(w) not in {_key(x) for x in name.split()})
+    return len(parts) > 1 and words == parts and not _TAIL.fullmatch(" " + less)
+
+
 def _known(con) -> dict[str, str]:
     """How other sources (not Instagram) spell each performer: {_pkey: the most used spelling}."""
     seen: dict[str, Counter] = {}
@@ -134,6 +161,7 @@ def apply(con) -> int:
     ('core.disco' → 'Sala Core'). Run by each build: a source read again brings the handle back."""
     ensure(con)
     names = {_key(u): (u, clean(n)) for u, n in con.execute("SELECT username, name FROM handle_names WHERE name<>''")}
+    handles = {k: u for k, (u, _) in names.items()}
     names = {k: n for k, (u, n) in names.items() if of_handle(n, u)}
     known = _known(con) if names else {}
     seen = _elsewhere(con)
@@ -153,7 +181,8 @@ def apply(con) -> int:
                 if not handle_like(a) and (_pkey(b) == _pkey(a) or len(b.split()) > len(a.split())):
                     b = a
                 # nor for a part of it that no other source uses ('Laurine Slowlife' → 'Laurine')
-                elif not handle_like(a) and _pkey(b) in _key(a) and _pkey(b) not in known:
+                elif not handle_like(a) and _pkey(b) in _key(a) and _pkey(b) not in known \
+                        and not only_handle(a, handles[k], b):
                     b = a
             if all(_pkey(b) != _pkey(x) for x in new):
                 new.append(b)

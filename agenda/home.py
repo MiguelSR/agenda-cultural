@@ -18,7 +18,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import budget, gh, ig
+from . import budget, gh, ig, names
 from .config import DATA
 
 RELEASE = "home"
@@ -26,6 +26,7 @@ DIR = DATA / "home"
 SENT = DIR / "sent.json"      # what this lane already read, and when: the published copy learns it a day later
 BATCH = 10                    # results per uploaded file
 MAX = 150                     # requests a day (≥90 s apart: ~4 h)
+NAMES = 30                    # of them, at most, for the names of bands with a personal account (names.personal), after the rest
 
 
 def _published() -> sqlite3.Connection:
@@ -96,16 +97,19 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
         _upload(lines)
     sent = json.loads(SENT.read_text()) if SENT.exists() else {}
     con = _published()
-    todo = due(con, sent)[:max_fetch]
+    bands = [u for u in names.personal(con) if time.time() - sent.get("name:" + u, 0) > 7 * 86400][:NAMES]
+    todo = due(con, sent)[:max(0, max_fetch - min(len(bands), 10))]  # ten places are theirs even on a full day
+    bands = [u for u in bands if u not in todo][:max_fetch - len(todo)]
     con.close()
-    log(f"cuentas personales: {len(todo)} para leer desde este Mac")
+    log(f"cuentas personales: {len(todo)} para leer desde este Mac, y {len(bands)} nombres de grupos")
     # what this lane did, for the owner's Grafana (owner, 2026-12-18: "quiero seguir monitorizándolo"): its own file,
     # stored in metrics.db by the next run on GitHub (`ingest`), under the day it was read
     st = {"day": time.strftime("%Y-%m-%d"), "home_due": len(todo), "ig_anon": 0, "ig_walls": 0, "home_read": 0,
           "home_blocked": 0}
     t0 = time.time()
     batch, n = [], 0
-    for u in todo:
+    for u in todo + bands:
+        band = u in bands
         st["ig_anon"] += 1
         try:
             got = ig.fetch_anon(u)
@@ -118,8 +122,12 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
             got = e
         except Exception as e:  # noqa: BLE001 - one account must not stop the rest
             got = e
-        sent[u] = time.time()
-        if (r := _result(u, got)) is not None:
+        sent["name:" + u if band else u] = time.time()
+        r = _result(u, got)
+        if band and r is not None:
+            batch.append({"u": u, "at": r["at"], "kind": "name", "name": got.full_name if r["kind"] == "profile" else ""})
+            log(f"  ✓ {u}: se llama {batch[-1]['name'] or '(sin nombre)'}")
+        elif r is not None:
             batch.append(r)
             n += r["kind"] == "profile"
             log(f"  ✓ {u}: {len(got.posts)} posts" if r["kind"] == "profile" else f"  · {u}: {r['kind']}")
@@ -201,6 +209,9 @@ def ingest(con, log=print) -> int:
 def apply(con, r: dict) -> int:
     """One answer from the Mac's lane; older than what we already have, it is skipped."""
     from .discover import store_profile
+    if r["kind"] == "name":
+        names.store(con, r["u"], r["name"], r["at"])
+        return 0
     row = con.execute("SELECT last_fetched FROM accounts WHERE username=?", (r["u"],)).fetchone()
     if not row or (row[0] or 0) >= r["at"]:
         return 0

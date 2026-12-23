@@ -56,13 +56,13 @@ def test_meta_s_limit_leaves_the_rest_for_another_day(con, monkeypatch):
     assert con.execute("SELECT COUNT(*) FROM handle_names").fetchone()[0] == 0
 
 
-def test_a_part_of_the_name_is_not_better(con):
-    con.execute("INSERT INTO posts(shortcode, username, caption, mentions) VALUES ('AAA', 'x', 'con laurine_slowlife', '[]')")
+def test_a_part_of_the_name_is_not_better_unless_the_name_was_only_the_handle(con):
+    con.execute("INSERT INTO posts(shortcode, username, caption, mentions) VALUES ('AAA', 'x', 'con laurine_slowlife y golpe_degracia', '[]')")
     names.ensure(con)
-    con.execute("INSERT INTO handle_names VALUES ('laurine_slowlife', 'Laurine', 9e9)")
-    show(con, "a", ["Laurine Slowlife"])
+    con.execute("INSERT INTO handle_names VALUES ('laurine_slowlife', 'Laurine', 9e9), ('golpe_degracia', 'GOLPE', 9e9)")
+    show(con, "a", ["Laurine Slowlife", "Golpe de Gracia"])
     names.apply(con)
-    assert bill(con, "a")[1] == ["Laurine Slowlife"]
+    assert bill(con, "a")[1] == ["Laurine", "Golpe de Gracia"]
 
 
 def test_a_handle_that_is_the_name_plus_punk_or_oficial(con):
@@ -78,3 +78,51 @@ def test_a_handle_that_is_the_name_plus_punk_or_oficial(con):
     names.apply(con)
     assert bill(con, "a")[:2] == ("Doctrina + Desarrollos Esmeralda", ["Doctrina", "Desarrollos Esmeralda"])
     assert bill(con, "b")[:2] == ("Festi: Peterpunk + Shinova", ["Peterpunk", "Shinova"])  # Peter Punk isn't Peter
+
+
+def test_a_band_with_a_personal_account_has_its_page_read_by_the_mac(con, monkeypatch, tmp_path):
+    # owner, 2026-12-23: @desarrollos.esmeralda, a personal account Meta's API can't read, calls itself Esmeralda
+    from agenda import home, ig
+    con.execute("INSERT INTO posts(shortcode, username, caption, mentions) VALUES ('AAA', 'x', 'con laurine_slowlife',"
+                " '[\"desarrollos.esmeralda\", \"el.privado\"]')")
+    show(con, "a", ["Doctrina", "Desarrollos Esmeralda"])
+    show(con, "b", ["El Privado"], date="2099-12-29")
+    monkeypatch.setattr(igapi, "configured", lambda: True)
+
+    def personal(u):
+        raise igapi.NotPro("110/2207013")
+    monkeypatch.setattr(igapi, "name", personal)
+    names.fill(con, log=lambda *a: None)
+    con.commit()
+    asked, sent = [], []
+
+    def page(u):
+        asked.append(u)
+        if u == "el.privado":
+            raise ig.Private(u)
+        return ig.Profile(u, full_name="Esmeralda")
+
+    class Kept:  # the lane closes its copy of the database
+        execute = con.execute
+        close = staticmethod(lambda: None)
+    monkeypatch.setattr(home, "DIR", tmp_path)
+    monkeypatch.setattr(home, "SENT", tmp_path / "sent.json")
+    monkeypatch.setattr(home, "_published", lambda: Kept)
+    monkeypatch.setattr(home, "_upload", sent.extend)
+    monkeypatch.setattr(home.gh, "upload", lambda *a, **k: None)
+    monkeypatch.setattr(ig, "fetch_anon", page)
+    home.fetch(log=lambda *a: None)
+    home.fetch(log=lambda *a: None)
+    assert asked == ["desarrollos.esmeralda", "el.privado"]  # once each, soonest first
+    for r in sent:
+        home.apply(con, r)
+    assert names.personal(con) == []
+    names.apply(con)
+    assert bill(con, "a")[:2] == ("Doctrina + Esmeralda", ["Doctrina", "Esmeralda"])
+    assert bill(con, "b")[1] == ["El Privado"]
+
+
+def test_only_handle():
+    assert names.only_handle("Desarrollos Esmeralda", "desarrollos.esmeralda", "Esmeralda")
+    assert not names.only_handle("Golpe de Gracia", "golpe_degracia", "GOLPE")  # written by hand: it says more
+    assert not names.only_handle("Código Rock Band", "codigo_rock_band", "Código Rock")
