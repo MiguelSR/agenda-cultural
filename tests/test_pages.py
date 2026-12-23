@@ -139,3 +139,17 @@ def test_titles_are_at_most_70_characters():
     assert pages.fit_title("Conciertos independientes en Santa Cruz de Tenerife · Agenda underground") == \
         "Conciertos independientes en Santa Cruz de Tenerife"
     assert pages.fit_title("Avulsed: conciertos · Agenda underground").endswith("Agenda underground")
+
+
+def test_venues_own_websites_are_linked_without_nofollow(con):
+    # owner, 2026-12-23: venues' and promoters' own sites count for search engines; guides, press and Instagram don't
+    from agenda import hubs
+    con.execute("INSERT INTO venue_sites(name, province, site) VALUES ('El Tren', 'Granada', 'https://www.salaeltren.com/agenda/')")
+    r = row(genres='[]', tags='[]', updated_at=1.0, sources='[{"type": "web", "url": "https://salaeltren.com/e/avulsed", "account": "El Tren"},'
+                    ' {"type": "web", "url": "https://union25.org/concierto/avulsed", "account": "union25"},'
+                    ' {"type": "ig", "url": "https://www.instagram.com/p/x/", "account": "salatren"}]')
+    H = hubs.Hubs(con, [], "2026-12-01")
+    page = pages._show_page(r, [], "2026-12-01", H)
+    assert '<a href="https://salaeltren.com/e/avulsed" rel="noopener" ' in page
+    assert '<a href="https://union25.org/concierto/avulsed" rel="noopener nofollow" ' in page
+    assert '<a href="https://www.instagram.com/p/x/" rel="noopener nofollow" ' in page

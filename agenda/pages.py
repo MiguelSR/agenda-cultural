@@ -347,7 +347,8 @@ def _show_page(r, others: list, today: str, H=None) -> str:
         label = source_label(s)
         if s.get("url") and label not in seen:
             seen.add(label)
-            sources.append(f'<a href="{e(s["url"])}" rel="noopener nofollow" target="_blank">{e(label)}</a>')
+            rel = "noopener" if H and H.recommends(s) else "noopener nofollow"
+            sources.append(f'<a href="{e(s["url"])}" rel="{rel}" target="_blank">{e(label)}</a>')
     prov = r["province"]
     day_url = f"../?desde={r['date']}&hasta={r['date']}"
     prov_url = f"../?prov={slug(prov)}&desde={r['date']}&hasta={r['date']}" if prov else ""

@@ -1137,6 +1137,9 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   a "Domain" property for agendaunderground.es (DNS TXT at the owner's registrar). The old "URL prefix"
   property for the js.org address was verified by the `google-site-verification` meta tag in the
   template (harmless to keep). Pages are in Spanish only.
+- **Links that count** (owner, 2026-12-23: "sí, quítalo"): a show page's source link has no `nofollow` when it is a venue's or
+  promoter's own website (`Hubs.recommends`: the hosts of `venue_sites`), a small favour to them. Guides, press, conciertos.club,
+  Instagram, ticket shops and the calendar keep it.
 - **A page per province** (`site/<slug>/`, `pages.py`; owner, 2026-12-05), for searches like
   "conciertos metal Granada": the province's upcoming shows day by day (up to 250, linked to their
   pages), its directory orgs by kind (linked to their website or Instagram), the other provinces, an

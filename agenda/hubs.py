@@ -26,6 +26,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import time
+from urllib.parse import urlsplit
 
 from . import subgenres
 from .config import MERGED_STYLES, STYLES
@@ -75,7 +76,17 @@ def _list(xs: list[str]) -> str:
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1] if xs else ""
 
 
+def host(url: str | None) -> str:
+    """'https://www.salarem.es/evento/x' → 'salarem.es'."""
+    url = url or ""
+    return (urlsplit(url if "://" in url else "//" + url).hostname or "").removeprefix("www.")
+
+
 class Hubs:
+    def recommends(self, source: dict) -> bool:
+        """A show's source that is a venue's or promoter's own website: linked without nofollow (owner, 2026-12-23)."""
+        return source.get("type") == "web" and host(source.get("url")) in self.sites
+
     def __init__(self, con, rows: list, today: str):
         from .pages import slug
         self.con, self.today = con, today
@@ -86,6 +97,8 @@ class Hubs:
         self.sub = {r["key"]: subgenres.of_event(r) for r in rows}
         self.state = {r["path"]: dict(r) for r in con.execute("SELECT * FROM seo_pages")}
         self.now = time.time()
+        # the websites of venues and promoters we read (not guides or press): show pages recommend them (`recommends`)
+        self.sites = {host(v["site"]) for v in con.execute("SELECT site FROM venue_sites")} - {""}
         # organisations of the directory (and any that had a page before), with stable paths
         self.orgs, self.org_path = {}, {}
         q = ("SELECT * FROM orgs WHERE (fit>=2 AND COALESCE(country,'ES')='ES' AND kind IN (%s))"
