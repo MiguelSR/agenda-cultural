@@ -623,7 +623,10 @@ its own public page, `ig.fetch_post`: one request without an account, paced as a
 pictures; a page without og:image gives its largest picture, `enrich.page_poster`: 16 Toneladas), Claude says what it gives of that show (`enrich.py`, facts only, refused if it isn't the same show; a post that is only its poster has the poster read), the draft is
 made with it and its poster, and the site's record is corrected like a session would: ./pull.sh, `review.fix` (kept by
 `reapply`), styles, source and poster, ./publish.sh, in a thread, its state on the page. "Descartar borrador" removes a draft
-and what of it is still scheduled. **A post of the owner's own** (owner, same day: a poster for 28 December, "mételo a mano en lo programado"): key
+and what of it is still scheduled. **Who signs the post is proposed** (owner, 2026-12-23: @colilla_records was missing from Doctrina's draft): only the network's
+organisers and handles spelling a band or the venue were; now also the account of the post's "Photo by …", pending or not, and the
+promoters a post about that show alone names. A band's own account isn't its show's organiser, and of a venue's accounts the one the post
+names is taken (@bar_mutante is the old one). **A post of the owner's own** (owner, same day: a poster for 28 December, "mételo a mano en lo programado"): key
 `DATE|libre|name` (`insta.free`), made by `insta.free_draft` in our usual frame (owner: "también debes usar nuestro formato habitual"),
 the image's lines (style, bill, date, place) written by hand; the page edits those, the caption and the accounts, nothing reaches the site, Grafana counts
 it as published but not as a recommended show. **The owner's corrections feed the site** (owner, same day: "¿se nutre de estas

@@ -348,3 +348,26 @@ def test_the_page_starts_again_with_new_code_only_when_it_is_safe(monkeypatch):
     assert not insta_ui._stale(changed - 1, changed + 1)          # still being written
     monkeypatch.setattr(threading, "active_count", lambda: 2)
     assert not insta_ui._stale(changed - 1, changed + 60)         # the site's record is being corrected
+
+
+def test_who_signs_the_post_is_proposed(con):
+    # owner, 2026-12-23: @colilla_records, still pending, signed the post; @doctrinapunk is the band, not the organiser;
+    # @bar_mutante is the venue's old account; the poster's designer isn't tagged
+    key = "2099-01-02|mutante|doctrinapunk"
+    con.execute("INSERT INTO events (key, date, title, artists, venue, fit, sources) VALUES (?, '2099-01-02', 'x', '[]', 'Mutante', 3, ?)",
+                (key, json.dumps([{"type": "ig", "url": "https://www.instagram.com/p/DhC/"}])))
+    con.execute("INSERT INTO posts (shortcode, username, caption, alt, mentions) VALUES ('DhC', 'doctrinapunk', '',"
+                " 'Photo by Colilla Records on December 17, 2026. May be an illustration of poster.', ?)",
+                (json.dumps(["colilla_records", "doctrinapunk", "desarrollos.esmeralda", "mutante_sevilla", "ezequiel_barranco"]),))
+    for u, st in (("colilla_records", "pending"), ("doctrinapunk", "ok"), ("desarrollos.esmeralda", "pending"),
+                  ("esmeraldagrao", "ok"), ("mutante_sevilla", "ok"), ("bar_mutante", "ok"), ("ezequiel_barranco", "pending")):
+        con.execute("INSERT INTO accounts (username, status) VALUES (?, ?)", (u, st))
+    for i, name, kind, users in ((1, "Mutante", "venue", ["bar_mutante", "mutante_sevilla"]), (2, "Doctrinapunk", "promoter", ["doctrinapunk"])):
+        con.execute("INSERT INTO orgs (id, key, name, kind, fit) VALUES (?,?,?,?,2)", (i, name, name, kind))
+        con.execute("INSERT INTO org_events (org_id, event_key, role) VALUES (?,?,?)", (i, key, "venue" if i == 1 else "announcer"))
+        for u in users:
+            con.execute("INSERT INTO channels (org_id, type, value) VALUES (?, 'instagram', ?)", (i, u))
+    ev = {"key": key, "artists": ["Doctrina", "Esmeralda"], "venue": "Mutante"}
+    assert {t["username"]: t["why"] for t in insta.handles(con, ev)} == {
+        "mutante_sevilla": "organización (venue)", "doctrinapunk": "grupo: Doctrina",
+        "desarrollos.esmeralda": "grupo: Esmeralda", "colilla_records": "firma la publicación"}

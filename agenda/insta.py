@@ -78,22 +78,56 @@ def genre(styles: list[str], tags: list[str]) -> str:
     return STYLES.get(styles[0], "") if styles else ""
 
 
+def _posts(con, key: str) -> list[dict]:
+    """The show's Instagram posts: accounts named in each, who signs it, and whether it is about this show alone."""
+    r = con.execute("SELECT sources FROM events WHERE key=?", (key,)).fetchone()
+    out = []
+    for code in re.findall(r"instagram\.com/(?:p|reel|tv)/([A-Za-z0-9_-]+)", (r and r[0]) or ""):
+        p = con.execute("SELECT username, mentions, alt FROM posts WHERE shortcode=?", (code,)).fetchone()
+        if p:
+            m = re.match(r"(?:Photo|Video)(?: shared)? by (.+?) (?:on [A-Z][a-z]+ \d|in )", p[2] or "")
+            shows = con.execute("SELECT COUNT(*) FROM events WHERE instr(sources, ?)>0", (f"/{code}/",)).fetchone()[0]
+            named = list(dict.fromkeys([p[0]] + json.loads(p[1] or "[]")))
+            out.append({"named": named, "by": _key(m[1]) if m else "", "alone": shows == 1})
+    return out
+
+
+def _signs(con, u: str, by: str) -> bool:
+    """Is this account the one of 'Photo by Colilla Records' (@colilla_records)?"""
+    r = con.execute("SELECT full_name FROM accounts WHERE username=?", (u,)).fetchone()
+    return len(by) >= 4 and by in (_key(u), _key((r and r[0]) or ""))
+
+
 def handles(con, ev: dict) -> list[dict]:
-    """Accounts to tag, each with why: the show's organisers and venue in the network, and pending or known
-    accounts whose handle spells a performer's or the venue's name. Proposals: the session checks them."""
+    """Accounts to tag, each with why: the show's organisers and venue in the network; pending or known accounts whose
+    handle spells a performer's or the venue's name, those its post names first; who signs the post, in the network or
+    not (owner, 2026-12-23: @colilla_records, still pending, signed Doctrina's); and the promoters a post about this show
+    alone names. Proposals: the owner checks them."""
     out: dict[str, str] = {}
-    for r in con.execute("SELECT o.kind, c.value FROM org_events oe JOIN orgs o ON o.id = oe.org_id "
+    posts = _posts(con, ev["key"])
+    named = [u for p in posts for u in p["named"]]
+    orgs: dict[int, list] = {}
+    for r in con.execute("SELECT o.id, o.kind, c.value FROM org_events oe JOIN orgs o ON o.id = oe.org_id "
                          "JOIN channels c ON c.org_id = o.id AND c.type = 'instagram' WHERE oe.event_key = ?",
                          (ev["key"],)):
-        if r[0] not in NOT_TAGGED:
-            out.setdefault(r[1], f"organización ({r[0]})")
+        if r[1] not in NOT_TAGGED:
+            orgs.setdefault(r[0], []).append((r[1], r[2]))
+    for accs in orgs.values():
+        # a venue's old account beside the one in use (@bar_mutante: "Síguenos en @mutante_sevilla")
+        used = [x for x in accs if x[1] in named] or accs
+        for kind, u in used:
+            band = _why(u, ev)  # a band's own account announcing its show doesn't organise it
+            out.setdefault(u, band if band.startswith("grupo") and kind != "venue" else f"organización ({kind})")
     names = [(a, "grupo") for a in ev["artists"]]
     venue = re.sub(r"^(sala|club|bar|teatro|espacio|csa|cso)\s+", "", ev["venue"] or "", flags=re.I)
     if venue:
         names.append((venue, "sala"))
     for name, why in names:
         k = _key(name)
-        if len(k) < 5:
+        if len(k) < 5 or f"{why}: {name}" in out.values():
+            continue
+        if u := next((u for u in named if k in _key(u)), None):
+            out.setdefault(u, f"{why}: {name}")
             continue
         for (u,) in con.execute("SELECT username FROM accounts WHERE replace(replace(username, '_', ''), '.', '') "
                                 "LIKE ? AND status != 'missing' ORDER BY username = ? DESC, "
@@ -101,6 +135,16 @@ def handles(con, ev: dict) -> list[dict]:
                                 "length(username)", (f"%{k}%", name.lstrip("@"), k)):
             out.setdefault(u, f"{why}: {name}")
             break
+    for p in posts:
+        for u in p["named"]:
+            a = con.execute("SELECT status, kind FROM accounts WHERE username=?", (u,)).fetchone()
+            kind = a[1] if a and a[0] == "ok" else None
+            if kind in NOT_TAGGED:
+                continue
+            if _signs(con, u, p["by"]):
+                out.setdefault(u, f"organización ({kind})" if kind == "promoter" else "firma la publicación")
+            elif p["alone"] and kind in ("promoter", "collective", "festival"):
+                out.setdefault(u, "en la publicación")
     return [{"username": u, "why": w} for u, w in out.items()]
 
 
