@@ -176,7 +176,9 @@ def _why(username: str, ev: dict) -> str:
 def caption(ev: dict, g: str, tags: list[dict]) -> str:
     by_why = {t["why"].split(":")[0]: t["username"] for t in tags}
     if "sala" not in by_why and "organización (venue)" in by_why:
-        by_why["sala"] = by_why["organización (venue)"]
+        # of several venues in the network, the one where it is: Gruta 77's party was at Clamores (2026-12-23)
+        venues = [t["username"] for t in tags if t["why"] == "organización (venue)"]
+        by_why["sala"] = next((u for u in venues if _why(u, ev).startswith("sala")), venues[-1])
     bands = [next((t["username"] for t in tags if t["why"] == f"grupo: {a}"), None) for a in ev["artists"]]
     bill = " + ".join(f"@{h}" if h else a for a, h in zip(ev["artists"], bands)) or ev["title"]
     place = f"@{by_why['sala']}" if "sala" in by_why else ev["venue"]

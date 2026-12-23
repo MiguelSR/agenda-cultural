@@ -385,3 +385,9 @@ def test_a_band_is_not_any_handle_with_its_letters_inside(con):
     assert {t["username"]: t["why"] for t in insta.handles(con, ev)} == {
         "linhos12inch": "grupo: Liños", "altrkaos.endeavour": "grupo: Altrakaos", "lukas_punk3": "grupo: Lukas",
         "losbannanos": "grupo: Bannanos"}
+
+
+def test_the_place_is_the_venue_not_the_other_one_that_organises():
+    ev = {"artists": [], "title": "x", "date": "2099-12-30", "time": "20:00", "venue": "Sala Clamores", "city": "Madrid"}
+    tags = [{"username": u, "why": "organización (venue)"} for u in ("clamoreslive", "gruta_77")]
+    assert "📍 @clamoreslive, Madrid" in insta.caption(ev, "Punk", tags)
