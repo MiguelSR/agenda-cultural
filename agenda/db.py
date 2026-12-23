@@ -804,11 +804,40 @@ def posters_from_posts(con, log=print) -> int:
     return n
 
 
+def named_twice(title: str, arts: list[str]) -> tuple[str, list[str]]:
+    """A band given twice in one bill, short and whole: 'Los Loncha + Bihotza + Loncha Velasco' (owner, 2026-12-23), 'Merino +
+    Sandra Merino', 'Scila + Sons of Aguirre & Scila'. The whole name stays, where the first of the two was. The short one is
+    the end of the other, or its beginning with an article before ('Los Loncha'): 'Ruido' beside 'Ruido Blanco' may be two."""
+    words = lambda a: re.findall(r"\w+", _plain(ART.sub("", a)))
+    def short_of(a: str, b: str) -> bool:
+        x, y = words(a), words(b)
+        if not x or len(x) >= len(y) or len("".join(x)) < 4:
+            return False
+        parts = [words(p) for p in AND.split(b)]
+        return y[-len(x):] == x or (bool(ART.match(a)) and y[:len(x)] == x) or (len(parts) > 1 and any(p[:len(x)] == x for p in parts[1:]))
+    out = list(arts)
+    for a in arts:
+        b = next((b for b in out if b != a and short_of(a, b)), None)
+        if b is None or a not in out:
+            continue
+        if re.search(r"\bby\b|\bconcierto\b", b, re.I):  # 'Concierto de Sr Ruido', 'The NüMetal Resurrection by Roots': the event
+            out.remove(b)
+        else:
+            i = min(out.index(a), out.index(b))
+            out = [x for x in out if x not in (a, b)]
+            out.insert(i, b)
+    bill = " + ".join(arts)
+    if out != arts and title.endswith(bill):
+        title = title[:-len(bill)] + " + ".join(out)
+    return title, out
+
+
 def _tidy_bills(con) -> None:
     """Titles and performers as the rules of today write them (event_name, tidy_title)."""
     for key, title, arts in con.execute("SELECT key, title, artists FROM events WHERE artists LIKE '% + %'"
                                         " OR artists LIKE '%: %' OR date >= date('now')").fetchall():
         t, a = event_name(title, json.loads(arts or "[]"))
+        t, a = named_twice(t, a)
         t = tidy_title(t, a)
         if t != title or a != json.loads(arts or "[]"):
             con.execute("UPDATE events SET title=?, artists=? WHERE key=?", (t, json.dumps(a, ensure_ascii=False), key))
@@ -1029,9 +1058,10 @@ def _fuller_bill(con, ev: dict) -> None:
         handles = []
     # a band's full name over its short form (owner, 2026-12-21: Loncha Velasco's tour post said "los Loncha", and The
     # Metal Family's 'Loncha Velasco' joined it without renaming it): a name of more words that starts with it
-    words = lambda a: len(a.split())
+    # (or without its article: 'Los Loncha', 2026-12-23)
+    words = lambda a: len(ART.sub('', a).split())
     fuller = lambda a: next((b for b in extra if not handle(b) and words(b) > words(a) and not FEST.search(b)
-                             and _key(b).startswith(_key(a)) and len(_key(a)) >= 4), None)
+                             and _key(b).startswith((_key(a), _pkey(a))) and len(_pkey(a)) >= 4), None)
     renamed = [fuller(a) or a for a in base]
     grew = renamed != base
     base = renamed

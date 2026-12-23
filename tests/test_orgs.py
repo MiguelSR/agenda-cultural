@@ -327,3 +327,17 @@ def test_two_accounts_with_the_same_link_are_not_one_organisation(con):
     b = orgs.upsert(con, orgs.account_name("Conciertos Madrid.", "stonegardencompany"), "Madrid", "promoter", ig("stonegardencompany", "https://conciertoscopernico.com"))
     assert b != a
     assert orgs.upsert(con, orgs.account_name("Conciertos Madrid.", "stonegardencompany"), "Madrid", "promoter", ig("stonegardencompany", "https://conciertoscopernico.com")) == b
+
+
+def test_a_venue_no_show_names_any_more_goes_and_a_collective_hosts_its_shows(con):
+    # owner, 2026-12-23: the festival +Espárrago was a venue in the directory, from a venue name corrected long ago
+    for i, name, kind in ((81, "+Espárrago", "venue"), (82, "La Casa Invisible", "collective"), (83, "Sala Viva", "venue")):
+        con.execute("INSERT INTO orgs (id, key, name, kind, province, fit, origin) VALUES (?,?,?,?,'Málaga',3,'event')",
+                    (i, orgs.norm(name), name, kind))
+    for k, v in (("k1", "La Casa Invisible"), ("k2", "Sala Viva")):
+        con.execute("INSERT INTO events (key, date, title, artists, venue, province, fit, sources) VALUES (?, '2020-01-02', 'x', '[]', ?,"
+                    " 'Málaga', 3, '[]')", (k, v))
+    orgs.link_events(con)
+    assert orgs._drop_ghosts(con, log=lambda *a: None) == 1
+    assert {r[0] for r in con.execute("SELECT id FROM orgs WHERE id IN (81, 82, 83)")} == {82, 83}
+    assert con.execute("SELECT org_id FROM org_events WHERE event_key='k1' AND role='venue'").fetchone()[0] == 82

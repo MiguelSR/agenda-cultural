@@ -23,7 +23,8 @@ LIMITS = {
     "websearch": 40,    # of those, the ones with WebSearch (website and handle lookups); 20 until
                         # 2026-12-05, raised to find busy venues' websites (replacing conciertos.club)
     "ig": 400,          # Instagram profile requests (also paced, ≥ 90 s apart)
-    "new_sites": 25,    # websites read for the first time (each can mean 30 pages); 8 until 2026-12-05
+    "new_sites": 60,    # websites read for the first time (each can mean 30 pages); 8 until 2026-12-05, 25 until
+                        # 2026-12-23 (130 waiting, Kubik since the 7th)
 }
 NAMES = {"claude": "llamadas a Claude", "websearch": "búsquedas web", "ig": "peticiones a Instagram",
          "new_sites": "webs nuevas leídas"}

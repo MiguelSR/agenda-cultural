@@ -516,3 +516,23 @@ def test_a_past_show_a_listing_still_shows_isnt_moved_to_next_year():
     assert not gone_by("2027-12-11", "11/12/2027 - Villava - Tótem: 091", "2026-12-21")  # the year is written
     assert not gone_by("2027-03-11", "11 Marzo - Villava", "2026-12-21")  # an ordinary date ahead
     assert not gone_by("2027-06-19", "19 Junio", "2026-12-21")  # its day a year back is long gone
+
+
+def test_a_band_is_not_named_twice_in_one_bill(con):
+    # owner, 2026-12-23: 'Los Loncha + Bihotza + Loncha Velasco'
+    n = lambda *arts: db.named_twice(" + ".join(arts), list(arts))
+    assert n("Los Loncha", "Bihotza", "Loncha Velasco") == ("Loncha Velasco + Bihotza", ["Loncha Velasco", "Bihotza"])
+    assert n("Merino", "Sandra Merino")[1] == ["Sandra Merino"]
+    assert n("Nat Su & Enrique Oliver 4tet", "Enrique Oliver", "Bori")[1] == ["Nat Su & Enrique Oliver 4tet", "Bori"]
+    assert n("Ruido", "Concierto de Sr Ruido")[1] == ["Ruido"]
+    for two in (("Ruido", "Ruido Blanco"), ("Los Narcos", "Narco"), ("Toundra", "Los Punsetes")):
+        assert n(*two)[1] == list(two)
+    # and joined sources don't make it: the short form gives way to the full name
+    base = {"date": "2099-02-12", "time": None, "venue": "Azkena", "city": "Bilbao", "province": "Bizkaia", "genres": ["punk"], "fit": 3}
+    db.upsert_event(con, {**base, "key": "2099-02-12|azkena|losloncha", "title": "Los Loncha + Bihotza", "artists": ["Los Loncha", "Bihotza"]},
+                    {"type": "ig", "url": "https://www.instagram.com/p/L1/", "account": "x"})
+    db.upsert_event(con, {**base, "key": "2099-02-12|azkena|lonchavelasco", "title": "Loncha Velasco", "artists": ["Loncha Velasco"]},
+                    {"type": "web", "url": "https://metalfamily.es/eventos/", "account": "The Metal Family"})
+    db.dedupe_events(con)
+    rows = [json.loads(r[0]) for r in con.execute("SELECT artists FROM events WHERE date='2099-02-12'")]
+    assert rows == [["Loncha Velasco", "Bihotza"]]

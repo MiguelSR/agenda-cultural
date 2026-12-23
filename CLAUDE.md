@@ -379,7 +379,7 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **Phase 4 (2026-11-30): budgets, growth, sources, merging.**
   - **Daily budgets** (`budget.py`, `data/budget.json` with a lock, reset at midnight): 800 Claude
     calls (400 until 2026-12-12; owner: "no estoy gastando casi tokens", lower it again if needed), 40 WebSearch
-    lookups, 400 Instagram requests, 25 first-time websites per *day* (20 and 8 until 2026-12-05), not per run,
+    lookups, 400 Instagram requests, 60 first-time websites per *day* (20 and 8 until 2026-12-05, 25 until 2026-12-23), not per run,
     so a manual run plus the launchd run can't spend twice. `AGENDA_BUDGET_<KIND>` overrides. A spent
     budget raises `budget.Exhausted`, which ends that step only; the site build is its own step so it
     always runs.
@@ -636,7 +636,10 @@ said no: its show posts are only the poster, without a caption). An account in a
 labels): a website joined accounts, and ticket shops, link pages and youtu.be passed for websites; 51 accounts (Bola 8, Xerez Hardcore, Relapso
 Records, Psilocybenea, Stone Garden…) were inside other entries, some with the wrong town. Those addresses are in `orgs.SOCIAL` now, an
 account joins an entry that already has one by the website only when they share a word of their names (`orgs._kin`), and of an entry's accounts the
-one with the highest fit writes it. **A post of the owner's own** (owner, same day: a poster for 28 December, "mételo a mano en lo programado"): key
+one with the highest fit writes it. **Ghost venues** (owner, same day: "+Espárrago es un
+festival, por qué lo metemos como sala?"): a venue made from a show's venue name stayed when the name was corrected; `orgs._drop_ghosts` removes
+those with no show, website or account. The festival is a seed now. And a collective's own shows are linked by the venue's name too
+(La Casa Invisible, the ateneus had none in their entries). **A post of the owner's own** (owner, same day: a poster for 28 December, "mételo a mano en lo programado"): key
 `DATE|libre|name` (`insta.free`), made by `insta.free_draft` in our usual frame (owner: "también debes usar nuestro formato habitual"),
 the image's lines (style, bill, date, place) written by hand; the page edits those, the caption and the accounts, nothing reaches the site, Grafana counts
 it as published but not as a recommended show. **The owner's corrections feed the site** (owner, same day: "¿se nutre de estas
@@ -730,6 +733,10 @@ Jam, Salsa Jam, Jam Funk had band pages): a performer with the word 'jam' on its
 **A festival's full title as its one artist** (owner, 2026-12-12: Buio Omega Fest twice at Sala Riff, 23 Jan 2027):
 union25 gave 'Buio Omega Fest: A Night of Gore' as both title and artist, and the name-less check (`db._words`)
 only compared the artist with the title before ':'. Now either counts; it joined Gruesome Stuff Relish's bill.
+
+**A band twice in one bill** (owner, 2026-12-23: 'Los Loncha + Bihotza + Loncha Velasco', 4 dates): the short form had an article, so the full
+name didn't replace it when sources joined. `_fuller_bill` compares without the article, and `db.named_twice` (each build) leaves the whole name
+when a bill has both ('Merino + Sandra Merino', 'Scila + Sons of Aguirre & Scila'); 'Ruido' and 'Ruido Blanco' may be two bands.
 
 **A band's collab post names only the others** (owner, 2026-12-12: 'Razorbleed + Ekuasym', Planta Baja, 14 Feb
 2027, lacked Terminal Violence and Radity). Terminal Violence's post, a collab on Napalm in the Morning's grid,
@@ -910,6 +917,9 @@ Spanish, Catalan, English, Portuguese, French, Italian (wordfreq's lists, CC BY-
 
 **First-time websites, the scene's first** (owner, 2026-12-22, asking whether we read Sala Palo Palo's): the queue went by province
 name, so the ones waiting were always Sevilla, Valencia, Zaragoza (117 of them); now by fit, then the longest in the queue.
+
+**60 first-time websites a day** (owner, 2026-12-23, on kubikvitoria.com: "estoy viendo q nos faltan conciertos"): known since the 7th, it was still in
+the queue with 129 others, at 25 a day. The websites' lane runs beside Instagram's, which takes hours longer, so the day isn't longer.
 
 **Today's run, live** (`live.py`; owner, 2026-12-17: "métricas en tiempo real de cómo va el proceso de cada día"): the technical
 dashboard's first row: the step it is at, how far, when it should end, each step's minutes against its median of 7 days.

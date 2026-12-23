@@ -390,6 +390,7 @@ def sync(con, log=print) -> None:
     _infer_origins(con)
 
     link_events(con)
+    _drop_ghosts(con, log)
     place_by_shows(con, log)
     from . import review
     review.reapply_orgs(con)  # what the owner or a session corrected wins over all the above
@@ -397,6 +398,21 @@ def sync(con, log=print) -> None:
     review.org_doubts(con)
     n1 = con.execute("SELECT COUNT(*) FROM orgs").fetchone()[0]
     log(f"  red: {n1} organizaciones ({n1 - n0} nuevas)")
+
+
+def _drop_ghosts(con, log=print) -> int:
+    """Venues made from a show's venue name that no show has any more, with no website or account: a name read wrong and
+    corrected later (owner, 2026-12-23: '+Espárrago', a festival, was a venue since Hamlet's tour post)."""
+    rows = con.execute("SELECT id, name FROM orgs o WHERE origin='event' AND kind='venue'"
+                       " AND NOT EXISTS (SELECT 1 FROM org_events WHERE org_id=o.id)"
+                       " AND NOT EXISTS (SELECT 1 FROM channels WHERE org_id=o.id)"
+                       " AND NOT EXISTS (SELECT 1 FROM accounts WHERE org_id=o.id)"
+                       " AND NOT EXISTS (SELECT 1 FROM venue_sites WHERE org_id=o.id)").fetchall()
+    con.executemany("DELETE FROM orgs WHERE id=?", [(r["id"],) for r in rows])
+    con.commit()
+    if rows:
+        log(f"  fichas de salas sin nada detrás, fuera: {', '.join(r['name'] for r in rows)}")
+    return len(rows)
 
 
 def place_by_shows(con, log=print) -> int:
@@ -478,6 +494,9 @@ def link_events(con) -> None:
     for r in con.execute("SELECT c.value, o.id, o.province FROM channels c JOIN orgs o ON o.id=c.org_id"
                          " WHERE c.type='name'"):
         venue_orgs.setdefault((r["value"], r["province"]), r["id"])
+    # a social centre or an ateneu hosts its shows though it is a collective (La Casa Invisible, 2026-12-23)
+    for r in con.execute("SELECT id, key, province FROM orgs WHERE kind IN ('collective', 'festival') ORDER BY fit DESC, id"):
+        venue_orgs.setdefault((r["key"], r["province"]), r["id"])
     ig_orgs = {r["value"]: r["org_id"] for r in con.execute("SELECT * FROM channels WHERE type='instagram'")}
     page_orgs: dict[str, list[int]] = {}
     placed = {r["key"]: r["province"] for r in con.execute("SELECT key, province FROM promoters")}
