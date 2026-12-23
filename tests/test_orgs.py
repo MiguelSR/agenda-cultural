@@ -303,3 +303,16 @@ def test_another_account_of_a_seeds_place_doesnt_hide_it(con):
     o = con.execute("SELECT o.* FROM orgs o JOIN accounts a ON a.org_id=o.id WHERE a.username='public_oviedo'").fetchone()
     both = con.execute("SELECT COUNT(DISTINCT org_id) FROM accounts WHERE username IN ('public_oviedo', 'orbita_indie')").fetchone()[0]
     assert both == 1 and (o["kind"], o["fit"]) == ("venue", 2)
+
+
+def test_a_collab_post_is_also_its_author_s_announcement(con):
+    # owner, 2026-12-23: Colilla Records signed the post read on @doctrinapunk's page, and its entry had no shows
+    con.execute("INSERT INTO orgs (id, key, name, kind, province, fit) VALUES (91, 'colilla', 'Colilla Records', 'promoter', 'Sevilla', 3)")
+    con.execute("INSERT INTO channels (org_id, type, value) VALUES (91, 'instagram', 'colilla_records')")
+    con.execute("INSERT INTO accounts (username, full_name, status) VALUES ('colilla_records', 'Colilla Records', 'ok')")
+    con.execute("INSERT INTO posts (shortcode, username, caption, alt, mentions) VALUES ('DhC', 'doctrinapunk', '',"
+                " 'Photo by Colilla Records on December 17, 2026.', '[\"colilla_records\", \"mutante_sevilla\"]')")
+    con.execute("INSERT INTO events (key, date, title, artists, venue, province, fit, sources) VALUES ('k91', '2099-01-02', 'x', '[]',"
+                " 'Mutante', 'Sevilla', 3, '[{\"type\": \"ig\", \"url\": \"https://www.instagram.com/p/DhC/\", \"account\": \"doctrinapunk\"}]')")
+    orgs.link_events(con)
+    assert [tuple(r) for r in con.execute("SELECT org_id, role FROM org_events WHERE event_key='k91'")] == [(91, "announcer")]

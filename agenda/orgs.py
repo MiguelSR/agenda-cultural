@@ -417,6 +417,21 @@ def ensure_schema(con) -> None:
     con.execute(NOTE_EN_SQL)
 
 
+def _signers(con, ig_orgs: dict[str, int]) -> dict[str, int]:
+    """{post: the org that signs it}, when it was read on another account's page: a collab post ('Photo by Colilla
+    Records', on @doctrinapunk's; owner, 2026-12-23) is also its author's announcement."""
+    key = lambda x: re.sub(r"[^a-z0-9]", "", norm(x or ""))
+    names = {r["username"]: key(r["full_name"]) for r in con.execute("SELECT username, full_name FROM accounts")}
+    out = {}
+    for p in con.execute("SELECT shortcode, username, alt, mentions FROM posts WHERE alt LIKE '% by %' AND mentions<>'[]'"):
+        m = re.match(r"(?:Photo|Video)(?: shared)? by (.+?) (?:on [A-Z][a-z]+ \d|in )", p["alt"])
+        by = key(m[1]) if m else ""
+        for u in json.loads(p["mentions"] or "[]") if len(by) >= 4 else []:
+            if u != p["username"] and u in ig_orgs and by in (key(u), names.get(u)):
+                out[p["shortcode"]] = ig_orgs[u]
+    return out
+
+
 def link_events(con) -> None:
     """Rebuild org_events: venue (event's venue name), organiser (named on the venue page the event
     came from), announcer (Instagram account that posted it)."""
@@ -440,6 +455,7 @@ def link_events(con) -> None:
             oid = by_name(con, key, placed.get(key) or placed.get(norm(name)) or pg["province"], name=name)
             if oid:
                 page_orgs.setdefault(pg["url"], []).append(oid)
+    signed = _signers(con, ig_orgs)
     rows = []
     for e in con.execute("SELECT key, venue, province, sources FROM events"):
         vid = venue_orgs.get((norm(e["venue"]), e["province"]))
@@ -448,6 +464,8 @@ def link_events(con) -> None:
         for s in json.loads(e["sources"]):
             if s["type"] == "ig" and s.get("account") in ig_orgs:
                 rows.append((ig_orgs[s["account"]], e["key"], "announcer"))
+            if s["type"] == "ig" and (m := re.search(r"/(?:p|reel|tv)/([\w-]+)", s.get("url") or "")) and m[1] in signed:
+                rows.append((signed[m[1]], e["key"], "announcer"))
             for oid in page_orgs.get(s.get("url"), []):
                 rows.append((oid, e["key"], "organiser"))
     con.executemany("INSERT OR IGNORE INTO org_events VALUES (?,?,?)", rows)
