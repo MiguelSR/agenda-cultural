@@ -77,3 +77,7 @@ marde_puces             # Mar de Puces, Mallorca: crust/punk DIY collective, fir
 factdso                 # Factoria de So, Santa Maria del Camí (Mallorca): the venue that lends them its space
 martell.rovellat        # Martell Rovellat, Mallorca: supports that gig
 sonidocustom            # Sonido Custom, Cabanillas del Campo (Guadalajara): doom/stoner sessions; 10th anniversary party 8 May 2027 (owner, 2026-12-24)
+elpueblocafecultural    # El Pueblo Café Cultural, Ourense: venue; Terminal Terror + FTL, 12 Feb 2027 (owner, 2026-12-24)
+laratoneracsa           # CSA La Ratonera, Venta de Baños (Palencia): on XpresidentX's tour (owner, 2026-12-24)
+manerasdevivirr         # Maneras de Vivir, Almazán (Soria): venue, same tour
+barbano.rock            # Barbaño Rock, Montijo (Badajoz): free festival, 22 May 2027, same tour

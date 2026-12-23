@@ -119,6 +119,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   duo at Taberna del Beso, 19 Dec) had never been @mentioned by a tracked account. Both are owner seeds; the shows added by hand.
   Same day, **Canteras** (@canteras_festival, La Zubia, 8 May 2027; its poster wasn't online yet, the owner sent a photo of it
   on the street, used as its picture): an owner seed; the festival and its afterparty at Industrial Copera added by hand.
+- **Ten posts from the owner's own feed** (owner, 2026-12-24: "más cosas de nuestro rollo q no tenemos"). What they showed: whole local scenes we had
+  nothing of (Mallorca: Mar de Puces, Factoria de So; Vigo: Land's End Hardcore; El Pueblo Café Cultural, Ourense, pending unread), all seeds now;
+  a band's own post for a venue that hadn't posted yet (Blokes Fantasma, Pub Lebistrot in Antequera); a party whose date and bands are in different
+  posts (Sonido Custom's 10th anniversary: extraction reads each post alone). **Gazpatxo FestCultura**, the booker of XpresidentX, Porco Bravo, Rat-Zinger,
+  KOP…: its agenda page has every date (67), but `venues.py` read only the ones with a page of their own; the page is in listings.txt now.
+  Hora Zulu + XpresidentX in Ponferrada was moved from 13 to 6 February: the newest post wins, not the venue's older one (I had hidden the right one first).
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.

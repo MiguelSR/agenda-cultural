@@ -16,3 +16,6 @@ ZGZ en vivo | https://zgzenvivo.es/data/datos.json
 # the titles in <header>, which listing_text drops.
 # Owner, 2026-12-10: The Metal Family's agenda of metal shows in all Spain, one page to ~6 months ahead; robots.txt allows all.
 The Metal Family | https://metalfamily.es/eventos/
+# Owner, 2026-12-24 (XpresidentX's tour): Gazpatxo FestCultura's agenda has every date of the bands it books; only some have a
+# page of their own, which is all `venues.py` reads there. robots.txt allows all.
+Gazpatxo FestCultura | https://www.gazpatxofestcultura.com/conciertos
