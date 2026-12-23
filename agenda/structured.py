@@ -88,6 +88,23 @@ def _local_as_utc(page: str) -> bool:
     return sum(s[11:] in seen for s in starts) > sum(_when(s + "Z")[1] in seen for s in starts)
 
 
+MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
+          "diciembre")
+
+
+def _announced_night(page: str, day: str, start: str) -> str | None:
+    """The day before, when the page's own title gives it for a night whose data starts after midnight: PUBLÏC CLUB
+    (Oviedo, 2026-12-23) announces 'Noche de Reyes · 5 de enero' with a startDate of the 6th at 00:00. A club night
+    belongs to the day it is announced for."""
+    if not re.search(r"[T ]0[0-5]:\d{2}", start):
+        return None
+    head = " ".join(re.findall(r"(?is)<title[^>]*>(.*?)</title>", page)).lower()
+    says = lambda d: re.search(rf"(?<!\d)0?{d.day} de {MONTHS[d.month - 1]}\b", head)
+    d = dt.date.fromisoformat(day)
+    before = d - dt.timedelta(days=1)
+    return before.isoformat() if says(before) and not says(d) else None
+
+
 def _jsonld(page: str) -> list[dict]:
     out = []
     local = _local_as_utc(page)
@@ -104,6 +121,8 @@ def _jsonld(page: str) -> list[dict]:
                 if local and isinstance(start, str):
                     start = re.sub(r"(?:Z|\+00:?00)$", "", start)
                 day, hm = _when(start)
+                if day and (night := _announced_night(page, day, str(start))):
+                    day, hm = night, hm or "00:00"
                 loc = o.get("location") or {}
                 loc = loc[0] if isinstance(loc, list) and loc else loc
                 offers = o.get("offers") or {}

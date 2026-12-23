@@ -457,6 +457,11 @@ as 20:30. `structured._local_as_utc`: with +00:00, the hour the reader sees on t
 ('2026-12-26T21:30:00.000Z', Mardi Gras and Garufa Club's site, 2026-12-21) lost its zone in `structured._when` and was stored as
 local, one or two hours early: 35 upcoming shows corrected from their pages.
 
+**A club night has the day it is announced for** (2026-12-23): PUBLÏC CLUB (Oviedo, house and techno) wrote to the site asking to
+be listed; it wasn't in the network, nobody had @mentioned it (now in seeds.txt and venues.txt). Its nights open at 00:00 or 01:00
+and its structured data gives the next day's date, so 4 of 11 came a day late ('Noche de Reyes' on the 6th).
+`structured._announced_night` takes the day in the page's title when it is the one before; the pages' prompt says it too.
+
 **A promoter's tour page without towns** (2026-12-18, found by the review's doubts): HFMN Crew's pages for Ignite and Chuck
 Ragan list every date of the tour; extraction gave some dates with the band as venue and no town, put in Barcelona (the agency's
 province), so they never joined the real dates in Donostia, Oviedo, Castelló, Madrid. A show from a promoter's, collective's or

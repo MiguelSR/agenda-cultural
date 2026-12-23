@@ -145,6 +145,18 @@ def test_event_page_structured_data_goes_with_its_text():
     assert "NON SERVIUM, 2027-01-23" in venues._listing({}, "https://x/events/non-servium/", page)
 
 
+def test_a_night_after_midnight_has_the_day_it_is_announced_for():
+    # PUBLÏC CLUB, Oviedo (2026-12-23): 'Noche de Reyes · 5 de enero', data 2027-01-06T00:00, was stored on the 6th
+    from agenda import structured
+    page = ('<title>{}</title><script type="application/ld+json">{{"@type":"MusicEvent","name":"X","startDate":"{}"}}</script>')
+    read = lambda title, start: [(i["date"], i["time"]) for i in structured._jsonld(page.format(title, start))]
+    assert read("X · 5 de enero de 2027", "2027-01-06T00:00:00+01:00") == [("2027-01-05", "00:00")]
+    assert read("X · 31 de diciembre de 2026", "2027-01-01T01:00:00+01:00") == [("2026-12-31", "01:00")]
+    assert read("X · 6 de enero de 2027", "2027-01-06T01:00:00+01:00") == [("2027-01-06", "01:00")]
+    assert read("X", "2027-01-06T01:00:00+01:00") == [("2027-01-06", "01:00")]
+    assert read("X · 5 de enero", "2027-01-06T21:00:00+01:00") == [("2027-01-06", "21:00")]
+
+
 def test_local_hour_labelled_as_utc():
     # Fórum Evolución, Burgos (2026-12-17): '18/12/26 - 19:30' on the page, 19:30+00:00 in its data, stored as 20:30
     from agenda import structured
