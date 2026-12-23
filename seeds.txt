@@ -68,3 +68,4 @@ public_oviedo            # PUBLÏC CLUB, Oviedo (C/ González Besada 25): house,
 colilla_records          # Colilla Records, Sevilla (Triana): DIY punk label that puts on shows
 hecatombe_records        # Hecatombe Records, Almería: grindcore and death metal label that puts on shows (owner; its recent posts are all records)
 masesparragofestival     # Festival +Espárrago, Huétor Tájar (Granada): 3 Apr 2027 (owner: it was in the directory as a venue)
+almendrosgrx             # Colectivo Los Almendros, Granada: DIY noise, ambient, post-hardcore nights (owner, 2026-12-23)
