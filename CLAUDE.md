@@ -573,6 +573,8 @@ band's other bills as a hint; an unknown one is asked again as soon as any of th
 it, on samples: web search (2 of 20, 160,000 tokens), MusicBrainz (4 of the 10 it answered, 1 with a style), the venue's usual style
 (21 shows, a guess). The band's own Instagram named it in ~6 of 16, and an account is known for ~137 shows: not done yet. World
 music isn't a style (~80 shows, nearly all already in folk, jazz or electronica): owner, same day, "déjalo como está".
+First run: 147 shows got one, 1,021 left (~776 unknown bands; 200 that aren't concerts: theatre, comedy, ballet, films). Hiding those
+200 was offered: owner, same day, "déjalos".
 **Four more styles** (owner, same day: "Sip!"): Pop, Reggae / Ska, Latina, Clásica; urbana and trap stay in Hip-hop. Claude's
 earlier answers become them by code (`styles.WAS_OTHER`); conciertos.club's and union25's categories map to them.
 **Punk and hardcore are one style**, "Punk / Hardcore" (key `punk`; owner, same day), and Emo / Post-hardcore (4 upcoming shows) went in too; 15 in all: `config.MERGED_STYLES`, joined in the
