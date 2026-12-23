@@ -129,6 +129,7 @@ This is what "an organisation we read" means: at least one of the first two rows
 |---|---|---|
 | **Followed account** (cuenta seguida) | Seeds; accounts of the five kinds, in Spain, with fit 2 or 3; and venues of any fit that hosted a show of fit 2 or 3 in the last 180 days or have one coming. | Every day if it posted in the last 10 days, every 3 days if in the last 45, every week otherwise. At most 150 a day: when more are due, seeds and the core scene go first and the rest wait. |
 | **Read website** (web que leemos) | The site of a relevant organisation, or of **any venue with 1 upcoming show**. `robots.txt` must let us in. | Every 3 days, only its new pages. If no shows are found twice in a row, once every 30 days. At most 60 websites a day are read for the first time. |
+| **A show's own page** (páginas borradas) | Upcoming shows with a page on their venue's or promoter's website. Gone on two days, the show is hidden. | Every 3 days if the show is in the next 30, every 10 otherwise. |
 | **Listings** | `listings.txt`, union25.org, ventaoficial.es, conciertos.club. | Every day, only what is new. |
 | **Radar** | radar.squat.net, the next 21 days. | Every day. |
 | **The owner's messages** | What is sent to the Telegram bot. | Stored every hour, read in the daily run. |

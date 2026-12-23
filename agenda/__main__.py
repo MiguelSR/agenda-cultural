@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from . import budget, cc, classify, db, discover, dupes, events, guide, home, ig, igapi, handles, listings, metrics, names, orgs, posters, review, site, styles, telegram, tickets, triage, union25, venues, ventaoficial
+from . import budget, cc, classify, db, discover, dupes, events, gone, guide, home, ig, igapi, handles, listings, metrics, names, orgs, posters, review, site, styles, telegram, tickets, triage, union25, venues, ventaoficial
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -229,6 +229,7 @@ def main(argv=None) -> None:
     u25.add_argument("--salas", action="store_true", help="solo las fichas de salas")
     sub.add_parser("promoters")
     sub.add_parser("guide")
+    go = sub.add_parser("gone", help="conciertos cuya página ha borrado la sala"); go.add_argument("--max", type=int, default=gone.PER_DAY)
     sub.add_parser("images")
     sub.add_parser("tickets")
     sub.add_parser("dupes")
@@ -397,6 +398,8 @@ def main(argv=None) -> None:
         tickets.fill(con, limit=100000)
     elif a.cmd == "images":
         venues.page_images(con, limit=2000)
+    elif a.cmd == "gone":
+        gone.crawl(con, a.max)
     elif a.cmd == "guide":
         print(guide.crawl(con))
     elif a.cmd == "dupes":
@@ -432,6 +435,7 @@ def main(argv=None) -> None:
                  ("webs", lambda c: (print(venues.crawl(c)), venues.resolve(c))),
                  ("imágenes de webs", lambda c: venues.page_images(c)),
                  ("entradas", lambda c: tickets.fill(c)),
+                 ("páginas borradas", lambda c: gone.crawl(c)),  # shows taken away by their venue (owner, 2026-12-24)
                  ("agendas de prensa", lambda c: print(listings.crawl(c))),
                  ("union25", lambda c: (print(union25.crawl(c)), union25.crawl_venues(c))),
                  ("venta oficial", lambda c: print(ventaoficial.crawl(c))),  # owner, 2026-12-19

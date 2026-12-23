@@ -35,7 +35,7 @@ def test_matches_province_style_and_words():
 def test_each_search_gets_only_its_new_shows_once(con, monkeypatch):
     import datetime as dt
     F.load(con)
-    y = (dt.date.today() - dt.timedelta(days=1)).isoformat()
+    y = (dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=1)).isoformat()
     con.execute("UPDATE events SET born='2000-01-01', born_at=NULL")
     con.execute("UPDATE events SET born=? WHERE key=?", (y, F.AVULSED))
     gr = follow.encode(["Granada"])

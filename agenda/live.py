@@ -27,7 +27,7 @@ USUAL_DAYS = 7
 STEPS = {"avisos de Telegram": "Telegram tips",
          "cuentas personales": "Instagram: personal accounts", "instagram": "Instagram", "descubrimiento": "Discovery",
          "conciertos.club": "conciertos.club", "radar": "Radar",
-         "webs": "Websites", "imágenes de webs": "Website images", "entradas": "Tickets",
+         "webs": "Websites", "imágenes de webs": "Website images", "entradas": "Tickets", "páginas borradas": "Removed pages",
          "agendas de prensa": "Press listings", "union25": "union25", "venta oficial": "Venta Oficial", "guía del rock": "Guía del Rock",
          "extracción": "Extraction", "red": "Network",
          "estilos": "Styles", "duplicados": "Duplicates", "revisión": "Review", "carteles": "Posters",
@@ -35,7 +35,7 @@ STEPS = {"avisos de Telegram": "Telegram tips",
          "web": "Building the site", "publicar": "Publishing", "despliegue": "Deploy on GitHub"}
 # steps that go at once, a lane each (__main__.run_lanes; owner, 2026-12-21): Meta's API and the websites
 LANES = (("cuentas personales", "instagram", "descubrimiento"),
-         ("conciertos.club", "radar", "webs", "imágenes de webs", "entradas", "agendas de prensa", "union25",
+         ("conciertos.club", "radar", "webs", "imágenes de webs", "entradas", "páginas borradas", "agendas de prensa", "union25",
           "venta oficial", "guía del rock"),
          ("extracción",))  # as the posts come, until the others end (owner, 2026-12-22)
 SHOWN = {"avisos de Telegram": "Avisos de Telegram", "venta oficial": "Venta Oficial", "cuentas personales": "Instagram: cuentas personales", "web": "Generar la web", "despliegue": "Despliegue en GitHub"}

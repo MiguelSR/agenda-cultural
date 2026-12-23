@@ -396,6 +396,13 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
     older one); never two different Instagram accounts or websites. Run 2026-11-30: only 4 (rooms of
     Apolo and Movistar Arena, El Zaguán), since the network was rebuilt with the newer rules.
 
+**Shows whose venue took their page away** (`gone.py`; owner, 2026-12-24, on LaFarsa at RocknRolla, 15 January: "no lo veo anotado en
+la agenda… ¿estará cancelado?" → "ocultar y vigilar más"): each page is read once, so a cancelled show stayed. The daily step `páginas borradas`
+asks again (code only, no Claude) for the venues' and promoters' own pages of upcoming shows: every 3 days those in the next 30, every 10 the
+rest, 600 a day, 40 a site. A 404/410 on two days while the site works hides the show (`review_log`, so `reapply` keeps it); if Instagram or
+a listing has it too, it is a doubt for the daily session (`review --flags`); union25 and Venta Oficial don't count, we read them once. If the page comes
+back, so does the show. Many pages gone at once = the site changed its addresses: nothing is done. `agenda gone` runs it by hand.
+
 **Quiet organisations** (owner, 2026-12-14: "agendas podridas"): `org_seen` keeps when each org's show was first
 linked to it (`orgs._seen`, run by `link_events`; the first fill estimated it from the show's Instagram post time or
 its web page's first read), `orgs.last_new` the newest. Once every 30 days the daily run sends the owner on Telegram

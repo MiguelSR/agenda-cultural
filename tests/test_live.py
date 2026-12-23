@@ -40,7 +40,7 @@ def test_a_first_day_has_nothing_to_compare_with():
     log = HEAD + "-- avisos de Telegram\n-- conciertos.club\n  ✗ conciertos.club: HTTPError: secret-name\n-- radar\n"
     d = live.state(log, at("05:45:00"))
     h, r = d["now"][0], rows(d)
-    assert (h["now"], h["now_en"], h["end"], h["start"]) == ("Radar (6 de 24)", "Radar (6 of 24)", "Aún no se sabe", "05:32")
+    assert (h["now"], h["now_en"], h["end"], h["start"]) == ("Radar (6 de 25)", "Radar (6 of 25)", "Aún no se sabe", "05:32")
     assert (r["Radar"]["state"], r["Radar"]["minutes"], r["Instagram"]["state"]) == ("en marcha", 5.0, "pendiente")
     assert r["conciertos.club"]["state"] == "falló" and r["Telegram tips"]["state_en"] == "done"
     assert "secret-name" not in json.dumps(d)  # the file is public
@@ -50,13 +50,13 @@ def test_the_end_comes_from_other_days_and_from_how_far_the_step_is(monkeypatch)
     history()
     metrics.step("avisos de Telegram", 10, DAY)
     log = HEAD + "-- avisos de Telegram\n-- conciertos.club\n"
-    # 4 min into it: 6 left; its lane 8 more steps of 10, the other lanes go meanwhile; then 10 steps of 10
+    # 4 min into it: 6 left; its lane 9 more steps of 10, the other lanes go meanwhile; then 10 steps of 10
     h = live.state(log, at("05:46:00"))["now"][0]
-    assert (h["end"], h["percent"]) == ("08:52", 7)
+    assert (h["end"], h["percent"]) == ("09:02", 7)
     monkeypatch.setattr(metrics.time, "time", lambda: at("05:46:00").timestamp())
     metrics.progress(10, 60)  # 4 min for 10: 20 more for the other 50
     d = live.state(log, at("05:46:00"))
-    assert d["now"][0]["end"] == "09:06" and rows(d)["conciertos.club"]["part"] == "10 / 60"
+    assert d["now"][0]["end"] == "09:16" and rows(d)["conciertos.club"]["part"] == "10 / 60"
 
 
 def test_publishing_deploying_and_finished():
@@ -64,13 +64,13 @@ def test_publishing_deploying_and_finished():
     for n in list(live.STEPS)[:-2]:
         metrics.step(n, 10, DAY)
     log = HEAD + "".join(f"-- {n}\n" for n in list(live.STEPS)[:-2])
-    assert live.state(log, at("09:14:00"))["now"][0]["now"].startswith("Publicar (23")
-    log += f"publicado {DAY} 09:17:00\n"
-    assert live.state(log, at("09:19:00"))["now"][0]["now"].startswith("Despliegue en GitHub (24")
-    d = live.state(log + f"despliegue terminado {DAY} 09:22:00 --ok\n", at("11:00:00"))
-    assert (d["now"][0]["now"], d["now"][0]["percent"], d["now"][0]["end"]) == ("Terminado", 100, "09:22")
+    assert live.state(log, at("09:24:00"))["now"][0]["now"].startswith("Publicar (24")
+    log += f"publicado {DAY} 09:27:00\n"
+    assert live.state(log, at("09:29:00"))["now"][0]["now"].startswith("Despliegue en GitHub (25")
+    d = live.state(log + f"despliegue terminado {DAY} 09:32:00 --ok\n", at("11:00:00"))
+    assert (d["now"][0]["now"], d["now"][0]["percent"], d["now"][0]["end"]) == ("Terminado", 100, "09:32")
     assert d["_took"] == {"publicar": 5.0, "despliegue": 5.0} and {r["state"] for r in d["steps"]} == {"hecho"}
-    d = live.state(log + f"despliegue terminado {DAY} 09:22:00 con fallo\n", at("11:00:00"))
+    d = live.state(log + f"despliegue terminado {DAY} 09:32:00 con fallo\n", at("11:00:00"))
     assert (d["now"][0]["now"], rows(d)["Deploy on GitHub"]["state"]) == ("Terminado con fallos", "falló")
 
 
@@ -106,7 +106,7 @@ def test_two_lanes_at_once(monkeypatch):
     metrics.CURRENT.step = None
     d = live.state(log, at("05:44:00"))
     r = rows(d)
-    assert d["now"][0]["now"] == "Instagram + conciertos.club (3 de 24)"
+    assert d["now"][0]["now"] == "Instagram + conciertos.club (3 de 25)"
     assert (r["Instagram"]["state"], r["conciertos.club"]["state"], r["Radar"]["state"]) == ("en marcha", "en marcha", "pendiente")
     assert r["Instagram"]["part"] == "50 / 450" and r["conciertos.club"]["part"] == ""
     assert r["Instagram: personal accounts"]["state"] == "hecho" and r["Instagram"]["minutes"] == 10.0
