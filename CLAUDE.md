@@ -377,8 +377,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   palacios, plazas de toros…), which merged different towns' buildings.
   Institutions are recognised by the full name too ('Teatro Circo Murcia': `cc.norm` drops "teatro").
 - **Phase 4 (2026-11-30): budgets, growth, sources, merging.**
-  - **Daily budgets** (`budget.py`, `data/budget.json` with a lock, reset at midnight): 800 Claude
-    calls (400 until 2026-12-12; owner: "no estoy gastando casi tokens", lower it again if needed), 40 WebSearch
+  - **Daily budgets** (`budget.py`, `data/budget.json` with a lock, reset at midnight): 1,000 Claude
+    calls (400 until 2026-12-12, 800 until 2026-12-23: ~600 a day used, plus the new websites; owner: "no estoy gastando casi tokens", lower it again if needed), 40 WebSearch
     lookups, 400 Instagram requests, 60 first-time websites per *day* (20 and 8 until 2026-12-05, 25 until 2026-12-23), not per run,
     so a manual run plus the launchd run can't spend twice. `AGENDA_BUDGET_<KIND>` overrides. A spent
     budget raises `budget.Exhausted`, which ends that step only; the site build is its own step so it
