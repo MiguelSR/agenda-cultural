@@ -25,6 +25,10 @@ BARE = re.compile(r"(?<![\w./@-])(?=[a-z0-9._]*[._][a-z0-9_])[a-z0-9_][a-z0-9._]
 _TAIL = re.compile(r"\s+(?:oficial|official|band|banda|music|musica|música)\s*$", re.I)
 
 
+# what a band adds to its name when the handle is taken: 'doctrinapunk', 'shinovaoficial', 'sidecarsrock', 'nul.punk'
+_ADDED = re.compile(r"^(.{3,}?)[._]?(?:punk|hardcore|hc|hxc|metal|rock|band|banda|oficial|official|music|musica)$", re.I)
+
+
 def handle_like(a: str) -> bool:
     return bool(re.fullmatch(r"@?[a-z0-9._]+", a)) and (bool(re.search(r"[._@\d]", a)) or len(a) > 8)
 
@@ -53,7 +57,7 @@ def ensure(con) -> None:
 def _shows(con):
     """Upcoming shows with an Instagram post: (row, performers, {key of a mentioned handle: handle})."""
     codes = re.compile(r"instagram\.com/(?:p|reel|tv)/([A-Za-z0-9_-]+)")
-    for r in con.execute("SELECT key, title, artists, venue, sources FROM events WHERE date>=date('now')"
+    for r in con.execute("SELECT key, title, artists, venue, province, sources FROM events WHERE date>=date('now')"
                          " AND COALESCE(fit, 1)>0 AND sources LIKE '%\"ig\"%' ORDER BY date").fetchall():
         said = {}
         for s in json.loads(r["sources"] or "[]"):
@@ -104,6 +108,27 @@ def _known(con) -> dict[str, str]:
     return {k: max(v, key=lambda a: (v[a], a != a.upper(), a)) for k, v in seen.items()}
 
 
+def _elsewhere(con) -> dict[str, list]:
+    """Every performer as our shows spell it: {_pkey: [(spelling, province)]}."""
+    seen: dict[str, list] = {}
+    for r in con.execute("SELECT artists, province FROM events WHERE COALESCE(fit, 1)>0"):
+        for a in json.loads(r["artists"] or "[]"):
+            seen.setdefault(_pkey(a), []).append((a, r["province"]))
+    return seen
+
+
+def without_added(a: str, province: str | None, said: dict, seen: dict) -> str | None:
+    """'Doctrinapunk' → 'Doctrina' (owner, 2026-12-23): the handle is the name plus 'punk', and another show of ours has the
+    band by its name. Written like a name it must be a handle of the post and the band one of the same province:
+    Peter Punk isn't Peter."""
+    m = _ADDED.match(a.lstrip("@")) if " " not in a else None
+    had = seen.get(_pkey(m[1]), []) if m else []
+    if a != a.lower():
+        had = [x for x in had if province and x[1] == province] if _key(a) in said else []
+    n = Counter(x for x, _ in had if not (x == x.lower() and handle_like(x)))
+    return max(n, key=lambda x: (x != x.upper(), n[x], x)) if n else None
+
+
 def apply(con) -> int:
     """Put the real names in the shows' bills and titles, and an organisation's name where its handle is the venue
     ('core.disco' → 'Sala Core'). Run by each build: a source read again brings the handle back."""
@@ -111,14 +136,18 @@ def apply(con) -> int:
     names = {_key(u): (u, clean(n)) for u, n in con.execute("SELECT username, name FROM handle_names WHERE name<>''")}
     names = {k: n for k, (u, n) in names.items() if of_handle(n, u)}
     known = _known(con) if names else {}
+    seen = _elsewhere(con)
     venues = {r["username"]: r["name"] for r in con.execute(
         "SELECT a.username, o.name FROM accounts a JOIN orgs o ON o.id=a.org_id WHERE o.kind='venue'")}
     n = 0
     for r, arts, said in _shows(con):
-        new = []
+        new, short = [], {}
+        prov = r["province"]
         for a in arts:
             k, b = _key(a), a
-            if k in names and (k in said or handle_like(a)):
+            if s := without_added(a, prov, said, seen):
+                b = short[a] = s
+            elif k in names and (k in said or handle_like(a)):
                 b = known.get(_pkey(names[k]), names[k])
                 # a name that already reads well isn't changed for a longer or merely restyled one
                 if not handle_like(a) and (_pkey(b) == _pkey(a) or len(b.split()) > len(a.split())):
@@ -134,7 +163,9 @@ def apply(con) -> int:
                 title = title[:-len(bill)] + " + ".join(new)
             else:
                 for a in arts:
-                    if a not in new and _key(a) in names:
+                    if a in short:
+                        title = title.replace(a, short[a])
+                    elif a not in new and _key(a) in names:
                         title = title.replace(a, known.get(_pkey(names[_key(a)]), names[_key(a)]))
         venue = r["venue"]
         if venue and handle_like(venue) and re.search(r"[._@]", venue):

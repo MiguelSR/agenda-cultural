@@ -63,3 +63,18 @@ def test_a_part_of_the_name_is_not_better(con):
     show(con, "a", ["Laurine Slowlife"])
     names.apply(con)
     assert bill(con, "a")[1] == ["Laurine Slowlife"]
+
+
+def test_a_handle_that_is_the_name_plus_punk_or_oficial(con):
+    # owner, 2026-12-23: @doctrinapunk, whose account also calls itself 'Doctrinapunk', is Doctrina
+    con.execute("INSERT INTO posts(shortcode, username, caption, mentions) VALUES ('AAA', 'doctrinapunk', 'x', '[\"doctrinapunk\", \"peterpunk\"]')")
+    names.ensure(con)
+    con.execute("INSERT INTO handle_names VALUES ('doctrinapunk', 'Doctrinapunk', 9e9)")
+    show(con, "old", ["Doctrina"], date="2020-12-12")
+    show(con, "far", ["Peter", "Shinova"], date="2020-12-12")
+    show(con, "a", ["Doctrinapunk", "Desarrollos Esmeralda"])
+    show(con, "b", ["Peterpunk", "shinovaoficial"], "Festi: Peterpunk + shinovaoficial")
+    con.execute("UPDATE events SET province='Sevilla' WHERE key IN ('old', 'a', 'b')")
+    names.apply(con)
+    assert bill(con, "a")[:2] == ("Doctrina + Desarrollos Esmeralda", ["Doctrina", "Desarrollos Esmeralda"])
+    assert bill(con, "b")[:2] == ("Festi: Peterpunk + Shinova", ["Peterpunk", "Shinova"])  # Peter Punk isn't Peter

@@ -873,6 +873,10 @@ Not taken when it has nothing of the handle (@carcoma_lfo is 'Pablo Barros', its
 stay as they were. Each build applies it (`names.apply`), also a venue given as its handle ('core.disco' → 'Sala Core').
 **Meta's API gives captions without the "@"** ('nuestros amados los_putos_oddballs'), so posts read by it keep no mentions (8 of
 18,647 posts): see **Accounts without their @** below.
+**A handle that is the name plus "punk" or "oficial"** (owner, 2026-12-23: "el grupo no se llama Doctrinapunk, se llama Doctrina"; the account
+calls itself Doctrinapunk too, so asking Meta was no use): `names.without_added` drops what was added (punk, hc, rock, band, oficial, music…) when
+another of our shows has the band by its name (shinovaoficial, sidecarsrock, blakemusica); one written like a name also needs to be a handle of
+the post and the band to be of that province (Peterpunk isn't Peter). The account was in the directory as a promoter in Parla: a band, taken out.
 **That show was over**: posted on 27 November as "mañana sábado 28.12.26" (a slip for 28.11; 28 December is a Monday). The rules
 now say a weekday or "mañana" wins over the written date, and `review.weekday_clash` makes it a doubt for the second reading
 (618 upcoming shows agreed that day, 20 didn't, most of them another date of the same post).
