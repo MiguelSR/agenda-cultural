@@ -120,7 +120,11 @@ def gone_by(date: str, text: str, today: str) -> bool:
         before = d.replace(year=d.year - 1)
     except ValueError:  # 29 February
         return False
-    return t - dt.timedelta(days=120) <= before < t and str(d.year) not in text
+    # The year counts beside that day, or on a line with no day at all (a heading). Until 2026-12-23 anywhere in the text would
+    # do: the guide writes it only for next December, and one such line let 25 of this December through.
+    said = any(str(d.year) in l and (re.search(rf"(?<!\d)0?{d.day}(?!\d)", l.replace(str(d.year), " "))
+                                     or not re.search(r"(?<!\d)\d{1,2}(?!\d)", l)) for l in text.split("\n"))
+    return t - dt.timedelta(days=120) <= before < t and not said
 
 
 def shown_url(url: str) -> str:

@@ -303,6 +303,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   without a year, gave 43 of them as 2027 (091 at Tótem twice). Now the prompt says a date that just passed is a gone show,
   and `listings.gone_by` drops a show a year ahead whose day passed in the last 4 months when that year isn't in the text.
   The 43 were hidden with `review --set … fit 0` (kept by `reapply`).
+  There were 150 more (2026-12-23, seen while adding a tour): read before the fix, or let through because another line of the text said 2027. The guide
+  writes the year only for next December's. Hidden the same way; `gone_by` now wants the year beside that day or on a heading.
 - Listings with countdowns ("⏳ Faltan 12 días", "HOY") have them stripped before chunking, so a chunk
   keeps its hash from one day to the next.
 - **Sitemaps for infinite-scroll agendas** (owner, 2026-12-06: Apolo's agenda loads more shows as you

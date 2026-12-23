@@ -516,6 +516,10 @@ def test_a_past_show_a_listing_still_shows_isnt_moved_to_next_year():
     assert not gone_by("2027-12-11", "11/12/2027 - Villava - Tótem: 091", "2026-12-21")  # the year is written
     assert not gone_by("2027-03-11", "11 Marzo - Villava", "2026-12-21")  # an ordinary date ahead
     assert not gone_by("2027-06-19", "19 Junio", "2026-12-21")  # its day a year back is long gone
+    # 2026-12-23: another show's 2027 in the same text isn't this one's; a heading's is
+    guide = "TINDERSTICKS\n2 Diciembre 2027 - Madrid - But\nTOUNDRA\n12 Diciembre - Murcia - Garaje Beat"
+    assert gone_by("2027-12-12", guide, "2026-12-14") and not gone_by("2027-12-02", guide, "2026-12-14")
+    assert not gone_by("2027-12-12", "DICIEMBRE 2027\n12 Diciembre - Murcia - Garaje Beat", "2026-12-14")
 
 
 def test_a_band_is_not_named_twice_in_one_bill(con):
