@@ -69,9 +69,44 @@ def test_an_unknown_band_is_asked_again_when_there_is_something_new(con, monkeyp
     assert genres(con, "h") == ["punk"]
 
 
+def test_a_bands_own_account_says_its_style(con, monkeypatch):
+    # owner, 2026-12-23: "reclasificar leyendo el instagram del grupo"
+    from agenda import bands, igapi
+    from agenda.ig import Profile
+    con.execute("INSERT INTO posts(shortcode, username, caption, mentions) VALUES ('X1','sala','Este sábado p.o.r.n.t.r.u.c.k y más','[]')")
+    event(con, "a", ["Porntruck"], []); event(con, "b", ["Florida"], []); event(con, "c", ["Nadie Aquí"], [])
+    con.execute("UPDATE events SET sources=? WHERE key='a'", (json.dumps([{"type": "ig", "url": "https://www.instagram.com/p/X1/"}]),))
+    asked, briefs = [], []
+
+    def fetch(u):
+        asked.append(u)
+        if u == "nadieaqui":
+            raise igapi.NotPro(u)
+        p = Profile(username=u, full_name=u, bio="Rock'n'Oi! Madrid" if "p.o" in u else "Official Florida", followers=1, external_url=None)
+        p.posts = []
+        return p
+
+    def ask(prompt, schema, model):
+        shows = json.loads(prompt[prompt.index("[{"):])
+        briefs.append({s["title"]: s for s in shows})
+        return {"shows": [{"id": s["id"], "other": "ninguno", **({"basis": "text", "styles": ["punk"]} if "Oi!" in str(s) else
+                          {"basis": "unknown", "styles": []})} for s in shows]}
+
+    monkeypatch.setattr(igapi, "configured", lambda: True)
+    monkeypatch.setattr(igapi, "fetch", fetch)
+    monkeypatch.setattr(styles.llm, "ask", ask)
+    styles.fill(con, log=lambda s: None)
+    styles.fill(con, log=lambda s: None)
+    assert asked == ["p.o.r.n.t.r.u.c.k", "florida", "nadieaqui"]  # the one the post names first; each once
+    assert genres(con, "a") == ["punk"] and genres(con, "b") == []
+    assert "tried" in briefs[0]["Florida"]["instagram"][0]["handle"] and "instagram" not in briefs[0]["Nadie Aquí"]
+    assert bands.handle_in("Verea", ["con @vereamusic y @vereanda"]) == "vereamusic"
+
+
 def test_the_bands_other_bills_are_a_hint(con):
     event(con, "a", ["Hora Zulu", "Def Con Dos"], ["punk", "rock"])
     event(con, "b", ["Hora Zulu", "XpresidentX"], [])
+    styles.ensure_schema(con)
     r = con.execute("SELECT * FROM events WHERE key='b'").fetchone()
     assert styles._brief(con, r, styles._elsewhere(con))["elsewhere"] == ["punk", "rock"]
 

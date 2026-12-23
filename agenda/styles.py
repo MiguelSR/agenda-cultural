@@ -15,7 +15,7 @@ import re
 import time
 from collections import Counter, defaultdict
 
-from . import budget, db, llm
+from . import bands, budget, db, llm
 from .config import STYLES
 
 BATCH, MAX_CALLS, RETRY_DAYS = 30, 20, 60
@@ -34,7 +34,9 @@ PROMPT = """Concerts of a Spanish agenda that have no music style. For each one 
 - other: when none of those fits, styles is [] and other says what it is: otra_musica, no_concierto (comedy, theatre, dance, talk, exhibition). Else "ninguno".
 - announcement: the source's own words, which may also tell of other shows or of the venue: only what is said of this bill counts.
 - You know many Spanish and touring acts: use it ("known") when the name with its town, bandmates or venue points to that act.
-- basis: "text" when the title, text or announcement says or clearly shows it; "known" when you really know this band or
+- instagram: profiles that may be the bill's bands. One found by trying the name as a handle is often somebody else (a town, a
+  shop, a person): use it only when it is clearly a music act and its town, venue, dates or language fit this show.
+- basis: "text" when the title, text, announcement or instagram says or clearly shows it; "known" when you really know this band or
   artist (who they are and what they play); "unknown" otherwise, with styles [] and other "ninguno".
 - A DJ or a "DJ session" alone is not electronica: they may play soul, punk or pop. Without the music named, "unknown".
 - Never guess from how a name sounds, from the venue or the town. Many of these bands are small and you won't know
@@ -55,6 +57,7 @@ SCHEMA = {"type": "object", "properties": {"shows": {"type": "array", "items": {
 
 def ensure_schema(con) -> None:
     con.execute("CREATE TABLE IF NOT EXISTS bill_styles (bill TEXT PRIMARY KEY, styles TEXT, other TEXT, basis TEXT, at REAL)")
+    bands.ensure(con)
     if "seen" not in {c[1] for c in con.execute("PRAGMA table_info(bill_styles)")}:  # what it was asked with
         con.execute("ALTER TABLE bill_styles ADD COLUMN seen TEXT")
 
@@ -148,18 +151,23 @@ def _brief(con, r, elsewhere: dict) -> dict:
     arts = _arts(r)
     out = {"title": r["title"], "artists": arts[:6], "venue": r["venue"], "town": r["city"] or r["province"],
            "text": (r["description"] or "")[:250], "announcement": announcement(con, r),
-           "tags": json.loads(r["tags"] or "[]")[:6], "elsewhere": sorted(elsewhere.get(db._pkey(arts[0]), [])) if arts else []}
+           "tags": json.loads(r["tags"] or "[]")[:6], "elsewhere": sorted(elsewhere.get(db._pkey(arts[0]), [])) if arts else [],
+           "instagram": bands.of_show(con, r)}
     return {k: v for k, v in out.items() if v not in (None, "", [])}
 
 
 def _seen(brief: dict) -> str:
-    return hashlib.sha1(json.dumps([brief.get(k) for k in ("text", "announcement", "tags", "elsewhere")]).encode()).hexdigest()[:12]
+    said = [brief.get(k) for k in ("text", "announcement", "tags", "elsewhere")] + brief.get("instagram", [])
+    return hashlib.sha1(json.dumps(said).encode()).hexdigest()[:12]
 
 
-def fill(con, log=print, max_calls: int = MAX_CALLS) -> int:
+def fill(con, log=print, max_calls: int = MAX_CALLS, accounts: int = bands.PER_DAY) -> int:
     db.merge_styles(con)
     first = apply(con)
     log(f"  estilos: {first} conciertos con el estilo de otras fechas del grupo")
+    known = {b for b, in con.execute("SELECT bill FROM bill_styles WHERE basis<>'unknown'")}
+    if accounts:
+        bands.fill(con, [r for r in pending(con) if bill(r) not in known], accounts, log)
     again = time.time() - RETRY_DAYS * 86400
     before = {b: (basis, at, seen) for b, basis, at, seen in con.execute("SELECT bill, basis, at, seen FROM bill_styles")}
     elsewhere = _elsewhere(con)

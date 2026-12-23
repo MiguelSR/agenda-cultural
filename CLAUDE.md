@@ -571,10 +571,16 @@ none, ~700 of them just a band's name). Claude saw only our summary ("Concierto 
 the source's own words (`styles.announcement`: the post's caption or the page's text), the venue and town, and the styles of the
 band's other bills as a hint; an unknown one is asked again as soon as any of that changes (`bill_styles.seen`). Tried and not worth
 it, on samples: web search (2 of 20, 160,000 tokens), MusicBrainz (4 of the 10 it answered, 1 with a style), the venue's usual style
-(21 shows, a guess). The band's own Instagram named it in ~6 of 16, and an account is known for ~137 shows: not done yet. World
+(21 shows, a guess). The band's own Instagram named it in ~6 of 16: see `bands.py` below. World
 music isn't a style (~80 shows, nearly all already in folk, jazz or electronica): owner, same day, "déjalo como está".
 First run: 147 shows got one, 1,021 left (~776 unknown bands; 200 that aren't concerts: theatre, comedy, ballet, films). Hiding those
 200 was offered: owner, same day, "déjalos".
+**The band's own Instagram** (`bands.py`; owner, same day: "¿puedes volver a reclasificar leyendo el instagram del grupo? y quizá también
+bandcamp y musicbrainz?"): the step `estilos` reads, through Meta's API, the accounts of bands whose style nobody knows, 100 a day, the
+soonest first, each once in 60 days: the handle the show's post names (77 bands), else the band's name tried as a handle (right in ~3
+of 20, and @florida is a tourist board: Claude is told which was a try and takes it only when it fits). Personal accounts aren't
+readable. Bandcamp's robots.txt disallows ClaudeBot and its search: not a source. MusicBrainz answered 5 of 22 (503 the rest)
+and found only namesakes: not used. First 97 accounts: 61 read, 18 shows with a style, all right when checked by hand.
 **Four more styles** (owner, same day: "Sip!"): Pop, Reggae / Ska, Latina, Clásica; urbana and trap stay in Hip-hop. Claude's
 earlier answers become them by code (`styles.WAS_OTHER`); conciertos.club's and union25's categories map to them.
 **Punk and hardcore are one style**, "Punk / Hardcore" (key `punk`; owner, same day), and Emo / Post-hardcore (4 upcoming shows) went in too; 15 in all: `config.MERGED_STYLES`, joined in the
