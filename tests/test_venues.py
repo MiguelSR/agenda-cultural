@@ -237,3 +237,23 @@ def test_venta_oficial_pictures_are_dropped(con):
                 " 'https://ventaoficial.es/wp-content/uploads/vo-fotos/x.webp')")
     db.fix_images(con)
     assert con.execute("SELECT image_url FROM events").fetchone()[0] is None
+
+
+def test_more_claude_calls_only_while_the_queue_of_websites_lasts(con, monkeypatch, tmp_path):
+    # owner, 2026-12-23: "cuando vaciemos la cola vuelves a bajar el tope de llamadas"
+    from agenda import budget
+    monkeypatch.setattr(budget, "LIMITS", dict(budget.LIMITS))
+    monkeypatch.setattr(budget, "FILE", tmp_path / "budget.json")
+    monkeypatch.delenv("AGENDA_BUDGET_CLAUDE", raising=False)
+    con.execute("DELETE FROM venue_sites")
+    assert budget.for_the_queue(con, "2026-12-24") == 800
+    con.executemany("INSERT INTO venue_sites (name, province, site) VALUES (?, 'Madrid', ?)",
+                    [(f"Sala {i}", f"https://s{i}.es/") for i in range(30)])
+    assert budget.for_the_queue(con, "2027-01-01") == 800
+    assert budget.for_the_queue(con, "2026-12-24") == 1000
+    # the same day's second part keeps it, though the first has emptied the queue; the next day doesn't
+    con.execute("DELETE FROM venue_sites")
+    assert budget.for_the_queue(con, "2026-12-24") == 1000
+    budget.FILE.unlink()
+    budget.LIMITS["claude"] = 800
+    assert budget.for_the_queue(con, "2026-12-25") == 800

@@ -418,6 +418,7 @@ def main(argv=None) -> None:
         refresh(con, a.max)
     elif a.cmd == "daily":
         print(time.strftime("== %Y-%m-%d %H:%M"))
+        print(f"tope de Claude hoy: {budget.for_the_queue(con)} llamadas")
         # Each step takes the connection it is to use: since 2026-12-21 (owner: "¿no se puede hacer una especie de
         # cola…?") Instagram and the websites go at once, each lane with its own connection (see run_lanes).
         read = threading.Event()  # every source has been read
