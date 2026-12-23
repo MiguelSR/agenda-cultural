@@ -98,6 +98,20 @@ def _signs(con, u: str, by: str) -> bool:
     return len(by) >= 4 and by in (_key(u), _key((r and r[0]) or ""))
 
 
+def _nearly(name: str, u: str) -> bool:
+    """An account the show's own post names, spelt almost like the performer: 'Altrakaos' and @altrkaos.endeavour, 'Liños'
+    and @linhos12inch."""
+    from difflib import SequenceMatcher
+    words = [_key(w) for w in re.split(r"[._\d]+", u) if len(_key(w)) >= 5]
+    return any(SequenceMatcher(None, k, w).ratio() >= 0.85 for k in {_key(name), _key(re.sub("ñ", "nh", name.lower()))} for w in words)
+
+
+def _begins(k: str, u: str) -> bool:
+    """An account no post of the show names must begin with the name: 'Liños' isn't @elmolinosi, 'Sober' isn't
+    @carlossobera, 'Lukas' isn't @djlukas (2026-12-23: two of them were on scheduled posts)."""
+    return bool(re.match(rf"(?:los|las|el|la|the|grupo|banda|sala|club|bar|teatro|csa|cso|casa|pub)?{re.escape(k)}", _key(u)))
+
+
 def handles(con, ev: dict) -> list[dict]:
     """Accounts to tag, each with why: the show's organisers and venue in the network; pending or known accounts whose
     handle spells a performer's or the venue's name, those its post names first; who signs the post, in the network or
@@ -126,15 +140,16 @@ def handles(con, ev: dict) -> list[dict]:
         k = _key(name)
         if len(k) < 5 or f"{why}: {name}" in out.values():
             continue
-        if u := next((u for u in named if k in _key(u)), None):
+        if u := next((u for u in named if k in _key(u)), None) or next((u for u in named if _nearly(name, u)), None):
             out.setdefault(u, f"{why}: {name}")
             continue
         for (u,) in con.execute("SELECT username FROM accounts WHERE replace(replace(username, '_', ''), '.', '') "
                                 "LIKE ? AND status != 'missing' ORDER BY username = ? DESC, "
                                 "replace(replace(username, '_', ''), '.', '') = ? DESC, (status = 'ok') DESC, "
                                 "length(username)", (f"%{k}%", name.lstrip("@"), k)):
-            out.setdefault(u, f"{why}: {name}")
-            break
+            if _begins(k, u):
+                out.setdefault(u, f"{why}: {name}")
+                break
     for p in posts:
         for u in p["named"]:
             a = con.execute("SELECT status, kind FROM accounts WHERE username=?", (u,)).fetchone()

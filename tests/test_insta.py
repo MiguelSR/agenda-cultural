@@ -371,3 +371,17 @@ def test_who_signs_the_post_is_proposed(con):
     assert {t["username"]: t["why"] for t in insta.handles(con, ev)} == {
         "mutante_sevilla": "organización (venue)", "doctrinapunk": "grupo: Doctrina",
         "desarrollos.esmeralda": "grupo: Esmeralda", "colilla_records": "firma la publicación"}
+
+
+def test_a_band_is_not_any_handle_with_its_letters_inside(con):
+    # 2026-12-23: @elmolinosi for Liños and @djlukas for Lukas were on scheduled posts; the shows' posts named the right ones
+    con.execute("INSERT INTO events (key, date, title, artists, venue, fit, sources) VALUES ('k', '2099-01-02', 'x', '[]', '', 3, ?)",
+                (json.dumps([{"type": "ig", "url": "https://www.instagram.com/p/DhB/"}]),))
+    con.execute("INSERT INTO posts (shortcode, username, caption, mentions) VALUES ('DhB', 'kuivi', '', ?)",
+                (json.dumps(["linhos12inch", "altrkaos.endeavour", "lukas_punk3"]),))
+    for u in ("elmolinosi", "djlukas", "carlossobera", "losbannanos"):
+        con.execute("INSERT INTO accounts (username, status) VALUES (?, 'ok')", (u,))
+    ev = {"key": "k", "artists": ["Liños", "Altrakaos", "Lukas", "Sober", "Bannanos"], "venue": ""}
+    assert {t["username"]: t["why"] for t in insta.handles(con, ev)} == {
+        "linhos12inch": "grupo: Liños", "altrkaos.endeavour": "grupo: Altrakaos", "lukas_punk3": "grupo: Lukas",
+        "losbannanos": "grupo: Bannanos"}
