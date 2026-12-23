@@ -73,3 +73,7 @@ crida.pro                # CRIDA Pro, Barcelona/Mataró: booking agency that put
 unai_endemonium          # Endemonium Booking (Unai Endemaño), Bilbao: metal and dark folk shows, one of Copilots Events (owner, 2026-12-23)
 endemoniumbooking        # the same agency's other account, posts seldom
 landsendhardcore        # Land's End Hardcore, Vigo: hardcore festival, 26-27 Feb 2027 at Fábrica de Chocolate and Masterclub (owner, 2026-12-24)
+marde_puces             # Mar de Puces, Mallorca: crust/punk DIY collective, first gig 8 Jan 2027 (owner, 2026-12-24)
+factdso                 # Factoria de So, Santa Maria del Camí (Mallorca): the venue that lends them its space
+martell.rovellat        # Martell Rovellat, Mallorca: supports that gig
+sonidocustom            # Sonido Custom, Cabanillas del Campo (Guadalajara): doom/stoner sessions; 10th anniversary party 8 May 2027 (owner, 2026-12-24)
