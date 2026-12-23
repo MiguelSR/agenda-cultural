@@ -83,3 +83,5 @@ manerasdevivirr         # Maneras de Vivir, Almazán (Soria): venue, same tour
 barbano.rock            # Barbaño Rock, Montijo (Badajoz): free festival, 22 May 2027, same tour
 contra_culto            # Contra Culto: editorial that puts on post-rock/doom shows (owner, 2026-12-24)
 acandeloria             # A Candeloria, Vegadeo (Asturias): festival Pista Extra da Veiga, 27 Nov 2027 (owner, 2026-12-24)
+discolafest             # Díscola Fest, Albacete: indie/punk festival at Sala Clandestino, 30 Jan 2027 (owner, 2026-12-24)
+culturactiva_coop       # CulturActiva, Galicia: cooperative that books and puts on shows (A Banda da Loba's farewell tour; owner, 2026-12-24)

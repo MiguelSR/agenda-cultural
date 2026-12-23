@@ -769,6 +769,9 @@ insert and in `dedupe_events`) catches the plain ones: a performer 'Noche Punk: 
 cc's) is the name plus its bill; 'Noche …', '… Party', '… Weekend', '… Fiesta Presentación', 'Jam Session' go when
 other performers are named; 'DJ Mata' = 'Mata'. 'Wicked: El Musical' or 'The Night Flight Orchestra' stay. 26 fixed.
 
+**A band's name for its own style is not a band** (owner, 2026-12-24: 'Shallow Waters + Hortzak + Basktard Rock': "es el género q ellos
+usan"; the post said "un setlist digno de su desgarrador Basktard Rock"): said in `events.RULES`.
+
 **A jam is an event, not a band** (owner, 2026-12-20: "Cremita Jam no es un grupo, es un evento recurrente en Granada"; Mini
 Jam, Salsa Jam, Jam Funk had band pages): a performer with the word 'jam' on its own (`db.is_jam`; not Pearl Jam, The Jam or
 '… Jam Trio') is the event's name beside others and no performer alone, and gets no band page. 'Afrojam'-like names stay.

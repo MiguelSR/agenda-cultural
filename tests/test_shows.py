@@ -331,6 +331,7 @@ def test_event_name_is_not_a_performer():
     # The extraction rules say so to Claude; code drops what reads plainly as a night's name.
     from agenda.events import RULES
     assert "Pull Up Crew: Looeegee + Arrítmico + O-Live" in RULES
+    assert "Basktard Rock is what they call their music" in RULES  # owner, 2026-12-24: shown as a third band
     t, a = db.event_name("Alberta + Recreo + Noche Punk: Alberta, Recreo",
                          ["Alberta", "Recreo", "Noche Punk: Alberta, Recreo"])
     assert (t, a) == ("Noche Punk: Alberta + Recreo", ["Alberta", "Recreo"])

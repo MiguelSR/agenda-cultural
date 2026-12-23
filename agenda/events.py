@@ -77,6 +77,8 @@ RULES = """Rules:
   presenting it is not a performer when the post names a line-up ("PULL UP CREW — UK RAVE CULTURE …
   LINE UP: Looeegee, Arrítmico, O-Live"): title "Pull Up Crew: Looeegee + Arrítmico + O-Live",
   artists only the three. With no line-up named, the title alone, artists [].
+- The name a band gives its own style or record is not a performer: "HORTZAK… un setlist digno de su desgarrador
+  Basktard Rock" is Hortzak alone (Basktard Rock is what they call their music).
 - What the event is ("Concierto benéfico", "Espectáculo flamenco", "Fiesta de Nochevieja") is never an
   artist. Who does the warm-up or the DJ set before or after goes last, never before the main act.
 - Collab posts: when image_alt says "Photo by X" and X is not the account, X wrote the post. If X is a
