@@ -96,7 +96,7 @@ def build(con, log=print) -> None:
         events.append({
             "k": r["key"].replace("|", "_"),  # stable id for a show's permalink (?e=)
             "d": r["date"], "t": r["time"], "ti": r["title"], "a": json.loads(r["artists"] or "[]"),
-            "v": r["venue"], "c": r["city"], "p": r["province"], "g": json.loads(r["genres"] or "[]"),
+            "v": r["venue"], "c": r["city"], "p": r["province"], "g": json.loads(r["genres"] or "[]") or ["otros"],
             "pr": r["price"], "f": r["fit"], "de": r["description"], "im": poster(r["image_url"]),
             "s": [{"t": s["type"], "u": s["url"], "a": s.get("account")} for s in json.loads(r["sources"])],
             **({"sg": sg} if sg else {}),

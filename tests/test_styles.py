@@ -24,6 +24,46 @@ def test_the_bands_other_shows_give_the_style_when_they_agree(con):
     assert (genres(con, "z"), genres(con, "m"), genres(con, "kept")) == (["rock"], [], ["punk"])
 
 
+def test_one_other_show_is_enough_when_its_sources_back_it(con):
+    # owner, 2026-12-24: "el de sylvania tenemos info… ¿por qué no la sabemos?"
+    web, cc = {"type": "web", "account": "Pub Utopía"}, {"type": "cc", "account": None}
+    for key, arts, g, src in (("z", ["Sylvania", "La Dama Negra"], ["metal"], [web, cc]), ("a", ["Sylvania"], [], [web]),
+                              ("m1", ["Malú"], ["indie"], [cc]), ("m", ["Malú"], [], [web]),
+                              ("x1", ["MDA"], ["rock"], [web]), ("x2", ["MDA"], ["hiphop"], [web]), ("x", ["MDA"], [], [web]),
+                              ("s", ["La Dama Negra"], [], [web]), ("n1", ["Caserza"], ["pop"], [web]), ("n", ["Caserza"], [], [web])):
+        event(con, key, arts, g)
+        con.execute("UPDATE events SET sources=? WHERE key=?", (json.dumps(src), key))
+    styles.ensure_schema(con)
+    con.execute("INSERT INTO bill_styles(bill, styles, other, basis, at) VALUES ('caserza','[]','no_concierto','text',0)")
+    styles.apply(con)
+    # not by one guide's category, nor when its shows disagree, nor a support act, nor a comedian
+    assert [genres(con, k) for k in ("a", "m", "x", "s", "n")] == [["metal"], [], [], [], []]
+
+
+def test_the_pages_of_a_show_without_style_are_read_once(con, monkeypatch):
+    # owner, 2026-12-24: La Hora de Tomé's ticket page says what it is
+    from agenda import venues
+    event(con, "a", ["La Hora de Tomé"], [])
+    con.execute("UPDATE events SET sources=? WHERE key='a'", (json.dumps([
+        {"type": "web", "url": "https://ventaoficial.es/c/tome/", "account": "Venta Oficial", "tickets": "https://shop.example/events/tome"},
+        {"type": "web", "url": "https://guia.example/agenda/", "account": "Una guía"}]),))
+    asked = []
+    pages = {"https://ventaoficial.es/c/tome/": "<p>Actualiza tu navegador</p>", "https://shop.example/events/tome": "<p>Monólogo de humor</p>"}
+    monkeypatch.setattr(venues, "fetch", lambda u: asked.append(u) or (pages[u], u))
+    styles.ensure_schema(con)
+    shows = styles.pending(con)
+    assert styles.read_pages(con, shows, log=lambda s: None) == 1
+    styles.read_pages(con, shows, log=lambda s: None)
+    assert sorted(asked) == sorted(pages)  # not a guide's whole agenda, and each once
+    assert "Monólogo" in styles.announcement(con, shows[0])
+
+
+def test_a_pages_categories_are_kept():
+    from agenda import venues
+    t = venues.page_text('<title>Grex</title><p>Grex</p><footer><a href="/c/" rel="tag">Canción de autor</a></footer>')
+    assert "[categories] Canción de autor" in t
+
+
 def test_claude_is_asked_once_per_bill_and_may_not_know(con, monkeypatch):
     event(con, "a1", ["Pothamus"], ["otros"]); event(con, "a2", ["Pothamus"], [])
     event(con, "b", ["Los Sexys"], ["otros"]); event(con, "c", [], ["otros"], "Concierto de órgano")

@@ -290,7 +290,10 @@ def page_text(page: str, limit: int = 3500) -> str:
     t = html.unescape(re.sub(r"<[^>]+>", " ", t))
     t = re.sub(r"\s+", " ", t).strip()
     head = html.unescape(title.group(1)).strip() if title else ""
-    return (f"[title] {head}\n" + t[:limit] + (f"\n[instagram links] {', '.join(igs)}" if igs else ""))
+    # the site's own labels, wherever they are (owner, 2026-12-24: Taberna JJ's 'Categorías: Canción de autor')
+    tags = [html.unescape(re.sub(r"<[^>]+>", "", x)).strip() for x in re.findall(r'(?is)<a\b[^>]*\brel="[^"]*\btag\b[^"]*"[^>]*>(.*?)</a>', page)]
+    cats = f"[categories] {', '.join(list(dict.fromkeys(x for x in tags if x))[:8])}\n" if any(tags) else ""
+    return (f"[title] {head}\n" + cats + t[:limit] + (f"\n[instagram links] {', '.join(igs)}" if igs else ""))
 
 
 # --- venues ----------------------------------------------------------------------------------

@@ -13,11 +13,18 @@ import hashlib
 import json
 import re
 import time
+import urllib.error
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlsplit
 
 from . import bands, budget, db, llm
 from .config import STYLES
 
+AGENDAS = {"WebMetalExtremo", "The Metal Family", "Hellpress", "Córdoba Rock", "MariskalRock"}
+GUIDES = {"cc", "Union 25", "Venta Oficial"}  # their styles come from their own broad categories
+PAGES, PER_HOST = 200, 25  # pages of styleless shows read a day, and of one site
+SHUT = re.compile(r"actualiza tu navegador|just a moment|access denied|403 forbidden", re.I)
 BATCH, MAX_CALLS, RETRY_DAYS = 30, 20, 60
 OURS = [s for s in STYLES if s != "otros"]
 OTHER = ["otra_musica", "no_concierto", "ninguno"]
@@ -34,6 +41,8 @@ PROMPT = """Concerts of a Spanish agenda that have no music style. For each one 
 - other: when none of those fits, styles is [] and other says what it is: otra_musica, no_concierto (comedy, theatre, dance, talk, exhibition). Else "ninguno".
 - announcement: the source's own words, which may also tell of other shows or of the venue: only what is said of this bill counts.
 - You know many Spanish and touring acts: use it ("known") when the name with its town, bandmates or venue points to that act.
+- listed_by: WebMetalExtremo, The Metal Family and Hellpress list only metal and hardcore; Córdoba Rock and MariskalRock, rock
+  and metal of any kind. That tells the scene when nothing else does (basis "text"); a DJ or a show is what it is.
 - instagram: profiles that may be the bill's bands. One found by trying the name as a handle is often somebody else (a town, a
   shop, a person): use it only when it is clearly a music act and its town, venue, dates or language fit this show.
 - basis: "text" when the title, text, announcement or instagram says or clearly shows it; "known" when you really know this band or
@@ -58,6 +67,7 @@ SCHEMA = {"type": "object", "properties": {"shows": {"type": "array", "items": {
 def ensure_schema(con) -> None:
     con.execute("CREATE TABLE IF NOT EXISTS bill_styles (bill TEXT PRIMARY KEY, styles TEXT, other TEXT, basis TEXT, at REAL)")
     bands.ensure(con)
+    con.execute("CREATE TABLE IF NOT EXISTS source_text (url TEXT PRIMARY KEY, text TEXT, at REAL)")
     if "seen" not in {c[1] for c in con.execute("PRAGMA table_info(bill_styles)")}:  # what it was asked with
         con.execute("ALTER TABLE bill_styles ADD COLUMN seen TEXT")
 
@@ -75,22 +85,31 @@ def bill(r) -> str:
     return "|".join(sorted({db._pkey(a) for a in _arts(r)})) or "t:" + db._key(r["title"] or "")
 
 
-def votes(con) -> dict[str, list[list[str]]]:
-    """What styles each band's own shows (the only one on the bill) were given."""
+def votes(con) -> dict[str, list[tuple[list[str], int]]]:
+    """What styles each band's shows were given, those where it heads the bill, and how many sources told of each (up to 3)."""
     out = defaultdict(list)
-    for r in con.execute("SELECT artists, genres FROM events"):
+    for r in con.execute("SELECT artists, genres, sources FROM events"):
         arts = _arts(r)
-        if len(arts) == 1 and not bare(r):
-            out[db._pkey(arts[0])].append([g for g in json.loads(r["genres"]) if g != "otros"])
+        if 1 <= len(arts) <= 4 and not bare(r):  # more is a festival: its styles aren't the first name's
+            src = {s.get("account") or s.get("type") for s in json.loads(r["sources"] or "[]")}
+            # a guide's category alone is a guess ('Pop-rock/Indie' for Malú); words somebody wrote about it aren't
+            sure = len(src) > 1 or bool(src - GUIDES)
+            out[db._pkey(arts[0])].append(([g for g in json.loads(r["genres"]) if g != "otros"], min(len(src), 3) if sure else 0))
     return out
 
 
 def by_band(r, known: dict) -> list[str]:
-    """The styles most of the headliner's other shows agree on (two of them at least)."""
+    """The styles most of the headliner's other shows agree on, weighed by their sources: two shows, or one that more than a
+    guide's category backs (owner, 2026-12-24: Sylvania, metal in Zaragoza in 4 sources, had no style in Armilla, because
+    only shows without support acts counted and two were needed: 122 shows like that)."""
     arts = _arts(r)
     got = known.get(db._pkey(arts[0]), []) if arts else []
-    n = Counter(g for gs in got for g in set(gs))
-    return [g for g, k in n.most_common(2) if k >= 2 and k > len(got) / 2]
+    if len(got) == 1 and not got[0][1]:
+        return []
+    n = Counter()
+    for gs, w in got:
+        n.update({g: max(w, 1) for g in set(gs)})
+    return [g for g, k in n.most_common(2) if k > sum(max(w, 1) for _, w in got) / 2]
 
 
 def pending(con) -> list:
@@ -106,11 +125,12 @@ def apply(con) -> int:
     """With code only, on every build: what the band's other shows or an earlier answer say."""
     ensure_schema(con)
     known = votes(con)
+    not_music = {b for b, in con.execute("SELECT bill FROM bill_styles WHERE other='no_concierto'")}
     asked = {b: json.loads(s) or [WAS_OTHER[o]] for b, s, o in con.execute("SELECT bill, styles, other FROM bill_styles")
              if s != "[]" or o in WAS_OTHER}
     n = 0
     for r in pending(con):
-        if got := by_band(r, known) or asked.get(bill(r)):
+        if got := (by_band(r, known) if bill(r) not in not_music else []) or asked.get(bill(r)):
             _set(con, r, got)
             n += 1
     con.commit()
@@ -127,22 +147,74 @@ def _elsewhere(con) -> dict[str, set[str]]:
     return out
 
 
+def _pages(con, r) -> list[str]:
+    """The pages that speak of this show alone: its venue's, union25's, and where its tickets are sold."""
+    out = []
+    for s in json.loads(r["sources"] or "[]"):
+        u = s.get("url") or ""
+        if s.get("type") == "web" and (re.search(r"//(www\.)?(union25\.org/concierto|ventaoficial\.es/c)/", u) or con.execute(
+                "SELECT 1 FROM venue_pages WHERE url=? AND events BETWEEN 1 AND 3", (u,)).fetchone()):
+            out.append(u)
+        if s.get("tickets"):
+            out.append(s["tickets"])
+    return [u for u in dict.fromkeys(out) if len(urlsplit(u).path) > 3 and not u.endswith((".mp4", ".pdf", ".jpg"))]
+
+
+def read_pages(con, shows: list, limit: int = PAGES, log=print) -> int:
+    """Keep the text of those pages, once each: most were read before their text was kept, or never (owner, 2026-12-24: La
+    Hora de Tomé's ticket page says it is a monologue). Code only; robots.txt and the pause per site as always."""
+    from . import venues
+    had = {u for u, in con.execute("SELECT url FROM source_text")}
+    by_host = defaultdict(list)
+    for r in shows:
+        for u in _pages(con, r):
+            h = urlsplit(u).netloc
+            if u not in had and limit > 0 and len(by_host[h]) < PER_HOST:
+                had.add(u)
+                by_host[h].append(u)
+                limit -= 1
+
+    def site(urls: list[str]) -> dict[str, str]:
+        got = {}
+        for u in urls:
+            try:
+                page = venues.fetch(u)
+                t = venues.page_text(page[0]) if page else ""
+            except Exception as e:  # noqa: BLE001
+                if not isinstance(e, urllib.error.HTTPError):  # no answer: another day
+                    break
+                t = ""
+            got[u] = "" if SHUT.search(t[:300]) else t
+        return got
+
+    n = 0
+    with ThreadPoolExecutor(venues.WORKERS) as pool:
+        for got in pool.map(site, [us for us in by_host.values() if us]):
+            for u, t in got.items():
+                con.execute("INSERT OR REPLACE INTO source_text VALUES (?,?,?)", (u, t.strip()[:2500], time.time()))
+                n += bool(t)
+    con.commit()
+    log(f"  páginas de conciertos sin estilo: {n} leídas de {sum(map(len, by_host.values()))}")
+    return n
+
+
 def announcement(con, r, size: int = 900) -> str:
     """What the show's own sources say, around the headliner's name: the summary we show is often just 'Concierto de X'
     (owner, 2026-12-23: 718 shows "sin pistas")."""
     head = (_arts(r) or [r["title"] or ""])[0]
     best = ""
-    for s in json.loads(r["sources"] or "[]"):
-        url = s.get("url") or ""
+    urls = [s.get("url") or "" for s in json.loads(r["sources"] or "[]")]
+    for url in dict.fromkeys(urls + _pages(con, r)):
         if m := re.search(r"instagram\.com/p/([^/]+)", url):
             row = con.execute("SELECT caption FROM posts WHERE shortcode=?", (m[1],)).fetchone()
         else:
             row = con.execute("SELECT text FROM source_text WHERE url=?", (url,)).fetchone()
         t = (row and row[0]) or ""
+        cats = m[0] + " " if (m := re.search(r"\[categories\][^\n]*", t)) else ""
         if len(t) > size:
             at = max(t.lower().find(head.lower()), 0)
             start = max(at - size // 4, 0)
-            t = t[start:start + size]
+            t = (cats + t[start:])[:size]
         best = max(best, t, key=len)
     return best
 
@@ -151,21 +223,25 @@ def _brief(con, r, elsewhere: dict) -> dict:
     arts = _arts(r)
     out = {"title": r["title"], "artists": arts[:6], "venue": r["venue"], "town": r["city"] or r["province"],
            "text": (r["description"] or "")[:250], "announcement": announcement(con, r),
+           "listed_by": sorted({s["account"] for s in json.loads(r["sources"] or "[]") if s.get("account") in AGENDAS}),
            "tags": json.loads(r["tags"] or "[]")[:6], "elsewhere": sorted(elsewhere.get(db._pkey(arts[0]), [])) if arts else [],
            "instagram": bands.of_show(con, r)}
     return {k: v for k, v in out.items() if v not in (None, "", [])}
 
 
 def _seen(brief: dict) -> str:
-    said = [brief.get(k) for k in ("text", "announcement", "tags", "elsewhere")] + brief.get("instagram", [])
+    said = [brief.get(k) for k in ("text", "announcement", "tags", "elsewhere")] + brief.get("instagram", []) + brief.get("listed_by", [])
     return hashlib.sha1(json.dumps(said).encode()).hexdigest()[:12]
 
 
-def fill(con, log=print, max_calls: int = MAX_CALLS, accounts: int = bands.PER_DAY) -> int:
+def fill(con, log=print, max_calls: int = MAX_CALLS, accounts: int = bands.PER_DAY,
+         pages: int = PAGES) -> int:
     db.merge_styles(con)
     first = apply(con)
     log(f"  estilos: {first} conciertos con el estilo de otras fechas del grupo")
     known = {b for b, in con.execute("SELECT bill FROM bill_styles WHERE basis<>'unknown'")}
+    if pages:
+        read_pages(con, [r for r in pending(con) if bill(r) not in known], pages, log)
     if accounts:
         bands.fill(con, [r for r in pending(con) if bill(r) not in known], accounts, log)
     again = time.time() - RETRY_DAYS * 86400

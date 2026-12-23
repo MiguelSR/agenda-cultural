@@ -105,6 +105,14 @@ def test_address_clean_on_arrival_and_follows_filters(site, page):
     assert AVULSED in shown(p) and MEACULPA not in shown(p)
 
 
+def test_a_show_without_any_style_is_in_otros(site, page):
+    # owner, 2026-12-24: FEDH had no style, not even "otros", so no filter found it
+    p = home(page, site[0], "?prov=sevilla&estilo=otros")
+    assert F.eid(F.NOSTYLE) in shown(p)
+    p = home(page, site[0], "?prov=sevilla&estilo=metal")
+    assert F.eid(F.NOSTYLE) not in shown(p)
+
+
 def test_saved_filters_stay_out_of_the_address(site, page):
     p = home(page, site[0])
     p.evaluate("localStorage.setItem('agenda.prov', JSON.stringify(['Granada']))")

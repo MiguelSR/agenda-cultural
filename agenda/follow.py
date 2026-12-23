@@ -110,7 +110,7 @@ def shows(con, since: str | None, until: str) -> list[dict]:
                              r["description"] or "", " ".join(s.get("account") or "" for s in json.loads(r["sources"])),
                              " ".join(subgenres.label(s) for s in sg)]))
         out.append({"k": r["key"].replace("|", "_"), "d": r["date"], "t": r["time"], "ti": r["title"] or ", ".join(arts),
-                    "v": r["venue"], "c": r["city"], "p": r["province"], "g": set(json.loads(r["genres"] or "[]")),
+                    "v": r["venue"], "c": r["city"], "p": r["province"], "g": set(json.loads(r["genres"] or "[]") or ["otros"]),
                     "h": f" {hay} "})
     return out
 

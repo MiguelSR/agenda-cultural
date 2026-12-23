@@ -588,6 +588,12 @@ soonest first, each once in 60 days: the handle the show's post names (77 bands)
 of 20, and @florida is a tourist board: Claude is told which was a try and takes it only when it fits). Personal accounts aren't
 readable. Bandcamp's robots.txt disallows ClaudeBot and its search: not a source. MusicBrainz answered 5 of 22 (503 the rest)
 and found only namesakes: not used. First 97 accounts: 61 read, 18 shows with a style, all right when checked by hand.
+**What we already knew and didn't use** (owner, 2026-12-24, on Grex and Sylvania in Granada: "tenemos info… ¿por qué no la sabemos?"): 122
+styleless shows had their band with a style on another date. `styles.by_band` wanted two shows of the band alone on the bill; now every show it
+heads (up to 4 names) counts, weighed by its sources, and one is enough unless only a guide's broad category backs it (Malú 'indie'). 93 got one.
+Also: a website's own labels (`rel="tag"`: Taberna JJ's 'Canción de autor') are kept with its text (`[categories]`), the pages that
+speak of one styleless show alone (its venue's, union25's, the ticket shop's: La Hora de Tomé's says it is a monologue) are read once, 200 a
+day (`styles.read_pages`; entrance.es and entradium.com turn us away, not disguised), and Claude is told when a metal agenda lists the band (`listed_by`).
 **Four more styles** (owner, same day: "Sip!"): Pop, Reggae / Ska, Latina, Clásica; urbana and trap stay in Hip-hop. Claude's
 earlier answers become them by code (`styles.WAS_OTHER`); conciertos.club's and union25's categories map to them.
 **Punk and hardcore are one style**, "Punk / Hardcore" (key `punk`; owner, same day), and Emo / Post-hardcore (4 upcoming shows) went in too; 15 in all: `config.MERGED_STYLES`, joined in the
@@ -1109,6 +1115,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   styles one, mirroring a hidden `<select id="when">` that still drives the logic. Static pages share the tokens
   (`pages.CSS`, `pages.FONTS`). Locally `/e/<id>` needs `.html` (GitHub Pages adds it; http.server doesn't).
 - `data.js` (not JSON) so the page works from `file://`. Filter state in localStorage (try/catch).
+- **"Otros" holds every show without a style** (owner, 2026-12-24: FEDH "es imposible localizarlo si tenemos filtros activos"): 428 shown shows
+  had an empty list, not "otros", and any style filter hid them. `site.py` and `follow.py` (Telegram) give them "otros".
 - **Compact filters** (owner, 2026-12-06: the rows of date buttons and style chips were too much at
   first sight, above all on phones): dates are one `<select>` (Hoy, Este finde, Próximos 7/30 días,
   Todas las fechas, Elegir fechas…); "Elegir fechas…" shows two date fields prefilled with the range

@@ -32,6 +32,7 @@ JAZZ = key(1, "clamores", "trio")
 HOLLANDER = key(3, "hollander", "dubstoned")
 LASVEGAS = [key(2, "csalasvegas", "lluvia"), key(9, "csalasvegas", "noviembre")]
 LATER = key(40, "eltren", "brianjonestown")   # beyond data.js (NEAR_DAYS): comes in data-more.js
+NOSTYLE = key(4, "rocknrolla", "fedh")            # no style at all: it is in "Otros"
 PAST = key(-5, "eltren", "pasado")
 TRIBUTE = key(0, "eltren", "tributo")          # fit 0: never shown nor shipped
 
@@ -87,6 +88,7 @@ EVENTS = [
         ig("sopajervia", "LV2")),
     _ev(LATER, "21:00", "The Brian Jonestown Massacre", ["The Brian Jonestown Massacre"], "Sala El Tren",
         "Granada", "Granada", ["rock"], 2, web("https://salatren.com/bjm")),
+    _ev(NOSTYLE, "21:00", "FEDH", ["FEDH"], "RocknRolla", "Sevilla", "Sevilla", [], 1, web("https://rock.example/fedh")),
     _ev(PAST, "21:00", "Concierto pasado", ["Banda Pasada"], "Sala El Tren", "Granada", "Granada", ["metal"], 2,
         ig("salatren", "OLD1")),
 ]
