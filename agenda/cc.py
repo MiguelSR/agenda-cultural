@@ -6,6 +6,7 @@ robots.txt disallows /promotores and /flamenco — never request those.
 from __future__ import annotations
 
 import html
+import json
 import re
 import time
 import unicodedata
@@ -117,7 +118,42 @@ def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]
         })
         if venue and loc:
             venues[venue] = {"name": venue, "city": city, "cc_slug": loc.group(1).rsplit("/", 1)[-1]}
+    seen = {e["url"] for e in events}
+    for e in _map_data(page, province, prefix):
+        if e["url"] not in seen:
+            seen.add(e["url"])
+            events.append(e)
+            if e["venue"]:
+                venues.setdefault(e["venue"], {"name": e["venue"], "city": e["city"], "cc_slug": None})
     return events, list(venues.values())
+
+
+def _map_data(page: str, province: str, prefix: str) -> list[dict]:
+    """The shows of the page's map: conciertosengranada.es lists the first 39 and loads the rest as one scrolls, but its map
+    has them all (2026-12-24: 127, to March; Sylvania at Sala Riff was missing its room and style for it)."""
+    m = re.search(r"window\.CONCIERTOS_DATA\s*=\s*(\[.*?\]);?\s*</script>", page, re.S)
+    try:
+        rows = json.loads(m[1]) if m else []
+    except ValueError:
+        return []
+    from .tickets import clean
+    out = []
+    for x in rows:
+        place, date, name = x.get("local") or {}, x.get("fecha_dia"), html.unescape(x.get("artista") or "").strip()
+        if not (date and name and x.get("url")):
+            continue
+        head = html.unescape(x.get("evento") or "").strip()
+        genres, fit = CC_STYLE.get(x.get("estilo") or "", (["otros"], 1))
+        venue = html.unescape(place.get("nombre") or "").strip() or None
+        bill = [a.strip() for a in name.split(" + ") if a.strip()]
+        url = x["url"]
+        out.append({
+            "key": event_key(date, venue, bill[0]), "date": date, "time": x.get("hora") or None,
+            "title": f"{head}: {name}" if head and head.lower() not in name.lower() else name, "artists": bill,
+            "venue": venue, "city": place.get("ciudad") or None, "province": place.get("provincia") or province, "genres": genres,
+            "price": x.get("precio") or None, "fit": fit, "description": None,
+            "url": prefix + url if url.startswith("/") else url, "tickets": (x.get("entradas") and clean(x["entradas"])) or ""})
+    return out
 
 
 def update(con, provinces: list[str] | None = None, log=print) -> int:
@@ -140,7 +176,7 @@ def update(con, provinces: list[str] | None = None, log=print) -> int:
             upsert_event(con, e, src)
         for v in venues:
             con.execute("INSERT INTO venues(province, name, city, cc_slug) VALUES (?,?,?,?) ON CONFLICT"
-                        " DO UPDATE SET city=excluded.city, cc_slug=excluded.cc_slug",
+                        " DO UPDATE SET city=excluded.city, cc_slug=COALESCE(excluded.cc_slug, cc_slug)",
                         (prov, v["name"], v["city"], v["cc_slug"]))
         con.commit()
         total += len(events)

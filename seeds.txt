@@ -72,3 +72,4 @@ almendrosgrx             # Colectivo Los Almendros, Granada: DIY noise, ambient,
 crida.pro                # CRIDA Pro, Barcelona/Mataró: booking agency that puts on shows, punk, ska, metal (owner sent Avida Dollars' tour, 2026-12-23)
 unai_endemonium          # Endemonium Booking (Unai Endemaño), Bilbao: metal and dark folk shows, one of Copilots Events (owner, 2026-12-23)
 endemoniumbooking        # the same agency's other account, posts seldom
+landsendhardcore        # Land's End Hardcore, Vigo: hardcore festival, 26-27 Feb 2027 at Fábrica de Chocolate and Masterclub (owner, 2026-12-24)
