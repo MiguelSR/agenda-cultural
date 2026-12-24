@@ -663,8 +663,8 @@ place, the address, a crowd at the foot; "Conciertos recomendados" was dropped a
 Playwright. `insta draft KEY` reads the published database (the daily run is on GitHub), takes the poster's original
 (larger) or our copy, and proposes the accounts: the show's organisers in the network (not media), and accounts whose
 handle spells a band's or the venue's name. **Check them**: the bands are often only pending accounts or not known at all
-(Luciférnaga's came from the post's collaborators, read once in the in-app browser); give them with `--tag`. A bill of more
-than four is cut ('… y 26 más'). **Nothing is published before the owner has seen both images and said yes**; then
+(Luciférnaga's came from the post's collaborators, read once in the in-app browser); give them with `--tag`. Every band is named on the images
+(owner, 2026-12-25: "y 2 más", which cut bills of more than four, was criticised): the bill gets smaller and, past 40 px, the poster gives it room. **Nothing is published before the owner has seen both images and said yes**; then
 `insta publish KEY` posts both: the post with the caption (facts only, the accounts @mentioned) and every tagged account
 invited as a collaborator (each must accept; up to 5), the story with the same tags. Meta's API takes images only from a
 public address: the repo's `instagram` release (GitHub's redirect works, tested), not the site, which needs a 3-minute

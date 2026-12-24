@@ -68,11 +68,14 @@ def long_date(d: str) -> str:
     return f"{DAYS_LONG[x.weekday()].capitalize()} {x.day} de {MONTHS_LONG[x.month - 1]} de {x.year}"
 
 
-def bill(artists: list[str], most: int = 4) -> str:
-    """The bill as people read it: handles as names, and past four bands 'y N más' (a festival's 29 don't fit)."""
+CUT = re.compile(r"\by \d+ más$")  # a bill as drafts wrote it until 2026-12-25
+
+
+def bill(artists: list[str]) -> str:
+    """The bill as people read it: handles as names, and every band named, however many (owner, 2026-12-25: an 'y 2 más'
+    on the image was criticised). The template makes room for a long one."""
     from .db import shown_name
-    names = [shown_name(a) for a in artists]
-    return " + ".join(names) if len(names) <= most else " + ".join(names[:most - 1]) + f" y {len(names) - most + 1} más"
+    return " + ".join(shown_name(a) for a in artists)
 
 
 def genre(styles: list[str], tags: list[str]) -> str:
@@ -290,7 +293,7 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
     elif old.get("tags"):
         found = old["tags"]
     g = genre_label if genre_label is not None else old.get("genre") or genre(ev["genres"], ev["tags"])
-    meta = {"key": key, "genre": g, "band": band or old.get("band") or bill(ev["artists"]) or ev["title"],
+    meta = {"key": key, "genre": g, "band": band or (not CUT.search(old.get("band") or "") and old.get("band")) or bill(ev["artists"]) or ev["title"],
             "date_label": date_label or old.get("date_label") or short_date(ev["date"]),
             "place": place or old.get("place") or " / ".join(x for x in (ev["venue"], ev["city"]) if x),
             "tags": found, **({"fix": fix} if fix else {}),

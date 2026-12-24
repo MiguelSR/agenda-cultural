@@ -47,9 +47,39 @@ def test_a_handle_spells_a_band_with_letters_like_o_slash():
     assert insta._why("gascoiiigne", {"artists": ["Gascøiiigne"], "venue": "Ca Revolta"}) == "grupo: Gascøiiigne"
 
 
-def test_a_long_bill_is_cut():
-    assert insta.bill(["ana_bel", "Cc", "Dd", "Ee", "Ff", "Gg"]) == "Ana Bel + Cc + Dd y 3 más"
-    assert insta.bill(["Aa", "Bb"]) == "Aa + Bb"
+def test_every_band_is_named_on_the_image(tmp_path):
+    """Owner, 2026-12-25: 'y 2 más' on the image was criticised."""
+    from PIL import Image
+    from playwright.sync_api import sync_playwright
+    assert insta.bill(["ana_bel", "Cc", "Dd", "Ee", "Ff", "Gg"]) == "Ana Bel + Cc + Dd + Ee + Ff + Gg"
+    Image.new("RGB", (600, 800), "red").save(tmp_path / "poster.jpg")
+    names = [f"Banda Número {i}" for i in range(30)]
+    insta.render(tmp_path, {"genre": "Punk", "band": insta.bill(names), "date_label": "Dom 27 dic", "place": "Sala / Oviedo"})
+
+    def look(out):
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            for kind, h in insta.SIZES.items():
+                page = b.new_page(viewport={"width": 1080, "height": h})
+                page.goto((tmp_path / f"{kind}.html").as_uri())
+                page.wait_for_selector("body[data-ready]")
+                out[kind] = page.evaluate("""() => { const r = q => document.querySelector(q).getBoundingClientRect();
+                    return {text: document.querySelector(".band").textContent, url: r(".url").bottom, tag: r(".tag").top,
+                            hole: r(".hole").height, band: r(".band").right,
+                            wide: Math.max(...[...document.querySelectorAll(".band span")].map(e => e.getBoundingClientRect().right))} }""")
+            b.close()
+    import threading
+    out = {}
+    t = threading.Thread(target=look, args=(out,))
+    t.start()
+    t.join()
+    for kind, bottom in (("story", 1790), ("post", 1300)):
+        x = out[kind]
+        assert x["text"] == " + ".join(names) and x["url"] < bottom and x["hole"] > 300 and x["wide"] <= x["band"] + 1
+
+
+def test_a_draft_with_the_old_cut_bill_names_everybody():
+    assert insta.CUT.search("Lukas + Macarrones + Bannanos y 3 más") and not insta.CUT.search("Uno más")
 
 
 def test_publishing_both_once_with_collaborators(tmp_path, monkeypatch):
