@@ -21,6 +21,11 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# the site's days are Madrid's: in UTC, between 00:00 and 01:00 (02:00 in summer) here, it was still yesterday and
+# three tests failed (2026-12-25)
+env:
+  TZ: Europe/Madrid
+
 jobs:
   build:
     runs-on: ubuntu-latest
