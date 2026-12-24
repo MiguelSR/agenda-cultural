@@ -51,7 +51,9 @@ For each account give:
 - note: very short description in Spanish, read by the public: never your doubts or what is missing
 - doubt: for the site's owner, never public: what you weren't sure of and would mislead a reader if wrong (the
   town or province, whether it is one place or another, whether it still exists), with what made you doubt, in
-  one short Spanish sentence; '' if none. A promoter, label or media without a known town is not a doubt
+  one short Spanish sentence; '' if none. A promoter, label or media without a known town is not a doubt, nor is
+  how much of the programme is DJs, parties or covers, how commercial or self-managed it is, or not seeing concerts
+  in the posts: that is what fit is for
 
 Accounts (JSON):
 {data}

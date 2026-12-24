@@ -181,3 +181,10 @@ def test_a_weekday_that_does_not_match_the_date_is_a_doubt():
     assert review.weekday_clash("Lunes 28 de diciembre", "2026-12-28") is None
     assert review.weekday_clash("Sábado 26 y lunes 28", "2026-12-28") is None
     assert review.weekday_clash("El 28 en la sala", "2026-12-28") is None
+
+
+def test_a_matter_of_fit_is_not_a_doubt_about_an_organisation():
+    """2026-12-24: half of the directory's doubts were "mixes concerts with DJ nights", which misleads no reader."""
+    from agenda import classify, orgs
+    for prompt in (classify.PROMPT, orgs.PROMPT):
+        assert "that is what fit is for" in prompt
