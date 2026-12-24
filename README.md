@@ -342,6 +342,10 @@ owner's own text before the facts, `--date` the date shown on the images. To pub
 
 ## Metrics
 
+`python -m agenda feed FILE.har [--dry]` reads the posts Instagram suggested to the owner (`agenda/feed.py`). In the browser: open
+the developer tools' Network tab, scroll the feed for a while, export the log as HAR. Then `./pull.sh`, this, `./publish.sh`.
+The file carries the session's cookies: never put it in the repo; delete it afterwards.
+
 `python -m agenda metrics` gathers the figures of each day (requests, new shows, times, Claude calls) into `data/metrics.json`;
 `metrics publish` (last step of `publish.sh`) also uploads it to the `metrics` branch. To see it in Grafana (it needs the
 Infinity data source): `python tools/grafana-dashboard.py setup` once, then `… push`; or import `grafana/*.json` by hand.

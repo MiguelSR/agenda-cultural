@@ -125,6 +125,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   posts (Sonido Custom's 10th anniversary: extraction reads each post alone). **Gazpatxo FestCultura**, the booker of XpresidentX, Porco Bravo, Rat-Zinger,
   KOP…: its agenda page has every date (67), but `venues.py` read only the ones with a page of their own; the page is in listings.txt now.
   Hora Zulu + XpresidentX in Ponferrada was moved from 13 to 6 February: the newest post wins, not the venue's older one (I had hidden the right one first).
+- **The owner's Instagram feed, from a file** (owner, 2026-12-24: the site's account, after so much scrolling, is suggested only underground
+  festivals: "¿podrías tú hacer scroll por mí?"). Driving their logged-in browser imitating a person was refused: it is automated use disguised
+  from Instagram, and the account is the one that holds Meta's API. Instead the owner scrolls and exports the browser's network log (HAR);
+  `agenda feed FILE.har` (`feed.py`) takes only the posts out of it (it also holds the session's cookies: never printed, copied or uploaded), drops
+  what isn't in Spain ("no los queremos": half that feed is Latin American, and LocoFest, Daltónica or 12:51 look Spanish), and adds shows and
+  organisers' accounts (pending, priority 4). First file: 240 posts, some 70 new dates, added by hand that day; posts Claude skips in a mixed batch are asked again alone.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.

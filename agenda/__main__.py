@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from . import budget, cc, classify, db, discover, dupes, events, gone, guide, home, ig, igapi, handles, listings, metrics, names, orgs, posters, review, site, styles, telegram, tickets, triage, union25, venues, ventaoficial
+from . import budget, cc, classify, db, discover, dupes, events, feed, gone, guide, home, ig, igapi, handles, listings, metrics, names, orgs, posters, review, site, styles, telegram, tickets, triage, union25, venues, ventaoficial
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -236,6 +236,8 @@ def main(argv=None) -> None:
     sub.add_parser("styles")
     hd = sub.add_parser("handles", help="busca cuentas sin @ en los posts ya leídos por la API de Meta")
     hd.add_argument("--days", type=int, default=60)
+    fd = sub.add_parser("feed", help="los posts sugeridos en Instagram, de un fichero HAR exportado por el dueño")
+    fd.add_argument("file"); fd.add_argument("--dry", action="store_true")
     nm = sub.add_parser("names", help="los nombres de los grupos que solo conocemos por su cuenta de Instagram")
     nm.add_argument("--max", type=int, default=names.PER_DAY)
     rv = sub.add_parser("review", help="relee la agenda por día y provincia y corrige incoherencias")
@@ -462,6 +464,8 @@ def main(argv=None) -> None:
         print("  posts con cuentas reconocidas sin @:", handles.backfill(con, a.days))
         print("  cuentas nuevas:", discover.expand(con))
         triage.run(con)
+    elif a.cmd == "feed":
+        feed.run(con, a.file, a.dry)
     elif a.cmd == "names":
         names.fill(con, a.max)
         print("  conciertos corregidos:", names.apply(con))
