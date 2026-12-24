@@ -508,6 +508,11 @@ bill, told by one source, the style that 3 in 4 of its other shows (4 at least) 
 in broken letters, read as a 5: `db.misread_dates` moves a show from one post whose caption doesn't say the day, without a venue, to the day the same
 account gives for those bands elsewhere (≤10 days, same province, 2+ sources); not a post that gives several days (Canela Party).
 
+**Rubihaus, Azuqueca and not Alcalá** (owner, 2026-12-24, with the poster of Pleito + IGB): its website had given C/ Jaén 9, Alcalá de Henares (how the doubt
+was settled on the 17th; it no longer loads), but in July it announced "la nueva Rubihaus" and the poster of the first session there says Azuqueca de Henares
+(Guadalajara). Whether the old room is still open isn't known (the owner thinks there are two). The caption said "domingo 13 de enero", a slip for 13 December, a
+Sunday, on the poster: for a doubt about a date or a town, open the poster.
+
 **Several accounts, one organisation: the owner's seed writes it** (2026-12-23): after the daily run PUBLÏC CLUB was hidden from the
 directory by 'Órbita // Püblic Club', one of its nights (fit 0), joined by the name and read after it; Sala Copérnico, a seed from
 the first day, by Copérnico The Club. `orgs.sync` takes the seeds last. Between accounts that aren't seeds the last one still wins.
