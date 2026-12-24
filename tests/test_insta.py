@@ -1,6 +1,7 @@
 """Recommending a show on Instagram (owner, 2026-12-19): both images from the database, published only on a yes."""
 import json
 
+import pytest
 from PIL import Image
 
 from agenda import insta
@@ -391,3 +392,58 @@ def test_the_place_is_the_venue_not_the_other_one_that_organises():
     ev = {"artists": [], "title": "x", "date": "2099-12-30", "time": "20:00", "venue": "Sala Clamores", "city": "Madrid"}
     tags = [{"username": u, "why": "organización (venue)"} for u in ("clamoreslive", "gruta_77")]
     assert "📍 @clamoreslive, Madrid" in insta.caption(ev, "Punk", tags)
+
+
+def test_figures_of_stories_every_hour_and_of_posts_once_a_day(con, monkeypatch):
+    """owner, 2026-12-24: likes, reach, shares… of what we publish, in Grafana; a story's are gone after 24 h"""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from agenda import ig_stats, igapi
+    monkeypatch.setattr(igapi, "_conf", lambda: {"ig_user": "me", "token": "t"})
+    reach, asked = {"p1": 10, "s1": 5}, []
+
+    def get(path, **k):
+        asked.append(path)
+        if path == "me":
+            return {"followers_count": 20}
+        if path == "me/stories":
+            return {"data": [{"id": i, "permalink": f"https://ig/stories/us/{i}", "timestamp": "2099-12-24T09:00:00+0000"}
+                             for i in ("s1", "s2")]}
+        if path == "me/media":
+            return {"data": [{"id": "p1", "permalink": "https://ig/p/AbC/", "timestamp": "2099-12-23T23:30:00+0000",
+                              "like_count": 3, "comments_count": 0},
+                             {"id": "old", "permalink": "https://ig/p/old/", "timestamp": "2099-10-01T10:00:00+0000"}]}
+        i, what = path.split("/")
+        if what == "collaborators":
+            return {"data": [{"username": "a", "invite_status": "Accepted"}, {"username": "b", "invite_status": "Pending"}]}
+        if i == "s2":
+            raise igapi.ApiError(10, None, "Not enough viewers")
+        return {"data": [{"name": "reach", "values": [{"value": reach[i]}]},
+                         {"name": "total_interactions", "values": [{"value": 4}]}]}
+
+    at = lambda h: datetime(2099, 12, 24, h, tzinfo=ZoneInfo("Europe/Madrid"))
+    data = {"media": {}, "followers": {}}
+    assert ig_stats.update(data, at(12), get) == 3 and "old/insights" not in asked
+    reach.update(p1=99, s1=50)
+    assert ig_stats.update(data, at(13), get) == 2  # the stories again, the post not until tomorrow
+    assert data["media"]["s1"]["reach"] == 50 and data["media"]["p1"]["reach"] == 10
+    assert data["followers"] == {"2099-12-24": 20} and '"a"' not in json.dumps(data)
+    rows = ig_stats.rows(con, data, [{"key": "none", "kind": "post", "title": "Pintao", "done": "https://ig/p/AbC/"}])
+    post = next(r for r in rows if r["kind"] == "Publicación")
+    assert post["title"] == "Pintao" and post["day"] == "2099-12-24" and (post["invited"], post["accepted"]) == (2, 1)
+    assert next(r for r in rows if r["reach"] is None)["kind"] == "Story"
+
+
+def test_a_failed_download_never_empties_the_kept_figures(monkeypatch):
+    """a story's figures can't be read again: saving over a history we couldn't read would lose them"""
+    import importlib
+    import subprocess
+    import types
+    from agenda import ig_stats
+    real = importlib.reload(ig_stats)  # conftest's stand-in out
+    monkeypatch.setattr(real, "save", lambda d: pytest.fail("saved"))
+    for fails in ("view", "download"):
+        monkeypatch.setattr(subprocess, "run", lambda a, **k: types.SimpleNamespace(
+            returncode=int(fails in a), stdout="insights.json\n", stderr="HTTP 502"))
+        with pytest.raises(RuntimeError):
+            real.run()

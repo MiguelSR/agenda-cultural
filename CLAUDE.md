@@ -713,6 +713,14 @@ and town, and posts and stories published per day. What `insta publish` sends at
 (`_note_done`; the first two, by hand). Tests never touch the release (conftest's `_no_instagram_release`: a publish test
 had written to it).
 
+**How our Instagram does** (`ig_stats.py`; owner, 2026-12-24: "géneros, provincias vs nivel de like / interacciones"): Meta's API gives our own
+posts' reach, views, likes, comments, shares, saves and which invited accounts accepted, with the permission we had. `insta stats`, a step of the
+hourly telegram.yml, reads live stories every hour (Meta drops their figures after 24 h; none when very few saw one) and each post once a
+day for 30 days, plus the followers, into insights.json in the `instagram` release. A failed download stops it: saving an empty file over it would lose the
+stories. Public, like the boards (owner: "importa?": no): counts only, never who. Grafana's product board has the followers and a row per post or story.
+**No comparison by style or province yet**: 6 posts and 20 followers that day, and reach seemed to follow the collaborators who accepted (1,095 with
+several, 14 with none). At ~30 posts: by reach and shares per post, never totals.
+
 **Guía del Rock** (`guide.py`; owner, 2026-12-06, "muy buena idea"): Córdoba Rock's directories of
 123 rock/metal associations (peñas, cultural associations, motoclubs) and 211 venues, read with code
 (no Claude) every 30 days: name, type, town, province, Instagram, website. `sync` step 6 makes them

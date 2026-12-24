@@ -298,6 +298,15 @@ def export(con) -> dict:
         ig = {"ig_styles": [], "ig_provinces": [], "ig_cities": [], "ig_recommended": 0, "per_day": {}}
     for d, c in ig.pop("per_day").items():
         days[d].update(c)
+    try:
+        from . import ig_stats
+        stats = ig_stats.load()
+        ig["ig_media"] = ig_stats.rows(con, stats, insta.schedule_get())
+        for d, n in stats["followers"].items():
+            days[d]["ig_followers"] = n
+    except Exception as e:  # noqa: BLE001 - the rest of the metrics all the same
+        print(f"  métricas: sin las cifras de Instagram ({e})")
+        ig["ig_media"] = []
     days[today()]["ig_recommended"] = ig.pop("ig_recommended")
     names = sorted({n for d in days.values() for n in d})
     # every key in every row: a column is there even when its first days have no figure

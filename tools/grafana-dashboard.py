@@ -76,6 +76,13 @@ PRODUCT = [
     ("Conciertos recomendados", {"ig_recommended": "Conciertos"}, {"kind": "stat", "w": 6,
      "help": "Publicados o programados en @agendaunderground_es, cada concierto una vez. Desde el 19 de diciembre."}),
     ("Publicado cada día en Instagram", {"ig_posts": "Publicaciones", "ig_stories": "Stories"}, {"stack": True, "w": 18}),
+    ("Seguidores en Instagram", {"ig_followers": "Seguidores"}, {"kind": "stat", "w": 6, "help": "Desde el 24 de diciembre."}),
+    ("Cómo va cada publicación y cada story", {"day": "Día", "title": "Concierto", "kind": "Qué es", "style": "Estilo",
+     "province": "Provincia", "reach": "Alcance", "views": "Visualizaciones", "likes": "Me gusta", "comments": "Comentarios",
+     "shares": "Compartidos", "saved": "Guardados", "invited": "Cuentas invitadas", "accepted": "Aceptaron"},
+     {"kind": "table", "root": "ig_media", "w": 24, "h": 12, "help": "Alcance: cuentas distintas que lo vieron. Las cuentas "
+      "invitadas que aceptan lo muestran también en su perfil. Las stories, con las últimas cifras antes de caducar; en blanco si las "
+      "vio muy poca gente (Meta no da los datos). Cada publicación se lee una vez al día durante 30 días."}),
     ("Recomendados, por estilo", {"shows": "Conciertos"}, {"kind": "ranking", "root": "ig_styles", "w": 8, "h": 10,
      "help": "Un concierto de dos estilos cuenta en los dos."}),
     ("Recomendados, por provincia", {"shows": "Conciertos"}, {"kind": "ranking", "root": "ig_provinces", "w": 8, "h": 10}),
@@ -157,6 +164,16 @@ EN = {
     "Personas suscritas": "Subscribers", "Búsquedas distintas": "Distinct searches",
     "Mensajes de Telegram enviados cada día": "Telegram messages sent each day", "Novedades de la mañana": "Morning news",
     "Bienvenidas": "Welcomes", "Recomendados en Instagram": "Recommended on Instagram",
+    "Seguidores en Instagram": "Followers on Instagram", "Seguidores": "Followers", "Desde el 24 de diciembre.": "Since 24 December.",
+    "Cómo va cada publicación y cada story": "How each post and story does", "Día": "Day", "Concierto": "Show", "Qué es": "What",
+    "Estilo": "Style", "Provincia": "Province", "Alcance": "Reach", "Visualizaciones": "Views", "Me gusta": "Likes",
+    "Comentarios": "Comments", "Compartidos": "Shares", "Guardados": "Saves", "Cuentas invitadas": "Accounts invited",
+    "Aceptaron": "Accepted",
+    "Alcance: cuentas distintas que lo vieron. Las cuentas invitadas que aceptan lo muestran también en su perfil. Las stories, con "
+    "las últimas cifras antes de caducar; en blanco si las vio muy poca gente (Meta no da los datos). Cada publicación se lee una vez "
+    "al día durante 30 días.":
+        "Reach: different accounts that saw it. Invited accounts that accept show it on their profile too. Stories with their last "
+        "figures before they expired; blank when very few people saw them (Meta gives no data). Each post is read once a day for 30 days.",
     "Conciertos recomendados": "Shows recommended", "Publicado cada día en Instagram": "Published on Instagram each day",
     "Publicaciones": "Posts", "Recomendados, por estilo": "Recommended, by style",
     "Recomendados, por provincia": "Recommended, by province", "Recomendados, por ciudad": "Recommended, by town",
@@ -221,7 +238,8 @@ SAME = {"Instagram", "Stories", "Radar", "conciertos.club", "union25", "MB", "Me
 
 
 TEXT = {"now", "end", "updated", "step", "state", "part"}  # live.json's columns that aren't numbers
-TEXT_EN = {"now", "end", "step", "state"}  # and have their English version beside
+TEXT |= {"day", "title", "kind", "style", "province"}  # and ig_media's
+TEXT_EN = {"now", "end", "step", "state", "kind", "style"}  # and have their English version beside
 STATES = {"hecho": "#3ecf8e", "done": "#3ecf8e", "en marcha": "#ff4aa5", "running": "#ff4aa5", "falló": "#f25f5c",
           "failed": "#f25f5c", "a medias": "#ffc233", "cut short": "#ffc233", "pendiente": "#7a84a8", "waiting": "#7a84a8"}
 
@@ -235,14 +253,15 @@ def english(panels: list) -> list:
 
 def target(cols: dict, root: str, lang: str) -> dict:
     live = root in ("now", "steps")
-    first = ({} if live else {"selector": "day", "text": "Nombre", "type": "string"} if root == "new_by_day" else
+    listed = live or root == "ig_media"  # its own columns, no name or date before them
+    first = ({} if listed else {"selector": "day", "text": "Nombre", "type": "string"} if root == "new_by_day" else
              {"selector": "name_en" if lang == "en" else "name", "text": "Nombre", "type": "string"} if root not in ("days", "deploys") else
              {"selector": "at" if root == "deploys" else "day", "text": "Fecha", "type": "timestamp"})
     return {"refId": "A", "datasource": DS, "type": "json", "source": "url", "format": "table", "parser": "backend",
             "url": LIVE if live else URL, "url_options": {"method": "GET", "data": ""}, "root_selector": root, "filters": [],
-            "columns": ([] if live else [first]) + [
-                {"selector": k + "_en" if live and lang == "en" and k in TEXT_EN else k, "text": v,
-                 "type": "string" if live and k in TEXT else "number"} for k, v in cols.items()]}
+            "columns": ([] if listed else [first]) + [
+                {"selector": k + "_en" if listed and lang == "en" and k in TEXT_EN else k, "text": v,
+                 "type": "string" if listed and k in TEXT else "number"} for k, v in cols.items()]}
 
 
 def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict:
@@ -295,8 +314,8 @@ def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict
         {"matcher": {"id": "byName", "options": cols["state"]}, "properties": [
             {"id": "custom.cellOptions", "value": {"type": "color-text"}},
             {"id": "mappings", "value": [{"type": "value", "options": {
-                s: {"color": c, "index": i} for i, (s, c) in enumerate(STATES.items())}}]}]}] if kind == "table" else
-        [] if kind in ("stat", "ranking", "text", "gauge") else [
+                s: {"color": c, "index": i} for i, (s, c) in enumerate(STATES.items())}}]}]}] if kind == "table" and "state" in cols else
+        [] if kind in ("stat", "ranking", "text", "gauge", "table") else [
         {"matcher": {"id": "byName", "options": name},
          "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
         for (key, name), c in zip(cols.items(), COLORS)

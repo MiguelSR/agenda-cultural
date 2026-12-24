@@ -150,3 +150,6 @@ def _no_instagram_release(monkeypatch):
     store: list = []
     monkeypatch.setattr(insta, "schedule_get", lambda: [dict(i) for i in store])
     monkeypatch.setattr(insta, "schedule_put", lambda items: store.__setitem__(slice(None), items))
+    from agenda import ig_stats
+    monkeypatch.setattr(ig_stats, "load", lambda: {"media": {}, "followers": {}})
+    monkeypatch.setattr(ig_stats, "save", lambda data: None)

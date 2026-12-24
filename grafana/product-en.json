@@ -1961,7 +1961,7 @@
   },
   {
    "id": 21,
-   "title": "Recommended, by style",
+   "title": "Followers on Instagram",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -1969,6 +1969,218 @@
    "gridPos": {
     "x": 0,
     "y": 103,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "ig_followers",
+       "text": "Followers",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Since 24 December.",
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 22,
+   "title": "How each post and story does",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 107,
+    "w": 24,
+    "h": 12
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "ig_media",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Day",
+       "type": "string"
+      },
+      {
+       "selector": "title",
+       "text": "Show",
+       "type": "string"
+      },
+      {
+       "selector": "kind_en",
+       "text": "What",
+       "type": "string"
+      },
+      {
+       "selector": "style_en",
+       "text": "Style",
+       "type": "string"
+      },
+      {
+       "selector": "province",
+       "text": "Province",
+       "type": "string"
+      },
+      {
+       "selector": "reach",
+       "text": "Reach",
+       "type": "number"
+      },
+      {
+       "selector": "views",
+       "text": "Views",
+       "type": "number"
+      },
+      {
+       "selector": "likes",
+       "text": "Likes",
+       "type": "number"
+      },
+      {
+       "selector": "comments",
+       "text": "Comments",
+       "type": "number"
+      },
+      {
+       "selector": "shares",
+       "text": "Shares",
+       "type": "number"
+      },
+      {
+       "selector": "saved",
+       "text": "Saves",
+       "type": "number"
+      },
+      {
+       "selector": "invited",
+       "text": "Accounts invited",
+       "type": "number"
+      },
+      {
+       "selector": "accepted",
+       "text": "Accepted",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Reach: different accounts that saw it. Invited accounts that accept show it on their profile too. Stories with their last figures before they expired; blank when very few people saw them (Meta gives no data). Each post is read once a day for 30 days.",
+   "type": "table",
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {},
+      "renameByName": {},
+      "indexByName": {
+       "Day": 0,
+       "Show": 1,
+       "What": 2,
+       "Style": 3,
+       "Province": 4,
+       "Reach": 5,
+       "Views": 6,
+       "Likes": 7,
+       "Comments": 8,
+       "Shares": 9,
+       "Saves": 10,
+       "Accounts invited": 11,
+       "Accepted": 12
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left"
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 23,
+   "title": "Recommended, by style",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 119,
     "w": 8,
     "h": 10
    },
@@ -2036,7 +2248,7 @@
    }
   },
   {
-   "id": 22,
+   "id": 24,
    "title": "Recommended, by province",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2044,7 +2256,7 @@
    },
    "gridPos": {
     "x": 8,
-    "y": 103,
+    "y": 119,
     "w": 8,
     "h": 10
    },
@@ -2111,7 +2323,7 @@
    }
   },
   {
-   "id": 23,
+   "id": 25,
    "title": "Recommended, by town",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2119,7 +2331,7 @@
    },
    "gridPos": {
     "x": 16,
-    "y": 103,
+    "y": 119,
     "w": 8,
     "h": 10
    },
@@ -2186,20 +2398,20 @@
    }
   },
   {
-   "id": 24,
+   "id": 26,
    "type": "row",
    "title": "Telegram alerts",
    "collapsed": false,
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 113,
+    "y": 129,
     "w": 24,
     "h": 1
    }
   },
   {
-   "id": 25,
+   "id": 27,
    "title": "Who follows searches on Telegram",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2207,7 +2419,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 114,
+    "y": 130,
     "w": 24,
     "h": 8
    },
@@ -2316,7 +2528,7 @@
    }
   },
   {
-   "id": 26,
+   "id": 28,
    "title": "Telegram messages sent each day",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2324,7 +2536,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 122,
+    "y": 138,
     "w": 24,
     "h": 8
    },

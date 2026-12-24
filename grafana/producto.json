@@ -1961,7 +1961,7 @@
   },
   {
    "id": 21,
-   "title": "Recomendados, por estilo",
+   "title": "Seguidores en Instagram",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -1969,6 +1969,218 @@
    "gridPos": {
     "x": 0,
     "y": 103,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "days",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Fecha",
+       "type": "timestamp"
+      },
+      {
+       "selector": "ig_followers",
+       "text": "Seguidores",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Desde el 24 de diciembre.",
+   "type": "stat",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff4aa5"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 22,
+   "title": "Cómo va cada publicación y cada story",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 107,
+    "w": 24,
+    "h": 12
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${DS_INFINITY}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "https://raw.githubusercontent.com/MiguelSR/agenda-cultural/metrics/metrics.json",
+     "url_options": {
+      "method": "GET",
+      "data": ""
+     },
+     "root_selector": "ig_media",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "day",
+       "text": "Día",
+       "type": "string"
+      },
+      {
+       "selector": "title",
+       "text": "Concierto",
+       "type": "string"
+      },
+      {
+       "selector": "kind",
+       "text": "Qué es",
+       "type": "string"
+      },
+      {
+       "selector": "style",
+       "text": "Estilo",
+       "type": "string"
+      },
+      {
+       "selector": "province",
+       "text": "Provincia",
+       "type": "string"
+      },
+      {
+       "selector": "reach",
+       "text": "Alcance",
+       "type": "number"
+      },
+      {
+       "selector": "views",
+       "text": "Visualizaciones",
+       "type": "number"
+      },
+      {
+       "selector": "likes",
+       "text": "Me gusta",
+       "type": "number"
+      },
+      {
+       "selector": "comments",
+       "text": "Comentarios",
+       "type": "number"
+      },
+      {
+       "selector": "shares",
+       "text": "Compartidos",
+       "type": "number"
+      },
+      {
+       "selector": "saved",
+       "text": "Guardados",
+       "type": "number"
+      },
+      {
+       "selector": "invited",
+       "text": "Cuentas invitadas",
+       "type": "number"
+      },
+      {
+       "selector": "accepted",
+       "text": "Aceptaron",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Alcance: cuentas distintas que lo vieron. Las cuentas invitadas que aceptan lo muestran también en su perfil. Las stories, con las últimas cifras antes de caducar; en blanco si las vio muy poca gente (Meta no da los datos). Cada publicación se lee una vez al día durante 30 días.",
+   "type": "table",
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {},
+      "renameByName": {},
+      "indexByName": {
+       "Día": 0,
+       "Concierto": 1,
+       "Qué es": 2,
+       "Estilo": 3,
+       "Provincia": 4,
+       "Alcance": 5,
+       "Visualizaciones": 6,
+       "Me gusta": 7,
+       "Comentarios": 8,
+       "Compartidos": 9,
+       "Guardados": 10,
+       "Cuentas invitadas": 11,
+       "Aceptaron": 12
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left"
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 23,
+   "title": "Recomendados, por estilo",
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "${DS_INFINITY}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 119,
     "w": 8,
     "h": 10
    },
@@ -2036,7 +2248,7 @@
    }
   },
   {
-   "id": 22,
+   "id": 24,
    "title": "Recomendados, por provincia",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2044,7 +2256,7 @@
    },
    "gridPos": {
     "x": 8,
-    "y": 103,
+    "y": 119,
     "w": 8,
     "h": 10
    },
@@ -2111,7 +2323,7 @@
    }
   },
   {
-   "id": 23,
+   "id": 25,
    "title": "Recomendados, por ciudad",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2119,7 +2331,7 @@
    },
    "gridPos": {
     "x": 16,
-    "y": 103,
+    "y": 119,
     "w": 8,
     "h": 10
    },
@@ -2186,20 +2398,20 @@
    }
   },
   {
-   "id": 24,
+   "id": 26,
    "type": "row",
    "title": "Avisos por Telegram",
    "collapsed": false,
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 113,
+    "y": 129,
     "w": 24,
     "h": 1
    }
   },
   {
-   "id": 25,
+   "id": 27,
    "title": "Quién sigue búsquedas en Telegram",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2207,7 +2419,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 114,
+    "y": 130,
     "w": 24,
     "h": 8
    },
@@ -2316,7 +2528,7 @@
    }
   },
   {
-   "id": 26,
+   "id": 28,
    "title": "Mensajes de Telegram enviados cada día",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
@@ -2324,7 +2536,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 122,
+    "y": 138,
     "w": 24,
     "h": 8
    },

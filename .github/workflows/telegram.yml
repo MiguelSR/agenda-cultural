@@ -43,3 +43,10 @@ jobs:
           [ -n "$IGAPI_CONFIG" ] || { echo "sin IGAPI_CONFIG"; exit 0; }
           mkdir -p data/igapi && (umask 077; printf '%s' "$IGAPI_CONFIG" > data/igapi/config.json)
           python -m agenda insta due
+      - name: Instagram, how it does
+        if: ${{ !cancelled() }}
+        continue-on-error: true   # a figure missed an hour is read the next one
+        # reach, likes, shares… of our posts and live stories, for Grafana (agenda/ig_stats.py)
+        run: |
+          [ -f data/igapi/config.json ] || { echo "sin IGAPI_CONFIG"; exit 0; }
+          python -m agenda insta stats
