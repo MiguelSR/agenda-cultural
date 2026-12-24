@@ -541,3 +541,16 @@ def test_a_band_is_not_named_twice_in_one_bill(con):
     db.dedupe_events(con)
     rows = [json.loads(r[0]) for r in con.execute("SELECT artists FROM events WHERE date='2099-02-12'")]
     assert rows == [["Loncha Velasco", "Bihotza"]]
+
+
+def test_an_organisers_post_without_a_caption_has_its_poster_read(monkeypatch):
+    # 2026-12-24: The Hall (Málaga) posts only posters; 270 of 620 such posts were never looked at
+    from agenda import events
+    monkeypatch.setattr(events.llm, "ask", lambda *a, **k: {"events": [], "needs_poster": ["C"]})
+    monkeypatch.setattr(events, "_ask_posters", lambda rows, today: [r["shortcode"] for r in rows])
+    def post(code, kind, caption):
+        return {"shortcode": code, "kind": kind, "caption": caption, "username": "u", "full_name": "", "city": "", "province": "",
+                "taken_at": 1797896126, "alt": None}
+    rows = [post("A", "venue", ""), post("B", "shop", ""), post("C", "venue", "Este sábado, concierto en la sala"), post("D", "promoter", None),
+            post("E", "venue", "Gracias a todos por venir anoche")]
+    assert events._ask_posts(rows, "2026-12-24")[1] == ["C", "A", "D"]

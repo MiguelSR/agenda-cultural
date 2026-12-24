@@ -772,6 +772,10 @@ other performers are named; 'DJ Mata' = 'Mata'. 'Wicked: El Musical' or 'The Nig
 **A band's name for its own style is not a band** (owner, 2026-12-24: 'Shallow Waters + Hortzak + Basktard Rock': "es el género q ellos
 usan"; the post said "un setlist digno de su desgarrador Basktard Rock"): said in `events.RULES`.
 
+**A post without a caption is its poster** (2026-12-24, on Camelbleu + Desorden at The Hall, Málaga, whose account posts only posters): of 620 such
+posts by our organisers in 45 days, 270 were never looked at, since Claude has to ask for a poster and there is nothing to make it ask.
+`events._ask_posts` now always sends them to the poster reading.
+
 **A jam is an event, not a band** (owner, 2026-12-20: "Cremita Jam no es un grupo, es un evento recurrente en Granada"; Mini
 Jam, Salsa Jam, Jam Funk had band pages): a performer with the word 'jam' on its own (`db.is_jam`; not Pearl Jam, The Jam or
 '… Jam Trio') is the event's name beside others and no performer alone, and gets no band page. 'Afrojam'-like names stay.

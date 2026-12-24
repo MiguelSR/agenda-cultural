@@ -212,6 +212,9 @@ def extract_ig(con, days: int = 60, batch: int = 8, log=print, until=None, every
             log(f"  {len(part)} posts → {n} eventos ({len(poster_res['events']) if poster_res else 0} de carteles)")
 
 
+ORGANISERS = ("venue", "promoter", "collective", "festival")
+
+
 def _ask_posts(rows, today) -> tuple[dict, dict | None]:
     """Claude's reading of one batch of posts, and of the posters it asked for. No database here (a thread)."""
     data = [{"post": r["shortcode"], "account": r["username"], "account_name": r["full_name"],
@@ -220,7 +223,10 @@ def _ask_posts(rows, today) -> tuple[dict, dict | None]:
              "image_alt": r["alt"]} for r in rows]
     res = llm.ask(IG_PROMPT.format(today=today, data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
     by = {r["shortcode"]: r for r in rows}
-    poster = [by[c] for c in res.get("needs_poster", []) if c in by]
+    # an organiser's post without a caption is its poster: read always, Claude asked for barely half (2026-12-24)
+    asked = [c for c in res.get("needs_poster", []) if c in by] + [
+        c for c, r in by.items() if r["kind"] in ORGANISERS and len((r["caption"] or "").strip()) < 15]
+    poster = [by[c] for c in dict.fromkeys(asked)]
     return res, (_ask_posters(poster, today) if poster else None)
 
 
