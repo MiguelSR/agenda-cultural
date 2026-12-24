@@ -130,7 +130,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   from Instagram, and the account is the one that holds Meta's API. Instead the owner scrolls and exports the browser's network log (HAR);
   `agenda feed FILE.har` (`feed.py`) takes only the posts out of it (it also holds the session's cookies: never printed, copied or uploaded), drops
   what isn't in Spain ("no los queremos": half that feed is Latin American, and LocoFest, Daltónica or 12:51 look Spanish), and adds shows and
-  organisers' accounts (pending, priority 4). First file: 240 posts, some 70 new dates, added by hand that day; posts Claude skips in a mixed batch are asked again alone.
+  organisers' accounts (pending, priority 4). First file: 240 posts, some 70 new dates, added by hand that day; the second, hours later: 189 unread
+  posts, 69 new dates, 34 accounts (read first, reviewed, then stored: a long agenda poster, Krazzy Kray's, had given only its first 9 of 17 shows; unions, art and film
+  festivals had passed for organisers, now told apart in the prompt); posts Claude skips in a mixed batch are asked again alone.
 - **Search the web for a handle before guessing it or asking** (owner, 2026-11-28: "una simple búsqueda
   en google me saca los resultados"). Almendra Rock (`almendrarock_rubite`) and Sala El Tren
   (`salatren`) were one search away; guessed handles waste paced Instagram requests.
@@ -499,6 +501,12 @@ and they came first in their day, not last. A New Year's Eve party given on 1 Ja
 build: 17, some shown twice for it). Siroco's date is under its heading, not in the title: read there too. **A free pass isn't the ticket**
 (`tickets.is_pass`; same club: Eventbrite's pass until 00:30, later 10 € at the door): the button says "Pase QR gratuito". And a style named as an
 influence isn't what is played (its house night with Le Nomad was in Hip-hop): said in `events.RULES`.
+
+**One source against the rest** (owner, 2026-12-24: "Yodiablo no parece muy metal"; "el concierto de Akeron en Murcia lo tenemos duplicado"). Yo Diablo
+(garage) was metal in Murcia, whose only source is a metal room's monthly poster with bare names: `styles.outvoted` (each build) gives a band alone on the
+bill, told by one source, the style that 3 in 4 of its other shows (4 at least) agree on when none has that one: 30 shows. Akeron's poster says '8 ENERO'
+in broken letters, read as a 5: `db.misread_dates` moves a show from one post whose caption doesn't say the day, without a venue, to the day the same
+account gives for those bands elsewhere (≤10 days, same province, 2+ sources); not a post that gives several days (Canela Party).
 
 **Several accounts, one organisation: the owner's seed writes it** (2026-12-23): after the daily run PUBLÏC CLUB was hidden from the
 directory by 'Órbita // Püblic Club', one of its nights (fit 0), joined by the name and read after it; Sala Copérnico, a seed from

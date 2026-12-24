@@ -588,3 +588,25 @@ def test_new_years_eve_is_the_31st(con):
         assert db.new_years_eve({"date": "2099-01-01", "time": "01:00", "title": t}) == "2098-12-31", t
     con.execute("UPDATE events SET key='2099-01-01|sala|x2', date='2099-01-01' WHERE date='2098-12-31'")  # stored before the rule
     assert db.new_years_nights(con) == 1 and con.execute("SELECT date FROM events WHERE key='2098-12-31|sala|x2'").fetchone()
+
+
+def test_a_date_misread_off_a_poster_goes_to_the_accounts_own(con):
+    """owner, 2026-12-24: Akeron in Murcia twice, on the 8th and on the 5th (the poster's broken 8)"""
+    import json
+    ig = lambda c: {"type": "ig", "url": f"https://www.instagram.com/p/{c}/", "account": "highvoltagefest"}
+    def show(key, title, arts, venue, src):
+        con.execute("INSERT INTO events(key,date,fit,title,artists,venue,city,province,genres,sources) VALUES (?,?,3,?,?,?,'Murcia',"
+                    "'Murcia','[\"metal\"]',?)", (key, key[:10], title, json.dumps(arts), venue, json.dumps(src)))
+    for code, cap in (("A", "AKERON vuelve. Entradas en bio"), ("B", "8 DE ENERO EN @salaspectrum"), ("C", "Akeron, el 5 de enero")):
+        con.execute("INSERT INTO posts(shortcode, username, caption) VALUES (?,'highvoltagefest',?)", (code, cap))
+    show("2099-01-08|spectrum|akeron", "Hi Voltage II", ["Akeron", "Suburb Boyz"], "Sala Spectrum", [ig("B"), {"type": "web", "url": "u"}])
+    show("2099-01-05|murcia|akeron", "High Voltage 2: Akeron", ["Akeron"], None, [ig("A")])
+    show("2099-01-05|murcia|suburbboyz", "Suburb Boyz", ["Suburb Boyz"], None, [ig("C")])  # its caption says the 5th
+    for d in ("04", "06"):  # one post, several days: a festival
+        show(f"2099-01-{d}|murcia|crimson", "Crimson Fest", ["Crimson"], None, [ig("D")])
+    con.execute("INSERT INTO posts(shortcode, username, caption) VALUES ('D','highvoltagefest','Crimson Fest')")
+    show("2099-01-07|spectrum|crimson", "Crimson Fest", ["Crimson"], "Sala Spectrum", [ig("E"), {"type": "web", "url": "v"}])
+    assert db.misread_dates(con) == 1
+    db.dedupe_events(con)
+    assert [r[0] for r in con.execute("SELECT date FROM events WHERE title LIKE '%Voltage%'")] == ["2099-01-08"]
+    assert con.execute("SELECT 1 FROM events WHERE date='2099-01-05' AND title='Suburb Boyz'").fetchone()

@@ -194,3 +194,17 @@ def test_an_old_style_page_sends_to_the_new_one():
     from agenda import hubs
     page = hubs.moved("granada/punk/")
     assert 'url=/granada/punk/"' in page and 'rel="canonical" href="https://agendaunderground.es/granada/punk/"' in page
+
+
+def test_one_source_alone_doesnt_change_a_bands_style(con):
+    # owner, 2026-12-24: "Yodiablo no parece muy metal": a month's poster of a metal venue against its other dates
+    for i in range(4):
+        event(con, f"y{i}", ["Yo Diablo"], ["rock"])
+    for key, arts, src in (("y", ["Yodiablo"], 1), ("two", ["Yo Diablo"], 2), ("bill", ["Yo Diablo", "Otros"], 1)):
+        event(con, key, arts, ["metal"])
+        con.execute("UPDATE events SET sources=? WHERE key=?", (json.dumps([{"type": "ig"}] * src), key))
+    con.execute("DELETE FROM events WHERE key='two'")
+    assert styles.outvoted(con) == 1
+    assert genres(con, "y") == ["rock"] and genres(con, "bill") == ["metal"]
+    event(con, "q0", ["Nuevo"], ["rock"]); event(con, "q1", ["Nuevo"], ["metal"])
+    assert styles.outvoted(con) == 0  # too few to say

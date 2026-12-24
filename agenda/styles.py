@@ -9,6 +9,7 @@ entered it that way.
 """
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import re
@@ -110,6 +111,27 @@ def by_band(r, known: dict) -> list[str]:
     for gs, w in got:
         n.update({g: max(w, 1) for g in set(gs)})
     return [g for g, k in n.most_common(2) if k > sum(max(w, 1) for _, w in got) / 2]
+
+
+def outvoted(con) -> int:
+    """A style only one source gave, against all the band's other shows (owner, 2026-12-24: Yo Diablo, garage, was metal in
+    Murcia: a month's poster with only names, among metal bands). Four other shows at least, three in four of them agreeing and
+    none with that style; only a show of that band alone."""
+    shows, n = defaultdict(list), 0
+    for r in con.execute("SELECT * FROM events WHERE COALESCE(fit,1)>=1"):
+        if len(_arts(r)) == 1 and not bare(r):
+            shows[db._pkey(_arts(r)[0])].append(r)
+    for rows in shows.values():
+        for r in rows if len(rows) > 4 else []:
+            if r["date"] < dt.date.today().isoformat() or len(json.loads(r["sources"] or "[]")) != 1:
+                continue
+            others = [set(json.loads(o["genres"])) - {"otros"} for o in rows if o["key"] != r["key"]]
+            most = [g for g, k in Counter(g for s in others for g in s).most_common(2) if k >= len(others) * .75]
+            if most and not any(s & set(json.loads(r["genres"])) for s in others):
+                _set(con, r, most)
+                n += 1
+    con.commit()
+    return n
 
 
 def pending(con) -> list:

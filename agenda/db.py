@@ -1,6 +1,7 @@
 """SQLite storage: accounts (the directory), posts and events."""
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import sqlite3
@@ -993,6 +994,35 @@ def move_show(con, key: str, day: str) -> str:
         if con.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
             con.execute(f"UPDATE OR IGNORE {table} SET {col}=? WHERE {col}=?", (new, key))
     return new
+
+
+def misread_dates(con) -> int:
+    """A date read off a poster that the same account gives otherwise (owner, 2026-12-24: Akeron in Murcia on 5 January too: the
+    broken '8 ENERO' of its poster read as a 5). A show from one Instagram post whose caption never says that day, without a
+    venue, goes to the day of the same account's fuller show with those bands, up to 10 days away in the same province."""
+    rows = con.execute("SELECT * FROM events WHERE date>=date('now') AND COALESCE(fit,1)>=1").fetchall()
+    by = {}
+    for r in rows:
+        for u in {s.get("account") for s in json.loads(r["sources"] or "[]") if s.get("type") == "ig"}:
+            by.setdefault((u, r["province"]), []).append(r)
+    posts = [u for r in rows for u in {s.get("url") for s in json.loads(r["sources"] or "[]")}]
+    n = 0
+    for r in rows:
+        src, mine = json.loads(r["sources"] or "[]"), _performers(r)
+        if r["venue"] or not mine or len(src) != 1 or src[0].get("type") != "ig" or "/p/" not in src[0]["url"]:
+            continue
+        if posts.count(src[0]["url"]) > 1:  # a post that gives several days: a festival's (Canela Party's three)
+            continue
+        p = con.execute("SELECT caption FROM posts WHERE shortcode=?", (src[0]["url"].split("/p/")[1].strip("/"),)).fetchone()
+        if not p or re.search(rf"(?<!\d)0?{int(r['date'][8:])}(?!\d)", p[0] or ""):
+            continue
+        near = [o for o in by[(src[0].get("account"), r["province"])] if o["venue"] and mine <= _performers(o)
+                and 0 < abs((dt.date.fromisoformat(o["date"]) - dt.date.fromisoformat(r["date"])).days) <= 10]
+        if len({o["date"] for o in near}) == 1 and len(json.loads(near[0]["sources"])) > 1:
+            move_show(con, r["key"], near[0]["date"])
+            n += 1
+    con.commit()
+    return n
 
 
 def new_years_nights(con) -> int:

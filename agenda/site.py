@@ -60,7 +60,7 @@ def _day(ts: float | None) -> str | None:
 def tidy(con, log=print) -> None:
     """The stored shows put in order before the page is written (no files here)."""
     from . import names
-    from .db import apply_veto, clean_stored, dedupe_events, merge_styles, new_years_nights
+    from .db import apply_veto, clean_stored, dedupe_events, merge_styles, misread_dates, new_years_nights
     fill_places(con)
     merge_styles(con)
     n = apply_veto(con)
@@ -71,6 +71,9 @@ def tidy(con, log=print) -> None:
     n = new_years_nights(con)
     if n:
         log(f"  {n} fiestas de Nochevieja pasadas del 1 de enero al 31 de diciembre")
+    n = misread_dates(con)
+    if n:
+        log(f"  {n} conciertos con el día que da la misma cuenta en otros posts, no el leído en un cartel")
     names.apply(con)  # the bands' names, not their handles, before looking for the same show twice
     n = dedupe_events(con)
     if n:
@@ -82,6 +85,9 @@ def build(con, log=print) -> None:
     from .db import fix_images, next_day, shown_row
     tidy(con, log)
     from . import styles
+    n = styles.outvoted(con)
+    if n:
+        log(f"  {n} conciertos con el estilo de todas las demás fechas del grupo, no el que les puso una sola fuente")
     n = styles.apply(con)
     if n:
         log(f"  {n} conciertos con el estilo de otras fechas del grupo o ya preguntado")
