@@ -52,5 +52,5 @@ def test_a_show_hidden_by_hand_stays_hidden_when_a_duplicate_joins_it(con):
                 " (?,?,'16:00','Omission + Discerptus',?,'Eddys Factory','Málaga','Málaga','[\"metal\"]',2,?)",
                 (day + "|x|omission", day, json.dumps(["Omission", "Discerptus"]), json.dumps([{"type": "cc", "url": "https://b.es/2"}])))
     con.commit()
-    site.build(con, log=lambda *a: None)
+    site.tidy(con, log=lambda *a: None)
     assert [r[0] for r in con.execute("SELECT fit FROM events WHERE date=?", (day,))] == [0]

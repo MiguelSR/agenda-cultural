@@ -57,9 +57,10 @@ def _day(ts: float | None) -> str | None:
     return dt.datetime.fromtimestamp(ts).date().isoformat() if ts else None
 
 
-def build(con, log=print) -> None:
+def tidy(con, log=print) -> None:
+    """The stored shows put in order before the page is written (no files here)."""
     from . import names
-    from .db import apply_veto, clean_stored, dedupe_events, fix_images, merge_styles, shown_row
+    from .db import apply_veto, clean_stored, dedupe_events, merge_styles
     fill_places(con)
     merge_styles(con)
     n = apply_veto(con)
@@ -72,6 +73,11 @@ def build(con, log=print) -> None:
     if n:
         log(f"  {n} eventos duplicados juntados")
         review.reapply(con)  # joining takes the higher fit: what was hidden by hand came back (2026-12-24)
+
+
+def build(con, log=print) -> None:
+    from .db import fix_images, shown_row
+    tidy(con, log)
     from . import styles
     n = styles.apply(con)
     if n:
