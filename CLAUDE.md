@@ -955,7 +955,7 @@ stay as they were. Each build applies it (`names.apply`), also a venue given as 
 **A handle that is the name plus "punk" or "oficial"** (owner, 2026-12-23: "el grupo no se llama Doctrinapunk, se llama Doctrina"; the account
 calls itself Doctrinapunk too, so asking Meta was no use): `names.without_added` drops what was added (punk, hc, rock, band, oficial, music…) when
 another of our shows has the band by its name (shinovaoficial, sidecarsrock, blakemusica); one written like a name also needs to be a handle of
-the post and the band to be of that province (Peterpunk isn't Peter). The account was in the directory as a promoter in Parla: a band, taken out.
+the post and the band to be of that province (Peterpunk isn't Peter). A sound file's ending too ('fiasco.wav' is Fiasco; owner, 2026-12-24). The account was in the directory as a promoter in Parla: a band, taken out.
 **Bands with a personal account** (owner, 2026-12-23: 'Desarrollos Esmeralda' is Esmeralda, "lo podías haber sacado del nombre de la cuenta"): Meta's API
 can't read them (78 of the first 230 asked), so the Mac's lane asks their page (`names.personal`, up to 30 of its 150 requests a day, ten kept even on
 a full day; answers of kind `name`). And a shorter name from the account wins when ours was only the handle written as words (`names.only_handle`:

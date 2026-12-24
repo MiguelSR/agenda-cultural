@@ -25,8 +25,10 @@ BARE = re.compile(r"(?<![\w./@-])(?=[a-z0-9._]*[._][a-z0-9_])[a-z0-9_][a-z0-9._]
 _TAIL = re.compile(r"\s+(?:oficial|official|band|banda|music|musica|música)\s*$", re.I)
 
 
-# what a band adds to its name when the handle is taken: 'doctrinapunk', 'shinovaoficial', 'sidecarsrock', 'nul.punk'
-_ADDED = re.compile(r"^(.{3,}?)[._]?(?:punk|hardcore|hc|hxc|metal|rock|band|banda|oficial|official|music|musica)$", re.I)
+# what a band adds to its name when the handle is taken: 'doctrinapunk', 'shinovaoficial', 'sidecarsrock', 'nul.punk',
+# or a sound file's ending: 'fiasco.wav'
+_ADDED = re.compile(r"^(.{3,}?)(?:[._]?(?:punk|hardcore|hc|hxc|metal|rock|band|banda|oficial|official|music|musica)"
+                    r"|[._](?:wav|mp3|flac))$", re.I)
 
 
 def handle_like(a: str) -> bool:

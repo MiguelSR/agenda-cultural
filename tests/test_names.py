@@ -126,3 +126,11 @@ def test_only_handle():
     assert names.only_handle("Desarrollos Esmeralda", "desarrollos.esmeralda", "Esmeralda")
     assert not names.only_handle("Golpe de Gracia", "golpe_degracia", "GOLPE")  # written by hand: it says more
     assert not names.only_handle("Código Rock Band", "codigo_rock_band", "Código Rock")
+
+
+def test_a_handle_that_is_the_name_plus_wav(con):
+    # owner, 2026-12-24: fiasco.wav is Fiasco, as El Perro Club's own page names it
+    show(con, "old", ["Fiasco", "Hard Fuse"], date="2020-12-18")
+    show(con, "a", ["Barajas Banda", "fiasco.wav", "babyromeo.wav"], "Maqeta: Barajas Banda + fiasco.wav + babyromeo.wav")
+    names.apply(con)
+    assert bill(con, "a")[:2] == ("Maqeta: Barajas Banda + Fiasco + babyromeo.wav", ["Barajas Banda", "Fiasco", "babyromeo.wav"])
