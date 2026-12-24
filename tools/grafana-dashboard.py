@@ -78,9 +78,10 @@ PRODUCT = [
     ("Publicado cada día en Instagram", {"ig_posts": "Publicaciones", "ig_stories": "Stories"}, {"stack": True, "w": 18}),
     ("Seguidores en Instagram", {"ig_followers": "Seguidores"}, {"kind": "stat", "w": 6, "help": "Desde el 24 de diciembre."}),
     ("Cómo va cada publicación y cada story", {"day": "Día", "title": "Concierto", "kind": "Qué es", "style": "Estilo",
-     "province": "Provincia", "reach": "Alcance", "views": "Visualizaciones", "likes": "Me gusta", "comments": "Comentarios",
-     "shares": "Compartidos", "saved": "Guardados", "invited": "Cuentas invitadas", "accepted": "Aceptaron"},
-     {"kind": "table", "root": "ig_media", "w": 24, "h": 12, "help": "Alcance: cuentas distintas que lo vieron. Las cuentas "
+     "province": "Provincia", "reach": "Alcance", "likes": "Me gusta",
+     "shares": "Compartidos", "saved": "Guardados", "invited": "Invitadas", "accepted": "Aceptaron"},
+     {"kind": "table", "root": "ig_media", "w": 24, "h": 12,
+     "widths": {"day": 110, "title": 225, "kind": 105, "style": 190, "province": 105, "rest": 115}, "help": "Alcance: cuentas distintas que lo vieron. Las cuentas "
       "invitadas que aceptan lo muestran también en su perfil. Las stories, con las últimas cifras antes de caducar; en blanco si las "
       "vio muy poca gente (Meta no da los datos). Cada publicación se lee una vez al día durante 30 días."}),
     ("Recomendados, por estilo", {"shows": "Conciertos"}, {"kind": "ranking", "root": "ig_styles", "w": 8, "h": 10,
@@ -166,8 +167,8 @@ EN = {
     "Bienvenidas": "Welcomes", "Recomendados en Instagram": "Recommended on Instagram",
     "Seguidores en Instagram": "Followers on Instagram", "Seguidores": "Followers", "Desde el 24 de diciembre.": "Since 24 December.",
     "Cómo va cada publicación y cada story": "How each post and story does", "Día": "Day", "Concierto": "Show", "Qué es": "What",
-    "Estilo": "Style", "Provincia": "Province", "Alcance": "Reach", "Visualizaciones": "Views", "Me gusta": "Likes",
-    "Comentarios": "Comments", "Compartidos": "Shares", "Guardados": "Saves", "Cuentas invitadas": "Accounts invited",
+    "Estilo": "Style", "Provincia": "Province", "Alcance": "Reach", "Me gusta": "Likes",
+    "Compartidos": "Shares", "Guardados": "Saves", "Invitadas": "Invited",
     "Aceptaron": "Accepted",
     "Alcance: cuentas distintas que lo vieron. Las cuentas invitadas que aceptan lo muestran también en su perfil. Las stories, con "
     "las últimas cifras antes de caducar; en blanco si las vio muy poca gente (Meta no da los datos). Cada publicación se lee una vez "
@@ -315,7 +316,9 @@ def panel(i: int, title: str, cols: dict, o: dict, pos: dict, lang: str) -> dict
             {"id": "custom.cellOptions", "value": {"type": "color-text"}},
             {"id": "mappings", "value": [{"type": "value", "options": {
                 s: {"color": c, "index": i} for i, (s, c) in enumerate(STATES.items())}}]}]}] if kind == "table" and "state" in cols else
-        [] if kind in ("stat", "ranking", "text", "gauge", "table") else [
+        [{"matcher": {"id": "byName", "options": name}, "properties": [
+            {"id": "custom.width", "value": o["widths"].get(k, o["widths"]["rest"])}]} for k, name in cols.items()]
+        if "widths" in o else [] if kind in ("stat", "ranking", "text", "gauge", "table") else [
         {"matcher": {"id": "byName", "options": name},
          "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
         for (key, name), c in zip(cols.items(), COLORS)

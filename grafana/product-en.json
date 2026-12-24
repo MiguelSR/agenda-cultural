@@ -2091,18 +2091,8 @@
        "type": "number"
       },
       {
-       "selector": "views",
-       "text": "Views",
-       "type": "number"
-      },
-      {
        "selector": "likes",
        "text": "Likes",
-       "type": "number"
-      },
-      {
-       "selector": "comments",
-       "text": "Comments",
        "type": "number"
       },
       {
@@ -2117,7 +2107,7 @@
       },
       {
        "selector": "invited",
-       "text": "Accounts invited",
+       "text": "Invited",
        "type": "number"
       },
       {
@@ -2150,13 +2140,11 @@
        "Style": 3,
        "Province": 4,
        "Reach": 5,
-       "Views": 6,
-       "Likes": 7,
-       "Comments": 8,
-       "Shares": 9,
-       "Saves": 10,
-       "Accounts invited": 11,
-       "Accepted": 12
+       "Likes": 6,
+       "Shares": 7,
+       "Saves": 8,
+       "Invited": 9,
+       "Accepted": 10
       }
      }
     }
@@ -2168,7 +2156,140 @@
      },
      "decimals": 0
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Day"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 110
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Show"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 225
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "What"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 105
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Style"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Province"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 105
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Reach"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Likes"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Shares"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Saves"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Invited"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Accepted"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     }
+    ]
    }
   },
   {

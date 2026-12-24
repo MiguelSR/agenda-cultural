@@ -2091,18 +2091,8 @@
        "type": "number"
       },
       {
-       "selector": "views",
-       "text": "Visualizaciones",
-       "type": "number"
-      },
-      {
        "selector": "likes",
        "text": "Me gusta",
-       "type": "number"
-      },
-      {
-       "selector": "comments",
-       "text": "Comentarios",
        "type": "number"
       },
       {
@@ -2117,7 +2107,7 @@
       },
       {
        "selector": "invited",
-       "text": "Cuentas invitadas",
+       "text": "Invitadas",
        "type": "number"
       },
       {
@@ -2150,13 +2140,11 @@
        "Estilo": 3,
        "Provincia": 4,
        "Alcance": 5,
-       "Visualizaciones": 6,
-       "Me gusta": 7,
-       "Comentarios": 8,
-       "Compartidos": 9,
-       "Guardados": 10,
-       "Cuentas invitadas": 11,
-       "Aceptaron": 12
+       "Me gusta": 6,
+       "Compartidos": 7,
+       "Guardados": 8,
+       "Invitadas": 9,
+       "Aceptaron": 10
       }
      }
     }
@@ -2168,7 +2156,140 @@
      },
      "decimals": 0
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Día"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 110
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Concierto"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 225
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Qué es"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 105
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Estilo"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Provincia"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 105
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Alcance"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Me gusta"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Compartidos"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Guardados"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Invitadas"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Aceptaron"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     }
+    ]
    }
   },
   {
