@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
       - name: Restore database from the Mac
         run: |
@@ -46,7 +46,8 @@ jobs:
           ls data/posters | wc -l
       # when each page last changed: the live site's own memory (agenda/changes.py; owner, 2026-12-22)
       - run: curl -sS --compressed --fail --retry 4 --retry-all-errors -o data/pages-seen.json https://agendaunderground.es/pages-seen.json || rm -f data/pages-seen.json
-      - run: python -m agenda cloud ${{ github.event_name == 'push' && '--no-cc' || '' }}
+      # conciertos.club only on the clock's run: a publish or a push already brings the day's reading (owner, 2026-12-24)
+      - run: python -m agenda cloud ${{ github.event_name != 'schedule' && '--no-cc' || '' }}
         env: { AGENDA_PING: "${{ github.event_name != 'push' && '1' || '' }}" }
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
@@ -81,11 +82,15 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
-      # Tell Bing & co. which pages changed (IndexNow; owner, 2026-12-06): on the daily runs, not on
-      # code pushes, so the same URLs aren't sent many times a day. Never fails the deploy.
-      - if: github.event_name != 'push'
-        uses: actions/checkout@v4
+  # Tell Bing & co. which pages changed (IndexNow; owner, 2026-12-06): on the daily runs, not on
+  # code pushes, so the same URLs aren't sent many times a day. Never fails the deploy. A job of its own:
+  # publish.sh gives the site as live when `deploy` ends (owner, 2026-12-24).
+  ping:
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
         with: { sparse-checkout: agenda/indexnow.py, sparse-checkout-cone-mode: false }
-      - if: github.event_name != 'push'
-        continue-on-error: true
+      - continue-on-error: true
         run: sleep 30 && python3 agenda/indexnow.py

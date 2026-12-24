@@ -6,6 +6,7 @@ import json
 import re
 import sqlite3
 import time
+from functools import lru_cache
 
 from .config import DATA, DB_PATH, ROOT
 
@@ -180,6 +181,9 @@ def _words(r) -> set[str]:
     return words
 
 
+# The same few thousand names are compared hundreds of thousands of times (`dedupe_events` was over half of a build; owner,
+# 2026-12-24: publishing took too long): what each becomes is remembered.
+@lru_cache(maxsize=100_000)
 def _key(s: str | None) -> str:
     return re.sub(r"[^a-z0-9]", "", _plain((s or "").replace("æ", "ae").replace("Æ", "AE").replace("ø", "o")))
 
@@ -400,6 +404,7 @@ def shown_row(r) -> dict:
 AND = re.compile(r"\s+(?:&|and|y|e|i|und|et|eta)\s+", re.I)
 
 
+@lru_cache(maxsize=100_000)
 def _pkey(name: str) -> str:
     """A performer's key without a leading article: 'Les Testarudes' = 'Testarudes' (owner, 2026-12-08),
     'Los Saxos del Averno' = 'Saxos de la Verno'."""
@@ -407,10 +412,14 @@ def _pkey(name: str) -> str:
     return k if len(k) >= 4 else _key(name)
 
 
-def _performers(r) -> set[str]:
-    g = lambda k: r[k] if k in r.keys() else None
-    arts = json.loads(g("artists")) if isinstance(g("artists"), str) else (g("artists") or [])
-    return {k for a in split_bill(arts) if len(k := _pkey(a)) >= 4 and k not in COMMON and k not in STOP_PERF}
+def _performers(r) -> frozenset[str]:
+    arts = r["artists"] if "artists" in r.keys() else None
+    return _bill_keys(arts if isinstance(arts, str) else json.dumps(arts or []))
+
+
+@lru_cache(maxsize=100_000)
+def _bill_keys(arts: str) -> frozenset[str]:
+    return frozenset(k for a in split_bill(json.loads(arts)) if len(k := _pkey(a)) >= 4 and k not in COMMON and k not in STOP_PERF)
 
 
 def _shared(pa: set[str], pb: set[str]) -> int:
@@ -680,6 +689,7 @@ def _compatible(a, b) -> bool:
     return ta is None or tb is None or abs(ta - tb) <= 90
 
 
+@lru_cache(maxsize=100_000)
 def _plain(s: str) -> str:
     import unicodedata
     s = unicodedata.normalize("NFD", (s or "").lower())

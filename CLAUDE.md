@@ -1088,6 +1088,11 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   older run when a newer one starts; both build from the same released DB. A push never re-reads
   conciertos.club (`cloud --no-cc`; owner, 2026-12-09: until then it did when the DB's read was over 24 h old, so
   every push took 6+ min while the Mac's run of the day hadn't published). Pushes take ~2 min.
+- **Publishing in less time** (owner, 2026-12-24: "5 mins se me hacen demasiados"). Measured: ~35 s on the Mac, 90–100 s building on GitHub (54–67 s of them the
+  build), ~35 s deploying, and ~60 s of waiting (IndexNow's job, a check every 30 s) before the owner was told. Over half of a build was `dedupe_events` making the same names
+  plain again: `db._key`, `_pkey`, `_plain`, `_bill_keys` and `cc.norm` remember them (the same 74 pairs of 10,910 shows, in half the time). The database is uploaded
+  once, after the posters; IndexNow is a job of its own (`ping`) and `publish.sh` only waits for `deploy`. And a publish over 12 h after the day's reading read conciertos.club again, 52 pages, ~5 min more: now
+  only the cron does (`--no-cc` otherwise); the daily run's reading comes in the database.
 - **Backups and a publish check** (owner, 2026-12-07: "si por error te cargases la base de datos…"). The
   `data` release holds only the latest copy and the daily run publishes by itself, so a broken database
   would have replaced the only good one. Now `backup.sh` (run by `run-daily.sh` before the run) keeps a

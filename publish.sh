@@ -41,14 +41,6 @@ STATE=(data/agenda.db)
 for f in data/metrics.db data/llm_usage.jsonl data/igapi/broken.json; do
   [[ -f "$f" ]] && STATE+=("$f")
 done
-tar czf "$TMP/state.tar.gz" "${STATE[@]}"
-gh release view data -R $R >/dev/null 2>&1 ||
-  gh release create data -R $R --title "Data" --notes "Database state, uploaded by the daily run."
-for i in 1 2 3 4; do
-  gh release upload data "$TMP/state.tar.gz" -R $R --clobber && break
-  sleep $((i * 30))
-done
-gh release view data -R $R --json assets -q '.assets[] | select(.name=="state.tar.gz") | .updatedAt' > data/pulled.txt
 # Our copies of the posters (agenda/posters.py): only the ones not uploaded yet, as one tar in the
 # `posters` release; tars older than 130 days go, their posters still in use first into the new tar.
 gh release view posters -R $R >/dev/null 2>&1 ||
@@ -67,18 +59,33 @@ if [[ "$($PY -m agenda posters pack "$PT")" != "0" ]]; then
 fi
 # old tars only once their posters still in use are safely in the new one
 if [[ $UP == 1 ]]; then for a in "${OLD[@]}"; do gh release delete-asset posters "$a" -R $R -y >/dev/null; done; fi
-# the posters marked as uploaded are in the database: upload it again so the next run doesn't send them twice
-tar czf "$TMP/state.tar.gz" "${STATE[@]}" && gh release upload data "$TMP/state.tar.gz" -R $R --clobber
+# The database goes once, after the posters: which ones are uploaded is written in it (until 2026-12-24 it went twice).
+sqlite3 data/agenda.db "PRAGMA wal_checkpoint(TRUNCATE);" >/dev/null
+tar czf "$TMP/state.tar.gz" "${STATE[@]}"
+gh release view data -R $R >/dev/null 2>&1 ||
+  gh release create data -R $R --title "Data" --notes "Database state, uploaded by the daily run."
+for i in 1 2 3 4; do
+  gh release upload data "$TMP/state.tar.gz" -R $R --clobber && { SENT=1; break; }
+  sleep $((i * 30))
+done
+[[ -n "$SENT" ]] || { echo "publish: no se ha podido subir la base de datos"; exit 1; }
 gh release view data -R $R --json assets -q '.assets[] | select(.name=="state.tar.gz") | .updatedAt' > data/pulled.txt
 OUT=$(gh workflow run daily.yml -R $R 2>&1); echo "$OUT"
 echo "publicado $(date '+%F %T')"
 # Tell the owner on Telegram when GitHub's deploy has ended (owner, 2026-12-12), whatever its outcome.
-sleep 10
+sleep 5
 RUN=$(gh run list -R $R -w daily.yml -e workflow_dispatch -L 1 --json databaseId -q '.[0].databaseId')
 if [[ -n "$RUN" ]]; then
-  if gh run watch "$RUN" -R $R --exit-status -i 30 >/dev/null 2>&1; then OK=(--ok); else OK=(); fi
+  # the site is live when the job `deploy` ends; what follows (IndexNow) isn't waited for (owner, 2026-12-24)
+  OK=()
+  for i in $(seq 1 240); do
+    ST=$(gh run view "$RUN" -R $R --json status,jobs -q '([.jobs[] | select(.name=="deploy") | .conclusion][0] // "") + " " + .status' 2>/dev/null || true)
+    [[ "$ST" == success* ]] && { OK=(--ok); break; }
+    [[ "$ST" == *" completed" ]] && break
+    sleep 5
+  done
   $PY -m agenda telegram deployed "${OK[@]}" --url "https://github.com/$R/actions/runs/$RUN" || true
   echo "despliegue terminado $(date '+%F %T') ${OK:-con fallo}"
 fi
-# The owner's Grafana (agenda/metrics.py; owner, 2026-12-16), last: it includes this deploy's time.
+# The owner's Grafana (agenda/metrics.py; owner, 2026-12-16), last. This deploy's minutes go with the next one's.
 $PY -m agenda metrics publish || true

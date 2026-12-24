@@ -11,6 +11,7 @@ import re
 import time
 import unicodedata
 import urllib.request
+from functools import lru_cache
 
 from .config import CC_DELAY, CC_STYLE, PROVINCES, USER_AGENT_CC
 from .db import upsert_event
@@ -43,6 +44,7 @@ def _meta(block: str, prop: str) -> str | None:
     return html.unescape(m.group(1)).strip() if m else None
 
 
+@lru_cache(maxsize=100_000)
 def norm(s: str | None) -> str:
     s = unicodedata.normalize("NFKD", (s or "").lower())
     s = "".join(c for c in s if not unicodedata.combining(c))
