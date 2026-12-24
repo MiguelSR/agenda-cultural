@@ -71,6 +71,7 @@ def build(con, log=print) -> None:
     n = dedupe_events(con)
     if n:
         log(f"  {n} eventos duplicados juntados")
+        review.reapply(con)  # joining takes the higher fit: what was hidden by hand came back (2026-12-24)
     from . import styles
     n = styles.apply(con)
     if n:

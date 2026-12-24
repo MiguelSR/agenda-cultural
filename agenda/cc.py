@@ -119,7 +119,8 @@ def parse(page: str, province: str, prefix: str) -> tuple[list[dict], list[dict]
         if venue and loc:
             venues[venue] = {"name": venue, "city": city, "cc_slug": loc.group(1).rsplit("/", 1)[-1]}
     seen = {e["url"] for e in events}
-    for e in _map_data(page, province, prefix):
+    # only Granada's own site: on conciertos.club every page's map holds all of Spain (3,444 shows, 2026-12-24)
+    for e in _map_data(page, province, prefix) if province in SISTER else []:
         if e["url"] not in seen:
             seen.add(e["url"])
             events.append(e)
@@ -150,7 +151,7 @@ def _map_data(page: str, province: str, prefix: str) -> list[dict]:
         out.append({
             "key": event_key(date, venue, bill[0]), "date": date, "time": x.get("hora") or None,
             "title": f"{head}: {name}" if head and head.lower() not in name.lower() else name, "artists": bill,
-            "venue": venue, "city": place.get("ciudad") or None, "province": place.get("provincia") or province, "genres": genres,
+            "venue": venue, "city": place.get("ciudad") or None, "province": province, "genres": genres,
             "price": x.get("precio") or None, "fit": fit, "description": None,
             "url": prefix + url if url.startswith("/") else url, "tickets": (x.get("entradas") and clean(x["entradas"])) or ""})
     return out

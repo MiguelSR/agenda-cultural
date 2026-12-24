@@ -231,7 +231,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   conciertosengranada.es / escenaensevilla.es (same platform). robots.txt disallows `/promotores` and
   `/flamenco`: never request them. Mostly mainstream; useful as complement and venue directory.
   **conciertosengranada.es shows only its first 39** (2026-12-24, on Sylvania at Sala Riff, whose room and style we lacked): the rest load on
-  scrolling, but the page's own map data (`window.CONCIERTOS_DATA`) has them all, 127 up to March: `cc._map_data`. The other provinces have no such data.
+  scrolling, but the page's own map data (`window.CONCIERTOS_DATA`) has them all, 127 up to March: `cc._map_data`. conciertos.club's own pages
+  carry it too, but for all of Spain on each (3,444 shows): read there by mistake for one deploy (52 times over, provinces like
+  'Pontevedra - Vigo'), now only on Granada's site. And joining duplicates takes the higher fit, so `build` runs `review.reapply` again after it.
 - radar.squat.net: open API (`/api/1.2/search/events.json`) — CSA events. One request a day, country ES and no date: it gives every
   upcoming activity (64 on 2026-12-19, two months ahead); until then one request per day for 21 days.
 - **Excluded because their robots.txt disallows Anthropic's agents** (`anthropic-ai`, `ClaudeBot`):

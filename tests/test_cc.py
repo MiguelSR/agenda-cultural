@@ -31,4 +31,26 @@ def test_the_maps_data_gives_the_shows_the_page_loads_later():
     assert (e["venue"], e["city"], e["genres"], e["time"], e["artists"]) == \
         ("Sala Riff", "Armilla", ["metal"], "21:00", ["Sylvania", "La Dama Negra"])
     assert e["url"] == "https://www.conciertosengranada.es/conciertos/1-sylvania" and venues[0]["name"] == "Sala Riff"
+    # conciertos.club's own pages carry the whole of Spain there: read 52 times, with provinces like "Pontevedra - Vigo"
+    assert cc.parse(page, "Madrid", "https://conciertos.club") == ([], [])
     assert cc.parse("<script>window.CONCIERTOS_DATA = [oops];</script>", "Granada", "") == ([], [])
+
+
+def test_a_show_hidden_by_hand_stays_hidden_when_a_duplicate_joins_it(con):
+    # 2026-12-24: Tesay Ró's old date, hidden (moved to the 30th), came back when conciertos.club's listing joined it
+    import json
+    from agenda import db, review, site
+    day = "2099-01-09"
+    def put(venue, title, arts, url):
+        return db.upsert_event(con, {"key": cc.event_key(day, venue, arts[0]), "date": day, "time": "16:00", "title": title, "artists": arts,
+                                     "venue": venue, "city": "Málaga", "province": "Málaga", "genres": ["metal"], "fit": 2},
+                               {"type": "web", "url": url, "account": None})[0]
+    key = put("Eddy's Factory", "Discerptus + Omission", ["Discerptus", "Omission"], "https://a.es/1")
+    con.commit()
+    review.fix(con, key, "fit", "0", "trasladado")
+    con.execute("INSERT INTO events(key,date,time,title,artists,venue,city,province,genres,fit,sources) VALUES"
+                " (?,?,'16:00','Omission + Discerptus',?,'Eddys Factory','Málaga','Málaga','[\"metal\"]',2,?)",
+                (day + "|x|omission", day, json.dumps(["Omission", "Discerptus"]), json.dumps([{"type": "cc", "url": "https://b.es/2"}])))
+    con.commit()
+    site.build(con, log=lambda *a: None)
+    assert [r[0] for r in con.execute("SELECT fit FROM events WHERE date=?", (day,))] == [0]
