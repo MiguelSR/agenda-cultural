@@ -60,7 +60,7 @@ def _day(ts: float | None) -> str | None:
 def tidy(con, log=print) -> None:
     """The stored shows put in order before the page is written (no files here)."""
     from . import names
-    from .db import apply_veto, clean_stored, dedupe_events, merge_styles
+    from .db import apply_veto, clean_stored, dedupe_events, merge_styles, new_years_nights
     fill_places(con)
     merge_styles(con)
     n = apply_veto(con)
@@ -68,6 +68,9 @@ def tidy(con, log=print) -> None:
         log(f"  {n} eventos vetados (veto.txt)")
     clean_stored(con)
     review.reapply(con)
+    n = new_years_nights(con)
+    if n:
+        log(f"  {n} fiestas de Nochevieja pasadas del 1 de enero al 31 de diciembre")
     names.apply(con)  # the bands' names, not their handles, before looking for the same show twice
     n = dedupe_events(con)
     if n:
@@ -76,7 +79,7 @@ def tidy(con, log=print) -> None:
 
 
 def build(con, log=print) -> None:
-    from .db import fix_images, shown_row
+    from .db import fix_images, next_day, shown_row
     tidy(con, log)
     from . import styles
     n = styles.apply(con)
@@ -108,7 +111,8 @@ def build(con, log=print) -> None:
             "s": [{"t": s["type"], "u": s["url"], "a": s.get("account")} for s in json.loads(r["sources"])],
             **({"sg": sg} if sg else {}),
             **({"tk": tk} if (tk := tickets.best(r["sources"], r["price"])) and r["date"] >= dt.date.today().isoformat() else {}),
-            **({"fr": 1} if tk and tickets.is_free(r["price"]) else {}),
+            **({"fr": 1} if tk and tickets.is_free(r["price"]) else {"fr": 2} if tk and tickets.is_pass(tk) else {}),
+            **({"nx": nx} if (nx := next_day(r)) else {}),  # it starts after midnight: the day it really is
         })
     from . import orgs
     directory = orgs.directory(con, since)
@@ -157,7 +161,7 @@ def static_block(events: list[dict]) -> str:
     """Plain HTML inside the agenda's list: what crawlers and link previews that don't run JavaScript
     see, and what shows while data.js loads. The page replaces it on its first render."""
     import html as H
-    from .pages import day_short, slug
+    from .pages import day_short, slug, small_hours
     e = lambda s: H.escape(str(s or ""), quote=True)
     today = dt.date.today().isoformat()
     end = (dt.date.today() + dt.timedelta(days=STATIC_DAYS)).isoformat()
@@ -175,7 +179,7 @@ def static_block(events: list[dict]) -> str:
             day = day_short(cur)
             out.append(f'<section class="day"><h2><span class="dn" aria-hidden="true">{int(cur[8:])}</span>'
                        f'<span class="dt">{e(day[0].upper() + day[1:])}</span></h2><div class="evs">')
-        where = " · ".join(x for x in (ev["v"], ev["c"] if ev["c"] != ev["v"] else None) if x)
+        where = " · ".join(x for x in (small_hours(ev.get("nx")), ev["v"], ev["c"] if ev["c"] != ev["v"] else None) if x)
         out.append(f'<article class="ev"><div class="time">{e(ev.get("t"))}</div><div><div class="title">'
                    f'<a href="e/{e(ev["k"])}">{e(ev["ti"] or ", ".join(ev["a"]))}</a></div>'
                    f'<div class="meta">{e(where)}</div></div></article>')

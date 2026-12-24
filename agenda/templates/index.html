@@ -584,6 +584,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         un mapa interactivo de unas 200.000 bandas de metal, con un juego para adivinar grupos.</p>`,
       tix: "entradas ↗", tixTitle: (h) => "Comprar entradas en " + h,
       book: "reservar ↗", bookTitle: (h) => "Entrada gratis: reservar en " + h,
+      pass: "pase QR gratuito ↗", passTitle: (h) => "Pase gratuito en " + h + ": mira hasta qué hora vale",
+      late: (d) => "madrugada del " + d,
       cal: "añadir al calendario", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
@@ -685,6 +687,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
         an interactive map of some 200,000 metal bands, with a name-that-band game.</p>`,
       tix: "tickets ↗", tixTitle: (h) => "Buy tickets at " + h,
       book: "book ↗", bookTitle: (h) => "Free entry: book at " + h,
+      pass: "free QR pass ↗", passTitle: (h) => "Free pass at " + h + ": check until what time it is valid",
+      late: (d) => "after midnight, early " + d,
       cal: "add to calendar", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
       remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
@@ -871,7 +875,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   }
   function calTimes(e) {  // [start, end] as iCalendar values, and whether it is a whole day
     const z = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-    if (e.t && /^\d{1,2}:\d{2}/.test(e.t)) { const s = madridUTC(e.d, e.t); return [z(s), z(new Date(+s + 3 * 3600e3)), false]; }
+    if (e.t && /^\d{1,2}:\d{2}/.test(e.t)) { const s = madridUTC(e.nx || e.d, e.t); return [z(s), z(new Date(+s + 3 * 3600e3)), false]; }
     const [y, m, d] = e.d.split("-").map(Number), next = new Date(Date.UTC(y, m - 1, d + 1));
     return [e.d.replace(/-/g, ""), next.toISOString().slice(0, 10).replace(/-/g, ""), true];
   }
@@ -1112,8 +1116,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const dayFmt = new Intl.DateTimeFormat(LOC, { weekday: "long", day: "numeric", month: "long" });
   const parseDay = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 
+  // A night that starts after midnight has the date it is announced for (31 December, 01:00): last of its day, with the day
+  // it really is beside it (`nx`; owner, 2026-12-24)
+  const nightOrder = (e) => (e.nx ? "90" : "") + (e.t || "99");
+  const lateFmt = new Intl.DateTimeFormat(LOC, { weekday: "long", day: "numeric" });
+  const late = (e) => (e.nx ? T.late(lateFmt.format(parseDay(e.nx)).replace(",", "")) : null);
+
   function card(e) {
-    const where = [e.v, e.c && e.c !== e.v ? e.c : null, e.p && e.p !== e.c ? e.p : null].filter(Boolean).join(" · ");
+    const where = [late(e), e.v, e.c && e.c !== e.v ? e.c : null, e.p && e.p !== e.c ? e.p : null].filter(Boolean).join(" · ");
     const artists = e.a.filter((a) => norm(a) !== norm(e.ti)).join(", ");
     const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(styleName(g))}</span>`).join("") +
       (e.sg || []).map((s) => `<span class="tag sub">${esc(D.sub[s] || s)}</span>`).join("");
@@ -1129,7 +1139,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
       ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="e/${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
         title="${esc(SHEET ? T.evShareTitle : T.evLinkTitle)}">${SHEET ? SHARE_ICON + esc(T.evShare) : esc(T.evLink) + " ⧉"}</a></div>
-      ${e.d >= todayStr() ? `<div class="cal">${e.tk ? `<a class="tix" href="${esc(e.tk)}" target="_blank" rel="noopener nofollow" title="${esc((e.fr ? T.bookTitle : T.tixTitle)(host(e.tk)))}">${esc(e.fr ? T.book : T.tix)}</a>` : ""}<button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
+      ${e.d >= todayStr() ? `<div class="cal">${e.tk ? `<a class="tix" href="${esc(e.tk)}" target="_blank" rel="noopener nofollow" title="${esc([T.tixTitle, T.bookTitle, T.passTitle][e.fr || 0](host(e.tk)))}">${esc([T.tix, T.book, T.pass][e.fr || 0])}</a>` : ""}<button type="button" class="calb" data-e="${esc(e.k)}" aria-expanded="false">${esc(T.cal)}</button><div class="calm" hidden></div></div>` : ""}</div>${img}</article>`;
   }
 
   // "Seguir esta búsqueda en Telegram" (follow.py): the provinces, styles and words of this search in the bot's start code
@@ -1162,7 +1172,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     showFollow();
     const byDay = new Map();
     for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
-    const days = [...byDay].map(([d, list]) => [d, list.sort((x, y) => (x.t || "99").localeCompare(y.t || "99"))]);
+    const days = [...byDay].map(([d, list]) => [d, list.sort((x, y) => nightOrder(x).localeCompare(nightOrder(y)))]);
     // Nothing on these dates but something later (owner, 2026-12-18: "motril" in the next 30 days hid Los Barones,
     // 36 days ahead, and "no hay eventos" read as if it had disappeared): say so, with a way to see them
     const later = days.length ? 0 : D.events.filter((e) => e.d > b && baseMatch(e)).length;
@@ -1180,7 +1190,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     $("count").textContent = T.events(evs.length);
     const byDay = new Map();
     for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
-    pending = [...byDay].map(([d, list]) => [d, list.sort((x, y) => (x.t || "99").localeCompare(y.t || "99"))]);
+    pending = [...byDay].map(([d, list]) => [d, list.sort((x, y) => nightOrder(x).localeCompare(nightOrder(y)))]);
     $("moreSentinel").hidden = next >= pending.length;
   }
   // Days are added in chunks as the reader scrolls: a thousand cards (and their posters) at once made

@@ -554,3 +554,37 @@ def test_an_organisers_post_without_a_caption_has_its_poster_read(monkeypatch):
     rows = [post("A", "venue", ""), post("B", "shop", ""), post("C", "venue", "Este sábado, concierto en la sala"), post("D", "promoter", None),
             post("E", "venue", "Gracias a todos por venir anoche")]
     assert events._ask_posts(rows, "2026-12-24")[1] == ["C", "A", "D"]
+
+
+def _night(date, time, title="Nochevieja: DJ X", url="https://sala.es/x", **kw):
+    return {"key": f"{date}|sala|x", "date": date, "time": time, "title": title, "artists": ["DJ X"], "venue": "Sala", "city": "Oviedo",
+            "province": "Asturias", "genres": ["electronica"], "fit": 1, "sources": json.dumps([{"type": "web", "url": url}]), **kw}
+
+
+def test_a_night_after_midnight_says_which_day_it_really_is():
+    # PUBLÏC CLUB's corrections (owner, 2026-12-24): '31 December, 01:00' opens in the small hours of 1 January
+    from agenda import db, pages
+    r = _night("2026-12-31", "01:00", price="15 €", description=None, tags=None, image_url=None, updated_at=0)
+    r = {**r, "artists": json.dumps(r["artists"]), "genres": "[]"}
+    assert db.next_day(r) == "2027-01-01" and db.next_day({**r, "time": "23:59"}) is None and db.next_day({**r, "time": None}) is None
+    assert db.next_day({**r, "sources": '[{"type": "web", "url": "https://union25.org/concierto/x/"}]'}) is None  # may mean either day
+    assert pages.when(r) == "jueves 31 de diciembre de 2026, 01:00 (madrugada del viernes 1)"
+    ld = pages.event_ld(r)
+    assert ld["startDate"] == "2027-01-01T01:00+01:00" and ld["endDate"] == "2027-01-01T04:00+01:00"
+    google, ics = pages.calendar(r, "X", "https://x")
+    assert "20270101T000000Z" in google and "DTSTART:20270101T000000Z" in ics
+    assert sorted([r, {**r, "time": "23:00"}, {**r, "time": None}], key=pages.night_order)[1]["time"] == "01:00"
+
+
+def test_new_years_eve_is_the_31st(con):
+    # 17 parties were given on 1 January at 01:00 and some showed twice; Marula's of the 1st at 00:00 is really that night's
+    from agenda import db
+    src = {"type": "web", "url": "https://sala.es/x"}
+    key, _ = db.upsert_event(con, _night("2099-01-01", "01:00"), src)
+    assert key.startswith("2098-12-31|")
+    assert db.upsert_event(con, _night("2099-01-01", "00:00", "Miguelito Superstar + Rodríguez"), src)[0].startswith("2099-01-01|")
+    assert db.upsert_event(con, _night("2098-01-01", "20:00", "Concierto de Año Nuevo"), src)[0].startswith("2098-01-01|")
+    for t in ("Cap d’Any 2027", "Fin de Año", "Festa de fin de ano", "NYE w/ Túmbala", "New Year's Eve", "Revetlla", "Noche Vieja"):
+        assert db.new_years_eve({"date": "2099-01-01", "time": "01:00", "title": t}) == "2098-12-31", t
+    con.execute("UPDATE events SET key='2099-01-01|sala|x2', date='2099-01-01' WHERE date='2098-12-31'")  # stored before the rule
+    assert db.new_years_nights(con) == 1 and con.execute("SELECT date FROM events WHERE key='2098-12-31|sala|x2'").fetchone()

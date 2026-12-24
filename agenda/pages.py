@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 from .config import PROVINCES, SITE, STYLES
+from .db import next_day
 
 SITE_URL = "https://agendaunderground.es/"
 MADRID = ZoneInfo("Europe/Madrid")
@@ -67,13 +68,32 @@ def slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
 
 
+def night_order(r) -> str:
+    """A day's shows by hour, those after midnight last (before the ones without an hour)."""
+    return ("90" if next_day(r) else "") + (r["time"] or "99")
+
+
 def page_id(key: str) -> str:
     return key.replace("|", "_")
 
 
 def when(r) -> str:
     d = dt.date.fromisoformat(r["date"])
-    return f"{DAYS[d.weekday()]} {d.day} de {MONTHS[d.month - 1]} de {d.year}" + (f", {r['time']}" if r["time"] else "")
+    late = small_hours(next_day(r))
+    return f"{DAYS[d.weekday()]} {d.day} de {MONTHS[d.month - 1]} de {d.year}" + (f", {r['time']}" if r["time"] else "") + \
+        (f" ({late})" if late else "")
+
+
+def small_hours(day: str | None) -> str:
+    """'madrugada del viernes 1', for a night that starts after midnight (db.next_day)."""
+    if not day:
+        return ""
+    d = dt.date.fromisoformat(day)
+    return f"madrugada del {DAYS[d.weekday()]} {d.day}"
+
+
+def with_night(r, text: str) -> str:
+    return " · ".join(x for x in (small_hours(next_day(r)), text) if x)
 
 
 def day_short(date: str) -> str:
@@ -186,7 +206,7 @@ def calendar(r, title: str, url: str) -> tuple[str, str]:
     import urllib.parse
     if r["time"] and re.match(r"\d{1,2}:\d{2}", r["time"]):
         hh, mm = map(int, r["time"][:5].split(":"))
-        start = dt.datetime.fromisoformat(r["date"]).replace(hour=hh, minute=mm, tzinfo=MADRID)
+        start = dt.datetime.fromisoformat(next_day(r) or r["date"]).replace(hour=hh, minute=mm, tzinfo=MADRID)
         z = lambda t: t.astimezone(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         s, en, v = z(start), z(start + dt.timedelta(hours=3)), ":"
     else:
@@ -255,7 +275,7 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
               "address": {"@type": "PostalAddress", "addressLocality": r["city"] or "",
                           "addressRegion": prov or "", "addressCountry": "ES"}}
     ld = {"@type": "MusicEvent", "name": title, "url": url,
-          "startDate": _iso(r["date"], r["time"]), "endDate": _iso(r["date"], r["time"], 3),
+          "startDate": _iso(next_day(r) or r["date"], r["time"]), "endDate": _iso(next_day(r) or r["date"], r["time"], 3),
           "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
           "eventStatus": "https://schema.org/EventScheduled", "location": place_, "image": [img]}
     artists = json.loads(r["artists"] or "[]")
@@ -274,8 +294,10 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     elif r["venue"]:
         u = H.org_link(H.venue_of[r["key"]]) if H and r["key"] in H.venue_of else None
         ld["organizer"] = {"@type": "Organization", "name": r["venue"], **({"url": u} if u else {})}
-    from .tickets import best
+    from .tickets import best, is_pass
     tk = best(r["sources"], r["price"])  # where to buy (owner, 2026-12-14), else a source that isn't conciertos.club
+    if is_pass(tk):  # not where the price of the offer is paid
+        tk = None
     offer_url = tk or next((x["url"] for x in json.loads(r["sources"] or "[]")
                             if x.get("url") and x.get("type") != "cc"), url)
     off = _offer(r, offer_url) or ({"@type": "Offer", "url": tk, "priceCurrency": "EUR"} if tk else None)
@@ -338,7 +360,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     if r["description"]:
         desc += ". " + r["description"]
     past = r["date"] < today
-    from .tickets import best, is_free
+    from .tickets import best, is_free, is_pass
     tix = best(r["sources"], r["price"])
     tags = H.tag_links(r) if H else [(STYLES.get(g, g), None) for g in json.loads(r["genres"] or "[]") if g != "otros"]
     venue_url = H.org_url(H.venue_of.get(r["key"])) if H else None
@@ -363,7 +385,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     upd = dt.datetime.fromtimestamp(r["updated_at"] or 0, MADRID)
     more = "".join(
         f'<li><span class="t">{e(o["time"] or "")}</span><span><a href="{e(page_id(o["key"]))}">{e(title_of(o))}</a>'
-        f'<span class="m">{e(place(o))}</span></span></li>' for o in others)
+        f'<span class="m">{e(with_night(o, place(o)))}</span></span></li>' for o in others)
     day = day_short(r["date"])
     return f"""<!doctype html>
 <html lang="es" data-theme="dark">
@@ -403,7 +425,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
 {more_dates}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
-{"" if past or not tix else f'<p class="tix"><a href="{e(tix)}" rel="noopener nofollow" target="_blank">{"Reservar entrada gratis" if is_free(r["price"]) else "Comprar entradas"} ↗</a> <span>en {e((urlparse(tix).hostname or "").removeprefix("www."))}</span></p>'}
+{"" if past or not tix else f'<p class="tix"><a href="{e(tix)}" rel="noopener nofollow" target="_blank">{"Reservar entrada gratis" if is_free(r["price"]) else "Pase QR gratuito" if is_pass(tix) else "Comprar entradas"} ↗</a> <span>en {e((urlparse(tix).hostname or "").removeprefix("www."))}</span></p>'}
 {"" if past else f'<details class="cal"><summary>añadir al calendario</summary><p><a href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a><a href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p></details>'}
 </div>{f'<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.remove()">' if img else ""}</article>
 <nav class="go" aria-label="Más conciertos">
@@ -483,7 +505,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None) -> 
             cur = r["date"]
             days.append(f'</ul><h3 class="day">{e(day_short(cur)[0].upper() + day_short(cur)[1:])}</h3><ul class="more">')
         days.append(f'<li><span class="t">{e(r["time"] or "")}</span><span><a href="../e/{e(page_id(r["key"]))}">'
-                    f'{e(title_of(r))}</a><span class="m">{e(place(r))}{f" · {e(r["price"])}" if r["price"] else ""}</span></span></li>')
+                    f'{e(title_of(r))}</a><span class="m">{e(with_night(r, place(r)))}{f" · {e(r["price"])}" if r["price"] else ""}</span></span></li>')
     body = ("".join(days) + "</ul>")[5:]
     by_kind: dict[str, list] = {}
     for o in orgs:
@@ -620,7 +642,7 @@ def write(con, log=print) -> int:
     out.mkdir(parents=True, exist_ok=True)
     today = dt.date.today().isoformat()
     since = (dt.date.today() - dt.timedelta(days=PAGE_DAYS_BACK)).isoformat()
-    rows = con.execute("SELECT * FROM events WHERE date>=? AND COALESCE(fit, 1)>0 ORDER BY date, time",
+    rows = con.execute("SELECT * FROM events WHERE date>=? AND COALESCE(fit, 1)>0 ORDER BY date, time<'06:00', time",
                        (since,)).fetchall()
     from .db import shown_row
     rows = [shown_row(r) for r in rows]
@@ -632,8 +654,8 @@ def write(con, log=print) -> int:
         by_day.setdefault((r["date"], r["province"]), []).append(r)
     for r in rows:
         others = [o for o in by_day[(r["date"], r["province"])] if o["key"] != r["key"]]
-        others.sort(key=lambda o: (-(o["fit"] or 0), o["time"] or "99"))
-        others = sorted(others[:SAME_DAY], key=lambda o: o["time"] or "99")
+        others.sort(key=lambda o: (-(o["fit"] or 0), night_order(o)))
+        others = sorted(others[:SAME_DAY], key=night_order)
         (out / f"{page_id(r['key'])}.html").write_text(_show_page(r, others, today, H))
         if r["date"] >= today:
             (out / f"{page_id(r['key'])}.ics").write_bytes(

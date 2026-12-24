@@ -126,3 +126,15 @@ def test_a_free_pass_for_some_hours_is_not_free():
     # owner, 2026-12-16: World Groove at Marula, 'FREE PASS de 22.30h a 23h', 10 €
     assert not tickets.is_free("gratis de 22:30 a 23:00") and not tickets.is_free("gratis de 22.30h a 23h")
     assert tickets.is_free("gratis") and tickets.is_free("entrada libre")
+
+
+def test_a_free_pass_is_not_called_the_ticket():
+    # PUBLÏC CLUB (2026-12-24): its Eventbrite link is a pass for 00:00 to 00:30; later one pays at the door
+    u = "https://www.eventbrite.com/e/entradas-long-play-david-longoria-y-sfhir-pase-gratuito-2006350275684"
+    assert tickets.is_pass(u) and not tickets.is_pass("https://www.eventbrite.com/e/entradas-long-play-1")
+    r = dict(key="2027-01-09|public|x", date="2027-01-09", time="23:59", title="Long Play", artists="[]", venue="PUBLÏC CLUB",
+             city="Oviedo", province="Asturias", price="10 €; gratis de 00:00 a 00:30 con QR", description=None, genres="[]", tags="[]",
+             image_url=None, updated_at=0, sources=json.dumps([{"type": "web", "url": "https://p.es/x", "tickets": u}]))
+    page = pages._show_page(r, [], "2026-12-24")
+    assert "Pase QR gratuito" in page and "Comprar entradas" not in page
+    assert pages.event_ld(r)["offers"]["url"] == "https://p.es/x" and pages.event_ld(r)["offers"]["price"] == "10"

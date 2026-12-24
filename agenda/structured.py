@@ -102,7 +102,12 @@ def _announced_night(page: str, day: str, start: str) -> str | None:
     says = lambda d: re.search(rf"(?<!\d)0?{d.day} de {MONTHS[d.month - 1]}\b", head)
     d = dt.date.fromisoformat(day)
     before = d - dt.timedelta(days=1)
-    return before.isoformat() if says(before) and not says(d) else None
+    if says(before) and not says(d):
+        return before.isoformat()
+    # or the first date under the page's heading: Siroco's 'Sábado 26 de diciembre de 2026 … Inicio 00:30', data of the 27th
+    body = re.sub(r"(?is)<(script|style)\b.*?</\1>|<[^>]+>", " ", re.split(r"(?i)<h1\b", page, maxsplit=1)[-1]).lower() if "<h1" in page.lower() else ""
+    first = re.search(rf"(?<!\d)(\d{{1,2}}) de ({'|'.join(MONTHS)})\b", " ".join(body.split())[:600])
+    return before.isoformat() if first and (int(first[1]), first[2]) == (before.day, MONTHS[before.month - 1]) else None
 
 
 def _jsonld(page: str) -> list[dict]:

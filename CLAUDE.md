@@ -485,6 +485,14 @@ local, one or two hours early: 35 upcoming shows corrected from their pages.
 be listed; it wasn't in the network, nobody had @mentioned it (now in seeds.txt and venues.txt). Its nights open at 00:00 or 01:00
 and its structured data gives the next day's date, so 4 of 11 came a day late ('Noche de Reyes' on the 6th).
 `structured._announced_night` takes the day in the page's title when it is the one before; the pages' prompt says it too.
+Then (owner, 2026-12-24, on PUBLÏC CLUB's own corrections: "lo de los eventos la noche del 31 siempre dudo si ponerlo el 31 o el 1"): **the date
+is the night's, 31 December, and the page says which day it really is**: "jueves 31 de diciembre, 01:00 (madrugada del viernes 1)", in the agenda
+"madrugada del viernes 1" (`db.next_day`: before 06:00; not when only union25 or Venta Oficial give it, who may mean either day). Nearly every venue
+announces it so (Marula's '6 enero, 01:00' is data of the 6th at 23:59). Until then the calendar links and schema.org put 186 such shows a day early,
+and they came first in their day, not last. A New Year's Eve party given on 1 January at 01:00 goes to the 31st (`db.new_years_eve`, on insert and each
+build: 17, some shown twice for it). Siroco's date is under its heading, not in the title: read there too. **A free pass isn't the ticket**
+(`tickets.is_pass`; same club: Eventbrite's pass until 00:30, later 10 € at the door): the button says "Pase QR gratuito". And a style named as an
+influence isn't what is played (its house night with Le Nomad was in Hip-hop): said in `events.RULES`.
 
 **Several accounts, one organisation: the owner's seed writes it** (2026-12-23): after the daily run PUBLÏC CLUB was hidden from the
 directory by 'Órbita // Püblic Club', one of its nights (fit 0), joined by the name and read after it; Sala Copérnico, a seed from

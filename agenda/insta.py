@@ -39,6 +39,13 @@ MAX_TAGS = 20  # Instagram's limit of accounts tagged on one image
 NOT_TAGGED = {"media"}  # listings that re-announce a show aren't part of it
 
 
+def _late(ev) -> str:
+    """'madrugada del viernes 1' for a night that starts after midnight."""
+    from .db import next_day
+    from .pages import small_hours
+    return small_hours(next_day(ev))
+
+
 def _key(s: str) -> str:
     # letters NFKD doesn't split: 'Gascøiiigne' is @gascoiiigne
     s = (s or "").translate(str.maketrans({"ø": "o", "Ø": "o", "æ": "ae", "Æ": "ae", "œ": "oe", "ß": "ss", "đ": "d"}))
@@ -182,7 +189,8 @@ def caption(ev: dict, g: str, tags: list[dict]) -> str:
     bands = [next((t["username"] for t in tags if t["why"] == f"grupo: {a}"), None) for a in ev["artists"]]
     bill = " + ".join(f"@{h}" if h else a for a, h in zip(ev["artists"], bands)) or ev["title"]
     place = f"@{by_why['sala']}" if "sala" in by_why else ev["venue"]
-    lines = [f"{g}: {bill}" if g else bill, f"📅 {long_date(ev['date'])}" + (f", {ev['time']}" if ev["time"] else ""),
+    lines = [f"{g}: {bill}" if g else bill, f"📅 {long_date(ev['date'])}" + (f", {ev['time']}" if ev["time"] else "")
+             + (f" ({late})" if (late := _late(ev)) else ""),
              f"📍 {place}, {ev['city'] or ''}".rstrip(", ")]
     if ev.get("price"):
         lines.append(f"🎟 {ev['price']}")

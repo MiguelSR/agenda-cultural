@@ -153,6 +153,12 @@ def is_free(price: str | None) -> bool:
         r"[1-9]\d*([.,]\d+)?\s*(€|eur)|hasta (las? )?\d|\bde \d+([:.h]\d*)? ?h? a \d|antes de|soci[oa]s", p)
 
 
+def is_pass(url: str | None) -> bool:
+    """A free pass for the first half hour, not the ticket (PUBLÏC CLUB, 2026-12-24: Eventbrite's '…-pase-gratuito-…';
+    later one pays at the door): the button must not say 'comprar entradas'."""
+    return bool(re.search(r"pase-(qr-)?gratui?t|free-pass|lista-gratis", url or "", re.I))
+
+
 def best(sources, price: str | None = None) -> str | None:
     """The link to show: the venue's or promoter's own page first, union25 after them, conciertos.club last.
     A free show has nothing to buy (owner, 2026-12-15): only a ticket shop's page for it, where one books."""

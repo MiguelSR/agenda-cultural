@@ -92,7 +92,7 @@ def shows(con, since: str | None, until: str) -> list[dict]:
     """Upcoming shown shows that came in after `since` and by `until` (days; `since` None = all upcoming in 7 days),
     with what the agenda's search looks at."""
     from . import subgenres
-    from .db import shown_row
+    from .db import next_day, shown_row
     today = dt.date.today().isoformat()
     if since is None:
         sql, args = "date>=? AND date<=? AND COALESCE(fit,1)>0", (today, (dt.date.today() + dt.timedelta(days=WEEK - 1)).isoformat())
@@ -109,7 +109,7 @@ def shows(con, since: str | None, until: str) -> list[dict]:
         hay = norm(" ".join([r["title"] or "", " ".join(arts), r["venue"] or "", r["city"] or "", r["province"] or "",
                              r["description"] or "", " ".join(s.get("account") or "" for s in json.loads(r["sources"])),
                              " ".join(subgenres.label(s) for s in sg)]))
-        out.append({"k": r["key"].replace("|", "_"), "d": r["date"], "t": r["time"], "ti": r["title"] or ", ".join(arts),
+        out.append({"k": r["key"].replace("|", "_"), "d": r["date"], "t": r["time"] and r["time"] + (" (madrugada)" if next_day(r) else ""), "ti": r["title"] or ", ".join(arts),
                     "v": r["venue"], "c": r["city"], "p": r["province"], "g": set(json.loads(r["genres"] or "[]") or ["otros"]),
                     "h": f" {hay} "})
     return out

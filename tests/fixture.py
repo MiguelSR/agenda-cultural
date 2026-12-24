@@ -33,6 +33,7 @@ HOLLANDER = key(3, "hollander", "dubstoned")
 LASVEGAS = [key(2, "csalasvegas", "lluvia"), key(9, "csalasvegas", "noviembre")]
 LATER = key(40, "eltren", "brianjonestown")   # beyond data.js (NEAR_DAYS): comes in data-more.js
 NOSTYLE = key(4, "rocknrolla", "fedh")            # no style at all: it is in "Otros"
+NIGHT = key(5, "eltren", "nightdj")            # 01:00: the small hours of the next day
 PAST = key(-5, "eltren", "pasado")
 TRIBUTE = key(0, "eltren", "tributo")          # fit 0: never shown nor shipped
 
@@ -71,6 +72,8 @@ EVENTS = [
     _ev(MEACULPA, "20:30", "Mea Culpa + Lluvia", ["Mea Culpa", "Lluvia"], "Planta Baja", "Granada", "Granada",
         ["punk", "hardcore"], 3,
         {**ig("salaplantabaja", "MEA1"), "tickets": "https://plantabaja.club/mea-culpa/"}, price="gratis", image_url="https://img.test/mea.jpg"),
+    _ev(NIGHT, "01:00", "Noche larga: Night DJ", ["Night DJ"], "Sala El Tren", "Granada", "Granada", ["electronica"], 1,
+        {**web("https://salaeltren.test/noche/", "El Tren"), "tickets": "https://www.eventbrite.com/e/entradas-noche-pase-gratuito-1"}, price="10 €"),
     _ev(TECHNO, "23:59", "SSF", [], "El Tren", "Granada", "Granada", ["electronica"], 1, ig("salatren", "SSF1"),
         description="Fiesta techno y acid"),
     _ev(TRIBUTE, "22:00", "Tributo a Queen", ["Queen Tribute"], "Sala El Tren", "Granada", "Granada", ["rock"], 0,

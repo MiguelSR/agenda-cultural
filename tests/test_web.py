@@ -664,3 +664,20 @@ def test_about_names_radar_as_its_inspiration(site, page):
     p.click("#aboutTop")
     assert p.locator('#aboutText a[href="https://radar.squat.net/es"]').count() == 1
     assert "centrada en la música" in p.locator("#aboutText").inner_text()
+
+
+def test_a_night_after_midnight_in_the_agenda(site, page):
+    # owner, 2026-12-24: the date is the night's; beside the hour, the day it really is, also in the calendar
+    import datetime as dt
+    import urllib.parse
+    from zoneinfo import ZoneInfo
+    p = home(page, site[0], "?q=night+dj")
+    c = p.locator(card(F.eid(F.NIGHT)))
+    c.wait_for()
+    real = dt.date.fromisoformat(F.NIGHT[:10]) + dt.timedelta(days=1)
+    assert "madrugada del" in c.locator(".meta").inner_text() and f" {real.day} ·" in c.locator(".meta").inner_text()
+    tap(p, card(F.eid(F.NIGHT)))
+    assert c.locator("a.tix").inner_text().startswith("pase QR gratuito")
+    c.locator("button.calb").click()
+    start = dt.datetime.fromisoformat(f"{real}T01:00").replace(tzinfo=ZoneInfo("Europe/Madrid")).astimezone(dt.timezone.utc)
+    assert start.strftime("%Y%m%dT%H%M%SZ") in urllib.parse.unquote(c.locator("a.calg").get_attribute("href"))

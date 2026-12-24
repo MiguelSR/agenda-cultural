@@ -54,6 +54,8 @@ RULES = """Rules:
   (or list the post in needs_poster when the image probably has it).
   When a weekday or "mañana" contradicts the written date, the date is a slip: "Mañana sábado 28.12.26" posted
   on 27 November is 28 November.
+- A night that starts after midnight has the date of the night it is announced for, with its real hour:
+  "Nochevieja, apertura 01:00" is 31 December at 01:00, not 1 January.
 - venue/city/province: use the account context when the post doesn't say (a venue's own posts are at
   that venue). province must be one of the allowed Spanish provinces.
 - fit: 3 core underground (metal, hardcore, punk, DIY, CSA), 2 independent/niche (incl. flamenco,
@@ -62,7 +64,8 @@ RULES = """Rules:
   musicals, talks, workshops, themed disco/party nights with no named artist).
 - genres: 1-3 of the keys. punk: also hardcore, emo, post-hardcore (named in subgenres); pop: mainstream pop; reggae: also ska, rocksteady, dub; latina: salsa, cumbia,
   bolero, son; clasica: classical, opera, choirs, orchestras; hiphop: also trap, reggaeton, urbana.
-  otros only when you know the style and none fits; [] when you don't know it.
+  otros only when you know the style and none fits; [] when you don't know it. What is played, not
+  what the text calls an influence: a house DJ "con influencias de indie rock y hip-hop" is electronica.
 - subgenres: the specific subgenres the text names or makes plain (grindcore, stoner, crust, black
   metal, techno, drum and bass, boom bap, free jazz…), lowercase, as people write them; [] if none.
   Don't guess them from band names you don't know.

@@ -155,6 +155,10 @@ def test_a_night_after_midnight_has_the_day_it_is_announced_for():
     assert read("X · 6 de enero de 2027", "2027-01-06T01:00:00+01:00") == [("2027-01-06", "01:00")]
     assert read("X", "2027-01-06T01:00:00+01:00") == [("2027-01-06", "01:00")]
     assert read("X · 5 de enero", "2027-01-06T21:00:00+01:00") == [("2027-01-06", "21:00")]
+    # Siroco (2026-12-24): only under the heading, 'Sábado 26 de diciembre de 2026 … Inicio 00:30', data of the 27th
+    body = lambda day: "Siroco</title><h1>Gusano Club</h1><p>" + day + " de 2026</p><p>Próximo: 27 de diciembre</p><title>"
+    assert read(body("Sábado 26 de diciembre"), "2026-12-27T00:30:00+01:00") == [("2026-12-26", "00:30")]
+    assert read(body("Domingo 27 de diciembre"), "2026-12-27T00:30:00+01:00") == [("2026-12-27", "00:30")]
 
 
 def test_local_hour_labelled_as_utc():

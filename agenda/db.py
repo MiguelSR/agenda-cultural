@@ -952,6 +952,56 @@ def born_by(con, source: dict) -> str:
     return "ig_api" if r and r["pro"] else "ig_anon"
 
 
+# A club night belongs to the day it is announced for: '31 de diciembre, 01:00' opens in the small hours of the 1st (owner,
+# 2026-12-24, PUBLÏC CLUB's corrections). The date is that night's, everywhere; what needs the real day asks `next_day`.
+SMALL_HOURS = "06:00"
+NEW_YEARS_EVE = re.compile(r"noche ?vieja|\b(fin|fim|fi|cap) (de |d\W?)(ano|any)\b|new year|\bnye\b|ano nuevo|"
+                           r"campanadas|revetlla|urte ?zahar", re.I)
+
+
+def next_day(r) -> str | None:
+    """The calendar day a show really starts on when it isn't its date's: after midnight. None for the others, and when
+    only a guide gives it (union25, Venta Oficial): they may mean either day."""
+    g = lambda k: r[k] if k in r.keys() else None
+    if not re.match(r"\d\d:\d\d", g("time") or "") or g("time") >= SMALL_HOURS:
+        return None
+    src = g("sources") or "[]"
+    src = json.loads(src) if isinstance(src, str) else src
+    if src and all(re.search(r"//(www\.)?(union25\.org|ventaoficial\.es)/", s.get("url") or "") for s in src):
+        return None
+    import datetime as dt
+    return (dt.date.fromisoformat(g("date")) + dt.timedelta(days=1)).isoformat()
+
+
+def new_years_eve(r) -> str | None:
+    """31 December for a New Year's Eve party given on 1 January at 01:00 (17 of 60 in 2026, some of them twice for it)."""
+    g = lambda k: r[k] if k in r.keys() else None
+    if not (g("date") or "").endswith("-01-01") or not "00:00" <= (g("time") or "") < SMALL_HOURS:
+        return None
+    if not NEW_YEARS_EVE.search(_plain(" ".join([g("title") or "", g("description") or ""]))):
+        return None
+    return f"{int(g('date')[:4]) - 1}-12-31"
+
+
+def move_show(con, key: str, day: str) -> str:
+    """A stored show to another day, with what points to it by its key."""
+    new = f"{day}|{key.split('|', 1)[1]}"
+    while con.execute("SELECT 1 FROM events WHERE key=?", (new,)).fetchone():
+        new += "-2"  # there already: `dedupe_events` joins the two
+    con.execute("UPDATE events SET key=?, date=?, updated_at=? WHERE key=?", (new, day, time.time(), key))
+    for table, col in (("org_events", "event_key"), ("org_seen", "event_key"), ("review_log", "key")):
+        if con.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+            con.execute(f"UPDATE OR IGNORE {table} SET {col}=? WHERE {col}=?", (new, key))
+    return new
+
+
+def new_years_nights(con) -> int:
+    rows = con.execute("SELECT * FROM events WHERE date>=date('now') AND date LIKE '%-01-01' AND time<?", (SMALL_HOURS,)).fetchall()
+    moved = [move_show(con, r["key"], d) for r in rows if (d := new_years_eve(r))]
+    con.commit()
+    return len(moved)
+
+
 def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     """Insert an event or merge a new source into an existing one with the same key.
     Returns (the stored event's key, whether it is new)."""
@@ -962,6 +1012,8 @@ def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
     if "says" not in source:  # what this very source gave, before joining others (review.py compares them)
         source = {**source, "says": {k: ev[k] for k in ("time", "price", "venue", "title") if ev.get(k)}}
     ev = {**ev, "description": reader_text(ev.get("description"))}
+    if day := new_years_eve(ev):
+        ev = {**ev, "date": day, "key": f"{day}|{ev['key'].split('|', 1)[1]}"}
     if vetoed(ev.get("title"), ev.get("artists")):
         ev = {**ev, "fit": 0}
     if ev.get("artists"):
