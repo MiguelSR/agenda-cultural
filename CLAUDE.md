@@ -1264,6 +1264,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   (Google shows the site name; median length 59). **At most 70 characters** (owner, 2026-12-18: Bing flagged 2,862 show pages, 434 band and 201 organisation
   pages): a show's title loses the town, then the year, then the venue; other pages lose " · Agenda underground"; what's
   still too long is cut at a word with "…" (`pages.fit_title`).
+- **A show page's poster opens on a click** (owner, 2026-12-24: "sale chiquitito… que al clickar se expanda, como tenemos en la agenda"): in place, at its
+  real size (our copies are 640 px at most) and over the text; another click closes it. A few words of script in the button (`pages.POSTER_BUTTON`).
 - **Show pages are real pages, not redirects** (`agenda/pages.py`; owner, 2026-12-05): an instant
   redirect to the agenda would have Google index the agenda instead of the show. Each page shows the
   poster, bill, date, place, price, styles, description and sources, with buttons back to the agenda

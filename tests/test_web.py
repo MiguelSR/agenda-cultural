@@ -424,6 +424,19 @@ def test_show_page_address_works_without_html(site, page):
     assert r.ok and "Avulsed" in page.title()
 
 
+
+def test_show_page_poster_opens_large_and_back(site, page):
+    # owner, 2026-12-24: small on the show's page; a click opens it as in the agenda
+    page.goto(site[0] + f"e/{AVULSED}")
+    b = page.locator("button.poster")
+    small = b.bounding_box()["width"]
+    b.click()
+    assert b.get_attribute("aria-expanded") == "true" and b.bounding_box()["width"] > small
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    b.click()
+    assert b.get_attribute("aria-expanded") == "false" and b.bounding_box()["width"] == small
+
+
 # --- layout ---------------------------------------------------------------------------------------
 
 POS = """() => Object.fromEntries(['#count', '#list .day h2', '#list article.ev', 'nav.tabs', '#lang']

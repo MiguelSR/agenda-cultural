@@ -137,7 +137,10 @@ transform:rotate(-1.5deg);box-shadow:3px 3px 0 var(--ink)}
 .crumb{font-size:14px;color:var(--muted)}.crumb a{color:var(--ink);font-weight:600;font-size:14px;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:2px}
 .card{background:var(--panel);border:1.5px solid var(--ink);border-radius:2px;padding:22px;margin-top:22px;
 display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;box-shadow:7px 7px 0 var(--pink)}
-.card img{width:200px;max-width:38vw;border-radius:2px;align-self:start;background:var(--chip)}
+.poster{border:0;padding:0;margin:0;background:none;align-self:start;cursor:zoom-in}
+.card img{display:block;width:200px;max-width:38vw;border-radius:2px;background:var(--chip)}
+.card.big{grid-template-columns:minmax(0,1fr)}.card.big .poster{order:-1;justify-self:center;cursor:zoom-out}
+.card.big img{width:auto;min-width:300px;max-width:100%}
 h1{font:900 42px/.98 var(--cond);font-stretch:62%;letter-spacing:-.005em;margin:0 0 10px;text-wrap:balance}
 .artists{font-size:16px;margin:0 0 10px}.meta{color:var(--muted);margin:3px 0}
 .when{font:800 22px/1.15 var(--cond);font-stretch:70%;color:var(--ink);margin:0 0 4px}
@@ -178,7 +181,7 @@ ul.orgs a{color:var(--ink);font-weight:700;text-decoration-color:var(--pink);tex
 ul.provs{list-style:none;padding:0;margin:0;columns:3;column-gap:20px}ul.provs li{padding:3px 0}
 ul.provs a{color:var(--ink);text-decoration:none;font-weight:700}ul.provs a:hover{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px}ul.provs .m{color:var(--muted);font-size:13px}
 @media (max-width:560px){ul.orgs{columns:1}ul.provs{columns:2}h1.big{font-size:46px}header>a{font-size:26px}}
-@media (max-width:560px){.card{grid-template-columns:1fr;padding:16px;box-shadow:5px 5px 0 var(--pink)}.card img{width:auto;max-width:100%;max-height:300px;order:-1;justify-self:center}h1{font-size:36px}}"""
+@media (max-width:560px){.card{grid-template-columns:1fr;padding:16px;box-shadow:5px 5px 0 var(--pink)}.poster{order:-1;justify-self:center}.card img{width:auto;max-width:100%;max-height:300px}.card.big .poster,.card.big img{width:100%;min-width:0;max-height:none}h1{font-size:36px}}"""
 
 # Archivo (variable width) is the site's type: condensed heavy for titles and dates. One stylesheet, one
 # woff2 for Latin; text shows in the system font until it arrives.
@@ -348,6 +351,12 @@ def fit_title(title: str) -> str:
     return cut(title, TITLE_MAX)
 
 
+# A click opens the poster in place, large, as in the agenda; another closes it (owner, 2026-12-24)
+POSTER_BUTTON = ('<button type="button" class="poster" aria-expanded="false" aria-label="Ampliar el cartel" onclick="'
+                 "const b=this.closest('.card').classList.toggle('big');this.setAttribute('aria-expanded',b);"
+                 "this.setAttribute('aria-label',b?'Reducir el cartel':'Ampliar el cartel')\">")
+
+
 def _show_page(r, others: list, today: str, H=None) -> str:
     pid = page_id(r["key"])
     title = title_of(r)
@@ -427,7 +436,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
 {"" if past or not tix else f'<p class="tix"><a href="{e(tix)}" rel="noopener nofollow" target="_blank">{"Reservar entrada gratis" if is_free(r["price"]) else "Pase QR gratuito" if is_pass(tix) else "Comprar entradas"} ↗</a> <span>en {e((urlparse(tix).hostname or "").removeprefix("www."))}</span></p>'}
 {"" if past else f'<details class="cal"><summary>añadir al calendario</summary><p><a href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a><a href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p></details>'}
-</div>{f'<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.remove()">' if img else ""}</article>
+</div>{f'{POSTER_BUTTON}<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.parentNode.remove()"></button>' if img else ""}</article>
 <nav class="go" aria-label="Más conciertos">
 {f'<a class="btn main" href="{e(prov_url)}">Más conciertos el {e(day)} en {e(prov)}</a>' if prov_url else ""}
 <a class="btn{"" if prov_url else " main"}" href="{e(day_url)}">Todos los conciertos del {e(day)}</a>
