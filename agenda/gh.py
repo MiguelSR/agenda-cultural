@@ -2,15 +2,18 @@
 assets (home.py, telegram.py): the Mac with the owner's session, GitHub's runner with its own token."""
 from __future__ import annotations
 
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
 REPO = "MiguelSR/agenda-cultural"
+# launchd starts the Mac's hourly job without Homebrew's folder in the path (2026-12-24)
+GH = shutil.which("gh") or next((p for p in ("/opt/homebrew/bin/gh", "/usr/local/bin/gh") if Path(p).exists()), "gh")
 
 
 def run(*args, check: bool = True) -> str:
-    r = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=600)
+    r = subprocess.run([GH, *args], capture_output=True, text=True, timeout=600)
     if check and r.returncode:
         raise RuntimeError(f"gh {' '.join(args[:2])}: {r.stderr.strip()[:300]}")
     return r.stdout
@@ -48,13 +51,13 @@ def delete(release: str, name: str) -> None:
 def secret_from_file(name: str, path: Path) -> None:
     """A repository secret from a file, through stdin: the value is never on a command line or printed."""
     with open(path, "rb") as f:
-        r = subprocess.run(["gh", "secret", "set", name, "-R", REPO], stdin=f, capture_output=True, timeout=60)
+        r = subprocess.run([GH, "secret", "set", name, "-R", REPO], stdin=f, capture_output=True, timeout=60)
     if r.returncode:
         raise RuntimeError(f"gh secret set {name}: {r.stderr.decode()[:200]}")
 
 
 def secret_from_text(name: str, value: str) -> None:
-    r = subprocess.run(["gh", "secret", "set", name, "-R", REPO], input=value.encode(), capture_output=True, timeout=60)
+    r = subprocess.run([GH, "secret", "set", name, "-R", REPO], input=value.encode(), capture_output=True, timeout=60)
     if r.returncode:
         raise RuntimeError(f"gh secret set {name}: {r.stderr.decode()[:200]}")
 
