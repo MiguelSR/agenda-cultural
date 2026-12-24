@@ -85,3 +85,8 @@ contra_culto            # Contra Culto: editorial that puts on post-rock/doom sh
 acandeloria             # A Candeloria, Vegadeo (Asturias): festival Pista Extra da Veiga, 27 Nov 2027 (owner, 2026-12-24)
 discolafest             # Díscola Fest, Albacete: indie/punk festival at Sala Clandestino, 30 Jan 2027 (owner, 2026-12-24)
 culturactiva_coop       # CulturActiva, Galicia: cooperative that books and puts on shows (A Banda da Loba's farewell tour; owner, 2026-12-24)
+choorockfest            # Choorock Fest, Corral de Calatrava (Ciudad Real): punk, rock and heavy festival, 7 Aug 2027 (owner, 2026-12-24)
+el_angulo_muerto        # El Ángulo Muerto, Madrid: collective putting on shows at C.S. El Nido, Hortaleza (owner, 2026-12-24)
+festival.tortillarock   # Tortilla Rock Festival, Lorquí (Murcia): free rock festival with a tortilla contest, 9 Jan 2027 (owner, 2026-12-24)
+salvemoseldirecto       # Salvemos el Directo: co-organises Tortilla Rock, Lorquí (owner, 2026-12-24)
+ex3.music               # EX3 Electronic Music Xperience, Asturias: hardcore/new style/bakalao nights (HardXtur, Gijón; owner, 2026-12-24)
