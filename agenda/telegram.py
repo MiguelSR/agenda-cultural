@@ -43,6 +43,9 @@ CLOUD = os.environ.get("GITHUB_ACTIONS") == "true"
 RELEASE = "telegram"
 NOTES_REL = "The owner's Telegram inbox between GitHub's hourly poll, the daily run and the Mac (agenda/telegram.py)."
 ABOUT = SITE + "/#acerca"
+IG_POST = re.compile(r"https?://(?:www\.)?instagram\.com/(?:[A-Za-z0-9_.]+/)?(?:p|reels?|tv)/([\w-]{5,20})")
+READ = "posts-read.json"  # in DIR, on the Mac: the shared posts it already read
+IG_WAIT = 7  # days a shared post waits for the Mac before it goes to Claude
 HANDLE = re.compile(r"^[a-z0-9_.]{2,30}$")
 
 
@@ -229,6 +232,7 @@ def poll(log=print) -> int:
     # Telegram refused one of the two (409 Conflict: two getUpdates at once) — the failed "poll" runs the owner got
     if not CLOUD and os.environ.get("AGENDA_TELEGRAM_HERE") != "1":
         log("  Telegram: lo lee GitHub cada hora (telegram.yml)")
+        read_shared(log)
         return 0
     with _Lock():
         n = _poll(log)
@@ -237,6 +241,44 @@ def poll(log=print) -> int:
             INBOX.rename(f)
             _upload_private(f)
         return n
+
+
+def _codes(text: str) -> list[str]:
+    return list(dict.fromkeys(IG_POST.findall(text or "")))
+
+
+def read_shared(log=print) -> int:
+    """The Instagram posts the owner shared with the bot (owner, 2026-12-24), read by the Mac in its hourly job: Instagram sends
+    GitHub to its login page. One public page each, without an account, at the usual pace (ig.fetch_post); the answers go
+    to the release, encrypted, for the daily run."""
+    import tempfile
+    from . import gh, ig
+    if not _conf():
+        return 0
+    seen = json.loads((DIR / READ).read_text()) if (DIR / READ).exists() else {}
+    tmp, todo = Path(tempfile.mkdtemp()), []
+    for a in gh.assets(RELEASE, "inbox-"):
+        for line in (_download_private(a, tmp) or "").split("\n"):
+            if line.strip():
+                todo += [c for c in _codes(json.loads(line)["text"]) if c not in seen and c not in todo]
+    out = []
+    for code in todo:
+        try:
+            out.append(ig.fetch_post(code))
+        except ig.NotFound:  # deleted, or only for followers
+            out.append({"shortcode": code, "gone": True})
+        except Exception as e:  # noqa: BLE001 - a login wall, a pause, no network: the next hour
+            log(f"  posts compartidos: {type(e).__name__}, se reintenta en una hora")
+            break
+    if out:
+        f = DIR / f"post-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
+        f.write_text("".join(json.dumps(p) + "\n" for p in out))
+        _upload_private(f)
+        now = time.time()
+        seen = {c: t for c, t in seen.items() if now - t < 60 * 86400} | {p["shortcode"]: now for p in out}
+        (DIR / READ).write_text(json.dumps(seen))
+        log(f"  posts compartidos leídos: {len(out)} de {len(todo)}")
+    return len(out)
 
 
 def _poll(log) -> int:
@@ -341,6 +383,9 @@ Output, each with "post" = the message id it comes from:
    dice la fecha").
 
 """ + "{rules}" + """
+"instagram_posts_already_added": posts the message links, whose shows and account are already in: don't give them again,
+use them only to understand what the owner says beside the link (a correction, another show).
+
 Messages (JSON):
 {data}
 """
@@ -511,6 +556,66 @@ def answer(msg_id: int | None, text: str) -> None:
             gh.delete(RELEASE, a)
 
 
+def _told(ev: dict, key: str | None, new: bool) -> str:
+    what = f"{ev['title']} · {ev['venue'] or ev['city'] or ''} · {ev['date']}"
+    if ev.get("fit") == 0:
+        return f"✗ {what}: no se muestra (tributo o no es un concierto)"
+    if ev["date"] < dt.date.today().isoformat():
+        return f"· {what}: ya pasó, no sale en la agenda"
+    link = f"\n   {SITE}/e/{key.replace('|', '_')}" if key else ""
+    return (f"✓ Nuevo en la agenda: {what}" if new else f"✓ Ya lo teníamos, añadido tu aviso: {what}") + link
+
+
+def _shared_posts(con, items: list[dict]) -> tuple[dict[str, dict], list[str]]:
+    """The Instagram posts these messages link: those we keep, and those the Mac read. And the release's files they came in."""
+    import tempfile
+    codes = {c for it in items for c in _codes(it["text"])}
+    if not codes:
+        return {}, []
+    from . import gh
+    got, files, tmp = {}, gh.assets(RELEASE, "post-"), Path(tempfile.mkdtemp())
+    for a in files:
+        for line in (_download_private(a, tmp) or "").split("\n"):
+            if line.strip():
+                p = json.loads(line)
+                got[p["shortcode"]] = p
+    for c in codes - set(got):
+        if r := con.execute("SELECT * FROM posts WHERE shortcode=?", (c,)).fetchone():
+            got[c] = {**{k: r[k] for k in ("shortcode", "username", "taken_at", "caption", "alt", "image_url")},
+                      "mentions": json.loads(r["mentions"] or "[]")}
+    return {c: p for c, p in got.items() if c in codes}, files
+
+
+def _study_shared(con, items: list[dict], posts: dict, say, log) -> None:
+    """The shared posts → shows and organisers, with feed.py's rules (only Spain), and the answer to each message."""
+    from . import feed
+    whose: dict[str, list] = {}
+    for it in items:
+        for c in _codes(it["text"]):
+            if posts.get(c, {}).get("gone"):
+                say(it["id"], "✗ Ese post ya no existe o su cuenta es privada.")
+            elif c in posts:
+                whose.setdefault(c, []).append(it["id"])
+    if not whose:
+        return
+    for part, got in feed.study(con, [posts[c] for c in whose]):
+        if isinstance(got, Exception):
+            raise got  # the messages stay for the next run
+        tell = lambda code, line: [say(i, line) for i in whose[code]]
+        if part[0]["country"] == "other":
+            for r in part:
+                tell(r["shortcode"], f"✗ @{r['username']}: no es en España, no lo añado")
+            continue
+        added, followed = feed.store(con, part, got)
+        for code, ev, key, new in added:
+            tell(code, _told(ev, key, new))
+        for r in part:
+            if r["shortcode"] not in {a[0] for a in added}:
+                tell(r["shortcode"], f"· @{r['username']}: no encuentro en el post un concierto próximo con fecha en España")
+            if r["username"] in followed:
+                tell(r["shortcode"], f"✓ @{r['username']}: la sigo desde ahora")
+
+
 def process(con, log=print) -> int:
     """Waiting messages → events, accounts, websites, notes; then a summary to the owner."""
     from . import events, llm
@@ -537,11 +642,25 @@ def process(con, log=print) -> int:
     if not INBOX.exists() or not INBOX.read_text().strip():
         return 0
     items = [json.loads(l) for l in INBOX.read_text().split("\n") if l.strip()]
+    posts, post_files = _shared_posts(con, items)
+    waiting, by_post = [], {}  # one answer per message, as a reply to it (owner, 2026-12-13)
+    say = lambda post, line: by_post.setdefault(str(post), []).append(line)
     for it in items:
+        if any(c not in posts for c in _codes(it["text"])):
+            if time.time() - (it.get("date") or 0) < IG_WAIT * 86400:
+                waiting.append(it)
+            else:
+                _note("El Mac no ha podido leer este post de Instagram en una semana", it)
+                say(it["id"], "📨 No he podido abrir ese post de Instagram; se lo paso a Claude.")
+    now_ = [it for it in items if it not in waiting]
+    _study_shared(con, now_, posts, say, log)
+    # a bare link is done; with words beside it, Claude reads the message too, the post's text with it
+    ask = [it for it in now_ if not _codes(it["text"]) or len(re.sub(r"https?://\S+", "", it["text"]).strip()) > 3]
+    for it in ask:
         if it.get("image_id") and not it.get("image"):
             it["image"] = _download_photo(c, it["image_id"], str(it["id"]))
     data, sources = [], {}
-    for it in items:
+    for it in ask:
         pid = str(it["id"])
         d = {"post": pid, "sent": events._date_label(it["date"] or time.time()), "text": it["text"][:3000]}
         if it.get("forwarded_from"):
@@ -555,30 +674,23 @@ def process(con, log=print) -> int:
             elif "page" not in d and (p := _page(u)):
                 d["page"], d["page_url"] = p, u
                 sources[pid] = {"type": "web", "url": u, "account": urllib.parse.urlsplit(u).netloc.removeprefix("www.")}
+        if mine := [posts[c] for c in _codes(it["text"]) if c in posts and not posts[c].get("gone")]:
+            d["instagram_posts_already_added"] = [{"account": p["username"], "caption": (p["caption"] or "")[:1500]} for p in mine]
         sources.setdefault(pid, {"type": "aviso", "url": ABOUT, "account": None})
         data.append(d)
     schema = json.loads(json.dumps(ACTIONS))
     schema["properties"]["events"]["items"] = events.EVENT
-    res = llm.ask(PROMPT.format(today=dt.date.today().isoformat(), rules=events.RULES,
+    res = dict.fromkeys(("events", "accounts", "sites", "places", "notes", "not_understood"), []) if not data else \
+        llm.ask(PROMPT.format(today=dt.date.today().isoformat(), rules=events.RULES,
                                 data=json.dumps(data, ensure_ascii=False, indent=1)),
                   schema, images=any("image_path" in d for d in data))
-    by_post: dict[str, list[str]] = {}  # one answer per message, as a reply to it (owner, 2026-12-13)
-    say = lambda post, line: by_post.setdefault(str(post), []).append(line)
     for raw in res["events"]:
         ev = events._clean(raw)
         if ev and raw.get("post") in sources:
             img = next((it.get("image") for it in items if str(it["id"]) == raw["post"]), None)
             key, new = upsert_event(con, {**ev, "image_url": _poster(con, img, raw["post"])}, sources[raw["post"]]) \
                 or (None, True)
-            what = f"{ev['title']} · {ev['venue'] or ev['city'] or ''} · {ev['date']}"
-            if ev.get("fit") == 0:
-                say(raw["post"], f"✗ {what}: no se muestra (tributo o no es un concierto)")
-            elif ev["date"] < dt.date.today().isoformat():
-                say(raw["post"], f"· {what}: ya pasó, no sale en la agenda")
-            else:
-                link = f"\n   {SITE}/e/{key.replace('|', '_')}" if key else ""
-                say(raw["post"], (f"✓ Nuevo en la agenda: {what}" if new else f"✓ Ya lo teníamos, añadido tu aviso: {what}")
-                    + link)
+            say(raw["post"], _told(ev, key, new))
     for a in res["accounts"]:
         h = a["handle"].lstrip("@").lower().strip()
         say(a["post"], f"✓ @{h}: la sigo desde ahora" if _add_account(con, h, a["kind"], a["province"])
@@ -598,13 +710,22 @@ def process(con, log=print) -> int:
     lines = [l for ls in by_post.values() for l in ls]
     con.commit()
     with DONE.open("a") as f:
-        for it in items:
+        for it in now_:
             f.write(json.dumps({**it, "processed": time.time()}, ensure_ascii=False) + "\n")
     with _Lock():  # messages that arrived meanwhile stay for the next run
         rest = [l for l in INBOX.read_text().split("\n") if l.strip()][len(items):]
-        INBOX.write_text("".join(l + "\n" for l in rest))
+        first = [it for it in waiting if not it.get("told")]
+        for it in first:
+            it["told"] = True
+        INBOX.write_text("".join(json.dumps(it, ensure_ascii=False) + "\n" for it in waiting) + "".join(l + "\n" for l in rest))
+        if CLOUD and waiting:  # back to the release, for the Mac to read their posts
+            f = DIR / f"inbox-{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}.jsonl"
+            INBOX.rename(f)
+            _upload_private(f)
     if CLOUD:
         from . import gh
+        if not waiting:
+            pulled += post_files
         for a in pulled:
             gh.delete(RELEASE, a)
         if QUEUE.exists() and QUEUE.read_text().strip():  # notes for the Claude Code session on the Mac
@@ -612,7 +733,9 @@ def process(con, log=print) -> int:
             QUEUE.rename(f)
             _upload_private(f)
     try:
-        for it in items:
+        for it in first:
+            send(c, "⏳ Ese post de Instagram lo tiene que abrir tu Mac y aún no ha podido. Lo leeré cuando esté encendido.", reply_to=it["id"])
+        for it in now_:
             ls = by_post.get(str(it["id"])) or ["Leído, pero no saqué nada de este mensaje."]
             send(c, "\n".join(ls) + ("\n\nSale en la web con la próxima publicación (te aviso)."
                                     if any(l.startswith("✓") for l in ls) else ""), reply_to=it["id"])

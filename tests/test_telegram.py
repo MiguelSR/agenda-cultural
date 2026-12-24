@@ -201,3 +201,64 @@ def test_the_owners_messages_never_reach_the_public_release_in_clear(tg, monkeyp
     # and the published state and the run's artifact carry nothing of data/telegram
     assert "data/telegram/" not in "".join(l for l in (ROOT / "publish.sh").read_text().splitlines() if not l.startswith("#"))
     assert "!data/telegram/\n" in (ROOT / ".github/workflows/daily-run.yml").read_text()
+
+
+def test_a_shared_instagram_post_is_read_by_the_mac_and_added(tg, con, monkeypatch, tmp_path):
+    """Owner, 2026-12-24: "prepara el bot para q yo le pueda compartir publicaciones de instagram"."""
+    from agenda import feed, gh, ig
+    rel, codes = {}, []
+    monkeypatch.setattr(gh, "assets", lambda r, prefix="": sorted(a for a in rel if a.startswith(prefix)))
+    monkeypatch.setattr(gh, "upload", lambda r, f, notes: rel.__setitem__(f.name, f.read_bytes()))
+    monkeypatch.setattr(gh, "delete", lambda r, name: rel.pop(name, None))
+
+    def down(r, name, dest):
+        (dest / name).write_bytes(rel[name])
+        return dest / name
+    monkeypatch.setattr(gh, "download", down)
+    quiet = lambda *a: None
+
+    def fetch(code):
+        codes.append(code)
+        if code == "BORRADO1":
+            raise ig.NotFound(code)
+        return {"shortcode": code, "username": code.lower(), "taken_at": 1797000000, "caption": "Concierto " + code,
+                "alt": "", "image_url": None, "mentions": []}
+    monkeypatch.setattr(ig, "fetch_post", fetch)
+    monkeypatch.setattr(feed, "where", lambda rows: {r["shortcode"]: {
+        "country": "other" if r["shortcode"] == "CHILENO1" else "spain", "kind": "festival", "province": "Burgos"} for r in rows})
+    monkeypatch.setattr(feed, "_events", lambda part, today: [
+        {"post": r["shortcode"], "title": "Compartido Fest", "artists": [], "date": "2099-07-24", "time": "", "venue": "",
+         "city": "Hacinas", "province": "Burgos", "genres": ["punk"], "price": "", "fit": 2, "description": ""} for r in part])
+    monkeypatch.setattr(telegram, "CLOUD", True)
+    monkeypatch.setattr(llm, "ask", lambda *a, **k: pytest.fail("a bare link needs no other reading"))
+    tg["updates"] += [msg(1, "https://www.instagram.com/p/ESPANOL1/?igsh=abc"), msg(2, "https://www.instagram.com/reel/CHILENO1/"),
+                      msg(3, "https://www.instagram.com/alguien/p/BORRADO1/")]
+    from time import time
+    for u in tg["updates"]:
+        u["message"]["date"] = int(time())
+    try:
+        telegram.process(con, log=quiet)  # the Mac hasn't read them: they wait, and the owner is told once
+        assert sum("⏳" in t for _, t in tg["sent"]) == 3
+        telegram.process(con, log=quiet)
+        assert sum("⏳" in t for _, t in tg["sent"]) == 3 and len(rel) == 1
+        assert not any(b"ESPANOL1" in v for v in rel.values())  # the release is public
+
+        monkeypatch.setattr(telegram, "CLOUD", False)
+        monkeypatch.delenv("AGENDA_TELEGRAM_HERE")
+        telegram.poll(log=quiet)
+        telegram.poll(log=quiet)  # each post is asked once
+        assert codes == ["ESPANOL1", "CHILENO1", "BORRADO1"]
+
+        monkeypatch.setattr(telegram, "CLOUD", True)
+        tg["sent"].clear()
+        telegram.process(con, log=quiet)
+        said = "\n".join(t for _, t in tg["sent"])
+        assert "Nuevo en la agenda: Compartido Fest" in said and "@espanol1: la sigo desde ahora" in said
+        assert "@chileno1: no es en España" in said and "ya no existe" in said
+        assert rel == {}
+        assert con.execute("SELECT COUNT(*) FROM events WHERE title='Compartido Fest'").fetchone()[0] == 1
+    finally:
+        con.execute("DELETE FROM events WHERE title='Compartido Fest'")
+        con.execute("DELETE FROM posts WHERE shortcode='ESPANOL1'")
+        con.execute("DELETE FROM accounts WHERE username='espanol1'")
+        con.commit()
