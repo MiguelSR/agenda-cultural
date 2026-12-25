@@ -1035,6 +1035,40 @@ def misread_dates(con) -> int:
     return n
 
 
+GUIDES = {"union 25", "venta oficial", "zgz en vivo", "mariskalrock"}
+
+
+def venue_hours(con) -> int:
+    """The hour of the venue's own page wins over an earlier one from a guide (2026-12-25, the review's doubts: Sala
+    Impala's page says "Puertas 20:00 · 20:45h"; conciertos.club's 20:00, stored first, stayed). A guide's earlier hour is
+    the doors'. The venue's earlier one may be the doors too, and over 2.5 h apart it may be another pass: left alone, as is
+    an hour corrected by the review or by hand."""
+    from .cc import norm
+    fixed = {r[0] for r in con.execute("SELECT DISTINCT key FROM review_log WHERE field='time' AND status='applied'")} \
+        if con.execute("SELECT 1 FROM sqlite_master WHERE name='review_log'").fetchone() else set()
+    mins = lambda t: int(t[:2]) * 60 + int(t[3:5])
+    n = 0
+    for r in con.execute("SELECT key, time, venue, sources FROM events WHERE date>=date('now') AND time IS NOT NULL"
+                         " AND venue IS NOT NULL").fetchall():
+        own, guides = set(), set()
+        for s in json.loads(r["sources"] or "[]"):
+            t, who = (s.get("says") or {}).get("time"), s.get("account") or ""
+            if not t or not re.fullmatch(r"\d\d:\d\d", t):
+                continue
+            if s.get("type") == "cc" or who.lower() in GUIDES:
+                guides.add(t)
+            elif s.get("type") == "web" and norm(who) == norm(r["venue"]):
+                own.add(t)
+        if r["key"] in fixed or len(own) != 1 or r["time"] not in guides or r["time"] in own:
+            continue
+        t = own.pop()
+        if 0 < mins(t) - mins(r["time"]) <= 150:
+            con.execute("UPDATE events SET time=? WHERE key=?", (t, r["key"]))
+            n += 1
+    con.commit()
+    return n
+
+
 def new_years_nights(con) -> int:
     rows = con.execute("SELECT * FROM events WHERE date>=date('now') AND date LIKE '%-01-01' AND time<?", (SMALL_HOURS,)).fetchall()
     moved = [move_show(con, r["key"], d) for r in rows if (d := new_years_eve(r))]

@@ -60,13 +60,16 @@ def _day(ts: float | None) -> str | None:
 def tidy(con, log=print) -> None:
     """The stored shows put in order before the page is written (no files here)."""
     from . import names
-    from .db import apply_veto, clean_stored, dedupe_events, merge_styles, misread_dates, new_years_nights
+    from .db import apply_veto, clean_stored, dedupe_events, merge_styles, misread_dates, new_years_nights, venue_hours
     fill_places(con)
     merge_styles(con)
     n = apply_veto(con)
     if n:
         log(f"  {n} eventos vetados (veto.txt)")
     clean_stored(con)
+    n = venue_hours(con)
+    if n:
+        log(f"  {n} conciertos con la hora de la web de la sala, no la de apertura que da una guía")
     review.reapply(con)
     n = new_years_nights(con)
     if n:

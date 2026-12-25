@@ -84,6 +84,8 @@ RULES = """Rules:
   Basktard Rock" is Hortzak alone (Basktard Rock is what they call their music).
 - What the event is ("Concierto benéfico", "Espectáculo flamenco", "Fiesta de Nochevieja") is never an
   artist. Who does the warm-up or the DJ set before or after goes last, never before the main act.
+- A club's own programme lists the crew of each night ("SAT 16 — CERTAIN @certainmusic …", "Sat 9 - @capricho_studio_club
+  w/ @penelope__cz"): the venue is the club that posts it, never the crew, which goes in the title ("Certain: …").
 - Collab posts: when image_alt says "Photo by X" and X is not the account, X wrote the post. If X is a
   band and the caption speaks in the first person ("tenemos una cita…", "tocamos…", "junto a @a y
   @b"), X plays too and is the headliner: put X first in title and artists, "junto a" names only the

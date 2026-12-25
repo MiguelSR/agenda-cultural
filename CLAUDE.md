@@ -489,6 +489,13 @@ as 20:30. `structured._local_as_utc`: with +00:00, the hour the reader sees on t
 ('2026-12-26T21:30:00.000Z', Mardi Gras and Garufa Club's site, 2026-12-21) lost its zone in `structured._when` and was stored as
 local, one or two hours early: 35 upcoming shows corrected from their pages.
 
+**The venue's own hour over a guide's** (2026-12-25, a dozen of the review's doubts): the first source's hour stayed, and
+conciertos.club's or union25's is often the doors' (Sala Impala: "Puertas 20:00 · 20:45h"; El Veintiuno: doors 22:30, start 23:00).
+`db.venue_hours` (each build) takes the hour of the venue's own page when it is later, up to 2.5 h; an earlier one may be the
+doors and is left alone (El Sol), like an hour corrected by hand. The owner, same day, on Porco Bravo: "hacemos caso a la sala".
+Same day: a club's programme naming each night's crew (Cadavra: "SAT 16 — CERTAIN") gave the crew as the venue; said in `events.RULES`.
+Five entries held several acts of one day (Libertad 8's three sessions, La Mirona's Mishima and its DJ night…): split by hand, kept in `dupe_pairs`.
+
 **A club night has the day it is announced for** (2026-12-23): PUBLÏC CLUB (Oviedo, house and techno) wrote to the site asking to
 be listed; it wasn't in the network, nobody had @mentioned it (now in seeds.txt and venues.txt). Its nights open at 00:00 or 01:00
 and its structured data gives the next day's date, so 4 of 11 came a day late ('Noche de Reyes' on the 6th).

@@ -610,3 +610,25 @@ def test_a_date_misread_off_a_poster_goes_to_the_accounts_own(con):
     db.dedupe_events(con)
     assert [r[0] for r in con.execute("SELECT date FROM events WHERE title LIKE '%Voltage%'")] == ["2099-01-08"]
     assert con.execute("SELECT 1 FROM events WHERE date='2099-01-05' AND title='Suburb Boyz'").fetchone()
+
+
+def test_the_venues_own_hour_wins_over_a_guides_doors(con):
+    """2026-12-25, the review's doubts: Sala Impala's 'Puertas 20:00 · 20:45h' was shown at conciertos.club's 20:00"""
+    import json
+    from agenda import review
+    review.ensure_schema(con)
+    cc = lambda t: {"type": "cc", "url": "c", "account": None, "says": {"time": t}}
+    web = lambda t, who="Sala Impala": {"type": "web", "url": "w", "account": who, "says": {"time": t}}
+    def show(name, time, *src):
+        con.execute("INSERT INTO events(key,date,time,fit,title,artists,venue,sources) VALUES (?,'2099-01-23',?,1,?,'[]','Sala Impala',?)",
+                    (name, time, name, json.dumps(src)))
+    show("doors", "20:00", cc("20:00"), web("20:45"))
+    show("union", "19:00", web("19:00", "Union 25"), web("21:30"))
+    show("earlier", "21:00", cc("21:00"), web("20:30"))        # the venue's may be the doors
+    show("passes", "17:00", cc("17:00"), web("22:00"))         # another pass
+    show("elsewhere", "20:00", cc("20:00"), web("21:00", "Ticketera"))
+    show("byhand", "20:00", cc("20:00"), web("21:00"))
+    con.execute("INSERT INTO review_log(key, op, field, new, status) VALUES ('byhand','set','time','20:00','applied')")
+    assert db.venue_hours(con) == 2
+    assert dict(con.execute("SELECT key, time FROM events WHERE venue='Sala Impala' AND date='2099-01-23'").fetchall()) == {
+        "doors": "20:45", "union": "21:30", "earlier": "21:00", "passes": "17:00", "elsewhere": "20:00", "byhand": "20:00"}
