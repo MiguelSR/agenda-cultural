@@ -24,6 +24,9 @@ body{position:relative;font-family:A;color:#fff;background:radial-gradient(ellip
 .meta span{display:flex;align-items:center;gap:16px;white-space:nowrap}
 .url{display:flex;align-items:center;gap:22px;font-weight:600;line-height:1}
 .url:before,.url:after{content:"";flex:1;height:5px;background:#e8e8f0}.url b{font-weight:600;color:#ff4aa5}
+/* the story that goes out on the day of the show */
+.today{position:absolute;transform:rotate(6deg);background:#ff4aa5;color:#101639;font-weight:900;font-stretch:62%;font-size:100px;line-height:1;padding:16px 26px 8px;box-shadow:9px 9px 0 #e8e8f0}
+.post .today,.today[data-on=""]{display:none}
 /* story 1080x1920 */
 .story{height:1920px}
 .story .head{top:180px}.story .logo{font-size:100px}.story .rule{height:6px;margin-top:22px}
@@ -45,6 +48,7 @@ body{position:relative;font-family:A;color:#fff;background:radial-gradient(ellip
 <div class="head"><div class="logo">Agenda <b>Underground</b></div><div class="rule"></div></div>
 <div class="hole"><img src="{poster}"></div>
 <div class="tag">RECOMENDADO</div>
+<div class="today" data-on="{today}">¡HOY!</div>
 <div class="foot"><div class="rule2"></div>
 <div class="genre">{genre}</div>
 <div class="band">{band}</div>
@@ -96,6 +100,9 @@ Promise.all([document.fonts.ready, shaped]).then(() => {
   const wide = () => [...m.children].reduce((w, c) => w + c.offsetWidth, 0) + 60 > m.clientWidth;
   while (fs(m) > 24 && wide()) m.style.fontSize = fs(m) - 2 + "px";
   if (wide()) { const s = m.lastElementChild; s.style.overflow = "hidden"; s.style.textOverflow = "ellipsis"; s.style.minWidth = "0"; s.style.display = "block"; }
+  // on the poster's top right corner, wherever the poster ended up
+  const h = document.querySelector(".hole"), y = document.querySelector(".today");
+  y.style.left = Math.min(h.offsetLeft + h.offsetWidth - y.offsetWidth + 90, 1055 - y.offsetWidth) + "px"; y.style.top = h.offsetTop - 66 + "px";
   document.body.dataset.ready = "1";
 });
 </script>

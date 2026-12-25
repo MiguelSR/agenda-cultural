@@ -107,7 +107,7 @@ def test_a_scheduled_story_goes_out_at_its_hour_once_and_tells_the_owner(tmp_pat
     key = "2099-12-25|alpujarrako|pintao"
     d = tmp_path / insta.slug(key)
     d.mkdir()
-    (d / "meta.json").write_text(json.dumps({"caption": "Fiesta", "band": "Pintao", "tags": [{"username": "a", "why": ""}]}))
+    (d / "meta.json").write_text(json.dumps({"caption": "Fiesta", "band": "Pintao", "today": True, "tags": [{"username": "a", "why": ""}]}))
     store, sent, told = [], [], []
     monkeypatch.setattr(insta, "schedule_get", lambda: json.loads(json.dumps(store)))
     monkeypatch.setattr(insta, "schedule_put", lambda items: store.__setitem__(slice(None), items))
@@ -404,7 +404,29 @@ def test_who_signs_the_post_is_proposed(con):
         "desarrollos.esmeralda": "grupo: Esmeralda", "colilla_records": "firma la publicación"}
 
 
-def test_the_owner_chooses_who_is_invited_as_a_collaborator(con, tmp_path, monkeypatch):
+def test_a_story_on_the_day_of_the_show_says_today(con, tmp_path, monkeypatch, page):
+    # owner, 2026-12-25: "¡Hoy!" when the story goes out that very day; never on the post
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    monkeypatch.setattr(insta, "_upload", lambda path, name: name)
+    monkeypatch.setattr(insta.posters, "expired", lambda u: False)
+    key = show(con, tmp_path)
+    day, d = key[:10], insta.DIR / insta.slug(key)
+    insta.draft(con, key)
+    on = lambda: 'data-on="1"' in (d / "story.html").read_text()
+    assert on()                                              # the usual hour is that day's
+    insta.schedule(key, {"story": "2099-01-01 12:00"})       # another day: made again without it
+    assert day != "2099-01-01" and not on()
+    insta.draft(con, key, intro="Otro texto")
+    assert not on()
+    insta.schedule(key, {"story": f"{day} 12:00"})
+    assert on()
+    for kind, seen in (("story", True), ("post", False)):
+        page.goto((d / f"{kind}.html").as_uri())
+        page.wait_for_selector("body[data-ready]")
+        assert page.is_visible(".today") == seen
+
+
+def test_the_owner_chooses_who_is_invited_as_a_collaborator(con, tmp_path, monkeypatch, page):
     # owner, 2026-12-25: some accounts invited, the others only tagged; before, always the first five
     import threading
     import urllib.request
@@ -428,10 +450,9 @@ def test_the_owner_chooses_who_is_invited_as_a_collaborator(con, tmp_path, monke
     assert len(json.loads(params("story")["user_tags"])) == 6
     insta.draft(con, key, intro="Otro texto")
     assert insta.collaborators(meta()["tags"]) == ["dos", "seis"]        # the choice stays
-    from playwright.sync_api import sync_playwright
     monkeypatch.setattr(insta, "schedule", lambda k, when: None)
     srv = HTTPServer(("127.0.0.1", 0), insta_ui._Handler)
-    page = insta_ui.draft_page(key)
+    html = insta_ui.draft_page(key)
     form = lambda path, body: urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{srv.server_port}{path}", body.encode()))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
@@ -441,21 +462,18 @@ def test_the_owner_chooses_who_is_invited_as_a_collaborator(con, tmp_path, monke
     assert insta.collaborators(meta()["tags"]) == ["tres"]               # changed and scheduled without saving first
     insta.draft(con, key, tags=who, collab=[])
     assert "collaborators" not in params()
-    with sync_playwright() as pw:
-        b = pw.chromium.launch()
-        p = b.new_page()
-        p.set_content(page)
-        on = lambda: p.eval_on_selector_all("#collab input:checked", "xs => xs.map(x => x.value)")
-        assert on() == ["dos", "seis"]
-        p.fill("#tags", " ".join(who + ["@siete"]))
-        p.dispatch_event("#tags", "change")
-        assert on() == ["dos", "seis", "siete"]
-        p.check("#collab input[value=uno]")
-        p.check("#collab input[value=tres]")
-        assert p.is_disabled("#collab input[value=cuatro]") and "5 de 5" in p.inner_text("#collabN")
-        p.uncheck("#collab input[value=uno]")
-        assert not p.is_disabled("#collab input[value=cuatro]")
-        b.close()
+    p = page
+    p.set_content(html)
+    on = lambda: p.eval_on_selector_all("#collab input:checked", "xs => xs.map(x => x.value)")
+    assert on() == ["dos", "seis"]
+    p.fill("#tags", " ".join(who + ["@siete"]))
+    p.dispatch_event("#tags", "change")
+    assert on() == ["dos", "seis", "siete"]
+    p.check("#collab input[value=uno]")
+    p.check("#collab input[value=tres]")
+    assert p.is_disabled("#collab input[value=cuatro]") and "5 de 5" in p.inner_text("#collabN")
+    p.uncheck("#collab input[value=uno]")
+    assert not p.is_disabled("#collab input[value=cuatro]")
 
 
 def test_a_jam_that_links_the_venues_site_is_not_the_organiser(con):

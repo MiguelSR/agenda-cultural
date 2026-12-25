@@ -333,7 +333,7 @@ etiqueta. En la story se etiqueta a todos.</small></fieldset>
 <button class="go">Guardar y volver a generar las imágenes</button></form>
 <form class="edit" method="post" action="/schedule"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
 <h2>Programar</h2><p>Con las imágenes de arriba tal como están. Deja vacía la hora de lo que no quieras publicar (si ya
-estaba programado, se quita).</p>
+estaba programado, se quita). La story lleva «¡Hoy!» solo si sale el mismo día del concierto.</p>
 <div class="row"><div><label for="post_at">Publicación {("· ya publicada" if "post" in done else "")}</label>
 <input type="datetime-local" id="post_at" name="post_at" value="{at("post")}"{" disabled" if "post" in done else ""}></div>
 <div><label for="story_at">Story {("· ya publicada" if "story" in done else "")}</label>

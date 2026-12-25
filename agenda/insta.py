@@ -232,12 +232,18 @@ def _poster_jpg(url: str, dest: Path) -> None:
     Image.open(io.BytesIO(raw)).convert("RGB").save(dest, "JPEG", quality=95)
 
 
+def on_the_day(key: str, at: str | None) -> bool:
+    """Does the story go out on the day of the show? Then it says «¡Hoy!» (owner, 2026-12-25). Not scheduled yet: it will,
+    the usual hour is that day's (insta_ui.default_times)."""
+    return not at or at[:10] == key[:10]
+
+
 def render(d: Path, meta: dict) -> None:
     from playwright.sync_api import sync_playwright
     html = TEMPLATE.read_text()
     for k, v in {"fonts": (ROOT / "site").as_uri(), "crowd": (TEMPLATE.parent / "insta-crowd.png").as_uri(),
                  "poster": (d / "poster.jpg").as_uri(), "genre": meta["genre"], "band": meta["band"],
-                 "date": meta["date_label"], "place": meta["place"]}.items():
+                 "date": meta["date_label"], "today": "1" if meta.get("today") else "", "place": meta["place"]}.items():
         html = html.replace("{" + k + "}", v if k in ("fonts", "crowd", "poster") else _esc(v))
 
     def shoot():
@@ -316,6 +322,7 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
     meta["caption"] = f"{meta['intro']}\n\n{facts}" if meta["intro"] else facts
     if not (d / "poster.jpg").exists():
         _poster_jpg(ev["image"], d / "poster.jpg")
+    meta["today"] = on_the_day(key, meta.get("scheduled", {}).get("story"))
     render(d, meta)
     (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     return d
@@ -338,6 +345,7 @@ def free_draft(key: str, image: Path, title: str, tags: list[str] = (), intro: s
             "date_label": date_label or short_date(key[:10]), "tags": [{"username": t, "why": ""} for t in tags],
             "intro": intro.strip(), "text": ""}
     meta["caption"] = meta["intro"]
+    meta["today"] = True
     render(d, meta)
     (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     return d
@@ -359,6 +367,7 @@ def _free_draft(key: str, tags: list[str] | None, text: str | None, intro: str |
         if v is not None:
             meta[k] = v.strip()
     meta["caption"] = "\n\n".join(x for x in (meta["intro"], meta["text"]) if x)
+    meta["today"] = on_the_day(key, meta.get("scheduled", {}).get("story"))
     render(d, meta)
     (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     return d
@@ -491,6 +500,9 @@ def schedule(key: str, when: dict[str, str]) -> list[dict]:
     """Only after the owner's yes to both images: each kind at its Madrid time ('2026-12-21 12:00')."""
     d = DIR / slug(key)
     meta = json.loads((d / "meta.json").read_text())
+    if "story" in when and meta.get("today") != (today := on_the_day(key, when["story"])):
+        meta["today"] = today  # another day than the images were made for
+        render(d, meta)
     items = schedule_get()
     for kind, at in when.items():
         _madrid(at)  # a malformed time fails here, not on GitHub
