@@ -704,7 +704,7 @@ the code changes (2026-12-22: the owner's had been started 3 minutes before that
 "Estadísticas" (`/stats`; owner, same day) count what the owner recommended by style, province, town and venue
 (`metrics.instagram`, the show's own record; each show once, published or scheduled; names that differ only in accents are one, `metrics._same_name`: Valencia/València). **Who is invited** (owner, 2026-12-25): a box per account chooses
   the collaborators (five at most, Meta's limit; `collab` on each of the draft's tags); the others are only tagged. Not chosen: the first five. **«¡Hoy!»** (owner, same day): the
-  story that goes out on the day of its show has it on the poster's corner (`insta.on_the_day`); scheduled for another day, the image is made again without. **A show with little data** (owner, same day: Antinadal at Sala
+  story that goes out on the day of its show has it on the poster's corner, in yellow (the owner's pick: in pink it got lost) (`insta.on_the_day`); scheduled for another day, the image is made again without. **A show with little data** (owner, same day: Antinadal at Sala
 Urania, only from conciertos.club, no poster): "Completar con un enlace" takes an Instagram post (from the posts we keep, else
 its own public page, `ig.fetch_post`: one request without an account, paced as always; Meta's oEmbed needs App Review) or a web page (robots.txt; no conciertos.club or Córdoba Rock
 pictures; a page without og:image gives its largest picture, `enrich.page_poster`: 16 Toneladas), Claude says what it gives of that show (`enrich.py`, facts only, refused if it isn't the same show; a post that is only its poster has the poster read), the draft is
