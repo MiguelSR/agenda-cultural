@@ -2,7 +2,8 @@
 upcoming shows for crawlers and the first paint) + site/data.js and site/data-more.js (generated).
 
 data.js sets window.AGENDA so the page also works when opened from disk (file://), where
-fetch() of a JSON file is blocked. It holds the next NEAR_DAYS days of shows; data-more.js
+fetch() of a JSON file is blocked. The page itself brings today's first shows (first_data), so it is drawn
+before data.js arrives (owner, 2026-12-25). data.js holds the next NEAR_DAYS days of shows; data-more.js
 (window.AGENDA_MORE) the rest, loaded after the first render (owner, 2026-12-05: 470 KB gzipped
 before anything showed).
 """
@@ -17,6 +18,7 @@ from . import config
 from .config import FOLLOW_BOT, PROVINCES, ROOT, SITE, STYLES, count_tag
 
 NEAR_DAYS = 21          # shows in data.js; the rest come in data-more.js
+FIRST_SHOWS = 40        # today's first shows, inside the page itself: drawn without waiting for data.js
 STATIC_DAYS = 7         # the home page's static block: scene shows of the next days
 STATIC_MAX = 40
 TEMPLATE = ROOT / "agenda" / "templates" / "index.html"
@@ -151,7 +153,7 @@ def build(con, log=print) -> None:
         (SITE / "data-more.js").write_text("window.AGENDA_MORE=" + json.dumps(more, ensure_ascii=False, separators=(",", ":")) + ";\n")
     SITE.mkdir(exist_ok=True)
     (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
-    page = TEMPLATE.read_text()
+    page = TEMPLATE.read_text().replace("<!--DATA-->", "<script>window.AGENDA=" + first_data(data) + ";</script>", 1)
     page = page.replace("</head>", count_tag() + "</head>", 1)
     if FOLLOW_BOT:  # in the first paint, so it doesn't push the list down when the script shows it (follow.py)
         page = page.replace('<a class="follow" id="follow" target="_blank" rel="noopener" hidden data-nosnippet></a>',
@@ -166,9 +168,20 @@ def build(con, log=print) -> None:
     log(f"  web: {len(events)} eventos ({cut} en data.js), {len(directory)} organizaciones en el directorio")
 
 
+def first_data(data: dict) -> str:
+    """What the page brings inside (owner, 2026-12-25, PageSpeed on a phone: 4.7 s until the list, waiting for data.js): the
+    first shows from today on, in the page's own order, so data.js only adds to them. Safe inside a <script>."""
+    today = dt.date.today().isoformat()
+    first = sorted((ev for ev in data["events"] if ev["d"] >= today),
+                   key=lambda ev: (ev["d"], ("90" if ev.get("nx") else "") + (ev["t"] or "99")))[:FIRST_SHOWS]
+    head = {**data, "directory": [], "events": first, "near": "data.js?v=" + data["built"]}
+    head.pop("more", None)
+    return json.dumps(head, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
 def static_block(events: list[dict]) -> str:
     """Plain HTML inside the agenda's list: what crawlers and link previews that don't run JavaScript
-    see, and what shows while data.js loads. The page replaces it on its first render."""
+    see. With JavaScript it is never shown: the page draws its own first shows (first_data)."""
     import html as H
     from .pages import day_short, slug, small_hours
     e = lambda s: H.escape(str(s or ""), quote=True)

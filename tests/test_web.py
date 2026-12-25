@@ -694,3 +694,50 @@ def test_a_night_after_midnight_in_the_agenda(site, page):
     c.locator("button.calb").click()
     start = dt.datetime.fromisoformat(f"{real}T01:00").replace(tzinfo=ZoneInfo("Europe/Madrid")).astimezone(dt.timezone.utc)
     assert start.strftime("%Y%m%dT%H%M%SZ") in urllib.parse.unquote(c.locator("a.calg").get_attribute("href"))
+
+
+def test_the_first_shows_come_in_the_page_and_nothing_moves(site, page):
+    """Owner, 2026-12-25 (PageSpeed on a phone: 66, everything waited for data.js and the list jumped): the first shows are
+    drawn before data.js, which completes the list without redrawing or moving it."""
+    held = []
+    page.route("**/data.js*", lambda r: held.append(r))
+    page.add_init_script("""window.moved = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) moved += e.value; })
+        .observe({type: 'layout-shift', buffered: true});""")
+    page.goto(site[0], wait_until="commit")
+    page.wait_for_selector("#list article.ev a.perm")
+    first = shown(page)
+    assert first and not page.locator(".static").is_visible()
+    page.evaluate("document.querySelector('#list article.ev').dataset.same = '1'")
+    for _ in range(50):
+        if held:
+            break
+        page.wait_for_timeout(50)
+    held[0].continue_()
+    page.wait_for_function("document.getElementById('count').textContent.trim().length > 0")
+    after = shown(page)
+    assert after[:len(first)] == first and len(set(after)) == len(after)
+    assert page.locator("#list article.ev").first.get_attribute("data-same") == "1"  # not redrawn
+    assert page.evaluate("moved") < 0.05
+
+
+def test_the_directory_waits_for_its_data(site, page):
+    held = []
+    page.route("**/data.js*", lambda r: held.append(r))
+    page.goto(site[0] + "#directorio", wait_until="commit")
+    page.wait_for_selector("#dirList .empty")  # loading, not "nothing found"
+    for _ in range(50):
+        if held:
+            break
+        page.wait_for_timeout(50)
+    held[0].continue_()
+    page.wait_for_selector("#dirList .accn")
+
+
+def test_the_data_inside_the_page_cannot_close_its_script():
+    from agenda import site as site_mod
+    import datetime as dt
+    ev = {"d": dt.date.today().isoformat(), "t": "20:00", "ti": "</script><b>", "a": []}
+    text = site_mod.first_data({"events": [dict(ev, nx="x", t="01:00", ti="late"), ev], "built": "x", "directory": [1], "more": "m"})
+    assert "<" not in text
+    d = json.loads(text)
+    assert [e["ti"] for e in d["events"]] == ["</script><b>", "late"] and d["directory"] == [] and "more" not in d

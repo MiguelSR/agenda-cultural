@@ -30,7 +30,18 @@
 <meta property="og:image:alt" content="Agenda underground: conciertos independientes y underground en españa">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Agenda underground", "alternateName": ["Agenda Underground", "agendaunderground"], "url": "https://agendaunderground.es/", "inLanguage": ["es", "en"], "description": "Agenda diaria de conciertos independientes y no comerciales en España: salas pequeñas, centros sociales, espacios autogestionados y promotoras independientes. De metal y punk a hip hop, jazz, electrónica o flamenco. Filtra por provincia, estilo y fechas."}</script>
-<script>try { const t = JSON.parse(localStorage.getItem("agenda.theme")); if (t === "light") document.documentElement.dataset.theme = t; } catch {}</script>
+<script>try { const t = JSON.parse(localStorage.getItem("agenda.theme")); if (t === "light") document.documentElement.dataset.theme = t; } catch {}
+// Nothing moves while the page loads (owner, 2026-12-25; Lighthouse's CLS): with JavaScript the plain list for crawlers isn't
+// shown, and what the main script is going to change at once (English, a shared link, another tab, saved filters) waits for it.
+(() => {
+  const root = document.documentElement, get = (k) => { try { return JSON.parse(localStorage.getItem("agenda." + k)); } catch { return null; } };
+  const bot = /bot|crawl|spider|slurp|google-|bingpreview/i.test(navigator.userAgent || "");  // crawlers get the Spanish page (Googlebot renders as en-US)
+  root.lang = bot ? "es" : get("lang") || (/^en\b/i.test(navigator.language || "") ? "en" : "es");
+  root.classList.add("js");
+  if (root.lang === "en" || location.hash || location.search || (get("prov") || []).length || (get("styles") || []).length || (get("range") || "30") !== "30") {
+    root.classList.add("wait"); setTimeout(() => root.classList.remove("wait"), 4000);
+  }
+})();</script>
 <style>
 /* Look (2026-12-06): a two-ink risograph print. All text in riso blue on cool paper; fluorescent pink is
    the second ink (the logo's box, giant day numbers, active tab, underlines). Posters are pink/blue duotones, in colour on hover.
@@ -145,6 +156,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .empty p { margin: 0 0 14px; }
 
 /* Before data.js: the static block crawlers read */
+#list { display: flow-root; } .js .static { display: none; } .js:not(.ready) :is(#list, #dirList) { min-height: 100vh; } .wait .wrap { visibility: hidden; }
 .static .title a { color: inherit; text-decoration: none; }
 .static h2.sh { font: 900 30px/1 var(--cond); font-stretch: 62%; margin: 32px 0 6px; }
 .static > p { margin: 4px 0; font-size: 15px; }
@@ -500,7 +512,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   <footer class="foot" data-nosnippet><span class="built" id="built"></span><a href="provincias/" data-i18n="byProv">conciertos por provincia</a> · <a href="#acerca" id="aboutLink" data-i18n="about">acerca de · contacto</a></footer>
 </div>
 
-<script src="data.js"></script>
+<!--DATA-->
 <script>
 (() => {
   const D = window.AGENDA || { events: [], directory: [], venues: [], styles: {}, provinces: [] };
@@ -508,8 +520,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   // Interface language. Names of venues, promoters, bands and places are never translated; event
   // descriptions and directory notes are written in Spanish when the data is built.
   const store0 = (k, d) => { try { const v = localStorage.getItem("agenda." + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
-  const BOT = /bot|crawl|spider|slurp|google-|bingpreview/i.test(navigator.userAgent || "");  // crawlers get the Spanish page (Googlebot renders as en-US)
-  const LANG = BOT ? "es" : store0("lang", /^en\b/i.test(navigator.language || "") ? "en" : "es");
+  const LANG = document.documentElement.lang === "en" ? "en" : "es";  // decided by the head script
   const LOC = LANG === "en" ? "en-GB" : "es-ES";
   const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const I18N = {
@@ -730,7 +741,6 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     otros: "Other", jazz: "Jazz / Blues", latina: "Latin", clasica: "Classical" };
   const styleName = (k) => (LANG === "en" && STYLE_EN[k]) || D.styles[k] || k;
   const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net", aviso: LANG === "en" ? "tip" : "aviso", web: LANG === "en" ? "venue website" : "web de la sala" };
-  document.documentElement.lang = LANG;
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = T[el.dataset.i18n];
   for (const el of document.querySelectorAll("[data-i18n-ph]")) el.placeholder = T[el.dataset.i18nPh];
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", T[el.dataset.i18nAria]);
@@ -799,8 +809,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   let focusId = ownUrl ? "" : qs.get("e") || "", shared = !ownUrl, firstRender = true, toastLater = "", waitFocus = "";
   if (shared) {
     const focus = focusId && D.events.find((e) => e.k === focusId);
-    if (focusId && !focus && !D.more) { focusId = ""; toastLater = T.gone; }
-    if (focusId && !focus && D.more) waitFocus = focusId;  // a later show: in data-more.js
+    if (focusId && !focus && !D.near && !D.more) { focusId = ""; toastLater = T.gone; }
+    if (focusId && !focus && (D.near || D.more)) waitFocus = focusId;  // in data.js, or later: in data-more.js
     if (focus) { st.prov = new Set(); st.styles = new Set(); st.from = st.to = focus.d; }
     else if (!qs.has("e")) {
       const bySlug = Object.fromEntries(D.provinces.map((p) => [slug(p), p]));
@@ -1166,32 +1176,48 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     if (!firstRender) { touched = true; focusId = ""; if (shared) { shared = false; save(); } }
     syncURL();
     if (!$("directory").hidden) return renderDir();
+    if (D.near && waitFocus) { $("list").innerHTML = LOADING(); return; }
     const [a, b] = rangeBounds();
     const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e));
-    $("count").textContent = T.events(evs.length);
+    showCount(evs.length);
     showFollow();
-    const byDay = new Map();
-    for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
-    const days = [...byDay].map(([d, list]) => [d, list.sort((x, y) => nightOrder(x).localeCompare(nightOrder(y)))]);
+    const days = daysOf(evs);
     // Nothing on these dates but something later (owner, 2026-12-18: "motril" in the next 30 days hid Los Barones,
     // 36 days ahead, and "no hay eventos" read as if it had disappeared): say so, with a way to see them
     const later = days.length ? 0 : D.events.filter((e) => e.d > b && baseMatch(e)).length;
-    $("list").innerHTML = days.length ? "" : later
+    $("list").innerHTML = days.length ? "" : D.near ? LOADING() : later
       ? `<div class="empty"><p>${esc(T.later(later))}</p><button type="button" class="chip" id="seeAll">${esc(T.seeAll)}</button></div>`
       : `<p class="empty">${T.noEvents}</p>`;
-    if (later) $("seeAll").onclick = () => { $("when").value = "all"; $("when").dispatchEvent(new Event("change")); };
+    if (later && !D.near) $("seeAll").onclick = () => { $("when").value = "all"; $("when").dispatchEvent(new Event("change")); };
     pending = days; next = 0; more();
     window.scrollTo({ top: Math.min(window.scrollY, $("agenda").offsetTop) });
   }
-  function extend() {
-    if (!$("list").querySelector(".day")) return render();  // nothing shown yet (e.g. a later range)
-    const [a, b] = rangeBounds();
-    const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e));
-    $("count").textContent = T.events(evs.length);
+  const LOADING = () => `<p class="empty">${esc(T.loading)}</p>`;
+  const showCount = (n) => { $("count").textContent = D.near ? "\u00a0" : T.events(n); };  // not known until data.js is here
+  function daysOf(evs) {
     const byDay = new Map();
     for (const e of evs) { if (!byDay.has(e.d)) byDay.set(e.d, []); byDay.get(e.d).push(e); }
-    pending = [...byDay].map(([d, list]) => [d, list.sort((x, y) => nightOrder(x).localeCompare(nightOrder(y)))]);
-    $("moreSentinel").hidden = next >= pending.length;
+    return [...byDay].map(([d, list]) => [d, list.sort((x, y) => nightOrder(x).localeCompare(nightOrder(y)))]);
+  }
+  // More shows have arrived (data.js, then data-more.js): what is drawn stays as it is, the page's own first shows being
+  // the start of the same list; the last day drawn may lack some
+  function extend() {
+    const secs = $("list").querySelectorAll(".day");
+    if (!secs.length) return render();  // nothing shown yet (e.g. a later range)
+    const [a, b] = rangeBounds();
+    const evs = D.events.filter((e) => e.d >= a && e.d <= b && baseMatch(e));
+    const days = daysOf(evs), last = secs[secs.length - 1];
+    const drawn = [...$("list").querySelectorAll("a.perm")].map((x) => x.dataset.e);
+    const same = days.slice(0, secs.length).flatMap(([, list]) => list).slice(0, drawn.length);
+    if (same.length !== drawn.length || same.some((e, i) => e.k !== drawn[i])) return render();  // another build's data.js
+    showCount(evs.length);
+    secs.forEach((x, i) => { x.querySelector("h2 small").textContent = days[i][1].length; });
+    const had = last.querySelectorAll("article.ev").length;
+    last.querySelector(".evs").insertAdjacentHTML("beforeend", days[secs.length - 1][1].slice(had).map(card).join(""));
+    pending = days;
+    const sen = $("moreSentinel"); sen.hidden = next >= pending.length;
+    // already on screen (few shows so far): the observer below only tells changes
+    while (!sen.hidden && !$("agenda").hidden && sen.getBoundingClientRect().top < innerHeight + 800) more();
   }
   // Days are added in chunks as the reader scrolls: a thousand cards (and their posters) at once made
   // the page slow when no province was selected.
@@ -1201,10 +1227,10 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     let n = 0; const html = [];
     while (next < pending.length && n < CHUNK) {
       const [d, list] = pending[next++]; n += list.length;
-      html.push(`<section class="day"><h2><span class="dn" aria-hidden="true">${+d.slice(8)}</span><span class="dt">${esc(dayFmt.format(parseDay(d)))}</span><small>${list.length}</small></h2><div class="evs">${list.map(card).join("")}</div></section>`);
+      html.push(`<section class="day"><h2><span class="dn" aria-hidden="true">${+d.slice(8)}</span><span class="dt">${esc(dayFmt.format(parseDay(d)))}</span><small>${D.near ? "" : list.length}</small></h2><div class="evs">${list.map(card).join("")}</div></section>`);
     }
     $("list").insertAdjacentHTML("beforeend", html.join(""));
-    $("moreSentinel").hidden = next >= pending.length;
+    $("moreSentinel").hidden = next >= pending.length && !D.near;
   }
   new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && next < pending.length) more(); },
     { rootMargin: "800px" }).observe($("moreSentinel"));
@@ -1249,6 +1275,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     if (again) { again.focus({ preventScroll: true }); if (dirOpen.has(id)) again.closest(".acc").scrollIntoView({ block: "nearest" }); }
   });
   function renderDir() {
+    if (D.near) { $("dirList").innerHTML = LOADING(); return; }
     const accs = D.directory.filter((x) => provOk(x.p) && (!st.kind || x.k === st.kind) &&
       (!st.styles.size || x.g.some((g) => st.styles.has(g))) &&
       (!st.q || st.qm(norm([x.n, x.ig, x.c, x.no, x.ne, (x.sv || []).map((s) => s[0]).join(" ")].join(" ")))));
@@ -1606,31 +1633,40 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   firstRender = false;
   scrollToFocus();
   if (toastLater) toast(toastLater);
-  // Shows beyond the next weeks come in data-more.js, after the first render: appended to the list
-  // without rebuilding what is already shown (the list is by date and the split is at a day boundary).
-  if (D.more) {
+  // The page itself brings the first shows (owner, 2026-12-25: 500 KB had to come before anything was drawn); data.js the next
+  // weeks and the directory, data-more.js the rest: each added to the list without rebuilding what is shown.
+  function load(src, got) {
     const sc = document.createElement("script");
-    sc.src = D.more;
-    sc.onload = () => {
-      D.events.push(...(window.AGENDA_MORE || [])); D.more = null;
-      if (waitFocus) {  // a shared link to a later show
+    sc.src = src;
+    sc.onload = sc.onerror = () => {
+      got();
+      if (waitFocus) {  // a shared link to a show that wasn't here yet
         const focus = D.events.find((e) => e.k === waitFocus);
-        if (!focus) { toast(T.gone); }
-        else {
-          focusId = waitFocus; st.prov = new Set(); st.styles = new Set(); st.from = st.to = focus.d;
+        if (focus) {
+          focusId = waitFocus; waitFocus = ""; st.prov = new Set(); st.styles = new Set(); st.from = st.to = focus.d;
           drawProvChips(); drawStyles(); drawWhen();
           firstRender = true; render(); firstRender = false; scrollToFocus(); return;
         }
+        if (!D.more) { waitFocus = ""; toast(T.gone); }
       }
+      if (!plist.hidden) drawProvList();
+      extend();  // behind another tab too: coming back to the agenda finds it whole
       if (!$("directory").hidden) renderDir();
-      else if (!$("agenda").hidden) extend();
     };
     document.head.appendChild(sc);
   }
+  const loadMore = () => { if (D.more) load(D.more, () => { D.events.push(...(window.AGENDA_MORE || [])); D.more = null; }); };
+  if (D.near) load(D.near, () => {
+    const full = window.AGENDA;
+    if (full !== D) Object.assign(D, { events: full.events, directory: full.directory, more: full.more });
+    D.near = null; document.documentElement.classList.add("ready"); loadMore();
+  });
+  else loadMore();
   if (location.hash === "#acerca") showAbout(true);
   else if (location.hash === "#fuentes") { history.replaceState(null, "", location.pathname + location.search); tab("dir"); }  // old links
   else if (location.hash === "#red") tab("net");
   else if (location.hash === "#directorio") { firstRender = true; tab("dir"); firstRender = false; }  // arriving isn't a change
+  document.documentElement.classList.remove("wait"); if (!D.near) document.documentElement.classList.add("ready");
 })();
 </script>
 </body>

@@ -1344,11 +1344,18 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
 - **Home page: static block and data in two parts** (owner, 2026-12-05). `build` writes `site/index.html`
   from `agenda/templates/index.html`, putting into `<!--STATIC-->` (inside the list) the scene shows
   (fit ≥ 2) of the next 7 days, linked to their pages, and the provinces: what crawlers and previews
-  that don't run JavaScript see, and the first paint; the first render replaces it. It uses the list's own markup (day sections, event rows; headings and date after the days) and the filter buttons, count and header buttons carry default text, so that paint has the final layout (owner, 2026-12-06, saw an unstyled list first; measured same positions at 390 and 1280 px). Chrome waits for the blocking data.js before painting (CLS ~0); Safari paints earlier. `data.js` holds the
+  that don't run JavaScript see, and the first paint; the first render replaces it. It uses the list's own markup (day sections, event rows; headings and date after the days) and the filter buttons, count and header buttons carry default text, so that paint has the final layout (owner, 2026-12-06, saw an unstyled list first; measured same positions at 390 and 1280 px). `data.js` holds the
   next 21 days (`NEAR_DAYS`), `data-more.js` the rest (`window.AGENDA_MORE`), loaded after the first
   render and appended without rebuilding the shown days (`extend()`; the split is at a day boundary,
   and the directory's `ev` positions index the whole list). A shared link to a later show waits for
   it (`waitFocus`). First download 470 → 257 KB gzipped. `venues` was dropped from data.js (unused).
+  **The first shows come inside the page** (owner, 2026-12-25: PageSpeed on a phone gave 66, LCP 4.7 s and CLS 0.333, "me gustaría
+  tener también el rendimiento en verde"): everything waited for data.js (500 KB) and then the static block was swapped for a longer list.
+  Now `build` puts `window.AGENDA` with today's first 40 shows in index.html (`site.first_data`), the list is drawn from them, and data.js
+  (`near`, not blocking any more), then data-more.js, are added to it: `extend()` completes the last day drawn and touches nothing else, or
+  draws again if they don't fit (another build's data.js). With JavaScript the static block is never shown (`html.js`), and what the script is
+  about to change (English, a shared link, another tab, saved filters) stays hidden until it has (`html.wait`, 4 s at most). Until data.js
+  is here the counts are blank and the directory says it is loading. On a throttled phone: list at 1 s, CLS 0.002; Lighthouse 97.
   A hidden Browser pane doesn't fire IntersectionObserver: test infinite scroll with the pane shown.
 - Performance (owner noticed slowness, 2026-11-30): with no province selected the agenda drew 1,000+
   cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60
