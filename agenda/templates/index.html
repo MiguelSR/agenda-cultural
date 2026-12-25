@@ -169,8 +169,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .scrawl { position: absolute; z-index: 7; width: 58px; height: 38px; pointer-events: none; overflow: visible; fill: none; stroke: var(--pink);
   stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
 .scrawl path { stroke-dasharray: 1; }
-.scrawl .under { stroke: var(--under); stroke-width: 10; }  /* pink on paper is only 2.7:1: an ink edge around it */
-:root { --under: var(--ink); } :root[data-theme="dark"] { --under: var(--bg); }
+/* the strong border is what low vision needs: pink on paper is only 2.7:1 (an ink edge on the arrows: the owner preferred them without) */
 .pointed { border-color: var(--ink) !important; box-shadow: 0 0 0 1.5px var(--ink); }
 #filters:focus { outline: none; } #filters:focus-visible { outline: 2px solid var(--pink); outline-offset: 6px; }
 .scrawl.off { opacity: 0; transition: opacity .25s; }
@@ -1225,7 +1224,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       const r = el.getBoundingClientRect(), roomy = r.width < 220 && r.right + 70 < b.right;  // a short button: beside it
       const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       s.setAttribute("viewBox", "0 0 66 40"); s.setAttribute("class", "scrawl"); s.setAttribute("aria-hidden", "true");
-      s.innerHTML = ["under ", ""].map((u) => SCRAWLS[i].map((d, k) => `<path pathLength="1" class="${u}${k ? "tip" : ""}" d="${d}"/>`).join("")).join("");
+      s.innerHTML = SCRAWLS[i].map((d, k) => `<path pathLength="1" class="${k ? "tip" : ""}" d="${d}"/>`).join("");
       el.classList.add("pointed");
       s.style.cssText = `--i:${i};left:${(roomy ? r.right + 8 : r.right - 50) - b.left}px;top:${r.top + r.height / 2 - 20 - b.top}px`;
       box.append(s); return s;
