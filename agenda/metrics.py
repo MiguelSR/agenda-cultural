@@ -228,7 +228,7 @@ def instagram(con, items: list[dict]) -> dict:
     or scheduled, not dropped; each show once, by style, province and town. And posts and stories published by day."""
     shows, per_day = {}, defaultdict(Counter)
     for i in items:
-        if i.get("dropped"):
+        if i.get("dropped") or i.get("paused"):
             continue
         if i["key"].split("|")[1:2] == ["libre"]:  # the owner's own posts aren't shows (insta.free)
             if i.get("done"):

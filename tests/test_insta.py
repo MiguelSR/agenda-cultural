@@ -124,6 +124,65 @@ def test_a_scheduled_story_goes_out_at_its_hour_once_and_tells_the_owner(tmp_pat
     assert len(told) == 2 and "story de Pintao" in told[1]
 
 
+def test_a_paused_story_waits_until_it_is_resumed(tmp_path, monkeypatch):
+    """owner, 2026-12-25: a show that may have been cancelled: its story waits, without taking it off the list"""
+    import threading
+    import urllib.parse
+    import urllib.request
+    from datetime import datetime
+    from agenda import insta_ui
+    from http.server import HTTPServer
+    from zoneinfo import ZoneInfo
+    monkeypatch.setattr(insta, "DIR", tmp_path)
+    monkeypatch.setattr(insta, "_upload", lambda path, name: name)
+    sent, told = [], []
+    monkeypatch.setattr(insta, "_publish_one", lambda p: sent.append(p) or {"permalink": "https://ig/1"})
+    at = lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo("Europe/Madrid"))
+    key = "2099-12-25|a|b"
+    d = tmp_path / insta.slug(key)
+    d.mkdir()
+    (d / "meta.json").write_text(json.dumps({"caption": "", "band": "Pintao", "today": True, "tags": []}))
+    insta.schedule(key, {"post": "2099-12-22 12:00", "story": "2099-12-25 12:00"})
+    srv = HTTPServer(("127.0.0.1", 0), insta_ui._Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{srv.server_port}/pause", urllib.parse.urlencode(
+            {"key": key, "kind": "story"}).encode()))
+    finally:
+        srv.shutdown()
+    assert [bool(i.get("paused")) for i in insta.schedule_get()] == [False, True]  # only the story
+    insta.schedule(key, {"story": "2099-12-25 11:00"})  # edited: still paused
+    assert insta.due(at("2099-12-22 12:07"), told.append) == 1
+    for h in ("12:07", "13:07", "23:30"):  # nor dropped as late; told once
+        assert insta.due(at(f"2099-12-25 {h}"), told.append) == 0
+    assert len(sent) == 1 and len(told) == 2 and "en pausa" in told[1]
+    html = insta_ui.page(insta.schedule_get(), datetime(2099, 12, 25, 13))
+    assert "Reanudar</button>" in html and "Pausar</button>" not in html and "en pausa" in html
+    insta.resume(key, "story", at("2099-12-25 18:00"))
+    assert insta.due(at("2099-12-25 18:07"), told.append) == 1 and len(sent) == 2
+
+
+def test_a_paused_story_of_a_past_show_is_not_resumed(monkeypatch):
+    from agenda import insta_ui
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    insta.schedule_put([{"key": "2099-12-25|a|b", "kind": "story", "at": "2099-12-25 12:00", "title": "P", "params": {}, "paused": True}])
+    with pytest.raises(SystemExit):
+        insta.resume("2099-12-25|a|b", "story", datetime(2099, 12, 26, 9, tzinfo=ZoneInfo("Europe/Madrid")))
+    assert "Reanudar</button>" not in insta_ui.page(insta.schedule_get(), datetime(2099, 12, 26))
+
+
+def test_pausing_while_something_else_is_published_is_kept(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    item = lambda k, at: {"key": k, "kind": "story", "at": at, "title": k, "params": {}}
+    insta.schedule_put([item("2099-12-25|a|a", "2099-12-25 12:00"), item("2099-12-26|b|b", "2099-12-26 12:00")])
+    monkeypatch.setattr(insta, "_publish_one", lambda p: insta.pause("2099-12-26|b|b", "story") or {"permalink": "https://ig/1"})
+    insta.due(datetime(2099, 12, 25, 12, 7, tzinfo=ZoneInfo("Europe/Madrid")), lambda t: None)
+    a, b = insta.schedule_get()
+    assert a["done"] and b["paused"]
+
+
 def test_a_story_missed_by_hours_is_not_published(tmp_path, monkeypatch):
     from datetime import datetime
     from zoneinfo import ZoneInfo

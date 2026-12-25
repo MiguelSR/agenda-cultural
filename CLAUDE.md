@@ -690,7 +690,8 @@ mention); its docs say mentioning users without a sticker is supported (our `use
 `insta schedule KEY --post-at 'AAAA-MM-DD HH:MM' --story-at …` (Madrid time) uploads the images at once and adds them to
 `schedule.json` in the `instagram` release; `insta due`, a step of the hourly telegram.yml (started by the Worker at :07),
 publishes what is due and tells the owner on Telegram (also a refusal, once; tried again each hour; dropped 12 h late).
-`insta list`, `insta cancel KEY [--only …]`. Meta's API can't schedule. A wide poster no longer loses its sides: the frame
+`insta list`, `insta cancel KEY [--only …]`. **Paused** (`insta pause`/`resume`, a button on the page; owner, 2026-12-25: a show that may have been
+cancelled): it stays on the list and isn't published until resumed, also when edited; at its hour the owner is told once on Telegram; resumed later, it goes out within the hour, unless the show is over. What is already published isn't touched. Meta's API can't schedule. A wide poster no longer loses its sides: the frame
 takes the poster's shape. `--date` writes the date on the images ('Noche 24-25 dic'). **A local page** (owner, same day: "esto es un infierno así hablado,
 prepárame una UI para que entre en local"): `python -m agenda insta ui` (`insta_ui.py`, http://localhost:8766, only
 127.0.0.1; launch.json 'instagram') shows schedule.json by day (today on; days gone by folded apart at the end, owner) with images, hour, accounts, caption and state, and takes a

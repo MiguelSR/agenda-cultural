@@ -482,9 +482,15 @@ def _madrid(at: str):
 
 
 def schedule_get() -> list[dict]:
-    r = subprocess.run(["gh", "release", "download", RELEASE, "-p", SCHEDULE, "-O", "-", "-R", REPO],
-                       capture_output=True, text=True)
-    return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else []
+    """Never an empty list for a failed download (or the moment while another upload replaces the file): saving after
+    that would wipe out everything scheduled (2026-12-25)."""
+    for wait in (3, 6, 0):
+        r = subprocess.run(["gh", "release", "download", RELEASE, "-p", SCHEDULE, "-O", "-", "-R", REPO],
+                           capture_output=True, text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            return json.loads(r.stdout)
+        time.sleep(wait)
+    raise RuntimeError(f"no he podido leer lo programado: {r.stderr.strip()[:200]}")
 
 
 def schedule_put(items: list[dict]) -> None:
@@ -508,8 +514,11 @@ def schedule(key: str, when: dict[str, str]) -> list[dict]:
         _madrid(at)  # a malformed time fails here, not on GitHub
         if kind in meta.get("published", {}):
             raise SystemExit(f"{kind} ya publicado: {meta['published'][kind].get('permalink')}")
-        items = [i for i in items if not (i["key"] == key and i["kind"] == kind and not i.get("done"))]
-        items.append({"key": key, "kind": kind, "at": at, "title": meta["band"], "params": _params(meta, kind, d, key)})
+        same = lambda i: i["key"] == key and i["kind"] == kind and not i.get("done")
+        held = any(i.get("paused") for i in items if same(i))  # edited while paused: still paused
+        items = [i for i in items if not same(i)]
+        items.append({"key": key, "kind": kind, "at": at, "title": meta["band"], "params": _params(meta, kind, d, key),
+                      **({"paused": True} if held else {})})
         meta.setdefault("scheduled", {})[kind] = at
     schedule_put(items)
     (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
@@ -530,6 +539,60 @@ def cancel(key: str, kinds: tuple[str, ...] = ("post", "story")) -> list[dict]:
     return [i for i in keep if not i.get("done")]
 
 
+def _now():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("Europe/Madrid"))
+
+
+def pause(key: str, kind: str) -> None:
+    """Kept on the list but not published until `resume` (owner, 2026-12-25: a show that may have been cancelled)."""
+    items = schedule_get()
+    for i in items:
+        if i["key"] == key and i["kind"] == kind and not i.get("done") and not i.get("dropped"):
+            i["paused"] = True
+            i.pop("told", None)
+    schedule_put(items)
+
+
+def resume(key: str, kind: str, now=None) -> None:
+    """Goes out at its hour again; when that hour has gone by, with the next hourly run, if the show isn't over."""
+    now = now or _now()
+    late = False
+    items = schedule_get()
+    for i in items:
+        if i["key"] == key and i["kind"] == kind and i.get("paused") and not i.get("done"):
+            if key[:10] < f"{now:%Y-%m-%d}":
+                raise SystemExit("ese concierto ya ha pasado")
+            i.pop("paused"), i.pop("told", None)
+            late = _madrid(i["at"]) <= now
+            if late:
+                i["at"] = f"{now:%Y-%m-%d %H:%M}"
+    schedule_put(items)
+    if late and kind == "story" and (DIR / slug(key) / "meta.json").exists():
+        schedule(key, {kind: f"{now:%Y-%m-%d %H:%M}"})  # another day: with or without «¡Hoy!»
+
+
+def _save_due(touched: list[dict], before: list[dict]) -> None:
+    """What `due` did, written over the list as it is now: publishing takes a while, and a story paused or edited on the
+    owner's page meanwhile must stay so."""
+    try:
+        items = schedule_get()
+    except RuntimeError:  # the list as it was read: not saving would publish the same again within the hour
+        items = before
+    for t in touched:
+        now = next((i for i in items if i["key"] == t["key"] and i["kind"] == t["kind"] and not i.get("done")), None)
+        if now is None:
+            if t.get("done"):
+                items.append(t)
+        elif t.get("done"):
+            now.update({k: t[k] for k in ("done", "at", "params")})
+            now.pop("paused", None)
+        else:
+            now.update({k: t[k] for k in ("dropped", "error", "told") if k in t})
+    schedule_put(items)
+
+
 def due(now=None, notify=None) -> int:
     """What is due, published (on GitHub, every hour). A failure is told once and tried again for LATE_HOURS."""
     from datetime import datetime, timedelta
@@ -537,12 +600,20 @@ def due(now=None, notify=None) -> int:
     if notify is None:
         from .telegram import notify
     now = now or datetime.now(ZoneInfo("Europe/Madrid"))
-    items, n, changed = schedule_get(), 0, False
+    n, touched, items = 0, [], schedule_get()
+    before = json.loads(json.dumps(items))
     for i in items:
         if i.get("done") or i.get("dropped") or _madrid(i["at"]) > now:
             continue
         what = "la publicación" if i["kind"] == "post" else "la story"
-        changed = True
+        if i.get("paused"):
+            if not i.get("told"):
+                i["told"] = True
+                touched.append(i)
+                notify(f"⏸️ Era la hora de {what} de {i['title']}, pero está en pausa: no la publico. "
+                       "Si al final se hace, dale a «Reanudar» en la página de Instagram.")
+            continue
+        touched.append(i)
         if now - _madrid(i["at"]) > timedelta(hours=LATE_HOURS):
             i["dropped"] = now.isoformat(timespec="minutes")
             notify(f"⚠️ No he podido publicar {what} de {i['title']} a su hora ({i['at']}); ya no la publico.")
@@ -557,6 +628,6 @@ def due(now=None, notify=None) -> int:
         i["done"] = r.get("permalink") or "ok"
         n += 1
         notify(f"📸 Publicada {what} de {i['title']}\n{i['done']}")
-    if changed:
-        schedule_put(items)
+    if touched:
+        _save_due(touched, before)
     return n

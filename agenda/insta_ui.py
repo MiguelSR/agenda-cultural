@@ -39,6 +39,8 @@ def _state(i: dict) -> tuple[str, str]:
         return "done", f'publicada · <a href="{html.escape(link)}" target="_blank">ver en Instagram ↗</a>' if link else "publicada"
     if i.get("dropped"):
         return "dropped", "no publicada: pasó la hora"
+    if i.get("paused"):
+        return "paused", "en pausa: no se publica hasta que la reanudes"
     if i.get("error"):
         return "error", "Instagram la rechazó, se reintenta cada hora: " + html.escape(i["error"])
     return "pending", "pendiente"
@@ -59,11 +61,17 @@ def page(items: list[dict], now: datetime | None = None) -> str:
             collab = json.loads(p.get("collaborators") or "[]")
             state, label = _state(i)
             kind = "Publicación" if i["kind"] == "post" else "Story"
-            cancel = "" if state != "pending" else (
-                f'<form method="post" action="/cancel" onsubmit="return confirm(\'¿Quitar {kind.lower()} de '
-                f'{html.escape(i["title"], quote=True)}?\')"><input type="hidden" name="key" value="{html.escape(i["key"])}">'
+            over = i["key"][:10] < now.strftime("%Y-%m-%d")
+            late = i["at"] <= now.strftime("%Y-%m-%d %H:%M")
+            ask = (' onclick="return confirm(\'Su hora ya ha pasado: saldrá en menos de una hora. ¿La reanudo?\')"' if late else "")
+            hold = ("" if state == "paused" and over else
+                    f'<button class="hold" formaction="/resume"{ask}>Reanudar</button> ' if state == "paused" else
+                    '<button class="hold" formaction="/pause">Pausar</button> ')
+            cancel = "" if state not in ("pending", "paused", "error") else (
+                f'<form method="post" action="/cancel"><input type="hidden" name="key" value="{html.escape(i["key"])}">'
                 f'<input type="hidden" name="kind" value="{i["kind"]}"><a class="edit" href="/draft?ev={quote(i["key"])}">'
-                f'Editar</a> <button>Quitar de la lista</button></form>')
+                f'Editar</a> {hold}<button onclick="return confirm(\'¿Quitar {kind.lower()} de '
+                f'{html.escape(i["title"], quote=True)}?\')">Quitar de la lista</button></form>')
             caption = f'<pre>{html.escape(p["caption"])}</pre>' if p.get("caption") else ""
             img = (f'<img class="zoom" src="{html.escape(p["image_url"])}" alt="" loading="lazy" title="Ver más grande">'
                    if p.get("image_url") else "")
@@ -74,7 +82,9 @@ def page(items: list[dict], now: datetime | None = None) -> str:
 <p class="tags">{" ".join("@" + html.escape(t) for t in tags) or "sin etiquetas"}{
     f'<br><small>colaboradores invitados: {" ".join("@" + html.escape(c) for c in collab)}</small>' if collab else ""}</p>
 {caption}{cancel}</div></article>''')
-        (old if day < now.strftime("%Y-%m-%d") else out).append(
+        # a paused one whose show is still to come stays in sight although its hour has gone by
+        held = any(i.get("paused") and not i.get("done") and i["key"][:10] >= now.strftime("%Y-%m-%d") for i in its)
+        (old if day < now.strftime("%Y-%m-%d") and not held else out).append(
             f'<section class="day"><h2>{_day(day)}</h2>{"".join(cards)}</section>')
     past = (f'<details class="past"><summary>Días pasados ({len(old)})</summary>{"".join(reversed(old))}</details>'
             if old else "")
@@ -94,7 +104,8 @@ article{{display:flex;gap:20px;background:#182055;border-radius:6px;padding:16px
 article img{{width:150px;display:block;border:3px solid #ff4aa5}}article.post img{{width:180px}}
 .txt{{flex:1;min-width:0}}.when{{margin:0;color:#aab}}h3{{margin:2px 0 6px;font-size:19px}}
 .state{{margin:0 0 6px;font-weight:600}}.pending .state{{color:#ffd84a}}.done .state{{color:#6fe39a}}
-.error .state,.dropped .state{{color:#ff7a7a}}a{{color:#ff8cc6}}.tags{{margin:0 0 8px;color:#cfd2ec}}
+.error .state,.dropped .state{{color:#ff7a7a}}.paused .state{{color:#9fb4ff}}.paused img{{opacity:.45}}
+button.hold{{border-color:#ffd84a;color:#ffd84a}}button.hold:hover{{background:#ffd84a}}a{{color:#ff8cc6}}.tags{{margin:0 0 8px;color:#cfd2ec}}
 pre{{white-space:pre-wrap;font:14px/1.45 system-ui,sans-serif;background:#0e1335;padding:10px 12px;border-radius:4px;margin:0 0 10px}}
 button{{background:none;border:1px solid #ff7a7a;color:#ff7a7a;padding:5px 10px;border-radius:4px;cursor:pointer}}
 button:hover{{background:#ff7a7a;color:#101639}}
@@ -333,7 +344,7 @@ etiqueta. En la story se etiqueta a todos.</small></fieldset>
 <button class="go">Guardar y volver a generar las imágenes</button></form>
 <form class="edit" method="post" action="/schedule"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
 <h2>Programar</h2><p>Con las imágenes de arriba tal como están. Deja vacía la hora de lo que no quieras publicar (si ya
-estaba programado, se quita). La story lleva «¡Hoy!» solo si sale el mismo día del concierto.</p>
+estaba programado, se quita). Lo que esté en pausa sigue en pausa. La story lleva «¡Hoy!» solo si sale el mismo día del concierto.</p>
 <div class="row"><div><label for="post_at">Publicación {("· ya publicada" if "post" in done else "")}</label>
 <input type="datetime-local" id="post_at" name="post_at" value="{at("post")}"{" disabled" if "post" in done else ""}></div>
 <div><label for="story_at">Story {("· ya publicada" if "story" in done else "")}</label>
@@ -347,7 +358,7 @@ def stats_page(con, items: list[dict]) -> str:
     or scheduled; a show of two styles counts in both."""
     from . import metrics
     ig = metrics.instagram(con, items)
-    live = [i for i in items if not i.get("dropped")]
+    live = [i for i in items if not i.get("dropped") and not i.get("paused")]
     done = [i for i in live if i.get("done")]
     count = lambda kind, its: sum(i["kind"] == kind for i in its)
     head = (f'<p class="totals"><b>{ig["ig_recommended"]}</b> conciertos recomendados · '
@@ -383,7 +394,10 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         path, _, qs = self.path.partition("?")
         if path == "/":
-            return self._send(200, page(insta.schedule_get()))
+            try:
+                return self._send(200, page(insta.schedule_get()))
+            except RuntimeError as e:
+                return self._send(200, _wrap(f'<p class="err">{html.escape(str(e))}. Recarga en un momento.</p>'))
         if path == "/stats":
             return self._send(200, stats_page(_db(), insta.schedule_get()))
         if path == "/draft":
@@ -418,6 +432,12 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path == "/cancel":
             if key and form.get("kind") in ("post", "story"):
                 insta.cancel(key, (form["kind"],))
+            return self._send(303, "", Location="/")
+        if self.path in ("/pause", "/resume") and key and form.get("kind") in ("post", "story"):
+            try:
+                getattr(insta, self.path[1:])(key, form["kind"])
+            except (SystemExit, Exception) as e:  # noqa: BLE001
+                return self._send(200, _wrap(f'<p class="err">No se ha podido: {html.escape(str(e))}</p><p><a href="/">Volver</a></p>'))
             return self._send(303, "", Location="/")
         if self.path == "/draft" and key:
             before = _meta(key)

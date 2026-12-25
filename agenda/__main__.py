@@ -266,7 +266,7 @@ def main(argv=None) -> None:
     sub.add_parser("nube", help="sube a GitHub los secretos del proceso diario (lo ejecuta el dueño)")
     sub.add_parser("tokens", help="avisa por Telegram de los tokens que caducan en una semana")
     ins = sub.add_parser("insta", help="recomendar un concierto en Instagram: story y publicación (desde una sesión)")
-    ins.add_argument("action", choices=["draft", "publish", "schedule", "cancel", "due", "stats", "list", "ui"])
+    ins.add_argument("action", choices=["draft", "publish", "schedule", "cancel", "pause", "resume", "due", "stats", "list", "ui"])
     ins.add_argument("key", nargs="?", help="clave del concierto (events.key)")
     ins.add_argument("--post-at", help="programar la publicación: 'AAAA-MM-DD HH:MM', hora de Madrid")
     ins.add_argument("--story-at", help="programar la story: 'AAAA-MM-DD HH:MM', hora de Madrid")
@@ -320,13 +320,17 @@ def main(argv=None) -> None:
         if a.action == "cancel":
             insta.cancel(a.key, (a.only,) if a.only else ("post", "story"))
             a.action = "list"
+        if a.action in ("pause", "resume"):
+            for kind in (a.only,) if a.only else ("post", "story"):
+                getattr(insta, a.action)(a.key, kind)
+            a.action = "list"
         if a.action in ("schedule", "list"):
             when = {k: v for k, v in (("post", a.post_at), ("story", a.story_at)) if v}
             if a.action == "schedule" and (not a.key or not when):
                 raise SystemExit("insta schedule KEY --post-at 'AAAA-MM-DD HH:MM' y/o --story-at …")
             items = insta.schedule(a.key, when) if a.action == "schedule" else insta.schedule_get()
             for i in items:
-                state = i.get("done") or ("no publicada" if i.get("dropped") else i.get("error") and "error") or "pendiente"
+                state = i.get("done") or ("no publicada" if i.get("dropped") else i.get("paused") and "en pausa" or i.get("error") and "error") or "pendiente"
                 print(f"{i['at']}  {i['kind']:5}  {i['title']}  {state}")
             return
         if a.action == "publish":

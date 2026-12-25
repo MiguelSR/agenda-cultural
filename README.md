@@ -341,7 +341,8 @@ style, bill, date and place, and proposes a caption and the accounts to tag (`--
 public address) and publishes the post, with the tagged accounts invited as collaborators, and the story. `--intro` puts the
 owner's own text before the facts, `--date` the date shown on the images. To publish later instead:
 `insta schedule "<event key>" --post-at "2026-12-21 12:00" --story-at "2026-12-25 12:00"` (Madrid time); GitHub's hourly
-`telegram.yml` runs `insta due` and tells the owner on Telegram. `insta list` and `insta cancel` show and undo it; `insta ui` shows it as a page on http://localhost:8766.
+`telegram.yml` runs `insta due` and tells the owner on Telegram. `insta list` and `insta cancel` show and undo it; `insta pause` and
+`insta resume` hold it back until you are sure the show goes on; `insta ui` shows it as a page on http://localhost:8766.
 
 ## Metrics
 
