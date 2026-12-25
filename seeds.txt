@@ -91,3 +91,4 @@ festival.tortillarock   # Tortilla Rock Festival, Lorquí (Murcia): free rock fe
 salvemoseldirecto       # Salvemos el Directo: co-organises Tortilla Rock, Lorquí (owner, 2026-12-24)
 ex3.music               # EX3 Electronic Music Xperience, Asturias: hardcore/new style/bakalao nights (HardXtur, Gijón; owner, 2026-12-24)
 the_hall_malaga         # Sala The Hall, Málaga (C/ Héroe de Sostoa 63; owner, 2026-12-24)
+la_residencia           # La Residencia, Valencia (Carrera Font d'En Corts 184): DIY space, punk/hardcore/metal shows since 2009 (owner, 2026-12-25)
