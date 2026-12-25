@@ -1356,6 +1356,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   draws again if they don't fit (another build's data.js). With JavaScript the static block is never shown (`html.js`), and what the script is
   about to change (English, a shared link, another tab, saved filters) stays hidden until it has (`html.wait`, 4 s at most). Until data.js
   is here the counts are blank and the directory says it is loading. On a throttled phone: list at 1 s, CLS 0.002; Lighthouse 97.
+  **Room for a finger** (owner, same day, PageSpeed's accessibility): a show's links (source, "enlace") are 26 px tall, 24 at least (WCAG 2.5.8);
+  the generated pages have a `<main>`, the directory's provinces are `h2`. Lighthouse accessibility 100 on the home and the directory.
   A hidden Browser pane doesn't fire IntersectionObserver: test infinite scroll with the pane shown.
 - Performance (owner noticed slowness, 2026-11-30): with no province selected the agenda drew 1,000+
   cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60

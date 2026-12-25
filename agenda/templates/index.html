@@ -193,8 +193,9 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
 .tag { font-size: 11.5px; font-weight: 700; background: var(--chip); border-radius: 2px; padding: 2px 7px; }
 .tag.sub { background: none; font-weight: 500; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
-.src { font-size: 12.5px; margin-top: 8px; display: flex; gap: 4px 14px; flex-wrap: wrap; }
-.src a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--pink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* each link 26 px tall, two apart: a finger's room (owner, 2026-12-25; WCAG 2.5.8 asks for 24) */
+.src { font-size: 12.5px; margin-top: 4px; display: flex; gap: 2px 14px; flex-wrap: wrap; }
+.src a { padding: 4px 0; min-width: 24px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--pink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .src a:hover { background: var(--pink); color: var(--on-pink); }
 .src a.perm { color: var(--muted); text-decoration: none; }
 .src a.perm:hover { color: var(--on-pink); }
@@ -416,7 +417,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <button id="tabDir" aria-pressed="false" data-i18n="dir">Directorio</button>
       <button id="tabNet" aria-pressed="false" data-i18n="net">Red</button>
       <button id="aboutTop" class="lang" data-i18n="aboutShort">Acerca de</button>
-      <button id="lang" class="lang" title="English">EN</button>
+      <button id="lang" class="lang" title="English" aria-label="EN (English)">EN</button>
       <button id="theme" class="lang theme" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z" fill="currentColor"/></svg></button>
     </nav>
   </header>
@@ -495,11 +496,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <div class="tip" id="netTip" hidden></div>
     </div>
     <div class="netinfo" id="netInfo"></div>
-    <h3 class="dirh" data-i18n="growth"></h3>
+    <h2 class="dirh" data-i18n="growth"></h2>
     <div class="netlegend" id="chartLegend"></div>
     <div class="netchartwrap"><div id="netChart"></div><div class="tip" id="chartTip" hidden></div></div>
     <details class="nettable"><summary data-i18n="table"></summary><div id="netTable"></div></details>
-    <h3 class="dirh" data-i18n="log"></h3>
+    <h2 class="dirh" data-i18n="log"></h2>
     <div class="netlog" id="netLog"></div>
   </main>
 
@@ -745,7 +746,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   for (const el of document.querySelectorAll("[data-i18n-ph]")) el.placeholder = T[el.dataset.i18nPh];
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", T[el.dataset.i18nAria]);
   for (const el of document.querySelectorAll("[data-i18n-title]")) el.title = T[el.dataset.i18nTitle];
-  $("lang").textContent = T.otherShort; $("lang").title = T.other; $("lang").setAttribute("aria-label", T.other);
+  $("lang").textContent = T.otherShort; $("lang").title = T.other; $("lang").setAttribute("aria-label", T.otherShort + " (" + T.other + ")");
   $("lang").onclick = () => { try { localStorage.setItem("agenda.lang", JSON.stringify(LANG === "en" ? "es" : "en")); } catch {}
     location.reload(); };
   // Night / day (owner, 2026-12-06): night by default (owner, 2026-12-11: <html data-theme="dark">); the choice
@@ -1283,7 +1284,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     for (const x of accs) { const p = x.p || T.noProvince; if (!byProv.has(p)) byProv.set(p, []); byProv.get(p).push(x); }
     const host = (u) => u.replace(/^https?:\/\//, "");
     const parts = [...byProv.entries()].sort((a, b) => a[0].localeCompare(b[0], "es")).map(([p, list]) =>
-      `<h3 class="dirh">${esc(p)} <small class="built">${list.length}</small></h3><div class="dir">${list.sort((a, b) =>
+      `<h2 class="dirh">${esc(p)} <small class="built">${list.length}</small></h2><div class="dir">${list.sort((a, b) =>
         (b.f - a.f) || (b.e || 0) - (a.e || 0) || (b.fo || 0) - (a.fo || 0)).map((x) => {
         const id = x.p + "|" + x.n, open = dirOpen.has(id);
         const evs = (x.ev || []).map((i) => D.events[i]).filter((e) => e && (e.f ?? 1) > 0);

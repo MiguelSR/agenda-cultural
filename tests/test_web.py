@@ -741,3 +741,19 @@ def test_the_data_inside_the_page_cannot_close_its_script():
     assert "<" not in text
     d = json.loads(text)
     assert [e["ti"] for e in d["events"]] == ["</script><b>", "late"] and d["directory"] == [] and "more" not in d
+
+
+def test_a_finger_has_room_for_each_link_of_a_show(site, page):
+    """Owner, 2026-12-25 (PageSpeed, accessibility): the source links were 18 px tall and 4 px apart."""
+    p = home(page, site[0])
+    boxes = p.eval_on_selector_all("#list .src a", "as => as.map(a => { const b = a.getBoundingClientRect(); return [b.width, b.height]; })")
+    assert boxes and all(w >= 24 and h >= 24 for w, h in boxes)
+    assert p.locator("#lang").inner_text() in p.locator("#lang").get_attribute("aria-label")
+
+
+def test_every_page_has_its_main_part(site):
+    for f in site[1].rglob("*.html"):
+        if f.name != "index.html" or f.parent != site[1]:
+            t = f.read_text()
+            if "<footer" in t:
+                assert t.count("<main>") == t.count("</main>") == 1 and t.index("</header>") < t.index("<main>") < t.index("<h1"), f

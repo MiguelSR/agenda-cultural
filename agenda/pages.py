@@ -424,6 +424,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <body>
 <div class="wrap">
 <header data-nosnippet><a href="../">Agenda <span>underground</span></a>{f'<span class="crumb">› <a href="../{e(slug(prov))}/">{e(prov)}</a></span>' if prov else ""}</header>
+<main>
 <article class="card"><div>
 {'<p class="past">Este concierto ya pasó.</p>' if past else ""}
 <h1>{e(title)}</h1>
@@ -444,6 +445,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {f'<a class="btn" href="../{e(slug(prov))}/">Próximos conciertos en {e(prov)}</a>' if prov else ""}
 </nav>
 {f'<h2>Ese día en {e(prov)}</h2><ul class="more">{more}</ul>' if more else ""}
+</main>
 <footer data-nosnippet><a href="../">Agenda underground</a>: conciertos independientes y underground en España.
 Comprueba siempre los datos en la fuente original. Datos de este concierto actualizados el <time datetime="{upd.date().isoformat()}">{long_date(upd.date())}</time>.</footer>
 </div>
@@ -487,7 +489,8 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 """
 
 
-FOOT = """<footer data-nosnippet><a href="../">Agenda underground</a>: conciertos independientes y underground en España ·
+FOOT = """</main>
+<footer data-nosnippet><a href="../">Agenda underground</a>: conciertos independientes y underground en España ·
 <a href="../provincias/">todas las provincias</a> · <a href="../estilo/">por estilo</a>. Comprueba siempre los datos en la fuente original.</footer>
 </div>
 </body>
@@ -540,6 +543,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None) -> 
     extra += crumb_ld([("Agenda underground", SITE_URL), (prov, url)])
     return (_head(f"Conciertos independientes en {prov} · Agenda underground", desc, url, extra) +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
+<main>
 <h1 class="big">Conciertos en {e(prov)}</h1>
 <p class="lead">Conciertos fuera del circuito comercial en {e(prov)}: salas pequeñas, centros sociales,
 espacios autogestionados y promotoras independientes. {e(H.prov_intro(prov, shows)) + " " if H else f"{n} conciertos próximos. "}Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
@@ -558,6 +562,7 @@ def _empty_province(prov: str) -> str:
     return (_head(f"Conciertos independientes en {prov} · Agenda underground",
                   f"Conciertos independientes en {prov}.", url, '<meta name="robots" content="noindex">\n') +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
+<main>
 <h1 class="big">Conciertos en {e(prov)}</h1>
 <p class="lead">Ahora no hay conciertos próximos en {e(prov)} en la agenda.</p>
 <nav class="go"><a class="btn main" href="../">Ver la agenda</a><a class="btn" href="../provincias/">Otras provincias</a></nav>
@@ -573,6 +578,7 @@ def _provinces_index(counts: dict) -> str:
                   _page_ld(url, dt.date.today().isoformat()) +
                   crumb_ld([("Agenda underground", SITE_URL), ("Provincias", url)])) +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› Provincias</span></header>
+<main>
 <h1 class="big">Conciertos por provincia</h1>
 <p class="lead">Próximos conciertos independientes y no comerciales en cada provincia.</p>
 <ul class="provs" style="margin-top:16px">{items}</ul>
