@@ -108,6 +108,11 @@ def _signs(con, u: str, by: str) -> bool:
     return len(by) >= 4 and by in (_key(u), _key((r and r[0]) or ""))
 
 
+def _full_name(con, u: str) -> str:
+    r = con.execute("SELECT full_name FROM accounts WHERE username=?", (u,)).fetchone()
+    return (r and r[0]) or ""
+
+
 def _nearly(name: str, u: str) -> bool:
     """An account the show's own post names, spelt almost like the performer: 'Altrakaos' and @altrkaos.endeavour, 'Liños'
     and @linhos12inch."""
@@ -127,6 +132,7 @@ def handles(con, ev: dict) -> list[dict]:
     handle spells a performer's or the venue's name, those its post names first; who signs the post, in the network or
     not (owner, 2026-12-23: @colilla_records, still pending, signed Doctrina's); and the promoters a post about this show
     alone names. Proposals: the owner checks them."""
+    from .orgs import _kin
     out: dict[str, str] = {}
     posts = _posts(con, ev["key"])
     named = [u for p in posts for u in p["named"]]
@@ -136,9 +142,11 @@ def handles(con, ev: dict) -> list[dict]:
                          (ev["key"],)):
         if r[1] not in NOT_TAGGED:
             orgs.setdefault(r[0], []).append((r[1], r[2]))
-    for accs in orgs.values():
+    for oid, accs in orgs.items():
         # a venue's old account beside the one in use (@bar_mutante: "Síguenos en @mutante_sevilla")
-        used = [x for x in accs if x[1] in named] or accs
+        # and never one that only links the venue's website (@newclassics.jam, Tuesdays at 16 Toneladas, was on Guadalupe
+        # Plata's post; owner, 2026-12-25)
+        used = [x for x in accs if x[1] in named] or [x for x in accs if _kin(con, oid, _full_name(con, x[1]), x[1])] or accs
         for kind, u in used:
             band = _why(u, ev)  # a band's own account announcing its show doesn't organise it
             out.setdefault(u, band if band.startswith("grupo") and kind != "venue" else f"organización ({kind})")

@@ -209,7 +209,7 @@ def _kin(con, oid: int, name: str, username: str) -> bool:
         "NFKC", x or "")).encode("ascii", "ignore").decode().lower()) for x in xs)
     o = con.execute("SELECT name FROM orgs WHERE id=?", (oid,)).fetchone()
     theirs = [o["name"]] + [r[0] for r in con.execute(
-        "SELECT value FROM channels WHERE org_id=? AND type IN ('instagram', 'name')", (oid,))]
+        "SELECT value FROM channels WHERE org_id=? AND type IN ('instagram', 'name') AND value != ?", (oid, username))]
     a, b = flat(name, username), flat(*theirs)
     return any(w in b for w in words(name, username)) or any(w in a for w in words(*theirs))
 

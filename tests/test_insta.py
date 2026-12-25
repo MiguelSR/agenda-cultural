@@ -404,6 +404,18 @@ def test_who_signs_the_post_is_proposed(con):
         "desarrollos.esmeralda": "grupo: Esmeralda", "colilla_records": "firma la publicación"}
 
 
+def test_a_jam_that_links_the_venues_site_is_not_the_organiser(con):
+    # owner, 2026-12-25: @newclassics.jam, a Tuesday jam at 16 Toneladas, was tagged on Guadalupe Plata's post
+    con.execute("INSERT INTO events (key, date, title, artists, venue, fit, sources) VALUES ('gp', '2099-01-02', 'x', '[]', '16 Toneladas', 3, '[]')")
+    con.execute("INSERT INTO orgs (id, key, name, kind, fit) VALUES (1, '16toneladas', '16 TONELADAS', 'venue', 2)")
+    con.execute("INSERT INTO org_events (org_id, event_key, role) VALUES (1, 'gp', 'venue')")
+    for u, n in (("16toneladas_rockclub", "16 TONELADAS | ROCK CLUB"), ("newclassics.jam", "The New Classics")):
+        con.execute("INSERT INTO accounts (username, full_name, status) VALUES (?, ?, 'ok')", (u, n))
+        con.execute("INSERT INTO channels (org_id, type, value) VALUES (1, 'instagram', ?)", (u,))
+    ev = {"key": "gp", "artists": ["Guadalupe Plata"], "venue": "16 Toneladas"}
+    assert [t["username"] for t in insta.handles(con, ev)] == ["16toneladas_rockclub"]
+
+
 def test_a_band_is_not_any_handle_with_its_letters_inside(con):
     # 2026-12-23: @elmolinosi for Liños and @djlukas for Lukas were on scheduled posts; the shows' posts named the right ones
     con.execute("INSERT INTO events (key, date, title, artists, venue, fit, sources) VALUES ('k', '2099-01-02', 'x', '[]', '', 3, ?)",
