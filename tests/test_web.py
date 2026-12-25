@@ -757,3 +757,41 @@ def test_every_page_has_its_main_part(site):
             t = f.read_text()
             if "<footer" in t:
                 assert t.count("<main>") == t.count("</main>") == 1 and t.index("</header>") < t.index("<main>") < t.index("<h1"), f
+
+
+def test_following_says_first_what_is_followed(site, page):
+    """owner, 2026-12-25: somebody followed everything; the button isn't an immediate action any more"""
+    p, url = page, site[0]
+    p.goto(url)
+    p.wait_for_selector(".ev")
+    p.click("#follow")
+    box = p.locator("#followAsk")
+    assert "No has elegido ningún filtro" in box.inner_text()
+    assert box.locator(".acts > *").first.inner_text() == "Elegir filtros"
+    assert box.locator("a").get_attribute("href").endswith("?start=t")
+    box.locator("button").click()
+    assert not box.is_visible() and p.is_visible("#provIn")
+    p.goto(url + "?prov=granada,malaga&estilo=metal&q=sala")
+    p.wait_for_selector("#follow:not([hidden])")
+    p.click("#follow")
+    text = box.inner_text()
+    assert "Granada" in text and "Málaga" in text and "Metal" in text and "«sala»" in text and "ningún filtro" not in text
+    from agenda import follow
+    got = follow.decode(box.locator("a").get_attribute("href").split("start=")[1])
+    assert got == {"p": {"Granada", "Málaga"}, "s": {"metal"}, "q": "sala"}
+    r = box.bounding_box()
+    assert r["x"] >= 0 and r["x"] + r["width"] <= p.viewport_size["width"]
+    p.keyboard.press("Escape")
+    assert not box.is_visible()
+
+
+def test_following_before_the_list_is_drawn_takes_the_links_filters(site, page):
+    """A shared link waits for data.js; pressed meanwhile, the button still led to following everything (2026-12-25)"""
+    p, held = page, []
+    p.route("**/data.js*", lambda r: held.append(r))
+    p.goto(site[0] + "?prov=granada", wait_until="commit")
+    p.wait_for_selector("#followAsk", state="attached")
+    p.wait_for_function("() => !!document.getElementById('follow').onclick")
+    p.evaluate("document.getElementById('follow').click()")
+    assert "Granada" in p.inner_text("#followAsk")
+    assert "start=p" in p.locator("#followAsk a").get_attribute("href")

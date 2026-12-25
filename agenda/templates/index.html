@@ -152,6 +152,19 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 /* Follow this search on Telegram (follow.py): the filters' answer, with a way to keep getting it */
 .follow { justify-self: start; font-size: 13px; font-weight: 700; color: var(--ink); text-decoration: underline 2px var(--pink); text-underline-offset: 3px; }
 .wrap:has(#directory:not([hidden])) .follow { display: none; }
+/* …and what exactly is going to be followed, before leaving for Telegram */
+.askbox { box-sizing: border-box; width: min(420px, calc(100vw - 32px)); border: 2px solid var(--ink); border-radius: 2px; padding: 20px;
+  background: var(--panel); color: var(--ink); box-shadow: 6px 6px 0 var(--pink); }
+.askbox::backdrop { background: rgba(8, 11, 32, .65); }
+.askbox h2 { margin: 0 0 8px; font: 800 24px/1.1 var(--cond); font-stretch: 75%; }
+.askbox p { margin: 0 0 12px; font-size: 15px; line-height: 1.45; }
+.askbox dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 14px; font-size: 15px; }
+.askbox dt { color: var(--muted); } .askbox dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.askbox .small { font-size: 13px; color: var(--muted); }
+.askbox .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.askbox .acts > * { flex: 1 1 auto; text-align: center; font: 700 15px/1.2 var(--cond); padding: 12px 14px; border: 2px solid var(--ink); border-radius: 2px;
+  background: none; color: var(--ink); text-decoration: none; cursor: pointer; }
+.askbox .acts > :first-child { background: var(--pink); border-color: var(--pink); color: var(--on-pink); }
 .empty { color: var(--muted); padding: 32px 0; text-align: center; }
 .empty p { margin: 0 0 14px; }
 
@@ -468,6 +481,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     </div>
     <p class="count" id="count">&nbsp;</p>
     <a class="follow" id="follow" target="_blank" rel="noopener" hidden data-nosnippet></a>
+    <dialog class="askbox" id="followAsk" aria-labelledby="followAskT" data-nosnippet></dialog>
   </section>
 
   <main id="agenda">
@@ -602,6 +616,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
       follow: "Seguir esta búsqueda en Telegram", followTitle: "Recibe cada mañana en Telegram los conciertos nuevos de esta búsqueda",
+      askTitle: "Seguir en Telegram", askText: "Una vez al día, el bot te mandará los conciertos nuevos que entren en la agenda de:",
+      askAll: "No has elegido ningún filtro: una vez al día, el bot te mandará los conciertos nuevos de toda España y de todos los estilos.",
+      askProv: ["Provincia", "Provincias"], askStyle: ["Estilo", "Estilos"], askWords: "Búsqueda", allSpain: "Toda España",
+      askDates: "Las fechas no cuentan: te llega lo nuevo sea para cuando sea.", askGo: "Continuar en Telegram", askGoAll: "Seguir toda la agenda",
+      askChange: "Cambiar filtros", askPick: "Elegir filtros",
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", later: (n) => `En estas fechas no hay ninguno, pero hay ${n === 1 ? "uno" : n} más adelante.`, seeAll: "Ver todas las fechas", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
@@ -705,6 +724,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
       follow: "Follow this search on Telegram", followTitle: "Get the new shows of this search on Telegram every morning",
+      askTitle: "Follow on Telegram", askText: "Once a day, the bot will send you the new shows added to the agenda for:",
+      askAll: "You haven't chosen any filter: once a day, the bot will send you the new shows from all of Spain, in every style. The bot writes in Spanish.",
+      askProv: ["Province", "Provinces"], askStyle: ["Style", "Styles"], askWords: "Search", allSpain: "All of Spain",
+      askDates: "Dates don't count: you get what's new, whenever it takes place.", askGo: "Continue on Telegram", askGoAll: "Follow the whole agenda",
+      askChange: "Change filters", askPick: "Choose filters",
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", later: (n) => `None on these dates, but ${n === 1 ? "there is one later" : n + " later"}.`, seeAll: "See all dates", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
@@ -1172,6 +1196,35 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     a.href = `https://t.me/${D.bot}?start=${code}`;
     a.textContent = T.follow + " ↗"; a.title = T.followTitle;
   }
+  // What is going to be followed is said first, with a way back to the filters (owner, 2026-12-25: somebody followed
+  // everything, maybe without meaning to). Without filters, choosing some is the main button.
+  $("follow").onclick = (ev) => {
+    const box = $("followAsk");
+    if (!box.showModal || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;  // a plain link, as before
+    ev.preventDefault();
+    showFollow();  // the link still says "everything" until the list is drawn (a shared link waits for data.js)
+    if ($("follow").hidden) return;
+    const prov = D.provinces.filter((p) => st.prov.has(p)), sty = Object.keys(D.styles).filter((k) => st.styles.has(k)).map(styleName);
+    const q = $("q").value.trim(), all = !prov.length && !sty.length && !q;
+    const row = (name, v) => `<dt>${esc(name)}</dt><dd>${esc(v)}</dd>`;
+    const go = `<a href="${esc($("follow").href)}" target="_blank" rel="noopener">${esc(all ? T.askGoAll : T.askGo)} ↗</a>`;
+    const change = `<button type="button">${esc(all ? T.askPick : T.askChange)}</button>`;
+    box.innerHTML = `<h2 id="followAskT">${esc(T.askTitle)}</h2><p>${esc(all ? T.askAll : T.askText)}</p>` + (all ? "" :
+      `<dl>${row(T.askProv[+(prov.length > 1)], prov.join(", ") || T.allSpain)}${row(T.askStyle[+(sty.length > 1 || !sty.length)], sty.join(", ") || T.allStyles)}${
+        q ? row(T.askWords, `«${q}»`) : ""}</dl>`) +
+      `<p class="small">${esc(T.askDates)}</p><div class="acts">${all ? change + go : go + change}</div>`;
+    box.querySelector("a").onclick = () => box.close();
+    box.querySelector("button").onclick = () => {
+      box.close();
+      $("provBox").scrollIntoView({ block: "center" });
+      if (!matchMedia("(pointer: coarse)").matches) $("provIn").focus();  // on a phone it would bring up the keyboard
+    };
+    box.showModal();
+  };
+  $("followAsk").onclick = (ev) => { if (ev.target === ev.currentTarget) {  // outside the box (its padding is still the box)
+    const r = ev.currentTarget.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) ev.currentTarget.close();
+  } };
 
   function render() {
     if (!firstRender) { touched = true; focusId = ""; if (shared) { shared = false; save(); } }

@@ -617,6 +617,8 @@ moment (`events.born_at`, UTC to the second; `upto` is that moment; a date alone
 and Cloudflare's, 13:00 UTC) are a fallback: they send nothing while the day's run goes on or once it ran. Messages sent per day too (owner, 2026-12-19): the Worker counts them in D1's `sent` table
 ('daily' from `/done`, 'welcome' when it sends the first 7 days) and `/stats` gives the last 30 days; on GitHub `follow.stats`
 reads `FOLLOW_URL`. Counted from that day (its morning message added by hand).
+**What is going to be followed is said first** (owner, 2026-12-25: somebody followed "t", everything): the link opens a box (`#followAsk`, a
+`<dialog>`) with the provinces, styles and words, and "Continuar en Telegram" or "Cambiar filtros"; without filters it says so and "Elegir filtros" is the main button.
 
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
