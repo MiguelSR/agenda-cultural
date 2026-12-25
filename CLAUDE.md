@@ -328,6 +328,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   The 43 were hidden with `review --set … fit 0` (kept by `reapply`).
   There were 150 more (2026-12-23, seen while adding a tour): read before the fix, or let through because another line of the text said 2027. The guide
   writes the year only for next December's. Hidden the same way; `gone_by` now wants the year beside that day or on a heading.
+- **A show cut between two parts** (owner, 2026-12-25: Meshuggah at El Tren, "una cagada gorda"; it only plays Madrid): the cuts fall on any line, and
+  The Metal Family's last part began with the place of the show before, so Claude gave each of its 12 shows its neighbour's place (Tierra Santa's
+  whole tour). Each part now goes with the 10 lines before and after it (`listings.with_edges`), and the prompt says to see first in which order the
+  listing gives date, name and place. Read again that way, its 11 dates match TodoHeavyMetal's. The wrong shows were taken out by hand (and 6 more dates that their one listing no longer gave).
 - Listings with countdowns ("⏳ Faltan 12 días", "HOY") have them stripped before chunking, so a chunk
   keeps its hash from one day to the next.
 - **Sitemaps for infinite-scroll agendas** (owner, 2026-12-06: Apolo's agenda loads more shows as you

@@ -1,4 +1,5 @@
 """Reading venue websites: event pages beyond what an infinite-scroll agenda shows, from the sitemap."""
+import json
 import urllib.robotparser
 
 from agenda import venues
@@ -206,6 +207,23 @@ def test_a_listing_is_read_and_its_shows_stored(con, monkeypatch):
     assert (stats["listings"], stats["events"]) == (1, 1), said
     assert con.execute("SELECT title FROM events").fetchone()[0] == "Avulsed"
     assert listings.crawl(con, log=said.append, force=True)["chunks"] == 0  # the same text isn't asked again
+
+
+def test_a_show_cut_between_two_parts_is_read_whole(con, monkeypatch):
+    # owner, 2026-12-25: Meshuggah at El Tren: a part began with the place of the show before, and each took its neighbour's
+    from agenda import listings, llm
+    shows = [f"{d}\nmarzo\n2099\nBANDA {d}\nCIUDAD {d} - SALA {d}" for d in range(1, 29)]
+    monkeypatch.setattr(listings, "CHUNK_MIN", 200)
+    monkeypatch.setattr(listings, "CHUNK_MAX", 230)
+    monkeypatch.setattr(listings, "load", lambda: [{"name": "Metal Web", "url": "https://mw.test/agenda"}])
+    monkeypatch.setattr(listings, "fetch", lambda u: ("<br>".join("\n".join(shows).split("\n")), u))
+    asked = []
+    monkeypatch.setattr(llm, "ask", lambda p, *a, **k: asked.append(p) or {"events": []})
+    listings.crawl(con, log=lambda *a: None)
+    text = [json.loads(p[p.index('{"before"'):p.rindex("}") + 1]) for p in asked]
+    assert len(text) > 2
+    for show in shows:
+        assert any(show in "\n".join(x for x in t.values() if x) for t in text), show
 
 
 def test_page_images_leaves_a_silent_site_and_does_not_ask_every_day(con, monkeypatch):

@@ -27,6 +27,7 @@ from .venues import PAGED, ensure_schema, fetch
 
 RECRAWL_HOURS = 20
 MAX_PAGES = 40            # pages of a paginated listing (Córdoba Rock: ?pag=2 … ?pag=26)
+EDGE = 10                 # lines of the neighbouring parts given with each
 CHUNK_MIN, CHUNK_MAX = 5000, 9000   # characters of listing text per Claude call
 
 PROMPT = """This is part of the concert listing of the Spanish music website "{name}" ({url}).
@@ -37,6 +38,9 @@ already gone that the listing still shows: leave it out, never move it to next y
 venue/city/province: from the listing (never guess a venue that isn't written).
 A festival or named night keeps its name first in the title, then the bill:
 "Mediterranean Metal Maniacs Fest VI: Vulture + Witchtower + Alien Force" (people search by it).
+First see in which order this listing gives each show's date, name and place, and keep it: never give a show
+the place or the date of the one before or after it. The text is a part of a longer page: "before" and "after"
+are its neighbouring lines, there only so that a show cut at the edge can be read whole.
 Styles come from what the listing says or what you know of the band, never from the website being a
 metal one: a metal site lists darkwave, punk or rock too (She Past Away, Turkish darkwave, came out as
 "metal extremo"; owner, 2026-12-07). A band you don't know: no style claim in the description.
@@ -85,6 +89,13 @@ def chunks(text: str) -> list[str]:
     if cur:
         out.append("\n".join(cur))
     return out
+
+
+def with_edges(parts: list[str], i: int) -> dict:
+    """A part and the lines around it. The cuts fall anywhere, also in the middle of a show (owner, 2026-12-25: Meshuggah
+    at El Tren: The Metal Family's last part began with the place of the show before, and its 12 shows took each other's)."""
+    lines = lambda j: parts[j].split("\n") if 0 <= j < len(parts) else []
+    return {"before": "\n".join(lines(i - 1)[-EDGE:]), "text": parts[i], "after": "\n".join(lines(i + 1)[:EDGE])}
 
 
 def json_listing(raw: str) -> str:
@@ -194,7 +205,7 @@ def crawl(con, log=print, force: bool = False) -> dict:
             continue
         if parts is None:
             continue
-        new = [(s, f"{s['url']}#{hashlib.sha1(part.encode()).hexdigest()[:16]}", part) for part in parts]
+        new = [(s, f"{s['url']}#{hashlib.sha1(part.encode()).hexdigest()[:16]}", with_edges(parts, i)) for i, part in enumerate(parts)]
         new = [x for x in new if not con.execute("SELECT 1 FROM venue_pages WHERE url=?", (x[1],)).fetchone()]
         per[s["name"]] = {"parts": len(parts), "new": 0, "events": 0}
         asks += new
@@ -213,7 +224,7 @@ def crawl(con, log=print, force: bool = False) -> dict:
         n = 0
         for raw in res["events"]:
             ev = _clean(raw)
-            if ev and ev["date"] >= today and ev["province"] and not gone_by(ev["date"], part, today):
+            if ev and ev["date"] >= today and ev["province"] and not gone_by(ev["date"], "\n".join(part.values()), today):
                 upsert_event(con, ev, src)
                 n += 1
         con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)", (key, s["name"], time.time(), n, "[]"))
