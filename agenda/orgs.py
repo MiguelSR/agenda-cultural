@@ -185,7 +185,8 @@ def by_name(con, key: str, province: str | None, exclude: int | None = None, nam
             # 'Sala Nazca' ↔ 'Nazca Music Live', 'Garufa Club' ↔ 'Garufaclub': same province only
             if not exact and fuzzy_ok and not institution(r["key"], r["name"]) and province and r["province"] \
                     and len(key2) >= 4 and any(
-                    c and len(c) >= 4 and (c.startswith(key2) or key2.startswith(c)
+                    # a word any name may have is no name: 'JazzMadrid' isn't Jazzville, 'El Cultural' isn't an 'asociación cultural'
+                    c and len(c) >= 4 and min(c, key2, key=len) not in _COMMON and (c.startswith(key2) or key2.startswith(c)
                                            or (min(len(c), len(key2)) >= 5 and (_ends(c, key2, r["name"]) or _ends(key2, c, name)))
                                            or (len(key2) >= 8 and SequenceMatcher(None, c, key2).ratio() >= 0.93))
                     for c in cands):  # also 'Sala Lab Wagon' ↔ 'Wagon', 'Guineuta' ↔ 'Guineueta' 
@@ -378,7 +379,10 @@ def sync(con, log=print) -> None:
                or by_name(con, norm(clean_name(v["name"]) or v["name"]), v["province"], name=v["name"]))
         if oid is None:
             continue
-        for t, val in (("web", v["web"]), ("instagram", v["instagram"])):
+        # its Instagram may be another's (a wine brand for La Bodega, a dance school for Backstage; owner, 2026-12-25)
+        a = con.execute("SELECT kind, full_name FROM accounts WHERE username=? AND status='ok'", (v["instagram"],)).fetchone()
+        wrong = a and a["kind"] not in ORG_KINDS and not _kin(con, oid, a["full_name"], v["instagram"])
+        for t, val in (("web", v["web"]), ("instagram", None if wrong else v["instagram"])):
             if val:
                 con.execute("INSERT OR IGNORE INTO channels(type, value, org_id) VALUES (?,?,?)", (t, val, oid))
         con.execute("UPDATE orgs SET city=COALESCE(city, ?) WHERE id=?", (v["city"], oid))

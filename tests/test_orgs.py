@@ -341,3 +341,19 @@ def test_a_venue_no_show_names_any_more_goes_and_a_collective_hosts_its_shows(co
     assert orgs._drop_ghosts(con, log=lambda *a: None) == 1
     assert {r[0] for r in con.execute("SELECT id FROM orgs WHERE id IN (81, 82, 83)")} == {82, 83}
     assert con.execute("SELECT org_id FROM org_events WHERE event_key='k1' AND role='venue'").fetchone()[0] == 82
+
+
+def test_a_common_word_or_a_guides_wrong_account_joins_nothing(con):
+    # owner, 2026-12-25: JazzMadrid was inside Jazzville, the magazine El Cultural inside an "asociación cultural", and
+    # union25 gave a dance school's Instagram as Sala Backstage's
+    a = orgs.upsert(con, "Jazzville", "Madrid", "venue", [("instagram", "jazzville_live_music")])
+    assert orgs.upsert(con, "JAZZMADRID", "Madrid", "festival", [("instagram", "festjazzmadrid")]) != a
+    b = orgs.upsert(con, "ReviRadio", "Madrid", "collective", [("instagram", "reviradioasociacioncultural")])
+    assert orgs.upsert(con, "El Cultural", "Madrid", "media", [("instagram", "el_cultural")]) != b
+    v = orgs.upsert(con, "Sala Backstage Live Music", "Barcelona", "venue", [("instagram", "salabackstage")])
+    from agenda.union25 import VENUES_SQL
+    con.executescript(VENUES_SQL)
+    con.execute("INSERT INTO accounts (username, full_name, status, kind) VALUES ('cbeballvalles', 'BALL VALLES', 'ok', 'other')")
+    con.execute("INSERT INTO u25_venues (url, name, city, province, instagram) VALUES ('u', 'Sala Backstage', 'Terrassa', 'Barcelona', 'cbeballvalles')")
+    orgs.sync(con, log=lambda *x: None)
+    assert [r[0] for r in con.execute("SELECT value FROM channels WHERE org_id=? AND type='instagram'", (v,))] == ["salabackstage"]

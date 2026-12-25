@@ -718,7 +718,9 @@ said no: its show posts are only the poster, without a caption). An account in a
 labels): a website joined accounts, and ticket shops, link pages and youtu.be passed for websites; 51 accounts (Bola 8, Xerez Hardcore, Relapso
 Records, Psilocybenea, Stone Garden…) were inside other entries, some with the wrong town. Those addresses are in `orgs.SOCIAL` now, an
 account joins an entry that already has one by the website only when they share a word of their names (`orgs._kin`), and of an entry's accounts the
-one with the highest fit writes it. **Ghost venues** (owner, same day: "+Espárrago es un
+one with the highest fit writes it. A common word ('jazz',
+  'cultural') joins no names, and union25's Instagram for a venue isn't taken when that account is no organisation (owner, 2026-12-25: JazzMadrid in
+  Jazzville, El Cultural in ReviRadio, Tío Pepe in La Bodega, a dance school in Backstage). **Ghost venues** (owner, same day: "+Espárrago es un
 festival, por qué lo metemos como sala?"): a venue made from a show's venue name stayed when the name was corrected; `orgs._drop_ghosts` removes
 those with no show, website or account. The festival is a seed now. And a collective's own shows are linked by the venue's name too
 (La Casa Invisible, the ateneus had none in their entries). **A post of the owner's own** (owner, same day: a poster for 28 December, "mételo a mano en lo programado"): key
