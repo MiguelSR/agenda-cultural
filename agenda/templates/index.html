@@ -169,11 +169,15 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .scrawl { position: absolute; z-index: 7; width: 58px; height: 38px; pointer-events: none; overflow: visible; fill: none; stroke: var(--pink);
   stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
 .scrawl path { stroke-dasharray: 1; }
+.scrawl .under { stroke: var(--under); stroke-width: 10; }  /* pink on paper is only 2.7:1: an ink edge around it */
+:root { --under: var(--ink); } :root[data-theme="dark"] { --under: var(--bg); }
+.pointed { border-color: var(--ink) !important; box-shadow: 0 0 0 1.5px var(--ink); }
+#filters:focus { outline: none; } #filters:focus-visible { outline: 2px solid var(--pink); outline-offset: 6px; }
 .scrawl.off { opacity: 0; transition: opacity .25s; }
 @media (prefers-reduced-motion: no-preference) {
   .scrawl { animation: jab .5s steps(2) calc(var(--i) * .22s + .55s) 3; }
   .scrawl path { animation: scrawl .3s ease-out calc(var(--i) * .22s) backwards; }
-  .scrawl path + path { animation-delay: calc(var(--i) * .22s + .28s); animation-duration: .18s; }
+  .scrawl .tip { animation-delay: calc(var(--i) * .22s + .28s); animation-duration: .18s; }
 }
 @keyframes scrawl { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
 @keyframes jab { 50% { transform: translateX(-7px) rotate(-3deg); } }
@@ -452,7 +456,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   <p class="claim" id="dirIntro" hidden><b data-i18n="dirIntro">¿Tienes un grupo y buscas dónde tocar? ¿Organizas conciertos y te falta sala?</b>
     <span data-i18n="dirIntro2">Aquí están las salas, promotoras, colectivos, centros sociales y festivales de la escena en toda España, con su Instagram, su web y lo que programan. Elige tu provincia y escríbeles.</span></p>
 
-  <section class="filters" id="filters" data-nosnippet>
+  <section class="filters" id="filters" tabindex="-1" data-nosnippet>
     <div class="row">
       <div class="prov" id="provBox">
         <span id="provChips"></span>
@@ -493,7 +497,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     </div>
     <p class="count" id="count">&nbsp;</p>
     <a class="follow" id="follow" target="_blank" rel="noopener" hidden data-nosnippet></a>
-    <dialog class="askbox" id="followAsk" aria-labelledby="followAskT" data-nosnippet></dialog>
+    <dialog class="askbox" id="followAsk" aria-labelledby="followAskT" aria-describedby="followAskD" data-nosnippet></dialog>
   </section>
 
   <main id="agenda">
@@ -633,6 +637,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       askProv: ["Provincia", "Provincias"], askStyle: ["Estilo", "Estilos"], askWords: "Búsqueda", allSpain: "Toda España",
       askDates: "Las fechas no cuentan: te llega lo nuevo sea para cuando sea.", askGo: "Continuar en Telegram", askGoAll: "Seguir toda la agenda",
       askChange: "Cambiar filtros", askPick: "Elegir filtros",
+      askFilters: "Filtros: elige provincia, estilo o una palabra, y vuelve a pulsar Seguir esta búsqueda en Telegram",
       events: (n) => pl(n, "evento", "eventos"), noEvents: "No hay eventos con estos filtros.", later: (n) => `En estas fechas no hay ninguno, pero hay ${n === 1 ? "uno" : n} más adelante.`, seeAll: "Ver todas las fechas", noProvince: "Sin provincia",
       upcoming: (n) => `${n} evento${n === 1 ? " próximo" : "s próximos"}`, followers: "seguidores",
       organisesAt: "Organiza en", noUpcoming: "No tiene eventos próximos en la agenda.",
@@ -741,6 +746,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       askProv: ["Province", "Provinces"], askStyle: ["Style", "Styles"], askWords: "Search", allSpain: "All of Spain",
       askDates: "Dates don't count: you get what's new, whenever it takes place.", askGo: "Continue on Telegram", askGoAll: "Follow the whole agenda",
       askChange: "Change filters", askPick: "Choose filters",
+      askFilters: "Filters: choose a province, a style or a word, then press Follow this search on Telegram again",
       events: (n) => pl(n, "event", "events"), noEvents: "No events with these filters.", later: (n) => `None on these dates, but ${n === 1 ? "there is one later" : n + " later"}.`, seeAll: "See all dates", noProvince: "No province",
       upcoming: (n) => `${n} upcoming event${n === 1 ? "" : "s"}`, followers: "followers",
       organisesAt: "Organises at", noUpcoming: "No upcoming events in the agenda.",
@@ -1219,12 +1225,14 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       const r = el.getBoundingClientRect(), roomy = r.width < 220 && r.right + 70 < b.right;  // a short button: beside it
       const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       s.setAttribute("viewBox", "0 0 66 40"); s.setAttribute("class", "scrawl"); s.setAttribute("aria-hidden", "true");
-      s.innerHTML = SCRAWLS[i].map((d) => `<path pathLength="1" d="${d}"/>`).join("");
+      s.innerHTML = ["under ", ""].map((u) => SCRAWLS[i].map((d, k) => `<path pathLength="1" class="${u}${k ? "tip" : ""}" d="${d}"/>`).join("")).join("");
+      el.classList.add("pointed");
       s.style.cssText = `--i:${i};left:${(roomy ? r.right + 8 : r.right - 50) - b.left}px;top:${r.top + r.height / 2 - 20 - b.top}px`;
       box.append(s); return s;
     });
     const stop = () => { clearTimeout(t); box.removeEventListener("pointerdown", stop); box.removeEventListener("focusin", stop);
-      unpoint = null; for (const s of arrows) { s.classList.add("off"); setTimeout(() => s.remove(), 300); } };
+      unpoint = null; for (const el of box.querySelectorAll(".pointed")) el.classList.remove("pointed");
+      for (const s of arrows) { s.classList.add("off"); setTimeout(() => s.remove(), 300); } };
     const t = setTimeout(stop, 5000);
     unpoint = stop; box.addEventListener("pointerdown", stop);
     setTimeout(() => { if (unpoint === stop) box.addEventListener("focusin", stop); }, 100);  // not the box giving the focus back
@@ -1242,15 +1250,18 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const row = (name, v) => `<dt>${esc(name)}</dt><dd>${esc(v)}</dd>`;
     const go = `<a href="${esc($("follow").href)}" target="_blank" rel="noopener">${esc(all ? T.askGoAll : T.askGo)} ↗</a>`;
     const change = `<button type="button">${esc(all ? T.askPick : T.askChange)}</button>`;
-    box.innerHTML = `<h2 id="followAskT">${esc(T.askTitle)}</h2><p>${esc(all ? T.askAll : T.askText)}</p>` + (all ? "" :
+    box.innerHTML = `<h2 id="followAskT">${esc(T.askTitle)}</h2><div id="followAskD"><p>${esc(all ? T.askAll : T.askText)}</p>` + (all ? "" :
       `<dl>${row(T.askProv[+(prov.length > 1)], prov.join(", ") || T.allSpain)}${row(T.askStyle[+(sty.length > 1 || !sty.length)], sty.join(", ") || T.allStyles)}${
         q ? row(T.askWords, `«${q}»`) : ""}</dl>`) +
-      `<p class="small">${esc(T.askDates)}</p><div class="acts">${all ? change + go : go + change}</div>`;
+      `<p class="small">${esc(T.askDates)}</p></div><div class="acts">${all ? change + go : go + change}</div>`;
     box.querySelector("a").onclick = () => box.close();
     box.querySelector("button").onclick = () => {
       box.close();
       $("provBox").scrollIntoView({ block: "center" });
       pointAtFilters();
+      // a screen reader hears where it is and what to choose, and the next Tab is the province; no phone keyboard
+      $("filters").setAttribute("aria-label", T.askFilters); $("filters").setAttribute("role", "group");
+      $("filters").focus({ preventScroll: true });
     };
     box.showModal();
   };

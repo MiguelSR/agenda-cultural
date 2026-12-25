@@ -772,6 +772,12 @@ def test_following_says_first_what_is_followed(site, page):
     box.locator("button").click()
     assert not box.is_visible() and p.is_visible("#provIn")
     assert p.locator(".scrawl").count() == 3  # arrows at province, search and styles
+    # a screen reader is taken there and told what to choose; the next Tab is the province
+    assert "elige provincia" in p.evaluate("document.activeElement.getAttribute('aria-label')")
+    assert p.locator(".pointed").count() == 3
+    p.keyboard.press("Tab")
+    assert p.evaluate("document.activeElement.id") == "provIn"
+    p.keyboard.press("Escape")  # its list
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     p.locator("#styleBtn").click()
     p.wait_for_function("!document.querySelector('.scrawl')")
