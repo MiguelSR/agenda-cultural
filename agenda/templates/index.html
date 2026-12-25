@@ -165,6 +165,18 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .askbox .acts > * { flex: 1 1 auto; text-align: center; font: 700 15px/1.2 var(--cond); padding: 12px 14px; border: 2px solid var(--ink); border-radius: 2px;
   background: none; color: var(--ink); text-decoration: none; cursor: pointer; }
 .askbox .acts > :first-child { background: var(--pink); border-color: var(--pink); color: var(--on-pink); }
+/* "Elegir filtros": arrows as if drawn with a marker, at the filters that can be followed */
+.scrawl { position: absolute; z-index: 7; width: 58px; height: 38px; pointer-events: none; overflow: visible; fill: none; stroke: var(--pink);
+  stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+.scrawl path { stroke-dasharray: 1; }
+.scrawl.off { opacity: 0; transition: opacity .25s; }
+@media (prefers-reduced-motion: no-preference) {
+  .scrawl { animation: jab .5s steps(2) calc(var(--i) * .22s + .55s) 3; }
+  .scrawl path { animation: scrawl .3s ease-out calc(var(--i) * .22s) backwards; }
+  .scrawl path + path { animation-delay: calc(var(--i) * .22s + .28s); animation-duration: .18s; }
+}
+@keyframes scrawl { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
+@keyframes jab { 50% { transform: translateX(-7px) rotate(-3deg); } }
 .empty { color: var(--muted); padding: 32px 0; text-align: center; }
 .empty p { margin: 0 0 14px; }
 
@@ -1196,6 +1208,27 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     a.href = `https://t.me/${D.bot}?start=${code}`;
     a.textContent = T.follow + " ↗"; a.title = T.followTitle;
   }
+  // Pink arrows at the province, the search and the styles (owner, 2026-12-25), not at the dates, which aren't followed;
+  // gone by themselves in 5 s, or with the first touch of a filter.
+  const SCRAWLS = [["M60 6C48 30 28 31 6 21", "M20 8 5 21l17 12"], ["M60 32C50 8 26 8 7 19", "M18 5 5 19l18 10"],
+    ["M61 9C54 27 38 32 37 21s17-9 9 4S20 28 7 20", "M19 8 5 20l15 13"]];
+  let unpoint = null;
+  function pointAtFilters() {
+    if (unpoint) unpoint();
+    const box = $("filters"), b = box.getBoundingClientRect(), arrows = [$("provBox"), $("q"), $("styleBtn")].map((el, i) => {
+      const r = el.getBoundingClientRect(), roomy = r.width < 220 && r.right + 70 < b.right;  // a short button: beside it
+      const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      s.setAttribute("viewBox", "0 0 66 40"); s.setAttribute("class", "scrawl"); s.setAttribute("aria-hidden", "true");
+      s.innerHTML = SCRAWLS[i].map((d) => `<path pathLength="1" d="${d}"/>`).join("");
+      s.style.cssText = `--i:${i};left:${(roomy ? r.right + 8 : r.right - 50) - b.left}px;top:${r.top + r.height / 2 - 20 - b.top}px`;
+      box.append(s); return s;
+    });
+    const stop = () => { clearTimeout(t); box.removeEventListener("pointerdown", stop); box.removeEventListener("focusin", stop);
+      unpoint = null; for (const s of arrows) { s.classList.add("off"); setTimeout(() => s.remove(), 300); } };
+    const t = setTimeout(stop, 5000);
+    unpoint = stop; box.addEventListener("pointerdown", stop);
+    setTimeout(() => { if (unpoint === stop) box.addEventListener("focusin", stop); }, 100);  // not the box giving the focus back
+  }
   // What is going to be followed is said first, with a way back to the filters (owner, 2026-12-25: somebody followed
   // everything, maybe without meaning to). Without filters, choosing some is the main button.
   $("follow").onclick = (ev) => {
@@ -1217,7 +1250,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     box.querySelector("button").onclick = () => {
       box.close();
       $("provBox").scrollIntoView({ block: "center" });
-      if (!matchMedia("(pointer: coarse)").matches) $("provIn").focus();  // on a phone it would bring up the keyboard
+      pointAtFilters();
     };
     box.showModal();
   };

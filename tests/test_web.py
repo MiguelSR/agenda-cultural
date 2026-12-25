@@ -771,6 +771,11 @@ def test_following_says_first_what_is_followed(site, page):
     assert box.locator("a").get_attribute("href").endswith("?start=t")
     box.locator("button").click()
     assert not box.is_visible() and p.is_visible("#provIn")
+    assert p.locator(".scrawl").count() == 3  # arrows at province, search and styles
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    p.locator("#styleBtn").click()
+    p.wait_for_function("!document.querySelector('.scrawl')")
+    p.keyboard.press("Escape")
     p.goto(url + "?prov=granada,malaga&estilo=metal&q=sala")
     p.wait_for_selector("#follow:not([hidden])")
     p.click("#follow")
@@ -795,3 +800,14 @@ def test_following_before_the_list_is_drawn_takes_the_links_filters(site, page):
     p.evaluate("document.getElementById('follow').click()")
     assert "Granada" in p.inner_text("#followAsk")
     assert "start=p" in p.locator("#followAsk a").get_attribute("href")
+
+
+def test_the_arrows_at_the_filters_go_away_by_themselves(site, desktop):
+    """owner, 2026-12-25: they go away after a little while, touched or not"""
+    p = desktop
+    p.goto(site[0])
+    p.wait_for_selector(".ev")
+    p.click("#follow")
+    p.click("#followAsk button")
+    assert p.locator(".scrawl").count() == 3
+    p.wait_for_function("!document.querySelector('.scrawl')", timeout=9000)

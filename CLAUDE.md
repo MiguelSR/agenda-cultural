@@ -619,6 +619,7 @@ and Cloudflare's, 13:00 UTC) are a fallback: they send nothing while the day's r
 reads `FOLLOW_URL`. Counted from that day (its morning message added by hand).
 **What is going to be followed is said first** (owner, 2026-12-25: somebody followed "t", everything): the link opens a box (`#followAsk`, a
 `<dialog>`) with the provinces, styles and words, and "Continuar en Telegram" or "Cambiar filtros"; without filters it says so and "Elegir filtros" is the main button.
+That button draws pink marker arrows at the province, search and styles (`pointAtFilters`; owner, same day: "medio punkis… nada con brillos"), not at the dates; gone by themselves in 5 s or when a filter is touched.
 
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
