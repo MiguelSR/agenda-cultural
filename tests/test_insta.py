@@ -404,6 +404,60 @@ def test_who_signs_the_post_is_proposed(con):
         "desarrollos.esmeralda": "grupo: Esmeralda", "colilla_records": "firma la publicación"}
 
 
+def test_the_owner_chooses_who_is_invited_as_a_collaborator(con, tmp_path, monkeypatch):
+    # owner, 2026-12-25: some accounts invited, the others only tagged; before, always the first five
+    import threading
+    import urllib.request
+    from http.server import HTTPServer
+    from agenda import insta_ui
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    monkeypatch.setattr(insta, "render", lambda d, meta: None)
+    monkeypatch.setattr(insta, "_upload", lambda path, name: name)
+    monkeypatch.setattr(insta.posters, "expired", lambda u: False)
+    monkeypatch.setattr(insta_ui, "_db", lambda: con)
+    monkeypatch.setattr(insta_ui, "fix_site", lambda *a: None)
+    key = show(con, tmp_path)
+    who = ["uno", "dos", "tres", "cuatro", "cinco", "seis"]
+    insta.draft(con, key, tags=who)
+    meta = lambda: json.loads((insta.DIR / insta.slug(key) / "meta.json").read_text())
+    params = lambda kind="post": insta._params(meta(), kind, insta.DIR / insta.slug(key), key)
+    assert json.loads(params()["collaborators"]) == who[:5]              # nobody chose: as always
+    insta.draft(con, key, tags=who, collab=["dos", "seis"])
+    assert json.loads(params()["collaborators"]) == ["dos", "seis"]
+    assert [t["username"] for t in json.loads(params()["user_tags"])] == who  # all tagged
+    assert len(json.loads(params("story")["user_tags"])) == 6
+    insta.draft(con, key, intro="Otro texto")
+    assert insta.collaborators(meta()["tags"]) == ["dos", "seis"]        # the choice stays
+    from playwright.sync_api import sync_playwright
+    monkeypatch.setattr(insta, "schedule", lambda k, when: None)
+    srv = HTTPServer(("127.0.0.1", 0), insta_ui._Handler)
+    page = insta_ui.draft_page(key)
+    form = lambda path, body: urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{srv.server_port}{path}", body.encode()))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        form("/schedule", f"key={key.replace('|', '%7C')}&post_at=2099-12-22T10:00&collab_sent=1&collab=tres")
+    finally:
+        srv.shutdown()
+    assert insta.collaborators(meta()["tags"]) == ["tres"]               # changed and scheduled without saving first
+    insta.draft(con, key, tags=who, collab=[])
+    assert "collaborators" not in params()
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        p = b.new_page()
+        p.set_content(page)
+        on = lambda: p.eval_on_selector_all("#collab input:checked", "xs => xs.map(x => x.value)")
+        assert on() == ["dos", "seis"]
+        p.fill("#tags", " ".join(who + ["@siete"]))
+        p.dispatch_event("#tags", "change")
+        assert on() == ["dos", "seis", "siete"]
+        p.check("#collab input[value=uno]")
+        p.check("#collab input[value=tres]")
+        assert p.is_disabled("#collab input[value=cuatro]") and "5 de 5" in p.inner_text("#collabN")
+        p.uncheck("#collab input[value=uno]")
+        assert not p.is_disabled("#collab input[value=cuatro]")
+        b.close()
+
+
 def test_a_jam_that_links_the_venues_site_is_not_the_organiser(con):
     # owner, 2026-12-25: @newclassics.jam, a Tuesday jam at 16 Toneladas, was tagged on Guadalupe Plata's post
     con.execute("INSERT INTO events (key, date, title, artists, venue, fit, sources) VALUES ('gp', '2099-01-02', 'x', '[]', '16 Toneladas', 3, '[]')")

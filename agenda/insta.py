@@ -36,6 +36,7 @@ DAYS_LONG = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "d
 METAL_FAMILY = {"doom", "black", "death", "thrash", "sludge", "heavy", "power", "speed", "folk", "gothic", "post",
                 "progressive", "symphonic", "industrial", "nu"}
 MAX_TAGS = 20  # Instagram's limit of accounts tagged on one image
+MAX_COLLAB = 5
 NOT_TAGGED = {"media"}  # listings that re-announce a show aren't part of it
 
 
@@ -271,10 +272,10 @@ def _esc(s: str) -> str:
 
 def draft(con, key: str, genre_label: str | None = None, band: str | None = None, place: str | None = None,
           tags: list[str] | None = None, text: str | None = None, intro: str | None = None,
-          date_label: str | None = None, fix: dict | None = None) -> Path:
+          date_label: str | None = None, fix: dict | None = None, collab: list[str] | None = None) -> Path:
     """Both images and data/insta/<slug>/meta.json (caption, accounts to tag), for the owner to look at."""
     if free(key):
-        return _free_draft(key, tags, text, intro, genre_label, band, place, date_label)
+        return _free_draft(key, tags, text, intro, genre_label, band, place, date_label, collab)
     r = con.execute("SELECT key, date, time, title, artists, venue, city, genres, tags, price, image_url "
                     "FROM events WHERE key = ?", (key,)).fetchone()
     if not r:
@@ -300,6 +301,7 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
         found = [next((t for t in found if t["username"] == u), {"username": u, "why": _why(u, ev)}) for u in tags]
     elif old.get("tags"):
         found = old["tags"]
+    found = invited(found, collab, old.get("tags"))
     g = genre_label if genre_label is not None else old.get("genre") or genre(ev["genres"], ev["tags"])
     meta = {"key": key, "genre": g, "band": band or (not CUT.search(old.get("band") or "") and old.get("band")) or bill(ev["artists"]) or ev["title"],
             "date_label": date_label or old.get("date_label") or short_date(ev["date"]),
@@ -342,13 +344,14 @@ def free_draft(key: str, image: Path, title: str, tags: list[str] = (), intro: s
 
 
 def _free_draft(key: str, tags: list[str] | None, text: str | None, intro: str | None, genre_label: str | None = None,
-                band: str | None = None, place: str | None = None, date_label: str | None = None) -> Path:
+                band: str | None = None, place: str | None = None, date_label: str | None = None,
+                collab: list[str] | None = None) -> Path:
     d = DIR / slug(key)
     meta = json.loads((d / "meta.json").read_text())
     if meta.get("published"):
         raise SystemExit(f"ya publicado: {meta['published']}")
     if tags is not None:
-        meta["tags"] = [{"username": t, "why": ""} for t in tags]
+        meta["tags"] = invited([{"username": t, "why": ""} for t in tags], collab, meta.get("tags"))
     for k, v in (("intro", intro), ("text", text)):
         if v is not None:
             meta[k] = v.strip()
@@ -400,6 +403,20 @@ def _publish_one(params: dict) -> dict:
     return _graph(f"{p['id']}?fields=permalink,media_product_type")
 
 
+def invited(tags: list[dict], collab: list[str] | None, old: list[dict] | None = None) -> list[dict]:
+    """The accounts with the owner's choice of who is invited as a collaborator (owner, 2026-12-25); without a new choice,
+    the one already made stays."""
+    said = {t["username"]: t["collab"] for t in old or [] if "collab" in t} if collab is None else {
+        t["username"]: t["username"] in collab for t in tags}
+    return [{**t, "collab": said[t["username"]]} if t["username"] in said else t for t in tags]
+
+
+def collaborators(tags: list[dict]) -> list[str]:
+    """Whom the post invites as collaborators, five at most (Meta's limit); all the others are only tagged. An account
+    nobody has chosen about is invited when it is among the first five."""
+    return [t["username"] for i, t in enumerate(tags) if t.get("collab", i < MAX_COLLAB)][:MAX_COLLAB]
+
+
 def user_tags(tags: list[dict]) -> str:
     """Tags spread over the poster's area so they don't pile up on one spot."""
     spots = [(.4, .4), (.6, .5), (.4, .6), (.6, .7), (.5, .3), (.5, .55)]
@@ -411,9 +428,9 @@ def _params(meta: dict, kind: str, d: Path, key: str) -> dict:
     """What Meta's API is sent for one image; the image goes up to the release first (a public address)."""
     s = slug(key)
     if kind == "post":
+        who = collaborators(meta["tags"])
         return {"image_url": _upload(d / "post.jpg", f"{s}.jpg"), "caption": meta["caption"],
-                "user_tags": user_tags(meta["tags"]),
-                "collaborators": json.dumps([t["username"] for t in meta["tags"]][:5])}
+                "user_tags": user_tags(meta["tags"]), **({"collaborators": json.dumps(who)} if who else {})}
     return {"image_url": _upload(d / "story.jpg", f"{s}-story.jpg"), "media_type": "STORIES",
             "user_tags": user_tags(meta["tags"])}
 

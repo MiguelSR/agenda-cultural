@@ -106,6 +106,10 @@ button.go{{border-color:#ff4aa5;background:#ff4aa5;color:#101639;font-weight:700
 button.go:hover{{background:#ff8cc6}}.imgs{{display:flex;gap:20px;flex-wrap:wrap;margin:16px 0}}
 .imgs img{{width:300px;border:3px solid #ff4aa5}}.err{{background:#5a1f2e;padding:10px 14px;border-radius:4px}}
 .row{{display:flex;gap:16px;flex-wrap:wrap}}.row>div{{flex:1;min-width:200px}}h2 a{{color:inherit}}
+fieldset{{border:1px solid #3a4590;border-radius:4px;margin:12px 0;padding:8px 12px;color:#aab}}fieldset[hidden]{{display:none}}
+legend{{font-weight:600;color:#cfd2ec;padding:0 4px}}legend small{{font-weight:400;color:#aab}}
+fieldset div{{display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:6px}}fieldset label{{margin:0;font-weight:400;color:#e8e8f0;cursor:pointer;padding:3px 0}}
+fieldset input{{width:17px;height:17px;vertical-align:-3px;accent-color:#ff4aa5}}fieldset label:has(:disabled){{opacity:.5;cursor:default}}
 img.zoom{{cursor:zoom-in;transition:width .15s}}article img.zoom.big{{width:min(540px,100%);cursor:zoom-out}}
 article:has(img.big){{flex-direction:column}}.imgs img.zoom.big{{width:min(640px,100%);cursor:zoom-out}}
 a.edit{{display:inline-block;border:1px solid #ff4aa5;color:#ff8cc6;padding:5px 10px;border-radius:4px;
@@ -214,6 +218,39 @@ def _drafts() -> str:
     return f"<h2>Borradores sin programar</h2><ul>{''.join(rows)}</ul>" if rows else ""
 
 
+# a box per account in the text field, kept up to date as the owner types; both forms send the choice
+COLLAB_JS = """<script>
+(() => {
+  const field = document.getElementById("tags"), set = document.getElementById("collab"), box = set.querySelector("div");
+  const max = +set.dataset.max, on = new Set(set.dataset.on.split(" ").filter(Boolean)), seen = new Set();
+  const names = () => [...new Set(field.value.split(/[\\s,]+/).map((x) => x.replace(/^@+/, "")).filter(Boolean))];
+  names().forEach((n) => seen.add(n));
+  function draw(typed) {
+    const all = names();
+    const chosen = () => all.filter((n) => on.has(n)).length;
+    if (!typed) all.forEach((n) => { if (!seen.has(n)) { seen.add(n); if (chosen() < max) on.add(n); } });
+    const full = chosen() >= max;
+    box.replaceChildren(...all.map((n) => {
+      const l = document.createElement("label"), c = document.createElement("input");
+      c.type = "checkbox"; c.name = "collab"; c.value = n; c.checked = on.has(n); c.disabled = full && !c.checked;
+      c.onchange = () => { c.checked ? on.add(n) : on.delete(n); draw(true); };
+      l.append(c, " @" + n); return l;
+    }));
+    set.hidden = !all.length;
+    document.getElementById("collabN").textContent = `(${chosen()} de ${max} como mucho)`;
+  }
+  field.addEventListener("input", () => draw(true));   // half a name isn't an account yet
+  field.addEventListener("change", () => draw(false));
+  document.querySelector('form[action="/schedule"]').addEventListener("submit", (ev) => {
+    for (const [k, v] of [["collab_sent", "1"], ...names().filter((n) => on.has(n)).map((n) => ["collab", n])]) {
+      const h = document.createElement("input"); h.type = "hidden"; h.name = k; h.value = v; ev.target.append(h);
+    }
+  });
+  draw(false);
+})();
+</script>"""
+
+
 def pending(key: str) -> dict[str, str]:
     """What of this show is still waiting to go out: {kind: 'YYYY-MM-DD HH:MM'}."""
     return {i["kind"]: i["at"] for i in insta.schedule_get()
@@ -279,9 +316,14 @@ pide sin cuenta y despacio.</small></form>'''
 <form class="edit" method="post" action="/draft"><input type="hidden" name="key" value="{html.escape(key, quote=True)}">
 <label for="intro">Tu texto <small>(abre el pie de la publicación; la story no lleva texto)</small></label>
 <textarea id="intro" name="intro">{v("intro")}</textarea>
-<label for="tags">Cuentas a etiquetar <small>(separadas por espacios; las 5 primeras se invitan como colaboradoras){
+<label for="tags">Cuentas a etiquetar <small>(separadas por espacios){
     " · ahora: " + html.escape(why) if why else ""}</small></label>
 <input type="text" id="tags" name="tags" value="{html.escape(tags, quote=True)}">
+<input type="hidden" name="collab_sent" value="1">
+<fieldset id="collab" data-max="{insta.MAX_COLLAB}" data-on="{html.escape(" ".join(insta.collaborators(m.get("tags", []))), quote=True)}">
+<legend>Invitar como colaborador <small id="collabN"></small></legend><div></div>
+<small>A quien marques le llega la invitación y, si la acepta, la publicación sale también en su perfil. A los demás solo se les
+etiqueta. En la story se etiqueta a todos.</small></fieldset>
 <div class="row"><div><label for="genre">Estilo en la imagen</label><input type="text" id="genre" name="genre" value="{v("genre")}"></div>
 <div><label for="date">Fecha en la imagen</label><input type="text" id="date" name="date" value="{v("date_label")}"></div></div>
 <div class="row"><div><label for="band">Grupos en la imagen</label><input type="text" id="band" name="band" value="{v("band")}"></div>
@@ -296,7 +338,7 @@ estaba programado, se quita).</p>
 <input type="datetime-local" id="post_at" name="post_at" value="{at("post")}"{" disabled" if "post" in done else ""}></div>
 <div><label for="story_at">Story {("· ya publicada" if "story" in done else "")}</label>
 <input type="datetime-local" id="story_at" name="story_at" value="{at("story")}"{" disabled" if "story" in done else ""}></div></div>
-<button class="go">Programar</button></form>{discard}'''
+<button class="go">Programar</button></form>{discard}{COLLAB_JS}'''
     return _wrap(body)
 
 
@@ -369,8 +411,9 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(404, "no")
 
     def do_POST(self) -> None:  # noqa: N802
-        form = {k: v[0] for k, v in parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode(),
-                                             keep_blank_values=True).items()}
+        sent = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode(), keep_blank_values=True)
+        form = {k: v[0] for k, v in sent.items()}
+        collab = sent.get("collab", []) if "collab_sent" in form else None  # None: the page said nothing about it
         key = form.get("key", "")
         if self.path == "/cancel":
             if key and form.get("kind") in ("post", "story"):
@@ -381,7 +424,7 @@ class _Handler(BaseHTTPRequestHandler):
             tags = [t.lstrip("@") for t in re.split(r"[\s,]+", form.get("tags", "")) if t.strip("@ ")]
             try:
                 insta.draft(_db(), key, form.get("genre") or None, form.get("band") or None, form.get("place") or None,
-                            tags, form.get("text", ""), form.get("intro", ""), form.get("date") or None)
+                            tags, form.get("text", ""), form.get("intro", ""), form.get("date") or None, None, collab)
             except (SystemExit, Exception) as e:  # noqa: BLE001
                 return self._send(200, draft_page(key, f"No he podido generar las imágenes: {e}"))
             # the owner's own corrections reach the site (owner, 2026-12-20): a bill or style written by hand, and the
@@ -446,6 +489,9 @@ class _Handler(BaseHTTPRequestHandler):
             off = tuple(k for k in pending(key) if k not in when)
             if not when and not off:
                 return self._send(200, draft_page(key, "Pon al menos una hora."))
+            if collab is not None and (m := _meta(key)):  # boxes changed without saving first
+                m["tags"] = insta.invited(m.get("tags", []), collab)
+                (insta.DIR / insta.slug(key) / "meta.json").write_text(json.dumps(m, ensure_ascii=False, indent=1))
             try:
                 if off:
                     insta.cancel(key, off)
