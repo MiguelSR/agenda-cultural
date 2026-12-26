@@ -1166,6 +1166,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   Kept as long as the show's page (`PAGE_DAYS_BACK`, 120 days; owner: no point in a 7-day TTL at this
   size). Legal: hosting a copy is a reproduction (CJEU Renckhoff), unlike linking; low risk (posters made
   to circulate, small, credited by the sources link, removed on request), the owner's choice.
+  **The slow part wasn't downloading** (owner, 2026-12-26: "algo te pasa con los carteles"; I had said so twice): `db.posters_from_posts` read each of
+  ~19,000 posts for each show without a poster, 9 minutes and growing with both; with an index of words, 5 s and the same 218 posters. Time a slow step before naming its cause.
   `fetch` skips the ones already in the release, not only those on this disk (2026-12-23: on the Mac, which lacks the ones GitHub kept, it began to download all again).
   Upload: no S3-like bucket on GitHub; `publish.sh` uploads only the posters not uploaded yet as one tar to
   the `posters` release, the deploy downloads every tar into data/posters. Tars older than 130 days are

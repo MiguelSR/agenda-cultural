@@ -789,6 +789,11 @@ def posters_from_posts(con, log=print) -> int:
                         " FROM posts p LEFT JOIN accounts a ON a.username=p.username"
                         " WHERE p.image_url IS NOT NULL AND p.taken_at > ?", (time.time() - 240 * 86400,)).fetchall()
     text = [(p, _plain(f"{p['caption'] or ''} {p['alt'] or ''}")) for p in posts]
+    # which posts have each word: every show looked through every post, 7 minutes on 2026-12-26 and growing with both
+    having: dict[str, set[int]] = {}
+    for i, (_, t) in enumerate(text):
+        for w in set(re.findall(r"[a-z0-9]+", t)):
+            having.setdefault(w, set()).add(i)
     n = 0
     for r in con.execute("SELECT key, date, title, artists, sources, province, city, venue FROM events"
                          " WHERE date>=date('now') AND image_url IS NULL AND COALESCE(fit, 1)>=1").fetchall():
@@ -801,7 +806,9 @@ def posters_from_posts(con, log=print) -> int:
         dates = re.compile(rf"(?<!\d)0?{d.day}\s*[/.-]\s*0?{d.month}(?!\d)|(?<!\d)0?{d.day}\s+(?:de\s+)?{mon[:3]}", re.I)
         name = re.compile(rf"(?<![a-z0-9]){re.escape(head)}(?![a-z0-9])")
         since = time.mktime(d.timetuple()) - 120 * 86400
-        hits = [p for p, t in text if (p["taken_at"] or 0) > since and name.search(t) and dates.search(t)
+        words = re.findall(r"[a-z0-9]+", head)
+        some = sorted(set.intersection(*(having.get(w, set()) for w in words))) if words else range(len(text))
+        hits = [p for p, t in (text[i] for i in some) if (p["taken_at"] or 0) > since and name.search(t) and dates.search(t)
                 and (p["province"] == r["province"] if p["province"] and r["province"] else names_place(t, r))]
         if not hits:
             continue

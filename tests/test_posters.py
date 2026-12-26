@@ -141,6 +141,23 @@ def test_a_poster_from_an_account_of_unknown_province_must_name_the_place(con):
     assert "REAL" in con.execute("SELECT image_url FROM events WHERE key='luz'").fetchone()[0]
 
 
+def test_looking_for_posters_doesnt_read_every_post_for_every_show(con):
+    # owner, 2026-12-26 ("algo te pasa con los carteles"): 9 minutes here, 5 seconds with an index of words
+    import datetime as dt
+    from agenda import db
+    d = dt.date.today() + dt.timedelta(days=9)
+    when, now = f"{d.day} de {db.MONTHS[d.month - 1]}", time.time()
+    con.execute("DELETE FROM events")
+    con.executemany("INSERT INTO posts(shortcode, username, caption, image_url, taken_at) VALUES (?,'x',?,?,?)",
+                    [(f"P{i}", f"Banda{i} Ruidosa, {when}, Motril. " + "bla bla " * 60, f"https://x/{i}.jpg", now) for i in range(4000)])
+    con.executemany("INSERT INTO events(key, date, title, artists, city, fit, sources) VALUES (?,?,?,?,'Motril',1,'[]')",
+                    [(f"k{i}", d.isoformat(), f"Banda{i} Ruidosa", json.dumps([f"Banda{i} Ruidosa"])) for i in range(600)])
+    t = time.time()
+    assert db.posters_from_posts(con, log=lambda *a: None) == 600
+    assert time.time() - t < 8  # the old way: over 20 s
+    assert con.execute("SELECT image_url FROM events WHERE key='k7'").fetchone()[0] == "https://x/7.jpg"
+
+
 def test_a_poster_already_in_the_release_isnt_downloaded_again(con, monkeypatch, tmp_path):
     # 2026-12-23: on the Mac, without the posters GitHub's run had kept, a fetch began to download them all again
     monkeypatch.setattr(posters, "POSTERS", tmp_path)
