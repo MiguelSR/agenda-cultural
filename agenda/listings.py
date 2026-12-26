@@ -31,7 +31,8 @@ EDGE = 10                 # lines of the neighbouring parts given with each
 CHUNK_MIN, CHUNK_MAX = 5000, 9000   # characters of listing text per Claude call
 
 PROMPT = """This is part of the concert listing of the Spanish music website "{name}" ({url}).
-Today is {today}. Extract every upcoming show in Spain it lists. Use "{url}" as "post".
+Today is {today}. Extract every upcoming show in Spain it lists. Use "{url}" as "post", or
+the show's own page when its line ends with one (copy that address exactly).
 Listings often give the year only once, or not at all ("16 Enero - Madrid - La Riviera"): take the
 next such date on or after today, but a date without a year that passed in the last few months is a show
 already gone that the listing still shows: leave it out, never move it to next year. A tour or festival is one item per date and place.
@@ -122,6 +123,46 @@ def json_listing(raw: str) -> str:
     return "\n".join(sorted(lines))
 
 
+FICHA = re.compile(r"^(\d{4}-\d\d-\d\d)(?: (\d\d:\d\d))? \|.*\| (https?://\S+)$", re.M)
+
+
+def rss_listing(raw: str) -> str:
+    """ZGZ en vivo's RSS (they offered it, CC BY-NC-ND, naming them with a link; owner, 2026-12-26: "así tenemos enlaces a
+    las fichas"): a line per upcoming show with its date, time, name, place, price, styles and its own page. Until then their
+    raw data file, which kept errors their site had corrected."""
+    today = dt.date.today().isoformat()
+    lines = set()
+    for item in re.findall(r"(?s)<item>(.*?)</item>", raw):
+        get = lambda tag: html.unescape(m[1]).strip() if (m := re.search(rf"(?s)<{tag}\b[^>]*>(.*?)</{tag}>", item)) else ""
+        link, day = get("link"), re.search(r"(\d{4}-\d\d-\d\d)/?$", get("link"))
+        if not day or day[1] < today:
+            continue
+        # 'Drugos · Inverfest · Sala López · 9/1' and 'sábado 9 de enero de 2027, 20:00 · Sala López (Zaragoza) · Desde 17,50 € · Rock — …'
+        name = " · ".join(get("title").split(" · ")[:-2]) or get("title")
+        when, *facts = get("description").split(" — ")[0].split(" · ")
+        hour = re.search(r"\d\d:\d\d", when)
+        lines.add(" | ".join([day[1] + (f" {hour[0]}" if hour else ""), name, *facts, link]))
+    return "\n".join(sorted(lines))
+
+
+def own_page(ev: dict, post: str | None, pages: dict[str, tuple]) -> str | None:
+    """The page of the show in the listing, when Claude names one of those in its text; its date and time are the line's."""
+    if post not in pages:
+        return None
+    day, hour = pages[post]
+    ev["date"], ev["time"] = day, hour or ev.get("time")
+    return post
+
+
+def without_home(con, key: str, name: str, home: str) -> None:
+    """A show that has its page in the listing doesn't need the link to the listing's home page any more."""
+    r = con.execute("SELECT sources FROM events WHERE key=?", (key,)).fetchone()
+    had = json.loads(r["sources"])
+    left = [s for s in had if not (s.get("account") == name and s.get("url") == home)]
+    if len(left) < len(had):
+        con.execute("UPDATE events SET sources=? WHERE key=?", (json.dumps(left, ensure_ascii=False), key))
+
+
 def gone_by(date: str, text: str, today: str) -> bool:
     """A show a year ahead whose day passed in the last 4 months, with that year nowhere in the text: a past show the
     listing still shows, moved to next year (2026-12-21: MariskalRock's guide gave 43 of November and December 2026 as
@@ -141,7 +182,7 @@ def gone_by(date: str, text: str, today: str) -> bool:
 def shown_url(url: str) -> str:
     """The address a reader can open: a listing read from its data file (zgzenvivo.es/data/datos.json) is credited
     with its site (owner, 2026-12-20: "enlazamos un json… ¡raro!")."""
-    return urllib.parse.urljoin(url, "/") if url.split("?")[0].endswith(".json") else url
+    return urllib.parse.urljoin(url, "/") if url.split("?")[0].endswith((".json", "/rss.xml")) else url
 
 
 def next_page(page: str, url: str) -> str | None:
@@ -195,7 +236,9 @@ def crawl(con, log=print, force: bool = False) -> dict:
         if got is None:
             log(f"  · {s['name']}: robots.txt no permite {s['url']}")
             return None
-        text = json_listing(got[0]) if s["url"].split("?")[0].endswith(".json") else read_all(s["url"], got[0], log)
+        file = s["url"].split("?")[0]
+        text = (json_listing(got[0]) if file.endswith(".json") else rss_listing(got[0]) if file.endswith("/rss.xml")
+                else read_all(s["url"], got[0], log))
         return chunks(text)
 
     asks, per = [], {}
@@ -213,19 +256,33 @@ def crawl(con, log=print, force: bool = False) -> dict:
 
     def ask(x):
         s, _, part = x
-        return llm.ask(PROMPT.format(name=s["name"], url=s["url"], today=today,
-                                     text=json.dumps(part, ensure_ascii=False)), SCHEMA)
+        put = lambda text: llm.ask(PROMPT.format(name=s["name"], url=s["url"], today=today,
+                                                 text=json.dumps(text, ensure_ascii=False)), SCHEMA)
+        res = put(part)
+        # where each show has its page, the ones left out are known: asked again, once (2026-12-26: 33 in a row were skipped)
+        got = {e.get("post") for e in res["events"]}
+        left = [m[0] for m in FICHA.finditer(part["text"]) if m[3] not in got]
+        if left:
+            res["events"] += put({"text": "\n".join(left)})["events"]
+        return res
 
     for (s, key, part), res in llm.each(ask, asks):
         if isinstance(res, Exception):
             log(f"  ✗ {s['name']}: {type(res).__name__}: {res}")
             continue
-        src = {"type": "web", "url": shown_url(s["url"]), "account": s["name"]}
+        home = shown_url(s["url"])
+        pages = {m[3]: (m[1], m[2]) for m in FICHA.finditer("\n".join(part.values()))}
         n = 0
         for raw in res["events"]:
+            page = own_page(raw, raw.get("post"), pages)
+            if pages and not page:
+                continue  # every show of this listing has its page: one without isn't credited to another's
+            src = {"type": "web", "url": page or home, "account": s["name"]}
             ev = _clean(raw)
             if ev and ev["date"] >= today and ev["province"] and not gone_by(ev["date"], "\n".join(part.values()), today):
-                upsert_event(con, ev, src)
+                stored, _ = upsert_event(con, ev, src)
+                if page:
+                    without_home(con, stored, s["name"], home)
                 n += 1
         con.execute("INSERT OR REPLACE INTO venue_pages VALUES (?,?,?,?,?)", (key, s["name"], time.time(), n, "[]"))
         con.commit()

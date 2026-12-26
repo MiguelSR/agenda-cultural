@@ -209,6 +209,38 @@ def test_a_listing_is_read_and_its_shows_stored(con, monkeypatch):
     assert listings.crawl(con, log=said.append, force=True)["chunks"] == 0  # the same text isn't asked again
 
 
+def test_zgz_en_vivos_rss_gives_each_show_its_page(con, monkeypatch):
+    # owner, 2026-12-26: "sisi pon RSS así tenemos enlaces a las fichas"
+    from agenda import listings, llm
+    base = "https://zgzenvivo.es/concierto/"
+    item = lambda name, slug, facts: (f"<item><title>{name} · Sala López · 9/1</title><link>{base}{slug}/</link>"
+                                      f"<description>{facts} — Agenda completa en ZGZ en vivo: {base}{slug}/</description></item>")
+    raw = "<rss><channel><title>ZGZ</title>" + item("Drugos · Inverfest", "drugos-2099-01-09", "viernes 9 de enero de 2099, 20:00 · "
+          "Sala López (Zaragoza) · Desde 17,50 € · Rock, Pop") + item("Uno &amp; Dos", "uno-2099-01-10", "sábado 10 de enero de 2099 · "
+          "Sala López (Zaragoza)") + item("Viejo", "viejo-2000-01-10", "lunes 10 de enero de 2000 · Sala López (Zaragoza)") + "</channel></rss>"
+    assert listings.rss_listing(raw).split("\n") == [
+        f"2099-01-09 20:00 | Drugos · Inverfest | Sala López (Zaragoza) | Desde 17,50 € | Rock, Pop | {base}drugos-2099-01-09/",
+        f"2099-01-10 | Uno & Dos | Sala López (Zaragoza) | {base}uno-2099-01-10/"]
+    ev = lambda name, slug, day: {"post": slug, "date": day, "time": None, "title": name, "artists": [name], "venue": "Sala López",
+                                  "city": "Zaragoza", "province": "Zaragoza", "genres": ["rock"], "subgenres": [], "price": None, "fit": 2,
+                                  "description": None}
+    monkeypatch.setattr(listings, "load", lambda: [{"name": "ZGZ en vivo", "url": "https://zgzenvivo.es/rss.xml"}])
+    monkeypatch.setattr(listings, "fetch", lambda u: (raw, u))
+    # it was stored from their data file, with their home page; the wrong day isn't believed, nor a page that isn't in the text
+    from agenda.db import upsert_event
+    upsert_event(con, listings._clean(ev("Drugos", "", "2099-01-09")), {"type": "web", "url": "https://zgzenvivo.es/", "account": "ZGZ en vivo"})
+    monkeypatch.setattr(llm, "ask", lambda *a, **k: {"events": [
+        ev("Drugos", base + "drugos-2099-01-09/", "2099-01-08"), ev("Inventado", base + "otro-2099-01-11/", "2099-01-11")]})
+    asked = []
+    first = llm.ask
+    monkeypatch.setattr(llm, "ask", lambda p, *a, **k: asked.append(p) or (first(p) if len(asked) == 1 else {"events": []}))
+    listings.crawl(con, log=lambda *a: None)
+    assert len(asked) == 2 and "uno-2099" in asked[1] and "drugos-2099" not in asked[1]  # the one left out, asked again
+    (r,) = con.execute("SELECT date, time, sources FROM events").fetchall()
+    assert r["date"] == "2099-01-09"
+    assert [s["url"] for s in json.loads(r["sources"])] == [base + "drugos-2099-01-09/"]
+
+
 def test_a_show_cut_between_two_parts_is_read_whole(con, monkeypatch):
     # owner, 2026-12-25: Meshuggah at El Tren: a part began with the place of the show before, and each took its neighbour's
     from agenda import listings, llm

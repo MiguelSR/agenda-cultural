@@ -82,10 +82,14 @@ def host(url: str | None) -> str:
     return (urlsplit(url if "://" in url else "//" + url).hostname or "").removeprefix("www.")
 
 
+FRIENDS = {"zgzenvivo.es"}  # they offer us their RSS (owner, 2026-12-26: "como su web es non profit tiene sentido")
+
+
 class Hubs:
     def recommends(self, source: dict) -> bool:
-        """A show's source that is a venue's or promoter's own website: linked without nofollow (owner, 2026-12-23)."""
-        return source.get("type") == "web" and host(source.get("url")) in self.sites
+        """A show's source that is a venue's or promoter's own website, or a non-profit agenda like ours (FRIENDS): linked
+        without nofollow (owner, 2026-12-23 and 2026-12-26)."""
+        return source.get("type") == "web" and host(source.get("url")) in self.sites | FRIENDS
 
     def __init__(self, con, rows: list, today: str):
         from .pages import slug

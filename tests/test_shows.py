@@ -482,6 +482,7 @@ def test_a_listing_read_from_its_data_file_is_credited_with_its_site():
     """owner, 2026-12-20: a show's sources linked zgzenvivo.es/data/datos.json"""
     from agenda import listings
     assert listings.shown_url("https://zgzenvivo.es/data/datos.json") == "https://zgzenvivo.es/"
+    assert listings.shown_url("https://zgzenvivo.es/rss.xml") == "https://zgzenvivo.es/"
     assert listings.shown_url("https://www.cordobarock.es/agenda/") == "https://www.cordobarock.es/agenda/"
 
 
