@@ -799,6 +799,10 @@ name never), the festival's name as prefix, and a venue if it had none (`_fuller
 repeats its pass while something joins and now includes shows without a venue. First run: 78 joined of
 3,845 upcoming shown shows.
 
+**A festival with its town in one name only** (owner, 2026-12-26: TesayRo Málaga Metal Fest twice on 30 January): 'Tesayrometalfest: Discerptus + …'
+at Eddy's Factory and 'TesayRo Málaga Metal Fest' from a post without bands or venue. `db.same_festival` compares the two names again without the town and
+province; then they must be the same whole name, of 8+ letters ('Málaga Metal Fest' alone is any metal festival).
+
 **Names of short words** (owner, 2026-12-10): 'Jon Doe' (conciertos.club) and 'John Doe' (Córdoba Rock) at La
 Lolaina the same night stayed two: one letter apart, styles disagreeing. Now one whole title close to the other
 (≥ 0.85 similar) at the same venue is one show if the times agree. And a name with no word of 4+ letters

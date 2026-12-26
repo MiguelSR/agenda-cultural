@@ -445,7 +445,8 @@ def _fest_name(r) -> str:
 def same_festival(a, b) -> bool:
     """The same festival the same day under two names ('Bad Enemies Fest 2027' with no venue, 'Bad Enemies
     Part II' at Sala Riff; 'Z! Live 2027', 'Z! Live Rock Fest 2027 (K-ØS)'): one name starts the other once
-    years, 'fest', 'vol.' go, one of them is a festival, and a venue is missing or the same."""
+    years, 'fest', 'vol.' go, one of them is a festival, and a venue is missing or the same. The town may be in one name
+    only: 'Tesayrometalfest: Discerptus + …' and 'TesayRo Málaga Metal Fest' (owner, 2026-12-26)."""
     g = lambda r, k: r[k] if k in r.keys() else None
     pa, pb = g(a, "province"), g(b, "province")
     if (pa and pb and pa != pb) or (not pa and not pb and _key(g(a, "city")) != _key(g(b, "city"))):
@@ -454,7 +455,10 @@ def same_festival(a, b) -> bool:
         return False
     x, y = _fest_name(a), _fest_name(b)
     if min(len(x), len(y)) < 5 or not (x.startswith(y) or y.startswith(x)):
-        return False
+        for place in {_town(a), _town(b), _key(pa), _key(pb)} - {""}:
+            x, y = x.replace(place, ""), y.replace(place, "")
+        if x != y or len(x) < 8:  # 'Málaga Metal Fest' without its town is any metal festival
+            return False
     return _no_place(a) or _no_place(b) or same_venue(a, b)
 
 

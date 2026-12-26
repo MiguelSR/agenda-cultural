@@ -222,6 +222,15 @@ def test_same_festival_under_two_names():
                                     time="21:00"))
 
 
+def test_a_festival_with_its_town_in_one_name_only():
+    # TesayRo Málaga Metal Fest twice on 30 January (owner, 2026-12-26)
+    a = ev(date="2027-01-30", title="Tesayrometalfest: Discerptus + Omission", artists=["Discerptus", "Omission"], time="16:00",
+           venue="Eddy's Factory", city="Málaga", province="Málaga")
+    b = ev(date="2027-01-30", title="TesayRo Málaga Metal Fest", artists=[], city="Málaga", province="Málaga")
+    assert db.same_show(a, b)
+    assert not db.same_show(a, ev(date="2027-01-30", title="Málaga Metal Fest", artists=[], city="Málaga", province="Málaga"))
+
+
 def test_testarudes_article_venue_spelling_and_wrong_province():
     # 'Les Testarudes' and 'Testarudes' twice (owner, 2026-12-08)
     a = ev(date="2026-12-18", title="Les Testarudes", artists=["Les Testarudes"], venue="D8 Sorkuntza Faktoria",
