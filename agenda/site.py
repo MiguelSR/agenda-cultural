@@ -1,16 +1,18 @@
 """Build the static site: site/index.html (from agenda/templates/index.html, with a static block of
 upcoming shows for crawlers and the first paint) + site/data.js and site/data-more.js (generated).
 
-data.js sets window.AGENDA so the page also works when opened from disk (file://), where
+Scripts (data_files), not JSON, so the page also works when opened from disk (file://), where
 fetch() of a JSON file is blocked. The page itself brings today's first shows (first_data), so it is drawn
-before data.js arrives (owner, 2026-12-25). data.js holds the next NEAR_DAYS days of shows; data-more.js
-(window.AGENDA_MORE) the rest, loaded after the first render (owner, 2026-12-05: 470 KB gzipped
+before data.js arrives (owner, 2026-12-25). data.js, data-2.js… hold the next NEAR_DAYS days of shows; data-more*.js
+the rest, loaded after the first render (owner, 2026-12-05: 470 KB gzipped
 before anything showed).
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import re
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import review
@@ -18,6 +20,7 @@ from . import config
 from .config import FOLLOW_BOT, PROVINCES, ROOT, SITE, STYLES, count_tag
 
 NEAR_DAYS = 21          # shows in data.js; the rest come in data-more.js
+PART_SIZE = 250_000     # characters of each data file
 FIRST_SHOWS = 40        # today's first shows, inside the page itself: drawn without waiting for data.js
 STATIC_DAYS = 7         # the home page's static block: scene shows of the next days
 STATIC_MAX = 40
@@ -148,12 +151,11 @@ def build(con, log=print) -> None:
     cut = next((i for i, ev in enumerate(events) if ev["d"] > near_end), len(events))  # events are by date
     data["events"] = events[:cut]  # the directory's `ev` positions still index the whole list
     more = events[cut:]
+    dated = lambda files: [f"{f}?v={data['built']}" for f in files]
     if more:
-        data["more"] = "data-more.js?v=" + data["built"]
-        (SITE / "data-more.js").write_text("window.AGENDA_MORE=" + json.dumps(more, ensure_ascii=False, separators=(",", ":")) + ";\n")
-    SITE.mkdir(exist_ok=True)
-    (SITE / "data.js").write_text("window.AGENDA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
-    page = TEMPLATE.read_text().replace("<!--DATA-->", "<script>window.AGENDA=" + first_data(data) + ";</script>", 1)
+        data["more"] = dated(data_files("data-more", {"events": more}))
+    near = dated(data_files("data", data))
+    page = TEMPLATE.read_text().replace("<!--DATA-->", "<script>window.AGENDA=" + first_data(data, near) + ";</script>", 1)
     page = page.replace("</head>", count_tag() + "</head>", 1)
     if FOLLOW_BOT:  # in the first paint, so it doesn't push the list down when the script shows it (follow.py)
         page = page.replace('<a class="follow" id="follow" target="_blank" rel="noopener" hidden data-nosnippet></a>',
@@ -168,13 +170,48 @@ def build(con, log=print) -> None:
     log(f"  web: {len(events)} eventos ({cut} en data.js), {len(directory)} organizaciones en el directorio")
 
 
-def first_data(data: dict) -> str:
+def data_files(name: str, data: dict) -> list[str]:
+    """Write a set of data as name.js, name-2.js…, each a JSON text of about PART_SIZE; returns their names (owner, 2026-12-26,
+    PageSpeed's Total Blocking Time: one file of 3.6 MB kept a phone from answering while it was read)."""
+    dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    parts = [("", dump({k: v for k, v in data.items() if k not in ("events", "directory")}))]
+    for k in ("events", "directory"):
+        cur, size = [], 0
+        for x in [*map(dump, data.get(k) or []), None]:
+            if x is not None:
+                cur.append(x); size += len(x)
+            if cur and (x is None or size >= PART_SIZE):
+                parts.append((k, f"[{','.join(cur)}]")); cur, size = [], 0
+    if len(parts) > 1:  # the first file with the rest of the data and the first shows
+        parts[:2] = [("", parts[0][1][:-1] + ("," if len(parts[0][1]) > 2 else "") + f'"{parts[1][0]}":{parts[1][1]}' + "}")]
+    for old in SITE.glob(f"{name}-[0-9]*.js"):
+        old.unlink()
+    files = []
+    for n, (k, t) in enumerate(parts, 1):
+        t = t.replace("\\", "\\\\").replace("'", "\\'")
+        files.append(f"{name}{f'-{n}' if n > 1 else ''}.js")
+        (SITE / files[-1]).write_text(f"window.AGENDA_PART=['{k}','{t}'];\n")
+    return files
+
+
+def read_data(files: list[Path]) -> dict:
+    """What the page gets from those files (tests)."""
+    out: dict = {"events": [], "directory": []}
+    for f in files:
+        k, t = re.fullmatch(r"window\.AGENDA_PART=\['(\w*)','(.*)'\];\n", f.read_text(), re.S).groups()
+        x = json.loads(re.sub(r"\\(.)", r"\1", t))
+        for name, v in ({k: x} if k else x).items():
+            out[name] = out[name] + v if name in ("events", "directory") else v
+    return out
+
+
+def first_data(data: dict, near: list[str]) -> str:
     """What the page brings inside (owner, 2026-12-25, PageSpeed on a phone: 4.7 s until the list, waiting for data.js): the
     first shows from today on, in the page's own order, so data.js only adds to them. Safe inside a <script>."""
     today = dt.date.today().isoformat()
     first = sorted((ev for ev in data["events"] if ev["d"] >= today),
                    key=lambda ev: (ev["d"], ("90" if ev.get("nx") else "") + (ev["t"] or "99")))[:FIRST_SHOWS]
-    head = {**data, "directory": [], "events": first, "near": "data.js?v=" + data["built"]}
+    head = {**data, "directory": [], "events": first, "near": near}
     head.pop("more", None)
     return json.dumps(head, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 

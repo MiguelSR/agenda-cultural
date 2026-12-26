@@ -1382,6 +1382,11 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   draws again if they don't fit (another build's data.js). With JavaScript the static block is never shown (`html.js`), and what the script is
   about to change (English, a shared link, another tab, saved filters) stays hidden until it has (`html.wait`, 4 s at most). Until data.js
   is here the counts are blank and the directory says it is loading. On a throttled phone: list at 1 s, CLS 0.002; Lighthouse 97.
+  **Not from this Mac's figures alone** (owner, 2026-12-26: PageSpeed still gave CLS 0.337 and 350 ms of blocking; here 0). Its Linux has no narrow
+  system font: with a wide one the phone's header took a line more until Archivo came, and all jumped 35 px. "Archivo Fallback" (template and
+  `pages.FONTS`) is the system's Arial/Liberation/Roboto with `size-adjust` to Archivo's widths (62, 70, 100%): measured by holding the font back and using
+  Verdana or Arial, 0.327 → 0.007. And the data goes in files of ~250 KB (`site.data_files`: data.js, data-2.js…, data-more-N.js; run in order, each
+  leaves a JSON text in window.AGENDA_PART): one of 3.6 MB blocked a phone while read; cutting it only inside the file didn't help. Local Lighthouse 95 → 100.
   **Room for a finger** (owner, same day, PageSpeed's accessibility): a show's links (source, "enlace") are 26 px tall, 24 at least (WCAG 2.5.8);
   the generated pages have a `<main>`, the directory's provinces are `h2`. Lighthouse accessibility 100 on the home and the directory.
   A hidden Browser pane doesn't fire IntersectionObserver: test infinite scroll with the pane shown.
@@ -1396,6 +1401,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   account: after each scheduled/dispatched deploy (not pushes, to avoid resending the same URLs) the
   deploy job reads the live sitemap and posts the home page, province pages and shows changed in the
   last day. The key is public by design (`site/<key>.txt`, committed). The step never fails the deploy.
+  **Bing does index** (its IndexNow report, 2026-12-26): 34 pages crawled up to 19 December, 1,370 from the 20th to the 24th, every one crawled also
+  indexed. "Discovered but not crawled" (/provincias/) is a queue, not a refusal: a domain of three weeks with ~13,000 pages, and we sent 310,000 addresses in 12 days until the 22nd.
   **Only what really changed** (`changes.py`; owner, 2026-12-22, Bing: "/provincias/ discovered but not crawled", only the home
   indexed): each deploy sent ~6,700 addresses, several times a day; ~3,400 band, venue, style and province pages always said
   "changed today", shows moved with `updated_at` whenever a source was read again. Now each indexed page has a fingerprint of what

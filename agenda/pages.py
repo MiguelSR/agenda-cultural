@@ -120,13 +120,13 @@ def source_label(s: dict) -> str:
 
 
 CSS = """:root{--bg:#f1f1ec;--panel:#fafaf7;--ink:#1c2b6e;--muted:#5b6491;--line:#cfd2e3;--pink:#ff4aa5;--on-pink:#1c2b6e;
---chip:#e2e4ee;--chip-on:#1c2b6e;--chip-on-ink:#f1f1ec;--cond:"Archivo",system-ui,sans-serif}
+--chip:#e2e4ee;--chip-on:#1c2b6e;--chip-on-ink:#f1f1ec;--cond:"Archivo","Archivo Fallback",system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101639;--panel:#161e4a;--ink:#eef0ff;--muted:#a5acd8;--line:#2a346c;
 --pink:#ff5cb0;--on-pink:#101639;--chip:#222b60;--chip-on:#eef0ff;--chip-on-ink:#101639}}
 :root[data-theme=dark]{--bg:#101639;--panel:#161e4a;--ink:#eef0ff;--muted:#a5acd8;--line:#2a346c;
 --pink:#ff5cb0;--on-pink:#101639;--chip:#222b60;--chip-on:#eef0ff;--chip-on-ink:#101639}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
-font:16px/1.55 "Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+font:16px/1.55 "Archivo","Archivo Fallback",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 ::selection{background:var(--pink);color:var(--on-pink)}:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .wrap{max-width:46rem;margin:0 auto;padding:16px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:6px 0 12px;border-bottom:3px solid var(--ink)}
@@ -192,7 +192,13 @@ THEME = ('<script>try{const t=JSON.parse(localStorage.getItem("agenda.theme"));'
          'if(t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>')
 # Served from our own domain: Google Fonts would get every reader's IP (owner, 2026-12-15).
 FONTS = '''<link rel="preload" href="/archivo-latin.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(/archivo-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(/archivo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>'''
+@font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(/archivo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Archivo Fallback";font-weight:400 500;font-stretch:62%;size-adjust:67%;ascent-override:131.0%;descent-override:31.3%;line-gap-override:0%;src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Arimo"),local("Roboto"),local("Roboto-Regular")}
+@font-face{font-family:"Archivo Fallback";font-weight:600 900;font-stretch:62%;size-adjust:69%;ascent-override:127.2%;descent-override:30.4%;line-gap-override:0%;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Arimo Bold"),local("Roboto Bold"),local("Roboto-Bold"),local("Arial"),local("Liberation Sans"),local("Roboto")}
+@font-face{font-family:"Archivo Fallback";font-weight:400 500;font-stretch:70%;size-adjust:74%;ascent-override:118.6%;descent-override:28.4%;line-gap-override:0%;src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Arimo"),local("Roboto"),local("Roboto-Regular")}
+@font-face{font-family:"Archivo Fallback";font-weight:600 900;font-stretch:70%;size-adjust:76%;ascent-override:115.5%;descent-override:27.6%;line-gap-override:0%;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Arimo Bold"),local("Roboto Bold"),local("Roboto-Bold"),local("Arial"),local("Liberation Sans"),local("Roboto")}
+@font-face{font-family:"Archivo Fallback";font-weight:400 500;font-stretch:100%;size-adjust:98.5%;ascent-override:89.1%;descent-override:21.3%;line-gap-override:0%;src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Arimo"),local("Roboto"),local("Roboto-Regular")}
+@font-face{font-family:"Archivo Fallback";font-weight:600 900;font-stretch:100%;size-adjust:98.5%;ascent-override:89.1%;descent-override:21.3%;line-gap-override:0%;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Arimo Bold"),local("Roboto Bold"),local("Roboto-Bold"),local("Arial"),local("Liberation Sans"),local("Roboto")}</style>'''
 
 
 def _iso(day: str, hm: str | None, plus_h: int = 0) -> str:

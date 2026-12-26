@@ -17,6 +17,14 @@
 <style>
 @font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(archivo-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(archivo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* The system's Arial or Roboto with Archivo's measures, until it arrives: with their own the phone's header took a line more and
+   the page jumped (owner, 2026-12-26, PageSpeed: 0.337). pages.FONTS has the same. */
+@font-face{font-family:"Archivo Fallback";font-weight:400 500;font-stretch:62%;size-adjust:67%;ascent-override:131.0%;descent-override:31.3%;line-gap-override:0%;src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Arimo"),local("Roboto"),local("Roboto-Regular")}
+@font-face{font-family:"Archivo Fallback";font-weight:600 900;font-stretch:62%;size-adjust:69%;ascent-override:127.2%;descent-override:30.4%;line-gap-override:0%;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Arimo Bold"),local("Roboto Bold"),local("Roboto-Bold"),local("Arial"),local("Liberation Sans"),local("Roboto")}
+@font-face{font-family:"Archivo Fallback";font-weight:400 500;font-stretch:70%;size-adjust:74%;ascent-override:118.6%;descent-override:28.4%;line-gap-override:0%;src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Arimo"),local("Roboto"),local("Roboto-Regular")}
+@font-face{font-family:"Archivo Fallback";font-weight:600 900;font-stretch:70%;size-adjust:76%;ascent-override:115.5%;descent-override:27.6%;line-gap-override:0%;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Arimo Bold"),local("Roboto Bold"),local("Roboto-Bold"),local("Arial"),local("Liberation Sans"),local("Roboto")}
+@font-face{font-family:"Archivo Fallback";font-weight:400 500;font-stretch:100%;size-adjust:98.5%;ascent-override:89.1%;descent-override:21.3%;line-gap-override:0%;src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Arimo"),local("Roboto"),local("Roboto-Regular")}
+@font-face{font-family:"Archivo Fallback";font-weight:600 900;font-stretch:100%;size-adjust:98.5%;ascent-override:89.1%;descent-override:21.3%;line-gap-override:0%;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Arimo Bold"),local("Roboto Bold"),local("Roboto-Bold"),local("Arial"),local("Liberation Sans"),local("Roboto")}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Agenda underground">
@@ -51,7 +59,7 @@
   --pink: #ff4aa5; --on-pink: #1c2b6e; --accent: #ff4aa5; --accent-ink: #1c2b6e;
   --chip: #e2e4ee; --chip-on: #1c2b6e; --chip-on-ink: #f1f1ec;
   --core: #ff4aa5; --rel: #1f8ad6; --gen: #a3a8c2; --duo: #1c2b6e;
-  --cond: "Archivo", system-ui, sans-serif;
+  --cond: "Archivo", "Archivo Fallback", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -74,7 +82,7 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 15px/1.45 "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  font: 15px/1.45 "Archivo", "Archivo Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
 ::selection { background: var(--pink); color: var(--on-pink); }
@@ -96,7 +104,7 @@ nav.tabs button { font: 800 21px/1 var(--cond); font-stretch: 70%; border: 0; cu
   color: var(--ink); padding: 6px 10px 5px; border-radius: 2px; }
 nav.tabs button:hover { background: var(--chip); }
 nav.tabs button[aria-pressed="true"] { background: var(--pink); color: var(--on-pink); }
-nav.tabs .lang { font: 600 13px/1 "Archivo", system-ui, sans-serif; color: var(--muted); padding: 8px 6px; white-space: nowrap; }
+nav.tabs .lang { font: 600 13px/1 "Archivo", "Archivo Fallback", system-ui, sans-serif; color: var(--muted); padding: 8px 6px; white-space: nowrap; }
 nav.tabs .theme { display: inline-flex; align-items: center; padding: 6px; }
 nav.tabs .theme svg { width: 16px; height: 16px; }
 nav.tabs .lang:hover { color: var(--ink); background: none; text-decoration: underline; text-decoration-color: var(--pink); text-decoration-thickness: 2px; }
@@ -286,7 +294,7 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .accn:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
 .accn::after { content: " ▸"; color: var(--muted); font-weight: 400; font-size: 13px; }
 .accn[aria-expanded="true"]::after { content: " ▾"; }
-.accn .cnt { font: 800 12px/1 "Archivo", system-ui, sans-serif; color: var(--on-pink); background: var(--pink); border-radius: 2px; padding: 2px 5px; vertical-align: 3px; }
+.accn .cnt { font: 800 12px/1 "Archivo", "Archivo Fallback", system-ui, sans-serif; color: var(--on-pink); background: var(--pink); border-radius: 2px; padding: 2px 5px; vertical-align: 3px; }
 .accev { margin-top: 10px; border-top: 1.5px solid var(--ink); }
 .accd { font: 800 18px/1.1 var(--cond); font-stretch: 66%; color: var(--ink); margin-top: 14px; }
 .accd::first-letter { text-transform: uppercase; }
@@ -1732,11 +1740,19 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   if (toastLater) toast(toastLater);
   // The page itself brings the first shows (owner, 2026-12-25: 500 KB had to come before anything was drawn); data.js the next
   // weeks and the directory, data-more.js the rest: each added to the list without rebuilding what is shown.
-  function load(src, got) {
-    const sc = document.createElement("script");
-    sc.src = src;
-    sc.onload = sc.onerror = () => {
-      got();
+  function load(srcs, got) {
+    // Several small files (owner, 2026-12-26, PageSpeed's Total Blocking Time: one of 3.6 MB kept a phone from answering), run in
+    // order; each leaves [list, JSON text] in window.AGENDA_PART
+    const all = { events: [], directory: [] };
+    let left = srcs.length;
+    const one = () => {
+      const [k, text] = window.AGENDA_PART || [];
+      window.AGENDA_PART = null;
+      if (text) for (const [name, x] of Object.entries(k ? { [k]: JSON.parse(text) } : JSON.parse(text))) {
+        if (name === "events" || name === "directory") all[name].push(...x); else all[name] = x;
+      }
+      if (--left) return;
+      got(all);
       if (waitFocus) {  // a shared link to a show that wasn't here yet
         const focus = D.events.find((e) => e.k === waitFocus);
         if (focus) {
@@ -1750,12 +1766,15 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       extend();  // behind another tab too: coming back to the agenda finds it whole
       if (!$("directory").hidden) renderDir();
     };
-    document.head.appendChild(sc);
+    for (const src of srcs) {
+      const sc = document.createElement("script");
+      sc.src = src; sc.async = false; sc.onload = sc.onerror = one;
+      document.head.appendChild(sc);
+    }
   }
-  const loadMore = () => { if (D.more) load(D.more, () => { D.events.push(...(window.AGENDA_MORE || [])); D.more = null; }); };
-  if (D.near) load(D.near, () => {
-    const full = window.AGENDA;
-    if (full !== D) Object.assign(D, { events: full.events, directory: full.directory, more: full.more });
+  const loadMore = () => { if (D.more) load(D.more, (all) => { D.events.push(...all.events); D.more = null; }); };
+  if (D.near) load(D.near, (full) => {
+    if (full.events.length) Object.assign(D, { events: full.events, directory: full.directory, more: full.more });
     D.near = null; document.documentElement.classList.add("ready"); loadMore();
   });
   else loadMore();

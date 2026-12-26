@@ -10,7 +10,7 @@ site/e/
 site/sitemap.xml
 site/*/
 site/index.html
-site/data-more.js
+site/data-*.js
 site/robots.txt
 site/llms.txt
 site/seguir.json

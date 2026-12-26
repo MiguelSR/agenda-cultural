@@ -12,8 +12,9 @@ def read(out, path):
 
 
 def data(out, name="data.js"):
-    text = read(out, name)
-    return json.loads(re.sub(r"^window\.AGENDA(_MORE)?=|;\s*$", "", text))
+    from agenda import site as site_mod
+    stem = name.removesuffix(".js")
+    return site_mod.read_data([out / name, *sorted(out.glob(f"{stem}-[0-9]*.js"), key=lambda f: int(f.stem.split("-")[-1]))])
 
 
 def ld(html):
@@ -22,7 +23,7 @@ def ld(html):
 
 def test_fit0_never_shipped(site):
     _, out, _ = site
-    keys = {e["k"] for e in data(out)["events"]} | {e["k"] for e in data(out, "data-more.js")}
+    keys = {e["k"] for e in data(out)["events"]} | {e["k"] for e in data(out, "data-more.js")["events"]}
     assert F.eid(F.TRIBUTE) not in keys
     assert F.eid(F.AVULSED) in keys
 
@@ -31,8 +32,8 @@ def test_near_days_in_data_js_the_rest_in_data_more(site):
     _, out, _ = site
     near = {e["k"] for e in data(out)["events"]}
     assert F.eid(F.LATER) not in near
-    assert F.eid(F.LATER) in {e["k"] for e in data(out, "data-more.js")}
-    assert data(out)["more"].startswith("data-more.js?v=")
+    assert F.eid(F.LATER) in {e["k"] for e in data(out, "data-more.js")["events"]}
+    assert data(out)["more"][0].startswith("data-more.js?v=")
 
 
 def test_directory_has_each_org_once_with_the_right_place(site):
@@ -183,3 +184,16 @@ def test_show_page_links_where_to_buy(site):
     assert "Comprar entradas" not in read(out, f"e/{F.eid(F.AVULSED)}.html")  # none known: no button
     free = read(out, f"e/{F.eid(F.MEACULPA)}.html")  # free: nothing to buy (owner, 2026-12-15)
     assert "Comprar entradas" not in free and "Reservar" not in free
+
+
+def test_data_files_come_in_pieces_any_text_survives(tmp_path, monkeypatch):
+    # owner, 2026-12-26 (PageSpeed): one file of 3.6 MB kept a phone from answering while it was read
+    from agenda import site as site_mod
+    monkeypatch.setattr(site_mod, "SITE", tmp_path)
+    (tmp_path / "data-99.js").write_text("old")
+    evs = [{"ti": f"L'Hospitalet \\ \"{i}\"\nlínea" + "x" * 9000} for i in range(80)]
+    d = {"built": "x", "events": evs, "directory": [{"n": "A"}]}
+    files = site_mod.data_files("data", d)
+    assert files[:2] == ["data.js", "data-2.js"] and len(files) > 3 and not (tmp_path / "data-99.js").exists()
+    assert site_mod.read_data([tmp_path / f for f in files]) == d
+    assert site_mod.read_data([tmp_path / f for f in site_mod.data_files("data-more", {"events": []})]) == {"events": [], "directory": []}
