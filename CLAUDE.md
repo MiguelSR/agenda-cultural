@@ -107,6 +107,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   built in JavaScript from `data/datos.json`, ~700 upcoming shows gathered from Aragón Musical, Zaragoza Heavy and
   venues; read with code by `listings.json_listing`, one line per show; 568 shows on the first read); credited with zgzenvivo.es/, not its data file: `listings.shown_url`, owner, 2026-12-20). **Aragón en
   Vivo** (aragonenvivo.com) left out: ZGZ en vivo already had its shows (`venues.PAGED` takes its '/página/2/' anyway).
+  **ZGZ en vivo wrote to us** (2026-12-26): they are glad to be a source and offer https://zgzenvivo.es/rss.xml (CC BY-NC-ND, name them with a link).
+  The JSON we read is their raw working data (733 shows, until 2028): it keeps errors their site and RSS have corrected (Damn Nazion on 2 January, Crowded at
+  Creedence) and shows taken from La Ganzúa. The RSS (246 shows) is clean, has price and each show's page, but only two months. The switch waits for the owner's decision.
   **Songkick** (owner asked, same day): robots.txt disallows ClaudeBot, not a source.
 - **Mardi Gras and La Boîte** (owner, 2026-12-11). 'Black Panda + Crucifucked' (A Coruña, 16 Jan 2027) was
   announced that very day by Black Panda (@blackpandadbeat, a collab with Mardi Gras), not yet in the venue's grid when
