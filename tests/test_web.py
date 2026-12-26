@@ -272,6 +272,27 @@ def test_province_counts_follow_the_other_filters(site, page):
     assert int(p.locator('#provList li[data-p="Granada"] small').inner_text()) >= 1
 
 
+def test_province_counts_in_the_directory_are_organisations(site, page):
+    # owner, 2026-12-26: Teruel said 1 (its shows in 30 days) and picking it listed 3 organisations
+    p = home(page, site[0])
+    p.click("#tabDir")
+    p.wait_for_selector("#dirList .accn")
+    p.fill("#provIn", "gran")
+    n = int(p.locator('#provList li[data-p="Granada"] small').inner_text())
+    p.click('#provList li[data-p="Granada"]')
+    assert p.locator("#dirList .accn").count() == n > 0
+
+
+def test_a_long_website_stays_inside_the_directory(site, page):
+    # seen on 2026-12-26: a long address or reason pushed the page sideways
+    p = home(page, site[0])
+    p.click("#tabDir")
+    p.wait_for_selector("#dirList .accn")
+    p.evaluate("""() => { const a = document.querySelector('#dirList .links a'); a.textContent = 'una-direccion-larguisima.'.repeat(8);
+        a.insertAdjacentHTML('afterend', '<span class="k">' + 'leída el 26 dic · agenda sin eventos '.repeat(3) + '</span>'); }""")
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_province_list_is_above_the_day_number(site, desktop):
     # the sticky day number covered the open province list
     p = home(desktop, site[0])

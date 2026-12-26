@@ -1239,6 +1239,7 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   awkward): typing matches the start of any word, accents ignored; chips remove; none = all.
   Each province's count is what selecting it would show (current dates, styles, search; owner,
   2026-12-01: counts over every date, past ones included, didn't match the list).
+  In the directory it counts its organisations (owner, 2026-12-26: Teruel said 1, a show, and listed 3).
   `.claude/launch.json` serves `site/` on :8765 for testing (localStorage doesn't work from `file://` in the preview).
 - Instagram image URLs expire after some weeks; images hide themselves on error.
 - Spanish/English interface (owner, 2026-11-30): `I18N` in index.html, a switch in the header (stored
