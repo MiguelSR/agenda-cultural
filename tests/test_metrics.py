@@ -77,6 +77,14 @@ def test_run_length_and_requests_from_the_log(con, tmp_path):
     assert (r["run_hours"], r["ig_api"], r["ig_anon"]) == (5.5, 1, 2)
 
 
+def test_run_length_from_githubs_log(con, tmp_path):
+    # owner, 2026-12-26: the panel was empty since the run moved to GitHub, whose log starts otherwise
+    (tmp_path / "daily-2026-12-25.log").write_text(
+        "== inicio 2026-12-25 05:32:10\n-> radar 2026-12-25 05:33:00\nTerminado\npublicado 2026-12-25 10:02:58\n")
+    metrics.from_logs(tmp_path)
+    assert row(con, "2026-12-25")["run_hours"] == 4.5
+
+
 def test_upcoming_by_source(con):
     # owner, 2026-12-16: conciertos.club counts as one more website
     event(con, "a", "2099-01-01", sources='[{"type": "cc"}, {"type": "ig"}]')

@@ -1045,6 +1045,9 @@ name, so the ones waiting were always Sevilla, Valencia, Zaragoza (117 of them);
 **60 first-time websites a day** (owner, 2026-12-23, on kubikvitoria.com: "estoy viendo q nos faltan conciertos"): known since the 7th, it was still in
 the queue with 129 others, at 25 a day. The websites' lane runs beside Instagram's, which takes hours longer, so the day isn't longer.
 
+**The run's length was missing since the 19th** (owner, 2026-12-26: "ha dejado de funcionar en grafana"): `metrics.from_logs` looked for a
+line only the Mac's log had; on GitHub it starts "== inicio …". The lost days were filled from GitHub's own step times. A figure read from the log must be checked against GitHub's.
+
 **Today's run, live** (`live.py`; owner, 2026-12-17: "métricas en tiempo real de cómo va el proceso de cada día"): the technical
 dashboard's first row: the step it is at, how far, when it should end, each step's minutes against its median of 7 days.
 `run-daily.sh` starts `agenda live --pid` beside the run; it only reads (the log, metrics.db, agenda.db read-only), so it can't

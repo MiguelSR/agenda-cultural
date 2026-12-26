@@ -101,10 +101,11 @@ STAMP = r"(\d{4}-\d\d-\d\d) (\d\d:\d\d)"
 
 def from_logs(folder: Path | None = None) -> None:
     """The daily run's length, from its log; and Instagram's requests for the days before they were counted
-    (estimated: the API gives up to 25 posts, the anonymous page up to 12)."""
+    (estimated: the API gives up to 25 posts, the anonymous page up to 12). On GitHub the log only has '== inicio …'
+    (the Mac's also a line with the bare time): not read until 2026-12-26, a week without the figure."""
     for f in sorted((folder or LOGS).glob("daily-*.log")):
         day, text = f.stem.removeprefix("daily-"), f.read_text(errors="replace")
-        start, end = re.search(rf"^== {STAMP}", text, re.M), re.search(rf"^publicado {STAMP}", text, re.M)
+        start, end = re.search(rf"^== (?:inicio )?{STAMP}", text, re.M), re.search(rf"^publicado {STAMP}", text, re.M)
         if start and end:
             a, b = (dt.datetime.fromisoformat(f"{m[1]} {m[2]}") for m in (start, end))
             put("run_hours", round((b - a).total_seconds() / 3600, 2), day)
