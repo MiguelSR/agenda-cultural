@@ -155,3 +155,22 @@ def test_a_poster_already_in_the_release_isnt_downloaded_again(con, monkeypatch,
     monkeypatch.setattr(posters, "_get", lambda u: asked.append(u))
     posters.fetch(con, log=lambda *_: None)
     assert asked == ["https://s.es/new.jpg"]
+
+
+def test_a_poster_that_failed_waits_and_a_silent_site_is_left(con, tmp_path, monkeypatch):
+    """owner, 2026-12-26 ("¿qué está tardando tanto?"): every run asked again for all the pictures that had failed."""
+    monkeypatch.setattr(posters, "POSTERS", tmp_path / "p")
+    monkeypatch.setattr(posters, "_webp", lambda raw, dest: bool(dest.write_bytes(raw)))
+    day = (dt.date.today() + dt.timedelta(days=5)).isoformat()
+    for i, u in enumerate([f"https://mute.test/{n}.jpg" for n in range(5)] + ["https://fine.test/a.jpg"]):
+        con.execute("INSERT INTO events(key, date, title, fit, image_url, sources) VALUES (?,?,?,2,?,'[]')", (str(i), day, "X", u))
+    asked = []
+    monkeypatch.setattr(posters, "_get", lambda u: asked.append(u) or (b"img" if "fine" in u else None))
+    assert posters.fetch(con, log=lambda *_: None) == 1
+    assert len(asked) == posters.SILENCES + 1  # two of the mute site's five, and the good one
+    first = set(asked); asked.clear()
+    posters.fetch(con, log=lambda *_: None)
+    assert asked and not first & set(asked)    # the ones that failed wait
+    con.execute("UPDATE poster_misses SET at=at-?", (posters.RETRY_DAYS * 86400 + 1,)); asked.clear()
+    posters.fetch(con, log=lambda *_: None)
+    assert first & set(asked)                  # and are asked again later

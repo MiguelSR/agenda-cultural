@@ -20,6 +20,7 @@ import tarfile
 import time
 import urllib.parse
 import urllib.request
+from collections import Counter
 from pathlib import Path
 
 from .config import DATA, IMG, SITE
@@ -27,12 +28,16 @@ from .db import ig_pic
 
 POSTERS = DATA / "posters"
 SIZE = 640
+RETRY_DAYS = 3
+SILENCES = 2  # a site whose pictures fail this many times in a row is left for the next run
 NOT_OURS = re.compile(r"conciertos\.club|conciertosengranada\.es|escenaensevilla\.es|cordobarock\.es")
 
 
 def ensure_schema(con) -> None:
     con.execute("CREATE TABLE IF NOT EXISTS posters (file TEXT PRIMARY KEY, src TEXT, fetched REAL,"
                 " uploaded REAL, tar TEXT)")
+    # pictures that couldn't be had, not asked for again until RETRY_DAYS have passed
+    con.execute("CREATE TABLE IF NOT EXISTS poster_misses (file TEXT PRIMARY KEY, at REAL)")
 
 
 def file_for(url: str) -> str:
@@ -106,10 +111,18 @@ def fetch(con, days_back: int = 120, limit: int = 3000, log=print) -> int:
                        " AND image_url LIKE 'https://%' AND COALESCE(fit, 1)>=1 ORDER BY date",
                        (f"-{days_back} day",)).fetchall()
     n = tried = 0
+    # owner, 2026-12-26 ("¿qué está tardando tanto?"): each run asked again for every picture that had failed before, two
+    # silent sites at up to a minute each: over 8 minutes for one new poster
+    missed = {r[0] for r in con.execute("SELECT file FROM poster_misses WHERE at>?", (time.time() - RETRY_DAYS * 86400,))}
+    silent: Counter = Counter()
     for r in rows:
         url = r["image_url"]
         f = file_for(url)
-        if f in have or NOT_OURS.search(url):
+        host = urllib.parse.urlsplit(url).netloc
+        if f in have or NOT_OURS.search(url) or silent[host] >= SILENCES:
+            continue
+        # an Instagram picture is looked at again anyway: a fresher link to it may have been read since, and an expired one costs nothing
+        if f in missed and "cdninstagram" not in url:
             continue
         if tried >= limit:
             break
@@ -131,8 +144,14 @@ def fetch(con, days_back: int = 120, limit: int = 3000, log=print) -> int:
             con.execute("INSERT OR REPLACE INTO posters(file, src, fetched, uploaded) VALUES (?,?,?,NULL)",
                         (f, url, time.time()))
             con.commit()
+            con.execute("DELETE FROM poster_misses WHERE file=?", (f,))
             have.add(f)
+            silent[host] = 0
             n += 1
+        elif "cdninstagram" not in url:
+            silent[host] += 1
+            con.execute("INSERT OR REPLACE INTO poster_misses VALUES (?,?)", (f, time.time()))
+            con.commit()
     log(f"  carteles: {n} nuevos guardados ({tried} intentados, {len(have)} en total)")
     return n
 
