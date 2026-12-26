@@ -178,6 +178,7 @@ def test_band_posting_in_first_person_is_the_headliner():
     # their collab post on Napalm in the Morning's grid said "junto a @_razorbleed_ y @ekuasym"
     from agenda import events
     assert "first person" in events.RULES and "Photo by X" in events.RULES
+    assert 'never "Mercy"' in events.RULES  # owner, 2026-12-26: Yo Diablo's own post, "volvemos a MERCY", shown as a band Mercy
 
 
 def test_tour_list_place_starting_with_plus_is_not_a_support_act():

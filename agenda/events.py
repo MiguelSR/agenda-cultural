@@ -92,6 +92,9 @@ RULES = """Rules:
   others. Example: account napalmitmorning, image_alt "Photo by TERMINAL VIOLENCE THRASH", caption
   "tenemos una cita… en la sala @salaplantabaja junto a @_razorbleed_ y @ekuasym" → title
   "Terminal Violence + Razorbleed + Ekuasym", artists ["Terminal Violence", "Razorbleed", "Ekuasym"].
+  Alone too: when that caption names no act, the act is X, and an odd word in it isn't one. Example: account
+  salaspectrum, image_alt "Photo by Yo Diablo", caption "volvemos a MERCY a darlo absolutamente todo en la
+  @salaspectrum" → title "Yo Diablo", artists ["Yo Diablo"], never "Mercy".
 - A bill that starts with "+" ("15/01 || MADRID @ Sala Nazca + MALDITA + PIT BEEF") lists only the
   support acts: the headliner is the act on tour, often named only on the poster (a booking agency
   announcing "2027 Tour Dates" without the band's name). Put the headliner first in title and artists.
