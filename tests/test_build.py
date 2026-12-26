@@ -139,6 +139,10 @@ def test_robots_and_llms(site):
     llms = read(out, "llms.txt")
     assert llms.startswith("# Agenda underground") and "granada/" in llms
     # owner, 2026-12-19: the body in Spanish, a summary in English for whoever asks in English
+    # owner, 2026-12-26: Gemini listed every feature but the Telegram alerts; nothing it can read named them
+    assert "avisos por Telegram" in llms and "Telegram alerts" in llms
+    home = read(out, "index.html")
+    assert any("Telegram" in d.get("description", "") for d in ld(home)) and "cada día en Telegram" in home
     assert "## In English" in llms and "`estilo` (styles: `metal`, `punk`" in llms
 
 

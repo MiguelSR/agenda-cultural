@@ -245,7 +245,9 @@ def static_block(events: list[dict]) -> str:
     if cur:
         out.append('</div></section>')
     out += ['<h2 class="sh">Próximos conciertos independientes y underground</h2>',
-            f'<p>Actualizado el <time datetime="{today}">{long_date(dt.date.today())}</time>.</p>']
+            f'<p>Actualizado el <time datetime="{today}">{long_date(dt.date.today())}</time>.</p>',
+            *([f'<p>Filtra por provincia, estilo o grupo y recibe cada día en Telegram los conciertos nuevos de tu búsqueda, gratis y sin '
+               f'registro, con el bot <a href="https://t.me/{FOLLOW_BOT}">@{FOLLOW_BOT}</a>.</p>'] if FOLLOW_BOT else [])]
     counts: dict[str, int] = {}
     for ev in events:
         if ev["d"] >= today and ev["p"]:

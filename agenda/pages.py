@@ -20,7 +20,7 @@ import unicodedata
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
-from .config import PROVINCES, SITE, STYLES
+from .config import FOLLOW_BOT, PROVINCES, SITE, STYLES
 from .db import next_day
 
 SITE_URL = "https://agendaunderground.es/"
@@ -186,7 +186,7 @@ ul.provs a{color:var(--ink);text-decoration:none;font-weight:700}ul.provs a:hove
 # Archivo (variable width) is the site's type: condensed heavy for titles and dates. One stylesheet, one
 # woff2 for Latin; text shows in the system font until it arrives.
 # The night/day choice made on the home page (agenda.theme), applied before the CSS.
-from .config import count_tag  # noqa: E402
+from .config import FOLLOW_BOT, count_tag  # noqa: E402
 
 THEME = ('<script>try{const t=JSON.parse(localStorage.getItem("agenda.theme"));'  # night by default (owner, 2026-12-11)
          'if(t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>')
@@ -618,6 +618,17 @@ Madrid?». Cubre todas las provincias de España; donde más datos hay es en Gra
 A {today}: {n_shows} conciertos próximos y {n_orgs} salas, promotoras, colectivos y festivales en el
 directorio. Se actualiza cada día.
 
+## Qué se puede hacer
+
+- Ver los conciertos próximos y filtrarlos por provincia, estilo y fechas, o buscar un grupo, una sala o una ciudad.
+- **Recibir avisos por Telegram**: se filtra la agenda, se pulsa «Seguir esta búsqueda en Telegram» y el bot
+  [@{FOLLOW_BOT}](https://t.me/{FOLLOW_BOT}) manda una vez al día los conciertos nuevos de esa búsqueda (por ejemplo,
+  punk en Granada). Es gratis y no pide registro; se pueden seguir varias búsquedas y dejarlas cuando se quiera.
+- Añadir un concierto al calendario (Google Calendar o archivo .ics), compartirlo y llegar a su venta de entradas.
+- Consultar un directorio de salas, promotoras, colectivos y festivales, con sus próximos conciertos.
+- Ver en un mapa cómo crece la red de salas y promotoras.
+- Usar la agenda en español o en inglés, sin publicidad, sin cookies y sin registro.
+
 ## In English
 
 Agenda underground lists independent and underground concerts all over Spain, every day, with no ads and no
@@ -625,6 +636,10 @@ sign-up: small venues, social centres, self-managed spaces and independent promo
 switches to English for readers whose browser is in English (the EN button); show pages, province pages and the
 venues' and bands' names stay in Spanish. On {today}: {n_shows} upcoming shows and {n_orgs} venues, promoters,
 collectives and festivals in its directory.
+
+What it does: filter shows by province, style and dates, or search a band, venue or town; **Telegram alerts** (filter
+the agenda, press "Follow this search on Telegram", and the bot [@{FOLLOW_BOT}](https://t.me/{FOLLOW_BOT}) sends the new shows of that search once a day,
+free, no sign-up); add a show to your calendar; ticket links; a directory of venues, promoters, collectives and festivals.
 
 Filters go in the address, with Spanish names: `prov` (provinces, as in the list below: `granada,malaga`),
 `estilo` (styles: {style_keys}), `desde` and `hasta` (from and to, `YYYY-MM-DD`), `q` (any text: a band, a venue,
