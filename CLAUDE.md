@@ -815,6 +815,10 @@ signed by it, in decorated letters (🅼🅴🆃🅰🅻). `events.RULES` says a
 to Claude in plain letters (`db.plain_letters`); and `db.same_signed_night` joins acts of one day and venue whose posts the same festival, or the night one of them is
 named after, signs (never a venue or promoter). The duplicates' judge had said "two shows" of all: it doesn't see who signs; those verdicts were deleted. It joined 3 more nights.
 
+**Committee is Sala Moon** (owner, 2026-12-27, on Muchachito Bombo Infierno in Valencia): Salamandra's website gives each concert at Sala Moon as
+"Committee", the nightclub of the same building; the ticket shops of the four we had say Moon. `db.VENUE_ALIAS`, on insert and each build: a room that one
+site calls by another place's name goes there. "Hacemos caso a la sala" is for hours and dates; a band's poster and the ticket shop agreeing on the room win.
+
 **A festival with its town in one name only** (owner, 2026-12-26: TesayRo Málaga Metal Fest twice on 30 January): 'Tesayrometalfest: Discerptus + …'
 at Eddy's Factory and 'TesayRo Málaga Metal Fest' from a post without bands or venue. `db.same_festival` compares the two names again without the town and
 province; then they must be the same whole name, of 8+ letters ('Málaga Metal Fest' alone is any metal festival).

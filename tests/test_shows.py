@@ -683,3 +683,17 @@ def test_a_festivals_confirmations_are_one_show(con):
 def test_decorated_letters_are_read_as_letters():
     assert db.plain_letters("ℝ𝕆ℂ𝕂 𝔸𝕄 𝕊ℍ𝔼ℝℝ𝕐 🅼🅴🆃🅰🅻 🅵🅴🆂🆃") == "ROCK AM SHERRY METAL FEST"
     assert db.plain_letters("Garaje Beat Club 🔥 niño") == "Garaje Beat Club 🔥 niño"
+
+
+def test_a_concert_at_committee_is_at_sala_moon(con):
+    # Salamandra's website names the nightclub of the building (owner, 2026-12-27: Muchachito in Valencia)
+    import datetime as dt
+    day = (dt.date.today() + dt.timedelta(days=20)).isoformat()
+    show = lambda venue, prov: dict(ev(date=day, title="DIIV", artists=["DIIV"], venue=venue, city=prov, province=prov), fit=2)
+    db.upsert_event(con, show("Committee", "Valencia"), {"type": "web", "url": "https://a.es/1", "account": "x"})
+    db.upsert_event(con, show("Sala Moon", "Valencia"), {"type": "web", "url": "https://b.es/1", "account": "y"})
+    assert [r["venue"] for r in con.execute("SELECT venue FROM events WHERE date=?", (day,))] == ["Sala Moon"]
+    con.execute("UPDATE events SET venue='Committee' WHERE date=?", (day,))  # one stored before the rule
+    db.dedupe_events(con)
+    assert con.execute("SELECT venue FROM events WHERE date=?", (day,)).fetchone()["venue"] == "Sala Moon"
+    assert db.venue_name("Committee", "Madrid") == "Committee"

@@ -113,6 +113,15 @@ def add_account(con, username: str, source: str, discovered_from: str | None = N
     return cur.rowcount > 0
 
 
+# A room that one site calls by another place's name: Salamandra's website gives every concert at Sala Moon as
+# 'Committee', the nightclub in the same building (owner, 2026-12-27; the four ticket shops say Moon)
+VENUE_ALIAS = {("committee", "Valencia"): "Sala Moon", ("sala committee", "Valencia"): "Sala Moon"}
+
+
+def venue_name(venue: str | None, province: str | None) -> str | None:
+    return VENUE_ALIAS.get(((venue or "").strip().lower(), province), venue)
+
+
 SOCIAL = re.compile(r"^(?:csoa|csa|cso|csc|ccs|cs|ateneo|espacio|centrosocial(?:okupado|autogestionado)?)(?=[a-z0-9]{3})")
 
 
@@ -906,6 +915,8 @@ def dedupe_events(con) -> int:
     """Join upcoming events that `upsert_event` would join today (rules improve; order of arrival
     matters): the one with more non-conciertos.club sources is kept, the other's sources move to it.
     Passes repeat while something joins: a joined show has a fuller bill that may match a third one."""
+    for (name, prov), right in VENUE_ALIAS.items():
+        con.execute("UPDATE events SET venue=? WHERE lower(venue)=? AND province=?", (right, name, prov))
     _tidy_bills(con)
     total = 0
     for _ in range(5):
@@ -1134,7 +1145,8 @@ def upsert_event(con, ev: dict, source: dict) -> tuple[str, bool] | None:
         con.execute("BEGIN IMMEDIATE")
     if "says" not in source:  # what this very source gave, before joining others (review.py compares them)
         source = {**source, "says": {k: ev[k] for k in ("time", "price", "venue", "title") if ev.get(k)}}
-    ev = {**ev, "description": reader_text(ev.get("description"))}
+    ev = {**ev, "description": reader_text(ev.get("description")),
+          "venue": venue_name(ev.get("venue"), ev.get("province"))}
     if day := new_years_eve(ev):
         ev = {**ev, "date": day, "key": f"{day}|{ev['key'].split('|', 1)[1]}"}
     if vetoed(ev.get("title"), ev.get("artists")):

@@ -95,3 +95,4 @@ la_residencia           # La Residencia, Valencia (Carrera Font d'En Corts 184):
 csoelstimbres           # CSO Els Timbres, Viladecans (Av. Generalitat 27): social centre with punk/hardcore shows (owner, 2026-12-26)
 sorollvdk               # SorollVDK, Viladecans: young collective that books the shows at Els Timbres (owner, 2026-12-26)
 rockamsherry            # Rock Am Sherry Metal Fest, Jerez (owner, 2026-12-27: its confirmations were shown as six shows)
+la_hora_del_1080        # La Hora del Lobo, El Prat de Llobregat: metal radio show that organises La nit més freda de l'any (owner, 2026-12-27)
