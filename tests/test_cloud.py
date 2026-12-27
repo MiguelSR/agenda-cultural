@@ -316,6 +316,6 @@ def test_only_tested_code_runs_and_publishes():
         assert text.count("actions/checkout@") == text.count("{ ref: tested }") > 0
     daily = (wf / "daily.yml").read_text()
     test = daily.split("\n  test:\n")[1].split("\n  mark:\n")[0]
-    assert "event_name" not in test and "TEST_SHARD" in test  # whatever started the run
+    assert "event_name" not in test and "pytest" in test  # whatever started the run
     assert "needs.test.result == 'success'" in daily.split("\n  deploy:\n")[1]
     assert "git archive tested" in (ROOT / "run-daily.sh").read_text()

@@ -1161,11 +1161,13 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   every push took 6+ min while the Mac's run of the day hadn't published). Pushes take ~2 min.
 - **Only tested code** (owner, 2026-12-27: "y esas pruebas no las tenemos en github tb?… si es más rápido y más seguro, ¿por qué no hacerlo?"). The tests ran twice, on
   the Mac and on a push, and yet a publish right after a push cancelled it, tests included, and went out untested. Now every run of `daily.yml` tests code that hasn't
-  passed yet (two halves at once, `TEST_SHARD`, beside the build), and moves the tag `tested` to it; if it fails, new data goes out with the last version that
+  passed yet (beside the build), and moves the tag `tested` to it; if it fails, new data goes out with the last version that
   passed (`build-tested`; `publish.sh` says "OJO"). daily-run, telegram and follow run that tag, and so does the Mac's lane, from a copy (`run-daily.sh`), not
   this folder's half-made changes. **On the Mac, in a session, run only the tests of what was touched**; look at GitHub's result after the push: a push whose tests fail changes nothing.
   Every push deploys but docs' (seeds.txt, venues.txt too: the daily run takes them from the tag).
-  Also not needed by hand before `./publish.sh`: `orgs.sync` and `link_events`, 1–2 min; GitHub's build does both.
+  Same day, "¿porque en local 6?": one test (`asked.monthly`) really read GoatCounter's page day by day, 73 of the suite's 77 s; a slow test is looked at with
+  `--durations=10`. And `orgs.sync` cleaned the same names two million times: 78 → 30 s with the same result (`orgs._names`, remembered until something is written).
+  GitHub's build doesn't run it: a change by hand to accounts or organisations still needs `orgs.sync` before `./publish.sh`.
 - **Publishing in less time** (owner, 2026-12-24: "5 mins se me hacen demasiados"). Measured: ~35 s on the Mac, 90–100 s building on GitHub (54–67 s of them the
   build), ~35 s deploying, and ~60 s of waiting (IndexNow's job, a check every 30 s) before the owner was told. Over half of a build was `dedupe_events` making the same names
   plain again: `db._key`, `_pkey`, `_plain`, `_bill_keys` and `cc.norm` remember them (the same 74 pairs of 10,910 shows, in half the time). The database is uploaded

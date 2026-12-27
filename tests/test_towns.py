@@ -103,6 +103,8 @@ def test_the_month_is_kept_told_and_compared(monkeypatch, tmp_path):
     monkeypatch.setattr(asked.metrics, "today", lambda: day[0])
     cited = [False]
     monkeypatch.setattr(asked, "ask", lambda q: {"seen": True, "cited": cited[0], "sites": ["laganzua.net"]})
+    monkeypatch.setattr(asked, "_referrers", lambda day, offset: (asked.Counter(), False))  # not the real counter's page:
+    monkeypatch.setattr(asked.time, "sleep", lambda s: None)  # it took 73 s of the suite's 77 (2026-12-27)
     from agenda import telegram
     told = []
     monkeypatch.setattr(telegram, "notify", lambda t: told.append(t) or True)

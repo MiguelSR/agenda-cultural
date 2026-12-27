@@ -33,12 +33,10 @@ jobs:
   # Tests (tests/, a fixture database, headless Chromium; owner, 2026-12-06): code that breaks one isn't published.
   # In every run whose code hasn't passed them yet (owner, 2026-12-27), not only on a push: a publish cancels the push
   # before it, tests included, and went out untested. The tag `tested` is the last version that passed; nothing to do
-  # when only .md files changed since. In two halves at once (tests/conftest.py, TEST_SHARD).
+  # when only .md files changed since.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      matrix: { shard: ["1/2", "2/2"] }
     steps:
       - uses: actions/checkout@v4
       - id: new
@@ -65,7 +63,6 @@ jobs:
         run: python -m playwright install-deps chromium
       - if: steps.new.outputs.yes
         run: python -m pytest -q -n auto
-        env: { TEST_SHARD: "${{ matrix.shard }}" }
   # daily-run, telegram, follow and the Mac's lane (run-daily.sh) run the code of this tag
   mark:
     needs: [build, test]

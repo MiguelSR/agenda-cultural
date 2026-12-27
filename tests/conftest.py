@@ -153,10 +153,3 @@ def _no_instagram_release(monkeypatch):
     from agenda import ig_stats
     monkeypatch.setattr(ig_stats, "load", lambda: {"media": {}, "followers": {}})
     monkeypatch.setattr(ig_stats, "save", lambda data: None)
-
-
-def pytest_collection_modifyitems(items):
-    """TEST_SHARD=1/2: every other test, so GitHub runs the two halves at once (daily.yml; owner, 2026-12-27)."""
-    if shard := os.environ.get("TEST_SHARD"):
-        i, n = map(int, shard.split("/"))
-        items[:] = items[i - 1::n]

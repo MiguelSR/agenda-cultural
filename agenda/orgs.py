@@ -16,6 +16,7 @@ evidence for classifying organisations without Instagram and for "visto en …" 
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
 import re
 import time
@@ -144,6 +145,7 @@ INSTITUTION_NAME = re.compile(r"\b(teatro|teatre|auditori|palacio|palau|plaza de
                               r"polideportivo|centro|casa de|parque|estadio|iglesia|catedral|museo|ayuntamiento)")
 
 
+@functools.lru_cache(100_000)
 def institution(key: str, name: str | None = None) -> bool:
     """'Teatro Circo Murcia' (key 'circomurcia': cc.norm drops 'teatro') is one too."""
     return bool(INSTITUTION.match(key) or (name and INSTITUTION_NAME.search(norm_words(name))))
@@ -158,39 +160,57 @@ def _ends(long: str, short: str, name: str | None) -> bool:
     return len(words) < 2 or "".join(words) != long or any("".join(words[i:]) == short for i in range(len(words)))
 
 
-def by_name(con, key: str, province: str | None, exclude: int | None = None, name: str | None = None) -> int | None:
+_named: tuple = ()  # (connection, its state, what by_name compares with): one read until something is written
+
+
+def _names(con) -> list[tuple]:
+    """(id, key, name, province, every name it goes by) of each organisation, in the table's order."""
+    global _named
+    state = (con.total_changes, con.execute("PRAGMA data_version").fetchone()[0])
+    if (last := _named) and last[0] is con and last[1] == state:
+        return last[2]
+    aka: dict[int, set] = {}  # other names of an organisation (channel 'name'): 'CSA Las Vegas' = Sopa Jervía
+    for c in con.execute("SELECT org_id, value FROM channels WHERE type='name'"):
+        aka.setdefault(c["org_id"], set()).add(c["value"])
+    rows = [(r["id"], r["key"], r["name"], r["province"],
+             {r["key"], norm(r["handle"]) if r["handle"] else ""} | aka.get(r["id"], set()))
+            for r in con.execute("SELECT o.id, o.key, o.name, o.province, c.value AS handle FROM orgs o LEFT JOIN channels c"
+                                 " ON c.org_id=o.id AND c.type='instagram'")]
+    _named = (con, state, rows)
+    return rows
+
+
+def by_name(con, key: str, province: str | None, exclude: int | None = None, name: str | None = None,
+            only_exact: bool = False) -> int | None:
     """Same normalised name (or one starting the other, in the same province), same province if both known.
     Also matches an Instagram handle that is the name ('slowlywepromote' ↔ 'Slowly We Promote')."""
     if not key:
         return None
     fuzzy_ok = not institution(key, name)  # 'Auditorio de Adra' ≠ 'Auditorio de Vera'
-    rows = con.execute("SELECT o.id, o.key, o.name, o.province, c.value AS handle FROM orgs o LEFT JOIN channels c"
-                       " ON c.org_id=o.id AND c.type='instagram'").fetchall()
-    aka: dict[int, set] = {}  # other names of an organisation (channel 'name'): 'CSA Las Vegas' = Sopa Jervía
-    for c in con.execute("SELECT org_id, value FROM channels WHERE type='name'"):
-        aka.setdefault(c["org_id"], set()).add(c["value"])
-    for exact in (True, False):
-        for r in rows:
-            if r["id"] == exclude or (province and r["province"] and province != r["province"]):
+    rows = _names(con)
+    for exact in (True,) if only_exact else (True, False):
+        for oid, okey, oname, oprov, cands in rows:
+            if oid == exclude or (province and oprov and province != oprov):
                 continue
-            cands = {r["key"], norm(r["handle"]) if r["handle"] else ""} | aka.get(r["id"], set())
-            if exact and key in cands:
-                return r["id"]
-            if not exact and province:  # 'Wagon Madrid' ↔ 'Sala Lab Wagon'
+            if exact:
+                if key in cands:
+                    return oid
+                continue
+            if province:  # 'Wagon Madrid' ↔ 'Sala Lab Wagon'
                 strip = norm(province)
                 cands = {c.replace(strip, "") or c for c in cands}
                 key2 = key.replace(strip, "") or key
             else:
                 key2 = key
             # 'Sala Nazca' ↔ 'Nazca Music Live', 'Garufa Club' ↔ 'Garufaclub': same province only
-            if not exact and fuzzy_ok and not institution(r["key"], r["name"]) and province and r["province"] \
+            if fuzzy_ok and not institution(okey, oname) and province and oprov \
                     and len(key2) >= 4 and any(
                     # a word any name may have is no name: 'JazzMadrid' isn't Jazzville, 'El Cultural' isn't an 'asociación cultural'
                     c and len(c) >= 4 and min(c, key2, key=len) not in _COMMON and (c.startswith(key2) or key2.startswith(c)
-                                           or (min(len(c), len(key2)) >= 5 and (_ends(c, key2, r["name"]) or _ends(key2, c, name)))
+                                           or (min(len(c), len(key2)) >= 5 and (_ends(c, key2, oname) or _ends(key2, c, name)))
                                            or (len(key2) >= 8 and SequenceMatcher(None, c, key2).ratio() >= 0.93))
                     for c in cands):  # also 'Sala Lab Wagon' ↔ 'Wagon', 'Guineuta' ↔ 'Guineueta' 
-                return r["id"]
+                return oid
     return None
 
 
@@ -258,7 +278,7 @@ def merge(con, apply: bool = False, log=print, only: str | None = None, exact: b
     for o in con.execute("SELECT * FROM orgs WHERE province IS NOT NULL ORDER BY id").fetchall():
         if not con.execute("SELECT 1 FROM orgs WHERE id=?", (o["id"],)).fetchone():
             continue  # already merged into another one
-        oid = by_name(con, o["key"], o["province"], exclude=o["id"], name=o["name"])
+        oid = by_name(con, o["key"], o["province"], exclude=o["id"], name=o["name"], only_exact=exact)
         other = oid and con.execute("SELECT * FROM orgs WHERE id=?", (oid,)).fetchone()
         if exact and other and other["key"] != o["key"]:
             continue
@@ -871,6 +891,7 @@ def _looks_like(con_text: str, name: str) -> bool:
     return bool(words) and any(w in t for w in sorted(words, key=len, reverse=True)[:2])
 
 
+@functools.lru_cache(100_000)
 def norm_words(s: str | None) -> str:
     s = unicodedata.normalize("NFKD", (s or "").lower())
     return "".join(c for c in s if not unicodedata.combining(c))
