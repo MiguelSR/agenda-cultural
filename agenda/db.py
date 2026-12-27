@@ -51,6 +51,11 @@ CREATE INDEX IF NOT EXISTS events_date ON events(date);
 """
 
 
+# The organisers Instagram is read for. A promoter often works all over the country and names no town (owner, 2026-12-27:
+# Toxic Waste, Skullswar: "aun así queremos leerlas"): one whose country isn't known is read too (shows abroad are skipped).
+READ_ORGANISER = ("(fit>=2 AND (country='ES' AND kind IN ('promoter','venue','collective','festival','media')"
+                  " OR kind='promoter' AND COALESCE(country,'')=''))")
+
 # A venue whose own Instagram was judged off-scene (tributes, pop, cocktails) but that hosts scene shows: read and
 # extracted like the scene's (owner, 2026-12-18: Kraanium at The Time, El Ejido, fit 0 for its tribute nights, missed).
 SCENE_HOST = ("(a.kind='venue' AND a.org_id IN (SELECT oe.org_id FROM org_events oe JOIN events e ON e.key=oe.event_key"

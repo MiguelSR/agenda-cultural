@@ -41,6 +41,8 @@ For each account give:
   (blog/radio/fanzine/agenda), label (only releases records or books its bands; a label that also puts on shows
   itself, 'organizamos', its own label night, series or festival, is a promoter), shop, other (poster designers, photographers, people...)
 - country (ISO code), province (Spanish province from the list, '' if not in Spain or unknown), city
+  A promoter or booking agency often works all over the country and names no town: if it puts on shows or tours in Spain,
+  or writes in Spanish for a Spanish public, its country is ES, with province and city ''. '' only when nothing says it.
 - genres: styles it is about (from the list), empty if none
 - fit (the site is about non-commercial, independent live music of any style): 3 = core underground scene
   (metal, hardcore, punk, DIY/CSA); 2 = any small or independent venue, bar with live music, promoter,

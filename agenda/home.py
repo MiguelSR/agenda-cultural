@@ -20,7 +20,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from . import budget, gh, ig, names
+from . import budget, db, gh, ig, names
 from .config import DATA
 
 RELEASE = "home"
@@ -50,7 +50,7 @@ def due(con, sent: dict, now: float | None = None) -> list[str]:
     now = now or time.time()
     rows = con.execute(
         "SELECT username, last_fetched, last_post, source, kind, fit FROM accounts a WHERE status='ok' AND pro=0 AND"
-        " (source='seed' OR (fit>=2 AND country='ES' AND kind IN ('promoter','venue','collective','festival','media'))"
+        " (source='seed' OR " + db.READ_ORGANISER +
         " OR (a.kind='venue' AND a.org_id IN (SELECT oe.org_id FROM org_events oe JOIN events e ON e.key=oe.event_key"
         " WHERE oe.role='venue' AND e.fit>=2 AND e.date>=date('now', '-180 days'))))").fetchall()
     out = []

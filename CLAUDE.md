@@ -558,6 +558,11 @@ promoter's (Madness Live!, Madrid). Now from a promoter's site it takes the show
 sync) puts a festival, and a venue or collective without a province, where all its shows are. Instagram's own province wins;
 promoters are left alone. Directory notes lose our doubts ("verificar provincia", "ubicación no indicada": 32).
 
+**A promoter needn't have a town** (owner, 2026-12-27, on Toxic Waste, known since the 7th but neither read nor in the directory: "a veces operan en todo el
+país y no se atan a una ciudad… aun así queremos leerlas"): Claude had left its country empty, and only 'ES' was read. `db.READ_ORGANISER`: a promoter without a
+known country is read and its posts extracted (shows abroad are skipped); the prompt says ES for one that puts on shows in Spain, without a town. The 19 that
+were so, reviewed by hand: 10 to ES (Hueso Promociones: the owner), a Chilean and a Canadian one out, Barracudas' old account dropped, 6 European tour agencies left without a country, now read.
+
 **Doubts about the directory reach the owner** (owner, 2026-12-17, on "verificar provincia": "yo no voy verificando ficha por ficha, en
 estos casos mándame telegram"; and "si tú mismo has podido ver q es en Barcelona, pónselo directamente"). Classification writes
 its doubts in a field of their own (`doubt`), never in the public note; `review.org_doubts` (each sync) lists them once, plus

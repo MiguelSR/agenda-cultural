@@ -57,8 +57,7 @@ def refresh(con, max_fetch: int) -> None:
     now = time.time()
     rows = con.execute(
         "SELECT username, last_fetched, last_post, source, kind, fit FROM accounts a WHERE status='ok' AND (source='seed' OR"
-        " (fit>=2 AND country='ES' AND kind IN ('promoter','venue','collective','festival','media')) OR "
-        + db.SCENE_HOST + ")").fetchall()
+        " " + db.READ_ORGANISER + " OR " + db.SCENE_HOST + ")").fetchall()
     due = []
     personal = {r[0] for r in con.execute("SELECT username FROM accounts WHERE pro=0")}
     for r in rows:

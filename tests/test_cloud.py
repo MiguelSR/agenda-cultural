@@ -294,3 +294,14 @@ def test_venues_that_live_off_collab_posts_are_read_by_the_mac_too(con):
     now = time.time()
     assert home.collabs(con, {}) == ["sala_riff", "sinleer"]
     assert home.collabs(con, {"collab:sala_riff": now - 86400}) == ["sinleer"]
+
+
+def test_a_promoter_without_a_town_or_country_is_read(con):
+    # Toxic Waste, Skullswar (owner, 2026-12-27): promoters work all over the country and name no town
+    from agenda import db
+    for u, kind, country in (("sinpais", "promoter", ""), ("deaqui", "promoter", "ES"), ("defuera", "promoter", "DE"),
+                             ("salasinpais", "venue", "")):
+        con.execute("INSERT INTO accounts(username, source, status, kind, fit, country) VALUES (?, 'mention', 'ok', ?, 2, ?)",
+                    (u, kind, country))
+    got = {r[0] for r in con.execute("SELECT username FROM accounts WHERE " + db.READ_ORGANISER)}
+    assert {"sinpais", "deaqui"} <= got and not {"defuera", "salasinpais"} & got

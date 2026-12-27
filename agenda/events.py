@@ -182,7 +182,7 @@ def extract_ig(con, days: int = 60, batch: int = 8, log=print, until=None, every
     since = time.time() - days * 86400
     today = dt.date.today().isoformat()
     where = (" WHERE p.extracted=0 AND p.taken_at>=? AND (a.fit>=1 OR a.source='seed' OR " + db.SCENE_HOST + ")"
-             " AND COALESCE(a.country,'ES')='ES'")
+             " AND (COALESCE(a.country,'ES')='ES' OR a.country='' AND a.kind='promoter')")
     total = done = 0
     failed: set[str] = set()
     again = False
