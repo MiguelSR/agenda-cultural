@@ -188,6 +188,10 @@ def _why(username: str, ev: dict) -> str:
     for a in ev["artists"]:
         if len(_key(a)) >= 4 and _key(a) in u:
             return f"grupo: {a}"
+    for a in ev["artists"]:  # one of a duo: @rogerdeflormusic and @bernardtaylormusic are Roger & Bernard
+        parts = re.split(r"\s*&\s*|\s+(?:y|e|i|and)\s+", a, flags=re.I)
+        if len(parts) > 1 and any(len(_key(x)) >= 4 and u.startswith(_key(x)) for x in parts):
+            return f"miembro: {a}"
     v = _key(re.sub(r"^(sala|club|bar|teatro|espacio|csa|cso)\s+", "", ev["venue"] or "", flags=re.I))
     return f"sala: {ev['venue']}" if len(v) >= 4 and v in u else "a mano"
 
@@ -200,14 +204,18 @@ def _role(con, username: str, ev: dict) -> str:
     return "organización (promoter)" if w == "a mano" and r and r[0] == "promoter" else w
 
 
-def caption(ev: dict, g: str, tags: list[dict]) -> str:
+def caption(ev: dict, g: str, tags: list[dict], intro: str = "") -> str:
+    """The facts. Every account the owner gave by hand is named, also one whose part in the show isn't known, unless their
+    own words (intro) already do (owner, 2026-12-27: two accounts added to Roger & Bernard's draft and the text the same)."""
     by_why = {t["why"].split(":")[0]: t["username"] for t in tags}
     if "sala" not in by_why and "organización (venue)" in by_why:
         # of several venues in the network, the one where it is: Gruta 77's party was at Clamores (2026-12-23)
         venues = [t["username"] for t in tags if t["why"] == "organización (venue)"]
         by_why["sala"] = next((u for u in venues if _why(u, ev).startswith("sala")), venues[-1])
     bands = [next((t["username"] for t in tags if t["why"] == f"grupo: {a}"), None) for a in ev["artists"]]
-    bill = " + ".join(f"@{h}" if h else a for a, h in zip(ev["artists"], bands)) or ev["title"]
+    named = lambda u: re.search(rf"@{re.escape(u)}(?![\w.]*\w)", intro, re.I)
+    duo = lambda a: ", ".join(f"@{t['username']}" for t in tags if t["why"] == f"miembro: {a}" and not named(t["username"]))
+    bill = " + ".join(f"@{h}" if h else f"{a} ({m})" if (m := duo(a)) else a for a, h in zip(ev["artists"], bands)) or ev["title"]
     place = f"@{by_why['sala']}" if "sala" in by_why else ev["venue"]
     lines = [f"{g}: {bill}" if g else bill, f"📅 {long_date(ev['date'])}" + (f", {ev['time']}" if ev["time"] else "")
              + (f" ({late})" if (late := _late(ev)) else ""),
@@ -217,6 +225,8 @@ def caption(ev: dict, g: str, tags: list[dict]) -> str:
     org = [t["username"] for t in tags if t["why"].startswith("organización (promoter")]
     if org:
         lines.append("Organiza " + ", ".join("@" + o for o in org))
+    if rest := [t["username"] for t in tags if t["why"] == "a mano" and not named(t["username"])]:
+        lines.append(" ".join("@" + u for u in rest))
     return "\n".join(lines) + "\n\nMás conciertos en agendaunderground.es"
 
 
@@ -326,7 +336,7 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
     # database on each draft unless given by hand (--text)
     meta["intro"] = (intro if intro is not None else old.get("intro") or "").strip()
     meta["text"] = (text if text is not None else old.get("text") or "").strip()
-    facts = meta["text"] or caption(ev, g, found)
+    facts = meta["text"] or caption(ev, g, found, meta["intro"])
     meta["caption"] = f"{meta['intro']}\n\n{facts}" if meta["intro"] else facts
     if not (d / "poster.jpg").exists():
         _poster_jpg(ev["image"], d / "poster.jpg")

@@ -630,4 +630,16 @@ def test_a_promoter_given_by_hand_is_named_in_the_caption(con, tmp_path, monkeyp
     con.execute("INSERT INTO accounts (username, status, kind) VALUES ('ferrorrecords', 'ok', 'promoter'), ('unaradio', 'ok', 'media')")
     d = insta.draft(con, key, tags=["ferrorrecords", "unaradio", "simon_del_desierto_doom"])
     text = json.loads((d / "meta.json").read_text())["caption"]
-    assert "Organiza @ferrorrecords\n" in text and "unaradio" not in text
+    assert "Organiza @ferrorrecords\n@unaradio\n" in text and text.count("simon_del_desierto_doom") == 1
+
+
+def test_every_account_added_by_hand_is_in_the_caption(con, tmp_path, monkeypatch):
+    # owner, 2026-12-27: added Roger & Bernard's two accounts and the text stayed the same
+    ev = {"title": "Roger & Bernard", "artists": ["Roger & Bernard"], "venue": "La Conservera", "city": "Lugo",
+          "date": "2027-01-03", "time": "14:00", "price": "gratis"}
+    tags = [{"username": u, "why": insta._why(u, ev)} for u in ("rogerdeflormusic", "bernardtaylormusic", "una.foto")]
+    text = insta.caption(ev, "Folk", tags)
+    assert "Folk: Roger & Bernard (@rogerdeflormusic, @bernardtaylormusic)\n" in text and "\n@una.foto\n" in text
+    # not twice when the owner's own words name them; a longer handle is another account
+    text = insta.caption(ev, "Folk", tags, "Con @rogerdeflormusic, @una.foto. y @bernardtaylormusic2")
+    assert "Roger & Bernard (@bernardtaylormusic)\n" in text and "una.foto" not in text
