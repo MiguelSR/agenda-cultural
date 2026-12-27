@@ -357,3 +357,16 @@ def test_a_common_word_or_a_guides_wrong_account_joins_nothing(con):
     con.execute("INSERT INTO u25_venues (url, name, city, province, instagram) VALUES ('u', 'Sala Backstage', 'Terrassa', 'Barcelona', 'cbeballvalles')")
     orgs.sync(con, log=lambda *x: None)
     assert [r[0] for r in con.execute("SELECT value FROM channels WHERE org_id=? AND type='instagram'", (v,))] == ["salabackstage"]
+
+
+def test_who_a_title_says_presents_the_show_is_its_organiser(con):
+    # owner, 2026-12-27: 'Martell Rovellat presenta: …' wasn't among Martell Rovellat's shows
+    for n, kind, prov in (("Martell Rovellat", "promoter", "Baleares"), ("Diabolical Mayhem", "festival", "Álava"), ("Hatesphere", "venue", "Álava")):
+        con.execute("INSERT INTO orgs (name, key, kind, province, fit) VALUES (?,?,?,?,3)", (n, orgs.norm(n), kind, prov))
+    for k, t, prov in (("a", "Martell Rovellat presenta: Mothgruth + Presión", "Baleares"), ("b", "Diabolical Mayhem: Sepulcre", "Álava"),
+                       ("c", "Martell Rovellat: Presión", "Madrid"), ("d", "Hatesphere: gira", "Álava")):
+        con.execute("INSERT INTO events (key, date, title, artists, province, genres, sources, fit) VALUES (?, '2099-01-05', ?, '[]', ?, '[]', '[]', 3)",
+                    (k, t, prov))
+    orgs.link_events(con)
+    assert {tuple(r) for r in con.execute("SELECT o.name, x.event_key FROM org_events x JOIN orgs o ON o.id=x.org_id WHERE x.role='organiser'"
+                                          " AND x.event_key IN ('a','b','c','d')")} == {("Martell Rovellat", "a"), ("Diabolical Mayhem", "b")}

@@ -879,6 +879,11 @@ room's grid, was Yo Diablo's ("Photo by Yo Diablo") and said "volvemos a MERCY a
 were only on the poster). Said in `events.RULES`, and when a post's show has one performer whose name is a promoter or collective we follow, its poster
 is read (`events._only_organiser`); the poster's bill replaces it. Some "promoters" are bands (Lotura): the poster just says the same.
 
+Same day: the draft on the local page kept the promoter as the band after the correction. The page takes a new copy of the database once this Mac has
+published, says so when the show's record changed after the draft, and the image's bill follows the record unless written by hand (`bill` in meta.json).
+And who a title names before the colon ('X presenta: …', 'Bloody Fest: …') is the show's organiser when it is a promoter, collective or festival of that
+province (`orgs.TITLE_ORG`): 78 upcoming shows had no link to theirs.
+
 **A tour list's place starting with "+"** (owner, 2026-12-12): Hamlet's tour post listed "03 ABR | HUÉTOR-TÁJAR,
 GRANADA | +ESPÁRRAGO" (the festival +Espárrago); Claude made it 'Hamlet + Espárrago', a support act, likely nudged
 by the rule on bills starting with "+". `events.RULES` now says the last column of such a list is the place. Fixed by hand.

@@ -643,3 +643,39 @@ def test_every_account_added_by_hand_is_in_the_caption(con, tmp_path, monkeypatc
     # not twice when the owner's own words name them; a longer handle is another account
     text = insta.caption(ev, "Folk", tags, "Con @rogerdeflormusic, @una.foto. y @bernardtaylormusic2")
     assert "Roger & Bernard (@bernardtaylormusic)\n" in text and "una.foto" not in text
+
+
+def test_a_corrected_show_corrects_its_draft(con, tmp_path, monkeypatch):
+    # owner, 2026-12-27: Martell Rovellat, a promoter, was still the band on the draft after the show was corrected
+    from agenda import insta_ui
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    monkeypatch.setattr(insta, "render", lambda d, m: None)
+    monkeypatch.setattr(insta_ui, "_db", lambda: con)
+    monkeypatch.setattr(insta_ui, "pending", lambda key: {})
+    key = show(con, tmp_path)
+    band = lambda: insta_ui._meta(key)["band"]
+    insta.draft(con, key)
+    before = band()
+    assert "La ficha de la web ha cambiado" not in insta_ui.draft_page(key)
+    con.execute("UPDATE events SET artists='[\"Mothgruth\", \"Presión\"]' WHERE key=?", (key,))
+    assert "ahora tocan Mothgruth + Presión" in insta_ui.draft_page(key)
+    insta.draft(con, key, band=before)  # the page sends the field as it was
+    assert band() == "Mothgruth + Presión" and "La ficha de la web ha cambiado" not in insta_ui.draft_page(key)
+    insta.draft(con, key, band="Mothgruth y amigos")  # by hand: kept whatever the record says
+    con.execute("UPDATE events SET artists='[\"Otro\"]' WHERE key=?", (key,))
+    insta.draft(con, key)
+    assert band() == "Mothgruth y amigos"
+
+
+def test_the_page_takes_what_this_mac_has_just_published(tmp_path, monkeypatch):
+    import os
+    import time
+    from agenda import config, home, insta_ui
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(insta_ui, "_con", {"con": None, "at": 0})
+    n = []
+    monkeypatch.setattr(home, "_published", lambda: n.append(1) or len(n))
+    assert [insta_ui._db(), insta_ui._db()] == [1, 1]
+    (tmp_path / "pulled.txt").write_text("x")
+    os.utime(tmp_path / "pulled.txt", (time.time() + 1,) * 2)
+    assert insta_ui._db() == 2

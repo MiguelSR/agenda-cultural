@@ -487,6 +487,9 @@ def _signers(con, ig_orgs: dict[str, int]) -> dict[str, int]:
     return out
 
 
+TITLE_ORG = re.compile(r"\s*([^:]{3,80}?)(?:\s+(?:presenta|presentan|presents?|pres\.))?\s*:\s", re.I)
+
+
 def link_events(con) -> None:
     """Rebuild org_events: venue (event's venue name), organiser (named on the venue page the event
     came from), announcer (Instagram account that posted it)."""
@@ -514,8 +517,13 @@ def link_events(con) -> None:
             if oid:
                 page_orgs.setdefault(pg["url"], []).append(oid)
     signed = _signers(con, ig_orgs)
+    presents = {(r["key"], r["province"]): r["id"] for r in con.execute(
+        "SELECT id, key, province FROM orgs WHERE kind IN ('promoter', 'collective', 'festival') ORDER BY fit, id DESC")}
     rows = []
-    for e in con.execute("SELECT key, venue, province, sources FROM events"):
+    for e in con.execute("SELECT key, title, venue, province, sources FROM events"):
+        # 'Martell Rovellat presenta: Mothgruth + …', 'Diabolical Mayhem: Sepulcre + …' (owner, 2026-12-27)
+        if (m := TITLE_ORG.match(e["title"] or "")) and (oid := presents.get((norm(m[1]), e["province"]))):
+            rows.append((oid, e["key"], "organiser"))
         vid = venue_orgs.get((norm(e["venue"]), e["province"]))
         if vid:
             rows.append((vid, e["key"], "venue"))

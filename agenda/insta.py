@@ -327,7 +327,11 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
         found = old["tags"]
     found = invited(found, collab, old.get("tags"))
     g = genre_label if genre_label is not None else old.get("genre") or genre(ev["genres"], ev["tags"])
-    meta = {"key": key, "genre": g, "band": band or (not CUT.search(old.get("band") or "") and old.get("band")) or bill(ev["artists"]) or ev["title"],
+    # the bill as the show's record gives it ("bill") is kept beside the one written on the image: when nobody changed that one by
+    # hand, a corrected record changes the image too (owner, 2026-12-27: Martell Rovellat, a promoter, stayed as the band)
+    now, was = bill(ev["artists"]) or ev["title"], old.get("band") or ""
+    by_hand = band if band and band != was else "" if CUT.search(was) or was == old.get("bill") else was
+    meta = {"key": key, "genre": g, "band": by_hand or now, "bill": now,
             "date_label": date_label or old.get("date_label") or short_date(ev["date"]),
             "place": place or old.get("place") or " / ".join(x for x in (ev["venue"], ev["city"]) if x),
             "tags": found, **({"fix": fix} if fix else {}),

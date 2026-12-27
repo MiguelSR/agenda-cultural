@@ -149,10 +149,15 @@ _con = {"at": 0.0, "con": None}
 
 
 def _db():
-    """The published database, downloaded again after 30 minutes (the daily run is on GitHub)."""
-    if _con["con"] is None or time.time() - _con["at"] > 1800:
+    """The published database, downloaded again after 30 minutes (the daily run is on GitHub) or once this Mac has published
+    or pulled another (pulled.txt): a show corrected in a session was still the old one here (owner, 2026-12-27)."""
+    from .config import DATA
+    pulled = DATA / "pulled.txt"
+    changed = pulled.stat().st_mtime if pulled.exists() else 0
+    if _con["con"] is None or time.time() - _con["at"] > 1800 or changed > _con["at"]:
         from .home import _published
-        _con["con"], _con["at"] = _published(), time.time()
+        at = time.time()  # before the download: what is published meanwhile is taken the next time
+        _con["con"], _con["at"] = _published(), at
     return _con["con"]
 
 
@@ -281,6 +286,18 @@ def default_times(key: str, now: dt.datetime | None = None) -> dict[str, str]:
     return {k: f"{v:%Y-%m-%d %H:%M}" for k, v in out.items() if v > now}
 
 
+def _new_bill(key: str, m: dict) -> str:
+    """The show's bill when its record was corrected after this draft was made, else ""."""
+    if not m.get("bill") or m.get("free") or m.get("published") or (m.get("fix") or {}).get("artists"):
+        return ""
+    try:
+        r = _db().execute("SELECT artists, title FROM events WHERE key=?", (key,)).fetchone()
+    except Exception:  # noqa: BLE001 - no database now: the draft is shown all the same
+        return ""
+    now = (insta.bill(json.loads(r[0] or "[]")) or r[1]) if r else ""
+    return now if now != m["bill"] else ""
+
+
 def draft_page(key: str, error: str = "", note: str = "") -> str:
     m = _meta(key)
     v = lambda k: html.escape(m.get(k) or "", quote=True)
@@ -298,6 +315,9 @@ def draft_page(key: str, error: str = "", note: str = "") -> str:
     waiting = (f'<p class="note">Programado: {", ".join(f"{kinds[k]} el {_day(a)[0].lower() + _day(a)[1:]} a las {a[11:]}" for k, a in sorted(sched.items()))}. '
                "Lo que guardes aquí cambia también lo programado.</p>") if sched else ""
     note = f'<p class="note ok">{html.escape(note)}</p>' if note else ""
+    if (new := _new_bill(key, m)):
+        note += (f'<p class="err">La ficha de la web ha cambiado: ahora tocan {html.escape(new)}. Guarda para volver a generar las '
+                 'imágenes y el texto.</p>')
     done = m.get("published", {})
     err = f'<p class="err">{html.escape(error)}</p>' if error else ""
     site = _site_state(key)
