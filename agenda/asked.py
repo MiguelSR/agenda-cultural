@@ -8,6 +8,9 @@ owner gets them on Telegram beside GOALS and the month before.
 
 It is Claude's search, not ChatGPT's or Google's: a trend to follow, not everybody's answer. The model searches as it
 likes, so two runs differ: read the change over months, not a point or two.
+
+The other half, real people (owner, same day: ChatGPT had sent ~200 visits in a week while Claude's search didn't know us):
+`visits` keeps each day's visits that came from an assistant (`visitas_chatgpt`…), from our visit counter's public page.
 """
 from __future__ import annotations
 
@@ -15,12 +18,15 @@ import datetime as dt
 import json
 import re
 import subprocess
+import time
+import urllib.parse
+import urllib.request
 from collections import Counter
 from contextlib import closing
 from urllib.parse import urlsplit
 
 from . import budget, llm, metrics
-from .config import claude_bin
+from .config import GOATCOUNTER, USER_AGENT_CC, claude_bin
 
 SITE = "agendaunderground.es"
 EVERY = 28  # days
@@ -35,6 +41,62 @@ GOALS = {"escena": [("2027-03-31", 20), ("2027-06-30", 50), ("2027-12-31", 80)],
          "general": [("2027-06-30", 15), ("2027-12-31", 40)],
          "nombre": [("2027-03-31", 100), ("2027-12-31", 100)]}
 LABEL = {"general": "«Conciertos en X»", "escena": "«Conciertos de punk, metal o jazz en X»", "nombre": "Nuestro nombre"}
+
+
+COUNTED_SINCE = "2026-12-20"  # GoatCounter's first day
+ASSISTANTS = {"chatgpt": ("ChatGPT", r"chatgpt|openai"), "perplexity": ("Perplexity", r"perplexity"),
+              "gemini": ("Gemini", r"gemini\.google|bard\.google"), "copilot": ("Copilot", r"copilot"),
+              "claude": ("Claude", r"claude\.ai"), "meta_ai": ("Meta AI", r"meta\.ai")}
+
+
+def _referrers(day: str, offset: int) -> tuple[Counter, bool]:
+    """A page of where a day's visits came from, and whether there are more."""
+    q = urllib.parse.urlencode({"widget": 2, "total": 1000, "key": "", "offset": offset, "period-start": day, "period-end": day})
+    req = urllib.request.Request(f"https://{GOATCOUNTER}.goatcounter.com/load-widget?{q}",
+                                 headers={"User-Agent": USER_AGENT_CC, "X-Requested-With": "XMLHttpRequest"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        d = json.loads(r.read())
+    page = Counter()  # one source can come twice: by its address and by the link's own tag
+    for key, n in re.findall(r'data-key="([^"]*)".*?class="col-count">\s*([\d\s.,\u202f]+)<', d["html"], re.S):
+        page[key.lower()] += int(re.sub(r"\D", "", n))
+    if not offset and not page and "Nothing to display" not in d["html"]:
+        raise ValueError("the counter's page has changed")
+    return page, bool(page) and d.get("more", True)
+
+
+def visits(log=print) -> None:
+    """Each whole day's visits from an assistant that we don't have yet."""
+    have = {d for d, _ in _past("visitas_chatgpt")}
+    day, end = dt.date.fromisoformat(COUNTED_SINCE), dt.date.fromisoformat(metrics.today())
+    while GOATCOUNTER and day < end:
+        if (d := day.isoformat()) not in have:
+            refs, offset, more = Counter(), 0, True
+            while more and offset < 120:
+                page, more = _referrers(d, offset)
+                refs, offset = refs + page, offset + 6
+                time.sleep(1)
+            for k, (_, rx) in ASSISTANTS.items():
+                metrics.put(f"visitas_{k}", sum(n for r, n in refs.items() if re.search(rx, r)), d)
+            log(f"  {d}: {sum(n for r, n in refs.items() if re.search(ASSISTANTS['chatgpt'][1], r))} visitas desde ChatGPT")
+        day += dt.timedelta(days=1)
+
+
+def visits_line(today: str) -> str:
+    """The last EVERY days' visits from assistants, beside the EVERY before when we have them whole."""
+    now = dt.date.fromisoformat(today)
+    cut, old = ((now - dt.timedelta(days=EVERY * i)).isoformat() for i in (1, 2))
+    got, was, first = {}, 0, None
+    for k, (name, _) in ASSISTANTS.items():
+        past = _past(f"visitas_{k}")
+        first = min([d for d, _ in past] + ([first] if first else []), default=None)
+        got[name] = sum(v for d, v in past if cut <= d < today)
+        was += sum(v for d, v in past if old <= d < cut)
+    if not first:
+        return ""
+    d = dt.date.fromisoformat(max(first, cut))
+    who = ", ".join(f"{n} {v:.0f}" for n, v in sorted(got.items(), key=lambda x: -x[1]) if v)
+    out = f"\nVisitas desde asistentes, del {d.day}/{d.month} a ayer: {sum(got.values()):.0f}" + (f" ({who})." if who else ".")
+    return out + (f" En los {EVERY} días de antes: {was:.0f}." if first <= old else "")
 
 
 def questions() -> list[tuple[str, str]]:
@@ -98,6 +160,8 @@ def report(got: dict[str, list[dict]], before: dict[str, float], today: str) -> 
     top = Counter(s for k in ("general", "escena") for r in got.get(k, []) for s in r["sites"] if s != SITE)
     if top:
         out.append("\nA quién cita más: " + ", ".join(f"{s} ({c})" for s, c in top.most_common(6)) + ".")
+    if line := visits_line(today):
+        out.append(line)
     return "\n".join(out)
 
 
@@ -133,6 +197,10 @@ def run(log=print, tell=None) -> str | None:
 def monthly(log=print) -> None:
     """The daily run's step: only when the last time was EVERY days ago or more."""
     from . import telegram
+    try:
+        visits(log)
+    except Exception as e:  # tried again tomorrow; the questions don't depend on it
+        log(f"  visitas desde asistentes: {type(e).__name__}: {str(e)[:120]}")
     last = _past("citas_general")
     if last and (dt.date.fromisoformat(metrics.today()) - dt.date.fromisoformat(last[-1][0])).days < EVERY:
         log("  preguntado hace menos de un mes")

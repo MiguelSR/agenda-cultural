@@ -122,3 +122,33 @@ def test_answers_that_fail_are_not_a_zero(monkeypatch, tmp_path):
         raise RuntimeError("sin conexión")
     monkeypatch.setattr(asked, "ask", boom)
     assert asked.run(lambda *a: None) is None and asked._past("citas_general") == []
+
+
+def test_visits_from_assistants_are_kept_by_day_and_told(monkeypatch, tmp_path):
+    # ChatGPT sent people while Claude's search didn't know us (owner, 2026-12-27)
+    import io
+    monkeypatch.setattr(asked.metrics, "FILE", tmp_path / "m.db")
+    monkeypatch.setattr(asked.metrics, "today", lambda: "2026-12-23")
+    monkeypatch.setattr(asked.time, "sleep", lambda s: None)
+    row = lambda k, n: f'<div class="" data-key="{k}"><span class="col-count col-perc">5%</span><span class="col-count">{n}</span></div>'
+    pages = {0: "<h2>Top referrers</h2>" + row("Google", 121) + row("chatgpt.com", "1 045") + row("ChatGPT.com", 2),
+             6: row("perplexity", 1), 12: "<em>Nothing to display</em>"}
+    asks = []
+
+    def urlopen(req, timeout):
+        asks.append(req.full_url)
+        o = int(req.full_url.split("offset=")[1].split("&")[0])
+        return io.BytesIO(json.dumps({"html": pages[o], "more": o < 6}).encode())
+    monkeypatch.setattr(asked.urllib.request, "urlopen", urlopen)
+    asked.visits(lambda *a: None)
+    assert asked._past("visitas_chatgpt") == [(f"2026-12-{d}", 1047) for d in (20, 21, 22)]  # not today, unfinished
+    n = len(asks)
+    asked.visits(lambda *a: None)
+    assert len(asks) == n  # nothing asked twice
+    text = asked.report({"general": [{"seen": 0, "cited": 0, "sites": []}]}, {}, "2026-12-23")
+    assert "del 20/12 a ayer: 3144 (ChatGPT 3141, Perplexity 3)." in text and "de antes" not in text
+    pages[0] = "<p>something else</p>"
+    monkeypatch.setattr(asked.metrics, "today", lambda: "2026-12-24")
+    with pytest.raises(ValueError):
+        asked.visits(lambda *a: None)
+    assert len(asked._past("visitas_chatgpt")) == 3

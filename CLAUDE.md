@@ -1480,6 +1480,9 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   (step `citas en asistentes`) asks a clean Claude with only a web search 42 questions (20 towns, "conciertos en X" and "de punk/metal/jazz en X", and our name), keeps `citas_*` and
   `vistas_*` (%) in metrics.db and tells the owner on Telegram beside the goals (`GOALS`): scene 20% in March, 50% in June, 80% in December 2027; general 15% in June, 40% in
   December; our name always. By hand: `agenda asked [--tell]`. It is Claude's search, not ChatGPT's: a trend. ChatGPT's answers would need its paid API.
+  **Visits from assistants** (owner, same day: "sí, añádelas"): the baseline was 0 of 42, yet GoatCounter showed ChatGPT already sending ~30 people a day (~200 in the first
+  week), many to province and style pages. The same step keeps each day's visits by assistant (`asked.visits`: `visitas_chatgpt`…, from the counter's public page) and the
+  monthly message gives the last 28 days beside the 28 before. Look at the counter before saying nobody finds us.
 - **Band pages and breadcrumbs** (owner, 2026-12-06, after comparing with QConciertos, whose ~7,800
   artist pages are its strongest SEO): `/grupo/<slug>/` (`hubs.py`, MusicGroup with its events) for
   bands with 1+ upcoming show and 2+ counting the last 120 days (817 on the first build); spellings join
