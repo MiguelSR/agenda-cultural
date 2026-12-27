@@ -492,7 +492,7 @@ class _Handler(BaseHTTPRequestHandler):
                 (d / "meta.json").write_text(json.dumps(m, ensure_ascii=False, indent=1))
                 # the accounts the post names (and its own) to tag, unless the owner chose them already
                 tags = None if m.get("tags") else list(dict.fromkeys(
-                    [*([src["account"]] if src["account"] else []), *src["mentions"]]))[:10] or None
+                    [*([src["account"]] if src["account"] else []), *src["mentions"]]))[:20] or None  # Meta's limit; 10 left @ce.lia.tron out
                 insta.draft(con, key, tags=tags, fix={k: fix[k] for k in fix if k != "same_show"})
                 if pending(key):
                     insta.schedule(key, pending(key))

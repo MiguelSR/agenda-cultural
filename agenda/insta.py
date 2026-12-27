@@ -192,6 +192,14 @@ def _why(username: str, ev: dict) -> str:
     return f"sala: {ev['venue']}" if len(v) >= 4 and v in u else "a mano"
 
 
+def _role(con, username: str, ev: dict) -> str:
+    """_why, and a promoter of the network organises it: @ferrorrecords, whose post completed Antinadal's draft, was tagged
+    "a mano" and so the caption didn't say who organised it (owner, 2026-12-27)."""
+    w = _why(username, ev)
+    r = con.execute("SELECT kind FROM accounts WHERE username=? AND status='ok'", (username,)).fetchone()
+    return "organización (promoter)" if w == "a mano" and r and r[0] == "promoter" else w
+
+
 def caption(ev: dict, g: str, tags: list[dict]) -> str:
     by_why = {t["why"].split(":")[0]: t["username"] for t in tags}
     if "sala" not in by_why and "organización (venue)" in by_why:
@@ -304,7 +312,7 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
         raise SystemExit(f"ya publicado: {old['published']}")
     found = handles(con, ev)
     if tags is not None:
-        found = [next((t for t in found if t["username"] == u), {"username": u, "why": _why(u, ev)}) for u in tags]
+        found = [next((t for t in found if t["username"] == u), {"username": u, "why": _role(con, u, ev)}) for u in tags]
     elif old.get("tags"):
         found = old["tags"]
     found = invited(found, collab, old.get("tags"))

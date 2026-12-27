@@ -620,3 +620,14 @@ def test_a_failed_download_never_empties_the_kept_figures(monkeypatch):
             returncode=int(fails in a), stdout="insights.json\n", stderr="HTTP 502"))
         with pytest.raises(RuntimeError):
             real.run()
+
+
+def test_a_promoter_given_by_hand_is_named_in_the_caption(con, tmp_path, monkeypatch):
+    # owner, 2026-12-27: @ferrorrecords was tagged and collaborator, but the text didn't say it organised the festival
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    monkeypatch.setattr(insta, "render", lambda d, m: None)
+    key = show(con, tmp_path)
+    con.execute("INSERT INTO accounts (username, status, kind) VALUES ('ferrorrecords', 'ok', 'promoter'), ('unaradio', 'ok', 'media')")
+    d = insta.draft(con, key, tags=["ferrorrecords", "unaradio", "simon_del_desierto_doom"])
+    text = json.loads((d / "meta.json").read_text())["caption"]
+    assert "Organiza @ferrorrecords\n" in text and "unaradio" not in text

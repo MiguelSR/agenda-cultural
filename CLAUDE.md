@@ -725,7 +725,8 @@ organisers and handles spelling a band or the venue were; now also the account o
 promoters a post about that show alone names. A band's own account isn't its show's organiser, and of a venue's accounts the one the post
 names is taken (@bar_mutante is the old one), never one that only links its website (@newclassics.jam, a jam at 16 Toneladas, was on
   Guadalupe Plata's scheduled post, a draft older than this rule; owner, 2026-12-25). And a band's account is first one of the post's, spelt almost alike too
-(@linhos12inch, Liños); else its handle must begin with the name: @elmolinosi (Liños) and @djlukas (Lukas) were on scheduled posts. **Colilla Records** itself was added as an owner seed (a promoter: labels aren't in the directory, and it puts on
+(@linhos12inch, Liños); else its handle must begin with the name: @elmolinosi (Liños) and @djlukas (Lukas) were on scheduled posts. **Who organises it is in the caption too** (owner, 2026-12-27: @ferrorrecords, tagged and collaborator on Antinadal's, wasn't in the text): a promoter of the
+network given by hand or by the completing link is "Organiza @…" (`insta._role`), and that link's post gives up to 20 accounts, not 10. **Colilla Records** itself was added as an owner seed (a promoter: labels aren't in the directory, and it puts on
 shows), and `orgs._signers` links a collab post's shows to who signs it, not only to the page where we read it. **Labels that put on shows are promoters** (owner, same day: "si organizan
 conciertos nos interesan"): labels aren't in the directory, so `classify.PROMPT` now calls such a label a promoter. The 89 Spanish ones were
 judged once from their posts (own words that they organise; tour dates of their bands aren't enough) and checked by hand: 30 went in, among
