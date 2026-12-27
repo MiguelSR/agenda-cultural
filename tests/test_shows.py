@@ -558,13 +558,28 @@ def test_an_organisers_post_without_a_caption_has_its_poster_read(monkeypatch):
     # 2026-12-24: The Hall (Málaga) posts only posters; 270 of 620 such posts were never looked at
     from agenda import events
     monkeypatch.setattr(events.llm, "ask", lambda *a, **k: {"events": [], "needs_poster": ["C"]})
-    monkeypatch.setattr(events, "_ask_posters", lambda rows, today: [r["shortcode"] for r in rows])
+    monkeypatch.setattr(events, "_ask_posters", lambda rows, today: {"asked": [r["shortcode"] for r in rows], "events": []})
     def post(code, kind, caption):
         return {"shortcode": code, "kind": kind, "caption": caption, "username": "u", "full_name": "", "city": "", "province": "",
                 "taken_at": 1797896126, "alt": None}
     rows = [post("A", "venue", ""), post("B", "shop", ""), post("C", "venue", "Este sábado, concierto en la sala"), post("D", "promoter", None),
             post("E", "venue", "Gracias a todos por venir anoche")]
-    assert events._ask_posts(rows, "2026-12-24")[1] == ["C", "A", "D"]
+    assert events._ask_posts(rows, "2026-12-24")[1]["asked"] == ["C", "A", "D"]
+
+
+def test_who_presents_a_night_is_not_its_band(con, monkeypatch):
+    # owner, 2026-12-27: 'Martell Rovellat' at Factoria de So is the promoter; the four bands were only on the poster
+    from agenda import events
+    con.execute("INSERT INTO accounts (username, full_name, status, kind, fit) VALUES ('martell.rovellat', 'martell rovellat', 'ok', 'promoter', 3)")
+    ev = lambda post, *artists: {"post": post, "date": "2027-01-05", "title": " + ".join(artists), "artists": list(artists)}
+    monkeypatch.setattr(events.llm, "ask", lambda *a, **k: {"events": [ev("A", "Martell Rovellat"), ev("B", "Presión"), ev("C", "Martell Rovellat")],
+                                                            "needs_poster": []})
+    monkeypatch.setattr(events, "_ask_posters", lambda rows, today: {"events": [ev("A", "Mothgruth", "Presión")]})
+    rows = [{"shortcode": c, "kind": "venue", "caption": "Dimarts 5 de gener, bon punk local", "username": "factdso", "full_name": "", "city": "",
+             "province": "", "taken_at": 1797896126, "alt": None} for c in "ABC"]
+    res, seen = events._ask_posts(rows, "2026-12-27", events.organiser_names(con))
+    assert [e["post"] for e in res["events"]] == ["B", "C"]  # A's bill comes from the poster; C's poster said nothing: kept
+    assert seen["events"][0]["artists"] == ["Mothgruth", "Presión"]
 
 
 def _night(date, time, title="Nochevieja: DJ X", url="https://sala.es/x", **kw):

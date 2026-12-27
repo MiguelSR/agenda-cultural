@@ -226,7 +226,7 @@ def test_a_shared_instagram_post_is_read_by_the_mac_and_added(tg, con, monkeypat
     monkeypatch.setattr(ig, "fetch_post", fetch)
     monkeypatch.setattr(feed, "where", lambda rows: {r["shortcode"]: {
         "country": "other" if r["shortcode"] == "CHILENO1" else "spain", "kind": "festival", "province": "Burgos"} for r in rows})
-    monkeypatch.setattr(feed, "_events", lambda part, today: [
+    monkeypatch.setattr(feed, "_events", lambda part, today, names=(): [
         {"post": r["shortcode"], "title": "Compartido Fest", "artists": [], "date": "2099-07-24", "time": "", "venue": "",
          "city": "Hacinas", "province": "Burgos", "genres": ["punk"], "price": "", "fit": 2, "description": ""} for r in part])
     monkeypatch.setattr(telegram, "CLOUD", True)

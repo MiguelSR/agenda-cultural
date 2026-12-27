@@ -100,7 +100,7 @@ def test_extraction_takes_posts_while_the_accounts_are_being_read(tmp_path, monk
     con = fresh_db(tmp_path / "agenda.db")
     _posts(con, [f"a{i}" for i in range(10)])
     asked = []
-    monkeypatch.setattr(events, "_ask_posts", lambda rows, today: (asked.append(len(rows)), ({"events": []}, None))[1])
+    monkeypatch.setattr(events, "_ask_posts", lambda rows, today, names=(): (asked.append(len(rows)), ({"events": []}, None))[1])
     read = threading.Event()
 
     def lane():
@@ -127,7 +127,7 @@ def test_a_batch_that_fails_early_is_tried_again_at_the_end(con, monkeypatch):
     _posts(con, [f"a{i}" for i in range(8)])
     read, calls = threading.Event(), []
 
-    def ask(rows, today):
+    def ask(rows, today, names=()):
         calls.append(len(rows))
         if len(calls) == 1:
             read.set()

@@ -32,7 +32,7 @@ def test_only_spain_and_the_skipped_one_asked_again(con, monkeypatch, tmp_path):
         return {"post": post, "title": title, "artists": [title], "date": "2099-04-17", "time": "", "venue": "Sala " + title,
                 "city": "", "province": province, "genres": ["punk"], "price": "", "fit": 2, "description": ""}
 
-    def posts(rows, today):
+    def posts(rows, today, names=()):
         codes = [r["shortcode"] for r in rows]
         assert "BBB" not in codes
         out = [ev("AAA", "Festi", "Burgos"), ev("AAA", "Fuera", "")] if "AAA" in codes else []

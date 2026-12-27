@@ -875,6 +875,10 @@ ignored a general wording; it took it with that very example). Radity (same tour
 **A band's own post that doesn't name it** (owner, 2026-12-26: 'Mercy' at Sala Spectrum, Murcia, beside Yo Diablo's show the same night): the post, a collab on the
 room's grid, was Yo Diablo's ("Photo by Yo Diablo") and said "volvemos a MERCY a darlo absolutamente todo". Said in `events.RULES`; joined by hand.
 
+**Who presents a night isn't its band** (owner, 2026-12-27: 'Martell Rovellat' at Factoria de So, Mallorca, a promoter's night whose four bands
+were only on the poster). Said in `events.RULES`, and when a post's show has one performer whose name is a promoter or collective we follow, its poster
+is read (`events._only_organiser`); the poster's bill replaces it. Some "promoters" are bands (Lotura): the poster just says the same.
+
 **A tour list's place starting with "+"** (owner, 2026-12-12): Hamlet's tour post listed "03 ABR | HUÉTOR-TÁJAR,
 GRANADA | +ESPÁRRAGO" (the festival +Espárrago); Claude made it 'Hamlet + Espárrago', a support act, likely nudged
 by the rule on bills starting with "+". `events.RULES` now says the last column of such a list is the place. Fixed by hand.

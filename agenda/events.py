@@ -108,6 +108,12 @@ RULES = """Rules:
   +Espárrago (title "+Espárrago: Hamlet", venue "+Espárrago"), not a support act called Espárrago.
 """
 
+PRESENTS = """- Who presents a night doesn't play it: "DIMARTS 5 DE GENER - MARTELL ROVELLAT", with no act named and a poster that says
+  "Martell Rovellat presenta: Mothgruth, Presión…", is title "Martell Rovellat presenta: Mothgruth + Presión", artists
+  ["Mothgruth", "Presión"]. If the text names nobody but the organiser, list the post in needs_poster.
+"""
+RULES += PRESENTS
+
 IG_PROMPT = """Extract events from these Instagram posts for a Spanish underground cultural agenda.
 Today is {today}.
 
@@ -180,6 +186,7 @@ def extract_ig(con, days: int = 60, batch: int = 8, log=print, until=None, every
     total = done = 0
     failed: set[str] = set()
     again = False
+    names = organiser_names(con)
     waiting = con.execute("SELECT COUNT(*) FROM posts p JOIN accounts a USING(username)" + where, (since,)).fetchone()[0]
     size = batch * max(llm.WORKERS, 1) * 4
     while True:
@@ -201,7 +208,7 @@ def extract_ig(con, days: int = 60, batch: int = 8, log=print, until=None, every
                 continue
             return total
         batches = [rows[i:i + batch] for i in range(0, len(rows), batch)]
-        for part, got in llm.each(lambda part: _ask_posts(part, today), batches):
+        for part, got in llm.each(lambda part: _ask_posts(part, today, names), batches):
             if isinstance(got, Exception):
                 if until is None or again:
                     raise got
@@ -227,7 +234,20 @@ def extract_ig(con, days: int = 60, batch: int = 8, log=print, until=None, every
 ORGANISERS = ("venue", "promoter", "collective", "festival")
 
 
-def _ask_posts(rows, today) -> tuple[dict, dict | None]:
+def organiser_names(con) -> set[str]:
+    """The names, as db._key, of the promoters and collectives we follow: see _only_organiser."""
+    return {k for r in con.execute("SELECT username, full_name FROM accounts WHERE status='ok' AND fit>=2"
+                                   " AND kind IN ('promoter','collective')") for x in r if x and len(k := db._key(x)) >= 4}
+
+
+def _only_organiser(e: dict, names: set[str]) -> bool:
+    """The show's one performer is an organiser we follow: probably who presents it, the bands being on the poster (owner,
+    2026-12-27: 'Martell Rovellat' at Factoria de So, a promoter's night with four bands). Some are bands taken for promoters:
+    for those the poster says the same again."""
+    return len(e["artists"]) == 1 and db._key(e["artists"][0]) in names
+
+
+def _ask_posts(rows, today, organisers: set[str] = frozenset()) -> tuple[dict, dict | None]:
     """Claude's reading of one batch of posts, and of the posters it asked for. No database here (a thread)."""
     data = [{"post": r["shortcode"], "account": r["username"], "account_name": r["full_name"],
              "account_kind": r["kind"], "account_place": ", ".join(x for x in (r["city"], r["province"]) if x),
@@ -238,8 +258,13 @@ def _ask_posts(rows, today) -> tuple[dict, dict | None]:
     # an organiser's post without a caption is its poster: read always, Claude asked for barely half (2026-12-24)
     asked = [c for c in res.get("needs_poster", []) if c in by] + [
         c for c, r in by.items() if r["kind"] in ORGANISERS and len((r["caption"] or "").strip()) < 15]
-    poster = [by[c] for c in dict.fromkeys(asked)]
-    return res, (_ask_posters(poster, today) if poster else None)
+    doubtful = [e for e in res["events"] if e["post"] in by and _only_organiser(e, organisers)]
+    poster = [by[c] for c in dict.fromkeys(asked + [e["post"] for e in doubtful])]
+    seen = _ask_posters(poster, today) if poster else None
+    read = {(e["post"], e["date"]) for e in (seen or {"events": []})["events"] if e["artists"]}
+    # the poster's bill instead of the organiser's name, not beside it as another show
+    res["events"] = [e for e in res["events"] if e not in doubtful or (e["post"], e["date"]) not in read]
+    return res, seen
 
 
 def _download(url: str, path) -> bool:

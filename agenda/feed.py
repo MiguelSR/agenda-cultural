@@ -107,14 +107,14 @@ def where(rows: list[dict]) -> dict[str, dict]:
     return out
 
 
-def _events(part, today):
+def _events(part, today, names=frozenset()):
     """What a few posts announce. Among mixed posts Claude passed over clear ones (2026-12-24: 'A Tiro + Razkin', date, room and
     hour in the caption) that it read well alone: those that gave nothing are asked again one by one, poster included."""
-    res, seen = events._ask_posts(part, today)
+    res, seen = events._ask_posts(part, today, names)
     got = res["events"] + (seen or {"events": []})["events"]
     for r in part:
         if r["shortcode"] not in {e["post"] for e in got}:
-            res, seen = events._ask_posts([r], today)
+            res, seen = events._ask_posts([r], today, names)
             got += res["events"] or (seen or events._ask_posters([r], today) or {"events": []})["events"]
     return got
 
@@ -132,7 +132,8 @@ def study(con, rows: list[dict], today: str | None = None):
         (abroad if r["country"] == "other" else keep).append(r)
     if abroad:
         yield abroad, []
-    for part, got in llm.each(lambda p: _events(p, today), _parts(keep, 4)):
+    names = events.organiser_names(con)
+    for part, got in llm.each(lambda p: _events(p, today, names), _parts(keep, 4)):
         if not isinstance(got, Exception):
             codes = {r["shortcode"] for r in part}  # a province is the proof that it is in Spain
             got = [e for e in got if e["post"] in codes and e["date"] >= today and e["province"]]
