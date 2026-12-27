@@ -1130,6 +1130,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   when the restored DB had a full refresh in the last 12 h (`runs` table, written by `cc.update`):
   deploys after `publish.sh` or a code change don't re-read it; the 04:17 cron, before the Mac's
   05:30 run, still does (owner asked why every deploy took 6 min, 2026-11-30).
+- **A deploy without its database** (2026-12-27: "no such table: orgs"): publish.sh replaces the file in the release, for some seconds it isn't there,
+  and a push at that moment (the Instagram page was publishing too) built from nothing. daily.yml now asks for it again for two minutes and stops there if it can't.
 - **Triggers**: the 04:17 cron; `workflow_dispatch` from `publish.sh` (GitHub shows it as "Manually run
   by MiguelSR": the script uses the owner's `gh` session); and a push to main touching `agenda/`,
   `site/`, `requirements.txt` or the workflow (owner, 2026-12-05: until then a code change deployed

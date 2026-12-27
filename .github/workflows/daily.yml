@@ -40,7 +40,13 @@ jobs:
       - name: Restore database from the Mac
         run: |
           mkdir -p data
-          if gh release download data -p state.tar.gz -D /tmp 2>/dev/null; then tar xzf /tmp/state.tar.gz; fi
+          # publish.sh replaces the file: for some seconds it isn't there, and a push at that moment built from nothing
+          # (2026-12-27). Asked again for two minutes, and without it no build: the step says why.
+          for i in 1 2 3 4 5 6 7 8; do
+            if gh release download data -p state.tar.gz -D /tmp --clobber && tar xzf /tmp/state.tar.gz; then break; fi
+            echo "la base de datos no está todavía en el release data; otro intento en 15 s ($i)"; sleep 15
+          done
+          test -s data/agenda.db
           ls -la data
       - name: Restore our copies of the posters (agenda/posters.py)
         run: |
