@@ -272,6 +272,8 @@ them all. See `agenda/posters.py`.
 headless Chromium on a desktop and a phone (filters, shared links, open shows, theme, language,
 first paint). A code push deploys only if they pass.
 
+GitHub runs them all for any code that hasn't passed yet and moves the tag `tested` to it: only that version is published and used by the scheduled runs.
+
 ## Scheduling and hosting
 
 The daily run happens on GitHub Actions (`.github/workflows/daily-run.yml`, 05:30 in Madrid, two jobs: GitHub

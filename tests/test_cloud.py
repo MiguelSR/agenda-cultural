@@ -305,3 +305,17 @@ def test_a_promoter_without_a_town_or_country_is_read(con):
                     (u, kind, country))
     got = {r[0] for r in con.execute("SELECT username FROM accounts WHERE " + db.READ_ORGANISER)}
     assert {"sinpais", "deaqui"} <= got and not {"defuera", "salasinpais"} & got
+
+
+def test_only_tested_code_runs_and_publishes():
+    # owner, 2026-12-27: a publish right after a push cancelled its tests and went out without them
+    from agenda.config import ROOT
+    wf = ROOT / ".github/workflows"
+    for name in ("daily-run", "telegram", "follow"):
+        text = (wf / f"{name}.yml").read_text()
+        assert text.count("actions/checkout@") == text.count("{ ref: tested }") > 0
+    daily = (wf / "daily.yml").read_text()
+    test = daily.split("\n  test:\n")[1].split("\n  mark:\n")[0]
+    assert "event_name" not in test and "TEST_SHARD" in test  # whatever started the run
+    assert "needs.test.result == 'success'" in daily.split("\n  deploy:\n")[1]
+    assert "git archive tested" in (ROOT / "run-daily.sh").read_text()

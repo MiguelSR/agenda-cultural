@@ -84,6 +84,10 @@ if [[ -n "$RUN" ]]; then
     [[ "$ST" == *" completed" ]] && break
     sleep 5
   done
+  # code that fails the tests isn't published: the data went out with the last version that passed (daily.yml)
+  if gh run view "$RUN" -R $R --json jobs -q '.jobs[] | select(.name | startswith("build-tested")) | .conclusion' 2>/dev/null | grep -q success; then
+    echo "OJO: el código de main no pasa las pruebas o no monta la web; publicado con la última versión buena (tag tested)"
+  fi
   $PY -m agenda telegram deployed "${OK[@]}" --url "https://github.com/$R/actions/runs/$RUN" || true
   echo "despliegue terminado $(date '+%F %T') ${OK:-con fallo}"
 fi

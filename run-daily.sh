@@ -20,7 +20,18 @@ if ! gh secret list -R MiguelSR/agenda-cultural 2>/dev/null | grep -q '^CLAUDE_C
   exec ./run-daily-mac.sh "$@"
 fi
 echo "== inicio $(date '+%F %T')" >> "$LOG"
+# The code of the last version that passed the tests on GitHub (tag `tested`), not this folder's, which may be half way
+# through a change (owner, 2026-12-27); this folder's only if that can't be fetched.
+HERE="$PWD"; CODE="$(mktemp -d)"
+if git fetch -q --force origin tag tested >> "$LOG" 2>&1 && git archive tested | tar -x -C "$CODE"; then
+  export AGENDA_DATA="$HERE/data"
+  cd "$CODE"
+else
+  echo "sin la versión probada; sigo con la de esta carpeta" >> "$LOG"
+fi
+LOG="$HERE/$LOG"
 # caffeinate: no idle sleep while it runs (-s: no system sleep on AC power)
-caffeinate -i -s ./.venv/bin/python -m agenda home fetch >> "$LOG" 2>&1
+caffeinate -i -s "$HERE/.venv/bin/python" -m agenda home fetch >> "$LOG" 2>&1
+cd "$HERE" && rm -rf "$CODE"
 echo "== fin $(date '+%F %T')" >> "$LOG"
 find logs -name '*.log' -mtime +14 -delete
