@@ -10,7 +10,7 @@ on:
   workflow_dispatch:      # publish.sh (the Mac's daily run) and manual runs
   push:                   # code changes deploy by themselves (owner, 2026-12-05)
     branches: [main]
-    paths-ignore: ["**.md", ".claude/**", "grafana/**", "launchd/**"]  # seeds, venues and scripts too: the daily run takes them from `tested`
+    paths: ["agenda/**", "site/**", "tests/**", "veto.txt", "requirements*.txt", ".github/workflows/daily.yml"]
 
 permissions:
   contents: read
@@ -28,67 +28,70 @@ env:
 
 jobs:
   build:
-    uses: ./.github/workflows/build-site.yml
-    with: { ref: "${{ github.sha }}", artifact: github-pages }
-  # Tests (tests/, a fixture database, headless Chromium; owner, 2026-12-06): code that breaks one isn't published.
-  # In every run whose code hasn't passed them yet (owner, 2026-12-27), not only on a push: a publish cancels the push
-  # before it, tests included, and went out untested. The tag `tested` is the last version that passed; nothing to do
-  # when only .md files changed since.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Restore database from the Mac
+        run: |
+          mkdir -p data
+          # publish.sh replaces the file: for some seconds it isn't there, and a push at that moment built from nothing
+          # (2026-12-27). Asked again for two minutes, and without it no build: the step says why.
+          for i in 1 2 3 4 5 6 7 8; do
+            if gh release download data -p state.tar.gz -D /tmp --clobber && tar xzf /tmp/state.tar.gz; then break; fi
+            echo "la base de datos no está todavía en el release data; otro intento en 15 s ($i)"; sleep 15
+          done
+          test -s data/agenda.db
+          ls -la data
+      - name: Restore our copies of the posters (agenda/posters.py)
+        run: |
+          mkdir -p data/posters
+          if gh release download posters -p '*.tar' -D /tmp/posters 2>/dev/null; then
+            for t in /tmp/posters/*.tar; do tar xf "$t" -C data/posters; done
+          fi
+          ls data/posters | wc -l
+      # when each page last changed: the live site's own memory (agenda/changes.py; owner, 2026-12-22)
+      - run: curl -sS --compressed --fail --retry 4 --retry-all-errors -o data/pages-seen.json https://agendaunderground.es/pages-seen.json || rm -f data/pages-seen.json
+      # conciertos.club only on the clock's run: a publish or a push already brings the day's reading (owner, 2026-12-24)
+      - run: python -m agenda cloud ${{ github.event_name != 'schedule' && '--no-cc' || '' }}
+        env: { AGENDA_PING: "${{ github.event_name != 'push' && '1' || '' }}" }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  # Tests (tests/, a fixture database, headless Chromium; owner, 2026-12-06): code that breaks one isn't published. In
+  # every run, beside the build, which takes longer (owner, 2026-12-27): until then only on a push, and a publish right
+  # after it cancelled them.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - id: new
-        run: |
-          if git fetch -q --depth 1 origin tag tested && git diff --quiet tested HEAD -- . ':!*.md'; then
-            echo "este código ya pasó las pruebas"
-          else echo yes=1 >> "$GITHUB_OUTPUT"; fi
-      - if: steps.new.outputs.yes
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
-      - if: steps.new.outputs.yes
-        run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
       # Chromium kept between runs (owner, 2026-12-09: the test job was most of a code deploy's time);
       # on a hit only its system libraries are installed.
       - id: pw
-        if: steps.new.outputs.yes
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('requirements-dev.txt') }}
-      - if: steps.new.outputs.yes && steps.pw.outputs.cache-hit != 'true'
+      - if: steps.pw.outputs.cache-hit != 'true'
         run: python -m playwright install --with-deps chromium
-      - if: steps.new.outputs.yes && steps.pw.outputs.cache-hit == 'true'
+      - if: steps.pw.outputs.cache-hit == 'true'
         run: python -m playwright install-deps chromium
-      - if: steps.new.outputs.yes
-        run: python -m pytest -q -n auto
-  # daily-run, telegram, follow and the Mac's lane (run-daily.sh) run the code of this tag
-  mark:
-    needs: [build, test]
-    if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    permissions: { contents: write }
-    steps:
-      - env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/tested" -f sha="$GITHUB_SHA" -F force=true ||
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/tested -f sha="$GITHUB_SHA"
-  # New data and code that fails: the data goes out with the last version that passed. Not on a push (it is live already).
-  build-tested:
-    needs: [build, test]
-    if: ${{ !cancelled() && github.event_name != 'push' && (needs.build.result == 'failure' || needs.test.result == 'failure') }}
-    uses: ./.github/workflows/build-site.yml
-    with: { ref: tested, artifact: github-pages-tested }
+      - run: python -m pytest -q -n auto
   deploy:
-    needs: [build, test, build-tested]
-    if: ${{ !cancelled() && ((needs.build.result == 'success' && needs.test.result == 'success') || needs.build-tested.result == 'success') }}
+    needs: [build, test]
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - id: d
         uses: actions/deploy-pages@v4
-        with: { artifact_name: "${{ needs.build-tested.result == 'success' && 'github-pages-tested' || 'github-pages' }}" }
   # Tell Bing & co. which pages changed (IndexNow; owner, 2026-12-06): on the daily runs, not on
   # code pushes, so the same URLs aren't sent many times a day. Never fails the deploy. A job of its own:
   # publish.sh gives the site as live when `deploy` ends (owner, 2026-12-24).

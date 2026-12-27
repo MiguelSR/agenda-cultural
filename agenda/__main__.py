@@ -510,6 +510,7 @@ def main(argv=None) -> None:
             print(f"conciertos.club actualizado hace {age:.1f} h: no se vuelve a leer")
         else:
             cc.update(con)
+        orgs.sync(con)  # which show is whose, after a change by hand: no need to do it before publishing (owner, 2026-12-27)
         site.build(con)
 
 

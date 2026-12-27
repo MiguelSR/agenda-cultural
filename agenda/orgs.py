@@ -160,13 +160,24 @@ def _ends(long: str, short: str, name: str | None) -> bool:
     return len(words) < 2 or "".join(words) != long or any("".join(words[i:]) == short for i in range(len(words)))
 
 
-_named: tuple = ()  # (connection, its state, what by_name compares with): one read until something is written
+_named: tuple = ()  # (connection, its state, what by_name compares with)
+
+# A new mark each time this connection changes a name, a key, a province or a channel, and nothing else: `sync` writes
+# thousands of other things, and the names were read again after each (2026-12-27). Random: a rollback can't repeat one.
+_NAMES_SQL = ("CREATE TEMP TABLE names_mark(v)", "INSERT INTO names_mark VALUES (random())") + tuple(
+    f"CREATE TEMP TRIGGER names_{i} AFTER {what} BEGIN UPDATE names_mark SET v=random(); END" for i, what in enumerate((
+        "INSERT ON main.orgs", "DELETE ON main.orgs", "INSERT ON main.channels", "DELETE ON main.channels",
+        "UPDATE ON main.channels", "UPDATE OF id, key, name, province ON main.orgs WHEN OLD.id IS NOT NEW.id OR"
+        " OLD.key IS NOT NEW.key OR OLD.name IS NOT NEW.name OR OLD.province IS NOT NEW.province")))
 
 
 def _names(con) -> list[tuple]:
     """(id, key, name, province, every name it goes by) of each organisation, in the table's order."""
     global _named
-    state = (con.total_changes, con.execute("PRAGMA data_version").fetchone()[0])
+    if not con.execute("SELECT 1 FROM temp.sqlite_master WHERE name='names_mark'").fetchone():
+        for stmt in _NAMES_SQL:
+            con.execute(stmt)  # not executescript: it would commit what the caller has open
+    state = (con.execute("SELECT v FROM temp.names_mark").fetchone()[0], con.execute("PRAGMA data_version").fetchone()[0])
     if (last := _named) and last[0] is con and last[1] == state:
         return last[2]
     aka: dict[int, set] = {}  # other names of an organisation (channel 'name'): 'CSA Las Vegas' = Sopa Jervía

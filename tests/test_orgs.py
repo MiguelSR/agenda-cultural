@@ -370,3 +370,22 @@ def test_who_a_title_says_presents_the_show_is_its_organiser(con):
     orgs.link_events(con)
     assert {tuple(r) for r in con.execute("SELECT o.name, x.event_key FROM org_events x JOIN orgs o ON o.id=x.org_id WHERE x.role='organiser'"
                                           " AND x.event_key IN ('a','b','c','d')")} == {("Martell Rovellat", "a"), ("Diabolical Mayhem", "b")}
+
+
+def test_names_are_remembered_until_one_changes(con):
+    # orgs.sync read them again after each write, whatever it was: 78 s (owner, 2026-12-27)
+    from agenda import orgs
+    orgs.ensure_schema(con)
+    a = orgs.upsert(con, "Sala Zarzaparrilla", "Granada")
+    con.commit()
+    find = lambda name: orgs.by_name(con, orgs.norm(name), "Granada", name=name)
+    assert find("Sala Zarzaparrilla") == a
+    before = orgs._names(con)
+    con.execute("UPDATE orgs SET note='x' WHERE id=?", (a,))
+    assert orgs._names(con) is before
+    con.execute("INSERT INTO channels(type, value, org_id) VALUES ('name', ?, ?)", (orgs.norm("Berenjenal"), a))
+    assert find("Berenjenal") == a
+    con.rollback()
+    assert find("Berenjenal") is None
+    con.execute("UPDATE orgs SET name='Otra', key=? WHERE id=?", (orgs.norm("Otra Cosa"), a))
+    assert find("Sala Zarzaparrilla") is None and find("Otra Cosa") == a

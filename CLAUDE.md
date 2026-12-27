@@ -1000,7 +1000,7 @@ from the bot's token, which only the Mac and GitHub's secrets have). **Whatever 
 (headless Chromium, free). A fixture database in a temporary folder (`AGENDA_DATA`, `AGENDA_SITE` in
 `config.py`), never the real one. Every behaviour the owner asks for or reports as a bug gets a test
 in the same change (`test_web.py` for the page, on desktop and phone). Run them before pushing; in
-`daily.yml` code that breaks one isn't published (see **Only tested code**).
+`daily.yml` code that breaks one isn't published (see **The tests run on GitHub, always**).
 Run in parallel (`pytest -n auto`, pytest-xdist; each worker builds its own fixture site) and CI keeps
 Chromium in its cache (owner, 2026-12-09: the test job was 60 s of a 2 min code deploy). First run: 107 tests, 17 s; with the one-open-show and duotone fixes reverted, their tests fail. Tests load the real web font (layout depends on it); one checks the phone header without it: on GitHub's Linux runner the wider fallback font made the logo and language button cover the theme button (now the tabs wrap instead).
 
@@ -1159,15 +1159,12 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   older run when a newer one starts; both build from the same released DB. A push never re-reads
   conciertos.club (`cloud --no-cc`; owner, 2026-12-09: until then it did when the DB's read was over 24 h old, so
   every push took 6+ min while the Mac's run of the day hadn't published). Pushes take ~2 min.
-- **Only tested code** (owner, 2026-12-27: "y esas pruebas no las tenemos en github tb?… si es más rápido y más seguro, ¿por qué no hacerlo?"). The tests ran twice, on
-  the Mac and on a push, and yet a publish right after a push cancelled it, tests included, and went out untested. Now every run of `daily.yml` tests code that hasn't
-  passed yet (beside the build), and moves the tag `tested` to it; if it fails, new data goes out with the last version that
-  passed (`build-tested`; `publish.sh` says "OJO"). daily-run, telegram and follow run that tag, and so does the Mac's lane, from a copy (`run-daily.sh`), not
-  this folder's half-made changes. **On the Mac, in a session, run only the tests of what was touched**; look at GitHub's result after the push: a push whose tests fail changes nothing.
-  Every push deploys but docs' (seeds.txt, venues.txt too: the daily run takes them from the tag).
-  Same day, "¿porque en local 6?": one test (`asked.monthly`) really read GoatCounter's page day by day, 73 of the suite's 77 s; a slow test is looked at with
-  `--durations=10`. And `orgs.sync` cleaned the same names two million times: 78 → 30 s with the same result (`orgs._names`, remembered until something is written).
-  GitHub's build doesn't run it: a change by hand to accounts or organisations still needs `orgs.sync` before `./publish.sh`.
+- **The tests run on GitHub, always** (owner, 2026-12-27: "y esas pruebas no las tenemos en github tb?"; then "porque no los hacemos solo en ese paso de CI/CD siempre y nos
+  quitamos la complejidad esa"). Every run of `daily.yml` passes them beside the build, which takes longer; if one fails, nothing is published. Until then only pushes did, and a publish
+  right after a push cancelled them and went out untested. A tag with the last version that passed, used by every workflow, was built and removed the same day: too much for what it
+  gave. So: **on the Mac run them all before each push** (20 s; owner: "ahorrarnos viajes de ida y vuelta a github"), and **look at GitHub's result after each push and fix a failure at once**: daily-run, telegram and follow take main as it is.
+  Same day: one test (`asked.monthly`) really read GoatCounter's page day by day, 73 of the suite's 77 s (look with `--durations=10`); and `orgs.sync` went from 78 to 9 s with
+  the same result (`orgs._names`, remembered until a name or channel changes), so GitHub's build does it (`cloud`) and a change by hand needs none before `./publish.sh`.
 - **Publishing in less time** (owner, 2026-12-24: "5 mins se me hacen demasiados"). Measured: ~35 s on the Mac, 90–100 s building on GitHub (54–67 s of them the
   build), ~35 s deploying, and ~60 s of waiting (IndexNow's job, a check every 30 s) before the owner was told. Over half of a build was `dedupe_events` making the same names
   plain again: `db._key`, `_pkey`, `_plain`, `_bill_keys` and `cc.norm` remember them (the same 74 pairs of 10,910 shows, in half the time). The database is uploaded
