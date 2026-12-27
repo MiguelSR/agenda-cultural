@@ -611,7 +611,9 @@ gets one message a day with the shows of all its searches, each once, every sear
 is still once per (search, day) and chats following the same searches share the message. Adding another search, the bot says
 so ("Añadida a tus búsquedas. Ahora sigues: …"). /lista shows each search with a "✕ Quitar" button (owner: removing from the
 bot, the web being "mucho follón"); a press edits that message. The Worker sets Telegram's webhook itself (`/hook`, called by
-each morning's send), so new kinds of update need no token typed again. The about page says what is kept (owner: yes, "Acerca de" changes); both appear only once
+each morning's send), so new kinds of update need no token typed again. The about page says what is kept (owner: yes, "Acerca de" changes) and, since
+2026-12-27, who answers for it, with the owner's full name (their choice: a chat's number is personal data and the law asks for the controller's identity), why, for how long and
+the reader's rights; it is also the bot's privacy policy, which Telegram's developer terms ask for (@BotFather, by the owner). The bot must never look up nor keep a follower's name. Both appear only once
 `config.FOLLOW_BOT` is set. The bot's token goes from `follow setup` straight to Cloudflare's and GitHub's secrets.
 Each message is made once per (search, last day sent) and sent to all its followers; the shows since a day are read once
 (owner, same day: "si hay 1000 suscritos a «granada punk», no lo calculemos 1000 veces"). Grafana's product dashboard counts

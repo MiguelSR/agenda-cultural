@@ -374,8 +374,13 @@ def test_about_builds_the_contact_link(site, page):
     p = home(page, site[0])
     p.click("#aboutTop")
     assert url(p) == "#acerca"
-    href = p.locator('#aboutText a[href^="mailto:"]').get_attribute("href")
-    assert "@" in href
+    links = p.locator('#aboutText a[href^="mailto:"]')
+    assert links.count() == 2 and all("@" in links.nth(i).get_attribute("href") for i in range(2))
+    # who answers for the followers' chat numbers, and how to complain (owner, 2026-12-27); the bot's privacy policy too
+    text = p.locator("#aboutText").inner_text()
+    assert "El responsable de esos datos es" in text and "/baja" in text
+    assert p.locator('#aboutText a[href="https://www.aepd.es/"]').count() == 1
+    assert p.locator("#aboutText .mailto").count() == 0  # every address filled in
 
 
 # --- theme, language, crawlers ---------------------------------------------------------------------
