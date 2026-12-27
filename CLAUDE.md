@@ -1464,6 +1464,16 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   pages and their organisations' pages. **Nothing of this in the agenda/home** (owner: no SEO-looking
   link blocks): links only where natural (show → its venue, tags → style/subgenre page, footer
   "por estilo"). First build: 366 org pages (289 indexed), 106 style × province, 34 subgenres.
+- **Pages for what people ask** (`towns.py`; owner, 2026-12-27: that ChatGPT or Claude answer "dime conciertos en granada", any town, with us; "dale a puntos 1 2 y 3").
+  In my search tool we didn't come up even by name; La Ganzúa, with pages by town, month and weekend, nearly always did. So: titles as people ask ("Conciertos en X: hoy, este finde
+  y próximos días", not "Conciertos independientes en X"; the text still says what we are); a page per town (`/pontevedra/vigo/`, 5+ shows in 90 days, 3 to stay; one named like
+  its province has the province's; spellings joined by `ALIAS`: Donostia/San Sebastián); and `hoy/` (today and tomorrow, since a late build must not lie), `este-fin-de-semana/` and
+  three months for places with 20+ shows. The size of the place decides, not the day's shows, so they don't flap; a month gone by sends to the place. First build: 60 towns, 267 by date.
+  Nothing of it in the agenda itself. What counts most, links from other sites, isn't code: venues, promoters, radios, press.
+- **Do assistants name us?** (`asked.py`; owner, same day: "¿no puedes hacerlo tú?… periódicamente, para comprobar cómo vamos con respecto a los okrs"): every 28 days the daily run
+  (step `citas en asistentes`) asks a clean Claude with only a web search 42 questions (20 towns, "conciertos en X" and "de punk/metal/jazz en X", and our name), keeps `citas_*` and
+  `vistas_*` (%) in metrics.db and tells the owner on Telegram beside the goals (`GOALS`): scene 20% in March, 50% in June, 80% in December 2027; general 15% in June, 40% in
+  December; our name always. By hand: `agenda asked [--tell]`. It is Claude's search, not ChatGPT's: a trend. ChatGPT's answers would need its paid API.
 - **Band pages and breadcrumbs** (owner, 2026-12-06, after comparing with QConciertos, whose ~7,800
   artist pages are its strongest SEO): `/grupo/<slug>/` (`hubs.py`, MusicGroup with its events) for
   bands with 1+ upcoming show and 2+ counting the last 120 days (817 on the first build); spellings join

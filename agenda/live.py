@@ -32,6 +32,7 @@ STEPS = {"avisos de Telegram": "Telegram tips",
          "extracción": "Extraction", "red": "Network",
          "estilos": "Styles", "duplicados": "Duplicates", "revisión": "Review", "carteles": "Posters",
          "clasificación": "Classification", "organizaciones sin actividad": "Quiet organisations",
+         "citas en asistentes": "Cited by assistants",
          "web": "Building the site", "publicar": "Publishing", "despliegue": "Deploy on GitHub"}
 # steps that go at once, a lane each (__main__.run_lanes; owner, 2026-12-21): Meta's API and the websites
 LANES = (("cuentas personales", "instagram", "descubrimiento"),

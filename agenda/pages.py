@@ -504,7 +504,7 @@ FOOT = """</main>
 """
 
 
-def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None) -> str:
+def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None, T=None) -> str:
     sl = slug(prov)
     url = f"{SITE_URL}{sl}/"
     n = len(shows)
@@ -547,13 +547,15 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None) -> 
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>\n'
     extra += _page_ld(url, dt.date.today().isoformat())
     extra += crumb_ld([("Agenda underground", SITE_URL), (prov, url)])
-    return (_head(f"Conciertos independientes en {prov} · Agenda underground", desc, url, extra) +
+    from .towns import place_title
+    return (_head(place_title(prov), desc, url, extra) +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <main>
 <h1 class="big">Conciertos en {e(prov)}</h1>
 <p class="lead">Conciertos fuera del circuito comercial en {e(prov)}: salas pequeñas, centros sociales,
 espacios autogestionados y promotoras independientes. {e(H.prov_intro(prov, shows)) + " " if H else f"{n} conciertos próximos. "}Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
-<nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a></nav>
+<nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a>{T.links(sl + "/") if T else ""}</nav>
+{T.towns(prov) if T else ""}
 {H.prov_styles(prov) if H else ""}
 {body}
 {f'<p class="lead">Y {n - len(listed)} más: <a href="../?prov={e(sl)}">verlos en la agenda</a>.</p>' if n > len(listed) else ""}
@@ -565,7 +567,7 @@ espacios autogestionados y promotoras independientes. {e(H.prov_intro(prov, show
 def _empty_province(prov: str) -> str:
     """A province that had shows and has none now: the page stays (links keep working), noindex."""
     url = f"{SITE_URL}{slug(prov)}/"
-    return (_head(f"Conciertos independientes en {prov} · Agenda underground",
+    return (_head(f"Conciertos en {prov} · Agenda underground",
                   f"Conciertos independientes en {prov}.", url, '<meta name="robots" content="noindex">\n') +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <main>
@@ -575,12 +577,13 @@ def _empty_province(prov: str) -> str:
 """ + FOOT)
 
 
-def _provinces_index(counts: dict) -> str:
+def _provinces_index(counts: dict, towns: list = ()) -> str:
     url = f"{SITE_URL}provincias/"
     items = "".join(f'<li><a href="../{e(slug(p))}/">{e(p)}</a> <span class="m">{c}</span></li>'
                     for p, c in sorted(counts.items(), key=lambda x: slug(x[0])))
-    return (_head("Conciertos por provincia · Agenda underground",
-                  "Conciertos independientes y underground en cada provincia de España.", url,
+    more = "".join(f'<li><a href="/{e(path)}">{e(name)}</a> <span class="m">{c}</span></li>' for name, path, c in towns)
+    return (_head("Conciertos por provincia y ciudad · Agenda underground",
+                  "Conciertos independientes y underground en cada provincia de España, y en las ciudades con más.", url,
                   _page_ld(url, dt.date.today().isoformat()) +
                   crumb_ld([("Agenda underground", SITE_URL), ("Provincias", url)])) +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› Provincias</span></header>
@@ -588,6 +591,7 @@ def _provinces_index(counts: dict) -> str:
 <h1 class="big">Conciertos por provincia</h1>
 <p class="lead">Próximos conciertos independientes y no comerciales en cada provincia.</p>
 <ul class="provs" style="margin-top:16px">{items}</ul>
+{f'<h2>Por ciudad</h2><ul class="provs">{more}</ul>' if more else ""}
 """ + FOOT)
 
 
@@ -600,7 +604,7 @@ ROBOTS = ("User-agent: *\nAllow: /\n\n" + "".join(f"User-agent: {b}\n" for b in 
 
 def _llms(counts: dict, n_shows: int, n_orgs: int, today: str) -> str:
     """llms.txt (llmstxt.org): what the site is, in plain Markdown, for AI assistants that read it."""
-    provs = "\n".join(f"- [Conciertos independientes en {p}]({SITE_URL}{slug(p)}/): {n} próximos"
+    provs = "\n".join(f"- [Conciertos en {p}]({SITE_URL}{slug(p)}/): {n} próximos"
                        for p, n in sorted(counts.items(), key=lambda x: -x[1]))
     styles = ", ".join(v for k, v in STYLES.items() if k != "otros")
     style_keys = ", ".join(f"`{k}`" for k in STYLES if k != "otros")
@@ -685,6 +689,9 @@ def write(con, log=print) -> int:
     from .hubs import Hubs
     H = Hubs(con, rows, today)
     H.write(SITE, log)
+    from .towns import Towns
+    T = Towns(H)
+    T.write(SITE, log)
     by_day: dict[tuple, list] = {}
     for r in rows:
         by_day.setdefault((r["date"], r["province"]), []).append(r)
@@ -718,9 +725,9 @@ def write(con, log=print) -> int:
                                      "'collective','festival','media') ORDER BY name COLLATE NOCASE", (prov,))]
         d = SITE / slug(prov)
         d.mkdir(exist_ok=True)
-        (d / "index.html").write_text(_province_page(prov, shows, orgs, counts, H))
+        (d / "index.html").write_text(_province_page(prov, shows, orgs, counts, H, T))
     (SITE / "provincias").mkdir(exist_ok=True)
-    (SITE / "provincias" / "index.html").write_text(_provinces_index(counts))
+    (SITE / "provincias" / "index.html").write_text(_provinces_index(counts, T.all_towns()))
     # sitemap: the home page, province pages and upcoming shows (past ones are noindex), each with the day it
     # really changed (changes.py; owner, 2026-12-22)
     con.commit()
@@ -734,6 +741,6 @@ def write(con, log=print) -> int:
                                       + "\n".join(urls) + "\n</urlset>\n")
     (SITE / "robots.txt").write_text(ROBOTS)
     n_orgs = con.execute("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES'").fetchone()[0]
-    (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today) + H.llms())
+    (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today) + T.llms() + H.llms())
     log(f"  páginas de concierto: {len(rows)}; de provincia: {len(by_prov)}; sitemap: {len(urls)} direcciones")
     return len(rows)

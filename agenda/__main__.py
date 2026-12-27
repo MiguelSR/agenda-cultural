@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from . import budget, cc, classify, db, discover, dupes, events, feed, gone, guide, home, ig, igapi, handles, listings, metrics, names, orgs, posters, review, site, styles, telegram, tickets, triage, union25, venues, ventaoficial
+from . import asked, budget, cc, classify, db, discover, dupes, events, feed, gone, guide, home, ig, igapi, handles, listings, metrics, names, orgs, posters, review, site, styles, telegram, tickets, triage, union25, venues, ventaoficial
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -256,6 +256,7 @@ def main(argv=None) -> None:
     sub.add_parser("orgs")
     mg = sub.add_parser("merge"); mg.add_argument("--apply", action="store_true"); mg.add_argument("--only")
     fs = sub.add_parser("sites"); fs.add_argument("--max", type=int, default=10)
+    aq = sub.add_parser("asked"); aq.add_argument("--tell", action="store_true")  # do assistants cite us? (asked.py)
     sub.add_parser("extract")
     sub.add_parser("build")
     r = sub.add_parser("refresh"); r.add_argument("--max", type=int, default=150)
@@ -462,12 +463,15 @@ def main(argv=None) -> None:
                                          posters.prune(c))),
                  ("clasificación", lambda c: (orgs.sync(c), orgs.classify(c), orgs.translate_notes(c))),
                  ("organizaciones sin actividad", lambda c: orgs.monthly_stale(c)),
+                 ("citas en asistentes", lambda c: asked.monthly()),  # once a month (owner, 2026-12-27)
                  ("web", lambda c: (orgs.sync(c), explored(c), site.build(c)))]  # apart: a spent budget must not stop it
         cut = [n for n, _ in steps].index("red")
         steps = steps[:cut] if a.part == 1 else steps[cut:] if a.part == 2 else steps
         run_lanes(con, steps, read)
     elif a.cmd == "home":
         home.ingest(con)
+    elif a.cmd == "asked":
+        asked.run(tell=telegram.notify if a.tell else None)
     elif a.cmd == "handles":
         print("  posts con cuentas reconocidas sin @:", handles.backfill(con, a.days))
         print("  cuentas nuevas:", discover.expand(con))
