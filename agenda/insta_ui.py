@@ -204,6 +204,38 @@ def fix_site(key: str, fix: dict, src: dict | None, tags: list[str] = (), why: s
             _set_site(key, state="error", text=f"{type(e).__name__}: {e}")
 
 
+def start_fix(key: str, fix: dict, src: dict | None, tags: list[str] = (), why: str = "") -> None:
+    """fix_site in a thread, written down first: a page closed half way takes it up again when it opens (`resume`)."""
+    _set_site(key, state="running", text="En cola…", job={"fix": fix, "src": src, "tags": list(tags), "why": why})
+    threading.Thread(target=fix_site, args=(key, fix, src, list(tags), why), daemon=True).start()
+
+
+def _resume(key: str, job: dict, tries: int = 8, wait: float = 600) -> None:
+    for i in range(tries):  # ./pull.sh refuses for an hour when the copy was changed and not published
+        fix_site(key, job["fix"], job["src"], job["tags"], job["why"])
+        if _site_state(key).get("state") != "error":
+            return
+        if i < tries - 1:
+            time.sleep(wait)
+
+
+def resume() -> list[str]:
+    """Corrections cut half way (owner, 2026-12-27: Cremita Jam's new poster went out on Instagram and never reached the
+    site, "Publicando…" for a week): done again, or said, if from before jobs were written down."""
+    again = []
+    for f in sorted(insta.DIR.glob("*/site.json")):
+        st, meta = json.loads(f.read_text()), f.parent / "meta.json"
+        if st.get("state") != "running" or not meta.exists():
+            continue
+        key = json.loads(meta.read_text())["key"]
+        if job := st.get("job"):
+            again.append(key)
+            threading.Thread(target=_resume, args=(key, job), daemon=True).start()
+        else:
+            _set_site(key, state="error", text="Se cortó a medias: la web no tiene este cambio. Vuelve a completar la ficha con el enlace.")
+    return again
+
+
 def find_key(con, s: str) -> str | None:
     s = s.strip()
     if insta.free(s) and _meta(s):
@@ -474,9 +506,7 @@ class _Handler(BaseHTTPRequestHandler):
             fix = enrich.from_draft(changed.get("genre", ""), changed.get("band", ""))
             new_tags = [t for t in tags if t not in {x["username"] for x in before.get("tags", [])}]
             if (fix or new_tags) and not insta.free(key):
-                _set_site(key, state="running", text="En cola…")
-                threading.Thread(target=fix_site, args=(key, fix, None, new_tags, "corregido por el owner en la página de Instagram"),
-                                 daemon=True).start()
+                start_fix(key, fix, None, new_tags, "corregido por el owner en la página de Instagram")
             if waiting := pending(key):  # what is scheduled goes out as it looks now
                 try:
                     insta.schedule(key, waiting)
@@ -520,9 +550,7 @@ class _Handler(BaseHTTPRequestHandler):
                 why = ("tu sesión de Claude en este Mac ha caducado: escribe «claude auth login» en una terminal y vuelve a"
                        " probar" if "authenticate" in str(e) else str(e))
                 return self._send(200, draft_page(key, f"No he podido completarlo: {why}"))
-            _set_site(key, state="running", text="En cola…")
-            threading.Thread(target=fix_site, args=(key, fix, src, [t["username"] for t in _meta(key).get("tags", [])]),
-                             daemon=True).start()
+            start_fix(key, fix, src, [t["username"] for t in _meta(key).get("tags", [])])
             return self._send(303, "", Location=f"/draft?ev={quote(key)}")
         if self.path == "/schedule" and key:
             when = {k: form[f"{k}_at"].replace("T", " ") for k in ("post", "story") if form.get(f"{k}_at")}
@@ -581,4 +609,6 @@ def serve(port: int = PORT) -> None:
     print(f"Instagram programado: http://localhost:{port}/  (Ctrl+C para parar)", flush=True)
     server = _Server(("127.0.0.1", port), _Handler)  # one request at a time: one SQLite connection
     server.started = started
+    for key in resume():
+        print(f"  se retoma la corrección de {key}, cortada a medias", flush=True)
     server.serve_forever()

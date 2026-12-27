@@ -679,3 +679,27 @@ def test_the_page_takes_what_this_mac_has_just_published(tmp_path, monkeypatch):
     (tmp_path / "pulled.txt").write_text("x")
     os.utime(tmp_path / "pulled.txt", (time.time() + 1,) * 2)
     assert insta_ui._db() == 2
+
+
+def test_a_correction_cut_half_way_is_taken_up_again(monkeypatch, tmp_path):
+    # Cremita Jam (owner, 2026-12-27): the new poster went out on Instagram and never reached the site
+    from agenda import insta, insta_ui
+    monkeypatch.setattr(insta, "DIR", tmp_path)
+    for name, st in {"a": {"state": "running", "job": {"fix": {"price": "15 €"}, "src": None, "tags": [], "why": "w"}},
+                     "b": {"state": "running"}, "c": {"state": "done"}}.items():
+        d = tmp_path / insta.slug(f"2027-01-01|x|{name}")
+        d.mkdir()
+        (d / "meta.json").write_text(json.dumps({"key": f"2027-01-01|x|{name}"}))
+        (d / "site.json").write_text(json.dumps(st))
+    ran = []
+
+    def fake(key, *job):
+        ran.append((key, *job))
+        insta_ui._set_site(key, state="error" if len(ran) == 1 else "done", text="")
+    monkeypatch.setattr(insta_ui, "fix_site", fake)
+    monkeypatch.setattr(insta_ui.time, "sleep", lambda s: None)
+    monkeypatch.setattr(insta_ui.threading, "Thread", lambda target, args, daemon: type("T", (), {"start": lambda self: target(*args)})())
+    assert insta_ui.resume() == ["2027-01-01|x|a"]
+    assert ran == [("2027-01-01|x|a", {"price": "15 €"}, None, [], "w")] * 2  # refused once, tried again
+    assert insta_ui._site_state("2027-01-01|x|a")["state"] == "done"
+    assert insta_ui._site_state("2027-01-01|x|b")["state"] == "error"  # told, not "Publicando…" for ever

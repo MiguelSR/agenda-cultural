@@ -757,6 +757,10 @@ and town, and posts and stories published per day. What `insta publish` sends at
 (`_note_done`; the first two, by hand). Tests never touch the release (conftest's `_no_instagram_release`: a publish test
 had written to it).
 
+**A correction cut half way** (owner, 2026-12-27: Cremita Jam's new poster was on Instagram, the site kept the old one): the page was closed while
+publishing on the 20th and "Publicando…" stayed for a week, the change lost at the next pull. `insta_ui.start_fix` writes the job in site.json and
+`resume` does it again when the page opens (retrying while ./pull.sh refuses).
+
 **How our Instagram does** (`ig_stats.py`; owner, 2026-12-24: "géneros, provincias vs nivel de like / interacciones"): Meta's API gives our own
 posts' reach, views, likes, comments, shares, saves and which invited accounts accepted, with the permission we had. `insta stats`, a step of the
 hourly telegram.yml, reads live stories every hour (Meta drops their figures after 24 h; none when very few saw one) and each post once a
