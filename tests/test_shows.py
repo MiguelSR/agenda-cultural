@@ -643,3 +643,28 @@ def test_the_venues_own_hour_wins_over_a_guides_doors(con):
     assert db.venue_hours(con) == 2
     assert dict(con.execute("SELECT key, time FROM events WHERE venue='Sala Impala' AND date='2099-01-23'").fetchall()) == {
         "doors": "20:45", "union": "21:30", "earlier": "21:00", "passes": "17:00", "elsewhere": "20:00", "byhand": "20:00"}
+
+
+def test_a_festivals_confirmations_are_one_show(con):
+    # Rock Am Sherry, Jerez (owner, 2026-12-27): "Killdozer en Jerez este 16 de enero", a post per band on the venue's grid,
+    # all signed by the festival, were six shows
+    import datetime as dt
+    day = (dt.date.today() + dt.timedelta(days=20)).isoformat()
+    fest = "Photo by ℝ𝕆ℂ𝕂 𝔸𝕄 𝕊ℍ𝔼ℝℝ𝕐 🅼🅴🆃🅰🅻 🅵🅴🆂🆃 on December 15, 2026. May be an image of poster and text."
+    room = "Photo by Sala La Bodega Skate on December 15, 2026. May be an image of poster and text."
+    acts = [("AAA1", "Killdozer", fest), ("AAA2", "Codetalker", fest), ("AAA3", "Hellmeth", fest),
+            ("AAA4", "Otra Banda", room), ("AAA5", "Una Más", room)]
+    for code, act, alt in acts:
+        con.execute("INSERT INTO posts(shortcode, username, caption, alt) VALUES (?, 'salalabodegaskate', ?, ?)",
+                    (code, f"{act} en Jerez", alt))
+        db.upsert_event(con, dict(ev(date=day, title=act, artists=[act], venue="Sala La Bodega Skate",
+                                     city="Jerez de la Frontera", province="Cádiz"), fit=2),
+                        {"type": "ig", "url": f"https://www.instagram.com/p/{code}/", "account": "salalabodegaskate"})
+    db.dedupe_events(con)
+    bills = sorted(sorted(json.loads(r["artists"])) for r in con.execute("SELECT artists FROM events WHERE date=?", (day,)))
+    assert bills == [["Codetalker", "Hellmeth", "Killdozer"], ["Otra Banda"], ["Una Más"]]  # a room signs different shows
+
+
+def test_decorated_letters_are_read_as_letters():
+    assert db.plain_letters("ℝ𝕆ℂ𝕂 𝔸𝕄 𝕊ℍ𝔼ℝℝ𝕐 🅼🅴🆃🅰🅻 🅵🅴🆂🆃") == "ROCK AM SHERRY METAL FEST"
+    assert db.plain_letters("Garaje Beat Club 🔥 niño") == "Garaje Beat Club 🔥 niño"

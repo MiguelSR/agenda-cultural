@@ -76,6 +76,10 @@ RULES = """Rules:
 - description is read by the public: what the show is. Never how it was found or rated: nothing about the
   listing, poster, post or source, about missing data ("sin sala indicada"), or about fit ("fiesta de
   club, no de escena", "formato comercial"). With nothing to say, ''.
+- A festival announces its bill act by act, a post each: "primera confirmación", "segunda confirmación", "se suma al
+  cartel", "también estarán", or just "Killdozer en Jerez este 16 de enero" with the festival's hashtag or signed by it
+  (image_alt "Photo by ROCK AM SHERRY METAL FEST"). That is not a show of that act: it is the festival. Title "<Festival>:
+  <act>" with its whole name, the same in every post ("Rock Am Sherry Metal Fest: Killdozer"), artists the act.
 - artists are only who plays. The name of the night, party, cycle, festival or the crew/collective
   presenting it is not a performer when the post names a line-up ("PULL UP CREW — UK RAVE CULTURE …
   LINE UP: Looeegee, Arrítmico, O-Live"): title "Pull Up Crew: Looeegee + Arrítmico + O-Live",
@@ -227,8 +231,8 @@ def _ask_posts(rows, today) -> tuple[dict, dict | None]:
     """Claude's reading of one batch of posts, and of the posters it asked for. No database here (a thread)."""
     data = [{"post": r["shortcode"], "account": r["username"], "account_name": r["full_name"],
              "account_kind": r["kind"], "account_place": ", ".join(x for x in (r["city"], r["province"]) if x),
-             "posted": _date_label(r["taken_at"]), "caption": (r["caption"] or "")[:1800],
-             "image_alt": r["alt"]} for r in rows]
+             "posted": _date_label(r["taken_at"]), "caption": db.plain_letters(r["caption"])[:1800],
+             "image_alt": db.plain_letters(r["alt"])} for r in rows]
     res = llm.ask(IG_PROMPT.format(today=today, data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
     by = {r["shortcode"]: r for r in rows}
     # an organiser's post without a caption is its poster: read always, Claude asked for barely half (2026-12-24)

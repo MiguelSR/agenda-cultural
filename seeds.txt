@@ -94,3 +94,4 @@ the_hall_malaga         # Sala The Hall, Málaga (C/ Héroe de Sostoa 63; owner,
 la_residencia           # La Residencia, Valencia (Carrera Font d'En Corts 184): DIY space, punk/hardcore/metal shows since 2009 (owner, 2026-12-25)
 csoelstimbres           # CSO Els Timbres, Viladecans (Av. Generalitat 27): social centre with punk/hardcore shows (owner, 2026-12-26)
 sorollvdk               # SorollVDK, Viladecans: young collective that books the shows at Els Timbres (owner, 2026-12-26)
+rockamsherry            # Rock Am Sherry Metal Fest, Jerez (owner, 2026-12-27: its confirmations were shown as six shows)

@@ -804,6 +804,12 @@ name never), the festival's name as prefix, and a venue if it had none (`_fuller
 repeats its pass while something joins and now includes shows without a venue. First run: 78 joined of
 3,845 upcoming shown shows.
 
+**A festival's confirmations are one show** (owner, 2026-12-27: Rock Am Sherry, Jerez, was six: "cuando en las publicaciones diga cosas tipo «segunda
+confirmación» no suele ser un evento suelto"): a post per band on the venue's grid, only the first naming the festival; the others have its hashtag and are
+signed by it, in decorated letters (🅼🅴🆃🅰🅻). `events.RULES` says a confirmation is the festival ('Rock Am Sherry Metal Fest: Killdozer'); captions and alt texts go
+to Claude in plain letters (`db.plain_letters`); and `db.same_signed_night` joins acts of one day and venue whose posts the same festival, or the night one of them is
+named after, signs (never a venue or promoter). The duplicates' judge had said "two shows" of all: it doesn't see who signs; those verdicts were deleted. It joined 3 more nights.
+
 **A festival with its town in one name only** (owner, 2026-12-26: TesayRo Málaga Metal Fest twice on 30 January): 'Tesayrometalfest: Discerptus + …'
 at Eddy's Factory and 'TesayRo Málaga Metal Fest' from a post without bands or venue. `db.same_festival` compares the two names again without the town and
 province; then they must be the same whole name, of 8+ letters ('Málaga Metal Fest' alone is any metal festival).

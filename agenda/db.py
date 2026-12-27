@@ -595,6 +595,43 @@ def same_fest_account(a, b) -> bool:
     return False
 
 
+def plain_letters(s: str | None) -> str:
+    """'ℝ𝕆ℂ𝕂 𝔸𝕄 𝕊ℍ𝔼ℝℝ𝕐 🅼🅴🆃🅰🅻 🅵🅴🆂🆃' → 'ROCK AM SHERRY METAL FEST': Instagram's decorated letters, as letters."""
+    import unicodedata
+    s = "".join(chr(65 + (ord(c) - 0x1F150) % 32) if 0x1F150 <= ord(c) <= 0x1F189 and (ord(c) - 0x1F150) % 32 < 26 else c
+                for c in s or "")
+    return unicodedata.normalize("NFKC", s)
+
+
+def signers(con, rows) -> dict[str, set[str]]:
+    """Event key → who signs its Instagram posts ("Photo by X on December 14, 2026"), as X writes its name."""
+    code = {}
+    for r in rows:
+        for c in re.findall(r"instagram\.com/(?:p|reel)/([\w-]+)", r["sources"] or ""):
+            code.setdefault(c, []).append(r["key"])
+    out: dict[str, set[str]] = {}
+    codes = list(code)
+    for i in range(0, len(codes), 500):
+        part = codes[i:i + 500]
+        for p in con.execute(f"SELECT shortcode, alt FROM posts WHERE shortcode IN ({','.join('?' * len(part))})", part):
+            m = re.match(r"(?:Photo|Video)(?: shared)? by (.+?) (?:on|in) \w+ \d", p["alt"] or "")
+            if m:
+                for k in code[p["shortcode"]]:
+                    out.setdefault(k, set()).add(plain_letters(m[1]).strip())
+    return out
+
+
+def same_signed_night(a, b, by: dict[str, set[str]]) -> bool:
+    """Two acts told one post each by the same festival or night, at one venue that day, are its bill (owner, 2026-12-27: Rock
+    Am Sherry, Jerez, its six confirmations on the venue's grid shown as six shows). The signer must be a festival by its
+    name, or be the name of one of the two shows ('The Eruption Collective'): a venue or a promoter signs different ones."""
+    for who in by.get(a["key"], set()) & by.get(b["key"], set()):
+        k = _key(who)
+        if len(k) >= 6 and (FEST.search(who) or any(_key(r["title"]).startswith(k) for r in (a, b))):
+            return _near_venue(a, b) and _same_time(a, b)
+    return False
+
+
 def same_show(a, b) -> bool:
     """Same venue (see same_venue) and the title/artists share a word that isn't the venue's own name:
     'Mea Culpa + Lluvia' ↔ 'Meaculpa + Lluvia', not 'Fuet!' ↔ 'HERDOIL + Chulería Joder!' at one venue.
@@ -885,6 +922,7 @@ def _dedupe_pass(con) -> int:
     rows = con.execute("SELECT * FROM events WHERE date>=date('now','-1 day') ORDER BY date").fetchall()
     from .dupes import known_apart, known_same
     known, apart = known_same(con), known_apart(con)
+    by = signers(con, rows)
     rich = lambda r: sum(s["type"] != "cc" for s in json.loads(r["sources"]))
     gone, n = set(), 0
     for i, a in enumerate(rows):
@@ -892,12 +930,12 @@ def _dedupe_pass(con) -> int:
             if b["date"] != a["date"]:
                 break
             if a["key"] in gone or b["key"] in gone or frozenset((a["key"], b["key"])) in apart or not (
-                    same_show(a, b) or frozenset((a["key"], b["key"])) in known):
+                    same_show(a, b) or same_signed_night(a, b, by) or frozenset((a["key"], b["key"])) in known):
                 continue
             if rich(a) == 0 and rich(b) == 0:  # two conciertos.club listings: tablaos, pubs
                 continue
             # A judged pair: its names may be a tour ('Lacosta') or a misspelling, so the fuller bill stays as it is
-            judged = frozenset((a["key"], b["key"])) in known and not same_show(a, b)
+            judged = frozenset((a["key"], b["key"])) in known and not same_show(a, b) and not same_signed_night(a, b, by)
             rank = (lambda r: (len(_performers(r)), bool(r["venue"]), rich(r))) if judged else rich
             keep, drop = (a, b) if rank(a) >= rank(b) else (b, a)
             gone.update((keep["key"], drop["key"]))  # keep's row is stale now: next pass
