@@ -42,7 +42,7 @@ SITE = "https://agendaunderground.es"
 CLOUD = os.environ.get("GITHUB_ACTIONS") == "true"
 RELEASE = "telegram"
 NOTES_REL = "The owner's Telegram inbox between GitHub's hourly poll, the daily run and the Mac (agenda/telegram.py)."
-ABOUT = SITE + "/#acerca"
+ABOUT = SITE + "/acerca/"
 IG_POST = re.compile(r"https?://(?:www\.)?instagram\.com/(?:[A-Za-z0-9_.]+/)?(?:p|reels?|tv)/([\w-]{5,20})")
 READ = "posts-read.json"  # in DIR, on the Mac: the shared posts it already read
 IG_WAIT = 7  # days a shared post waits for the Mac before it goes to Claude

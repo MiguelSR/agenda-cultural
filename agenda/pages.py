@@ -174,6 +174,10 @@ ul.more .m{display:block;color:var(--muted);font-size:14px;font-weight:400}
 footer{margin:48px 0 12px;padding-top:12px;border-top:3px solid var(--ink);font-size:13px;color:var(--muted)}
 footer a{color:var(--ink);text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:2px}
 .lead{color:var(--muted);margin:6px 0 0;font-size:16.5px}
+nav.tabs{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin-left:auto}nav.tabs a{font:800 21px/1 var(--cond);font-stretch:70%;color:var(--ink);text-decoration:none;padding:6px 8px 5px}
+nav.tabs a:hover{background:var(--chip)}nav.tabs a[aria-current]{background:var(--pink);color:var(--on-pink)}nav.tabs a.lang{font:600 13px/1 "Archivo","Archivo Fallback",system-ui,sans-serif;padding:8px 6px}nav.tabs a.lang:not([aria-current]){color:var(--muted)}
+@media (max-width:560px){nav.tabs{margin-left:-8px;width:100%}}
+.about p,.about li{line-height:1.62}.about code{background:var(--chip);padding:1px 5px;border-radius:2px}
 h1.big{font-size:64px;line-height:.88;margin:26px 0 12px;text-shadow:.03em .03em 0 var(--pink)}
 h3.day{font:900 26px/1 var(--cond);font-stretch:62%;margin:28px 0 4px;color:var(--ink)}h3.day::first-letter{text-transform:uppercase}
 ul.dir{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:14px}ul.dir li{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;background:var(--panel);min-height:122px}
@@ -506,7 +510,7 @@ def _head(title: str, desc: str, url: str, extra: str = "") -> str:
 
 FOOT = """</main>
 <footer data-nosnippet><a href="../">Agenda underground</a>: conciertos independientes y underground en España ·
-<a href="../provincias/">todas las provincias</a> · <a href="../estilo/">por estilo</a>. Comprueba siempre los datos en la fuente original.</footer>
+<a href="../provincias/">todas las provincias</a> · <a href="../estilo/">por estilo</a> · <a href="/directorio/">directorio</a> · <a href="/acerca/">acerca de</a>. Comprueba siempre los datos en la fuente original.</footer>
 </div>
 </body>
 </html>
@@ -676,7 +680,8 @@ a town). For example, metal and punk in Granada and Málaga:
 - [Conciertos por provincia]({SITE_URL}provincias/)
 - Cada concierto tiene su página, `{SITE_URL}e/<id>`, con datos schema.org `MusicEvent`.
 - [Mapa del sitio]({SITE_URL}sitemap.xml): todas las páginas de conciertos próximos.
-- [Acerca de y contacto]({SITE_URL}#acerca)
+- [Directorio]({SITE_URL}directorio/): salas, promotoras, colectivos y festivales por provincia.
+- [Acerca de y contacto]({SITE_URL}acerca/)
 
 ## Provincias
 
@@ -745,7 +750,8 @@ def write(con, log=print) -> int:
     # really changed (changes.py; owner, 2026-12-22)
     con.commit()
     from . import changes
-    paths = {"provincias/": None} | {p: None for p in H.sitemap_paths()} | {
+    from . import sections
+    paths = {"provincias/": None} | {p: None for p in sections.write(H, SITE)} | {p: None for p in H.sitemap_paths()} | {
         f"e/{page_id(r['key'])}": r["updated_at"] for r in rows if r["date"] >= today}
     urls = [f"<url><loc>{SITE_URL}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq></url>"] + [
         f"<url><loc>{SITE_URL}{e(p)}</loc><lastmod>{when}</lastmod></url>" for p, when in changes.stamp(paths).items()]

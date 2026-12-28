@@ -1552,6 +1552,11 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   by slug; `ART_STOP` drops non-bands ("varios", "DJ…", "tributo…") and Candlelight/Jazz Room series.
   Show pages link their bands ("Más fechas de …"). Every generated page carries a schema.org
   `BreadcrumbList` (Agenda › provincia › página). Past shows stay `noindex` (QConciertos keeps them).
+- **/acerca/ and /directorio/ are pages too** (`sections.py`; owner, 2026-12-28: "¿tiene sentido q directorio, red y acerca de sean anchors en vez de páginas en sí
+  mismas?" → "sí, hazlas"): for a search engine '#acerca' is the home. The tabs stay (instant, with the filters, in English too) and so do the old links; the pages are in Spanish, in
+  the sitemap, llms.txt and every footer. The about text is written once, in the template, and taken from there; the mail address is assembled by the page, and the paragraph with the
+  owner's full name is `data-nosnippet`. /directorio/ is an entrance: how many of each kind, venues and festivals by province, and each province's tab. The map (Red) stays a tab: nobody searches for it.
+  The about tab hid the other tabs and had a "Volver" button; now the header is always whole (owner, same day: "perdemos parte del header, ¿por qué?"), on these two pages too.
 - **Link previews and basic SEO** (owner, 2026-12-05): description, canonical, Open Graph +
   `twitter:card` with `site/og-noche.png` (1200×630, the riso logo on the night colours, owner 2026-12-11;
   `tools/og-image.py dark|light <file>` draws it from `tools/og-image.html`; `og-riso.png`, the day one of

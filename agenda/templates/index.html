@@ -105,9 +105,10 @@ nav.tabs button { font: 800 21px/1 var(--cond); font-stretch: 70%; border: 0; cu
 nav.tabs button:hover { background: var(--chip); }
 nav.tabs button[aria-pressed="true"] { background: var(--pink); color: var(--on-pink); }
 nav.tabs .lang { font: 600 13px/1 "Archivo", "Archivo Fallback", system-ui, sans-serif; color: var(--muted); padding: 8px 6px; white-space: nowrap; }
+nav.tabs .lang[aria-pressed="true"] { color: var(--on-pink); background: var(--pink); }
 nav.tabs .theme { display: inline-flex; align-items: center; padding: 6px; }
 nav.tabs .theme svg { width: 16px; height: 16px; }
-nav.tabs .lang:hover { color: var(--ink); background: none; text-decoration: underline; text-decoration-color: var(--pink); text-decoration-thickness: 2px; }
+nav.tabs .lang:not([aria-pressed="true"]):hover { color: var(--ink); background: none; text-decoration: underline; text-decoration-color: var(--pink); text-decoration-thickness: 2px; }
 .chip, .qbtn { font: inherit; border: 0; cursor: pointer; border-radius: 2px; background: var(--chip); color: var(--ink);
   padding: 5px 12px; font-size: 13px; font-weight: 600; }
 .chip:hover, .qbtn:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
@@ -453,7 +454,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <button id="tabAgenda" aria-pressed="true">Agenda</button>
       <button id="tabDir" aria-pressed="false" data-i18n="dir">Directorio</button>
       <button id="tabNet" aria-pressed="false" data-i18n="net">Red</button>
-      <button id="aboutTop" class="lang" data-i18n="aboutShort">Acerca de</button>
+      <button id="aboutTop" class="lang" aria-pressed="false" data-i18n="aboutShort">Acerca de</button>
       <button id="lang" class="lang" title="English" aria-label="EN (English)">EN</button>
       <button id="theme" class="lang theme" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z" fill="currentColor"/></svg></button>
     </nav>
@@ -543,12 +544,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   </main>
 
   <main id="about" hidden>
-    <div class="row" style="margin-top:16px"><button class="chip" id="aboutBack" data-i18n="back">← Volver</button></div>
     <div id="aboutText"></div>
   </main>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <footer class="foot" data-nosnippet><span class="built" id="built"></span><a href="provincias/" data-i18n="byProv">conciertos por provincia</a> · <a href="#acerca" id="aboutLink" data-i18n="about">acerca de · contacto</a></footer>
+  <footer class="foot" data-nosnippet><span class="built" id="built"></span><a href="provincias/" data-i18n="byProv">conciertos por provincia</a> · <a href="directorio/" id="dirLink" data-i18n="dirFoot">directorio</a> · <a href="acerca/" id="aboutLink" data-i18n="about">acerca de · contacto</a></footer>
 </div>
 
 <!--DATA-->
@@ -569,12 +569,12 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       allStyles: "Todos los estilos", nStyles: (n) => `${n} estilos`, clearStyles: "Quitar todos",
       from: "Desde", to: "Hasta", style: "Estilo", fit3: "escena", fit2: "independiente / nicho", fit1: "generalista",
       loading: "Cargando más…", promoters: "Promotoras", venues: "Salas", collectives: "Colectivos / CSA",
-      festivals: "Festivales", media: "Medios / agendas", back: "← Volver",
+      festivals: "Festivales", media: "Medios / agendas",
       updated: "actualizado", allProv: "Todas las provincias", addProv: "Añadir provincia…", noProv: "Ninguna provincia empieza así",
       claim: "Tu agenda de conciertos y eventos sin publicidad, sin cookies y sin registro.",
       claim2: "Salas pequeñas, centros sociales y autogestión, de todos los estilos y en toda España.",
       aboutShort: "Acerca de", homeTitle: "Volver al inicio sin filtros",
-      about: "acerca de · contacto", byProv: "conciertos por provincia",
+      about: "acerca de · contacto", dirFoot: "directorio", byProv: "conciertos por provincia",
       aboutHtml: `<h2>Agenda underground</h2>
         <p>Una agenda de conciertos y otros eventos en todas las provincias de España, de cualquier estilo: metal,
         punk, hip hop, jazz, electrónica, flamenco… Es un proyecto personal y sin ánimo de lucro: no hay publicidad, no se vende nada y no se recogen datos de quien la visita.</p>
@@ -682,12 +682,12 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       allStyles: "All styles", nStyles: (n) => `${n} styles`, clearStyles: "Clear all",
       from: "From", to: "To", style: "Style", fit3: "scene", fit2: "independent / niche", fit1: "general",
       loading: "Loading more…", promoters: "Promoters", venues: "Venues", collectives: "Collectives / squats",
-      festivals: "Festivals", media: "Media / listings", back: "← Back",
+      festivals: "Festivals", media: "Media / listings",
       updated: "updated", allProv: "All provinces", addProv: "Add province…", noProv: "No province starts like that",
       claim: "Your concert and event listings with no ads, no cookies and no sign-up.",
       claim2: "Small venues, social centres and self-managed spaces, every style, all over Spain.",
       aboutShort: "About", homeTitle: "Back to the start, without filters",
-      about: "about · contact", byProv: "shows by province",
+      about: "about · contact", dirFoot: "directory", byProv: "shows by province",
       aboutHtml: `<h2>Agenda underground</h2>
         <p>A listing of concerts and other events in every province of Spain, of any style: metal, punk, hip hop,
         jazz, electronic music, flamenco… It is a personal, non-profit project: no ads, nothing for sale, and no data is collected about visitors.</p>
@@ -1435,6 +1435,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   drawKind();
   function tab(which) {  // false/"agenda", true/"dir", "net"
     which = which === true ? "dir" : which || "agenda";
+    $("about").hidden = true; document.querySelector(".foot").hidden = false; $("aboutTop").setAttribute("aria-pressed", "false");
     $("agenda").hidden = which !== "agenda"; $("directory").hidden = which !== "dir"; $("claim").hidden = which !== "agenda"; $("dirIntro").hidden = $("kindRow").hidden = which !== "dir"; $("network").hidden = which !== "net";
     $("filters").hidden = which === "net";
     $("tabAgenda").setAttribute("aria-pressed", which === "agenda"); $("tabDir").setAttribute("aria-pressed", which === "dir");
@@ -1710,10 +1711,13 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   // About / contact (owner, 2026-12-05). The address is in neither the HTML nor the script as text: it is
   // stored reversed and XOR-ed, and only put together when someone presses the button.
   function showAbout(on) {
-    for (const el of [$("claim"), $("dirIntro"), $("agenda"), $("directory"), $("network"), $("filters"), document.querySelector("nav.tabs"), document.querySelector(".foot")])
+    for (const el of [$("claim"), $("dirIntro"), $("agenda"), $("directory"), $("network"), $("filters"), $("kindRow"), document.querySelector(".foot")])
       el.hidden = on;
     $("about").hidden = !on;
-    if (on) {
+    if (on) {  // the header stays (owner, 2026-12-28: "perdemos parte del header, ¿por qué?")
+      netStop();
+      for (const b of ["tabAgenda", "tabDir", "tabNet"]) $(b).setAttribute("aria-pressed", "false");
+      $("aboutTop").setAttribute("aria-pressed", "true");
       $("aboutText").innerHTML = T.aboutHtml;
       // The address is never in the HTML as text: assembled here, after render, against harvesting bots
       const m = MAILX.map((c) => String.fromCharCode(c ^ 0x2a)).reverse().join("");
@@ -1735,8 +1739,10 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     if (!$("about").hidden) showAbout(false); else tab("agenda");
     window.scrollTo(0, 0);
   };
-  $("aboutLink").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search + "#acerca"); showAbout(true); };
-  $("aboutBack").onclick = () => { history.replaceState(null, "", location.pathname + location.search); showAbout(false); };
+  // Real pages for search engines and for a new tab (/directorio/, /acerca/; owner, 2026-12-28); a plain click stays here, in the reader's language
+  const newTab = (e) => e.metaKey || e.ctrlKey || e.shiftKey;
+  $("dirLink").onclick = (e) => { if (newTab(e)) return; e.preventDefault(); tab("dir"); window.scrollTo(0, 0); };
+  $("aboutLink").onclick = (e) => { if (newTab(e)) return; e.preventDefault(); history.replaceState(null, "", location.pathname + location.search + "#acerca"); showAbout(true); };
   $("aboutText").addEventListener("click", (e) => {
     if (e.target.closest('a[href="#directorio"]')) { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); showAbout(false); tab("dir"); }
   });

@@ -153,7 +153,7 @@ class Guides:
         near = "".join(f'<li><a href="{e(self.url(p, kind))}">{e(p)}</a></li>'
                        for p in sorted(PROVINCES, key=slug) if p != prov and self.url(p, kind))
         body = (f'<h1 class="big">{e(label)}</h1><p class="lead">{e(lead)}</p><nav class="go">{go}</nav>{body}'
-                f'<p class="lead">¿Falta alguno o hay algo mal? <a href="/#acerca">Escríbenos</a>.</p>'
+                f'<p class="lead">¿Falta alguno o hay algo mal? <a href="/acerca/">Escríbenos</a>.</p>'
                 + (f'<h2>{e(LABEL[kind])} en otras provincias</h2><ul class="provs">{near}</ul>' if near else ""))
         typ = "MusicVenue" if kind == "venue" else "Organization"
         ld = {"@context": "https://schema.org", "@type": "ItemList", "name": label, "numberOfItems": n, "itemListElement": [
