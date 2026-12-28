@@ -120,7 +120,12 @@ def add_account(con, username: str, source: str, discovered_from: str | None = N
 
 # A room that one site calls by another place's name: Salamandra's website gives every concert at Sala Moon as
 # 'Committee', the nightclub in the same building (owner, 2026-12-27; the four ticket shops say Moon)
-VENUE_ALIAS = {("committee", "Valencia"): "Sala Moon", ("sala committee", "Valencia"): "Sala Moon"}
+VENUE_ALIAS = {("committee", "Valencia"): "Sala Moon", ("sala committee", "Valencia"): "Sala Moon",
+               # by its own name, not its account's (owner, 2026-12-28: "realmente se llama RocknRolla")
+               **{(v, "Granada"): "RocknRolla" for v in ("rocknrollagranada", "rocknrolla", "rocknrolla underground club")},
+               ("mala vida r'n'r bar", "Granada"): "Mala Vida", ("mala vida r'n'r bar gr", "Granada"): "Mala Vida",
+               ("salatren", "Granada"): "Sala El Tren", ("sala tren", "Granada"): "Sala El Tren",
+               ("sala premier granada", "Granada"): "Sala Premier"}
 
 
 def venue_name(venue: str | None, province: str | None) -> str | None:

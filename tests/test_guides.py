@@ -85,3 +85,9 @@ def test_titles_fit_in_search_results():
 def test_y_becomes_e_before_i():
     assert hubs._list(["punk", "indie"]) == "punk e indie" and hubs._list(["punk", "hip hop"]) == "punk y hip hop"
     assert hubs._list(["punk"]) == "punk" and hubs._list([]) == ""
+
+
+def test_a_bar_is_called_a_bar():
+    assert hubs.kind_es({"kind": "venue", "note": "Bar pequeño de punk rock."}) == "Bar"  # owner, 2026-12-28: Perro Andaluz
+    assert hubs.kind_es({"kind": "venue", "note": "Sala de rock."}) == hubs.kind_es({"kind": "venue", "note": None}) == "Sala"
+    assert hubs.kind_es({"kind": "promoter", "note": "Bar que organiza."}) == "Promotora"

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import time
 from urllib.parse import urlsplit
 
@@ -51,6 +52,15 @@ STYLE_SHORT = {"metal": "metal", "punk": "punk", "postpunk": "post-punk",
                "folk": "folk", "hiphop": "hip hop", "pop": "pop", "reggae": "reggae", "latina": "latina", "clasica": "clásica"}
 KIND_ES = {"venue": "Sala", "promoter": "Promotora", "collective": "Colectivo / centro social",
            "festival": "Festival", "media": "Medio / agenda"}
+_PLACE = re.compile(r"(?:peque[ñn]o )?(bar|pub|caf[eé]|taberna|cervecer[ií]a|cocteler[ií]a|teatro|auditorio|parque|recinto|pabell[oó]n|carpa|chigre|club)\b", re.I)
+
+
+def kind_es(o: dict) -> str:
+    """What a place is, as its note begins: 'Bar pequeño de punk…' is a bar, not a 'Sala' (owner, 2026-12-28, Perro Andaluz)."""
+    m = _PLACE.match(o["note"] or "") if o["kind"] == "venue" else None
+    return m[1].capitalize() if m else KIND_ES.get(o["kind"], "Organización")
+
+
 ORG_KINDS = ("promoter", "venue", "collective", "festival", "media")
 # names in `artists` that aren't a band, or series of tribute/classical nights with no page of their own
 ART_STOP = {"candlelight", "the-jazz-room", "varios", "varios-artistas", "invitados", "invitado-sorpresa",
@@ -360,7 +370,7 @@ class Hubs:
         for o, n in orgs[:limit]:
             url = self.org_url(o["id"])
             name = f'<a href="{e(url)}">{e(o["name"])}</a>' if url else e(o["name"])
-            items.append(f'<li>{name} <span class="m">{e(KIND_ES.get(o["kind"], "").lower())}'
+            items.append(f'<li>{name} <span class="m">{e(kind_es(o).lower())}'
                          f'{", " + e(o["city"]) if o["city"] else ""} · {n}</span></li>')
         return f'<ul class="orgs">{"".join(items)}</ul>' if items else ""
 
@@ -390,7 +400,7 @@ class Hubs:
         past = [r for r, _ in evs if r["date"] < self.today][::-1]
         ch = self.ch.get(oid, {})
         web, ig = ch.get("web"), ch.get("instagram")
-        kind = KIND_ES.get(o["kind"], "Organización")
+        kind = kind_es(o)
         where = ", ".join(x for x in (o["city"], o["province"] if o["province"] != o["city"] else None) if x)
         styles: dict[str, int] = {}
         subs: dict[str, int] = {}

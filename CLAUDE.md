@@ -1536,6 +1536,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   collectives without a place. Promoters too: few people search for them, and most provinces have under 5.
   **Light on the eye** (owner, same day, on the first version, all bold, underlined and ruled: "un poco agobiante o es cosa mía?"): two columns, one thing in bold, small
   grey links, the styles only when the note doesn't already say them, no rules between entries.
+  **A place by its own name** (owner, same day, reading Granada's): not its account's nor its town's or slogan's (RocknRolla, not 'Rocknrollagranada'; Mala Vida; Perro
+  Andaluz): the entry with `review --set org:ID name`, the shows' venue in `db.VENUE_ALIAS`. And a small bar isn't a "Sala": `hubs.kind_es` takes the word its note begins with.
 - **Do assistants name us?** (`asked.py`; owner, same day: "¿no puedes hacerlo tú?… periódicamente, para comprobar cómo vamos con respecto a los okrs"): every 28 days the daily run
   (step `citas en asistentes`) asks a clean Claude with only a web search 42 questions (20 towns, "conciertos en X" and "de punk/metal/jazz en X", and our name), keeps `citas_*` and
   `vistas_*` (%) in metrics.db and tells the owner on Telegram beside the goals (`GOALS`): scene 20% in March, 50% in June, 80% in December 2027; general 15% in June, 40% in
