@@ -1,4 +1,5 @@
 """Venues and festivals by province (guides.py; owner, 2026-12-28: "salas de conciertos de asturias")."""
+import re
 import json
 
 import pytest
@@ -41,9 +42,11 @@ def test_five_venues_make_a_page_and_each_says_what_it_is(con, built):
     html = page("asturias/salas/")
     assert "<title>Salas de conciertos en Asturias: dónde ver y dónde tocar" in html and "noindex" not in html
     assert "5 salas, bares" in html and "1 con conciertos próximos" in html
-    assert "<h2>Gijón</h2>" in html and "Club de rock &lt;con&gt; punk.</p>" in html  # Xixón is Gijón
-    assert "Sala de rock.</p>" in html  # its style, rock, isn't said again
-    assert '<span>9 de enero</span> <a href="/e/2027-01-09_bola8_grupo">Grupo Uno</a>' in html and "instagram.com/x5/" in html
+    assert "<h2>Gijón</h2>" in html and "<p>Club de rock &lt;con&gt; punk</p>" in html  # Xixón is Gijón
+    assert 'Sala 1</a> <span class="m">sala de rock</span>' in html  # without shows ahead: a line, not a card
+    assert '<span class="pic no" aria-hidden="true">B</span>' in html  # no poster: its initial
+    assert re.search(r'<p class=l>.*<a href="https://www.instagram.com/[^"]+/"[^>]*>instagram</a></p>', html)  # a line of their own
+    assert '<b>9 de enero</b> <a href="/e/2027-01-09_bola8_grupo">Grupo Uno</a>' in html
     assert not any(x in html for x in ("Sin Nada", "La Cerrada", "Mainstream Arena"))
     assert "asturias/salas/" in H.sitemap_paths()
     assert 'href="/asturias/salas/">Salas de conciertos en Asturias</a>' in page(H.org_path[5])

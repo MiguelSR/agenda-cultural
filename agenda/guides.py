@@ -12,12 +12,19 @@ import json
 import re
 
 from .config import PROVINCES
-from .hubs import ENTER, STAY, STYLE_SHORT, _list
+from .hubs import ENTER, STAY, STYLE_SHORT, _list, kind_es
 from .towns import ALIAS
 
 KINDS = {"venue": "salas", "festival": "festivales"}
 LABEL = {"venue": "Salas de conciertos", "festival": "Festivales"}
 CLOSED = re.compile(r"\b(?:ahora|ya|actualmente|cuenta) cerrad[oa]|\bcerró\b|cierre definitivo", re.I)
+
+
+def _initial(name: str) -> str:
+    """'Sala El Tren' → 'T'."""
+    from .cc import norm
+    k = norm(name) or name
+    return next((ch for ch in k if ch.isalnum()), "·").upper()
 
 
 class Guides:
@@ -74,27 +81,39 @@ class Guides:
             out += f"\n## {LABEL[kind]} por provincia\n\n{items}\n" if items else ""
         return out
 
-    def _entry(self, o: dict, up: list, town: bool) -> str:
-        """Name and links on one line, what it is below, and its next show: one thing in bold, nothing said twice (owner,
-        2026-12-28, on the first version: "un poco agobiante o es cosa mía?")."""
-        from .pages import cut, day_short, e, page_id, title_of
-        H, ch = self.H, self.H.ch.get(o["id"], {})
-        url = H.org_url(o["id"])
+    def _card(self, o: dict, up: list, town: bool) -> str:
+        """One with shows ahead: a poster of its next ones (or its initial), what it is, its next show and, on a
+        line of their own, its links. Owner, 2026-12-28, on two versions that were only text: "me genera estrés visual"."""
+        from .pages import SITE_URL, cut, day_short, e, page_id, poster, title_of
+        url, r, n = self.H.org_url(o["id"]), up[0], len(up) - 1
+        img = next((u for x in up if (u := poster(x["image_url"]))), None)
+        pic = (f'<span class="pic"><img src="{e(img.replace(SITE_URL, "/"))}" alt="" loading="lazy" decoding="async"></span>' if img else
+               f'<span class="pic no" aria-hidden="true">{e(_initial(o["name"]))}</span>')
         name = f'<a class="n" href="{e(url)}">{e(o["name"])}</a>' if url else f'<b class="n">{e(o["name"])}</b>'
-        links = ([f'<a href="{e(ch["web"])}" rel="noopener" target="_blank">web</a>'] if ch.get("web") else []) + (
-            [f'<a href="https://www.instagram.com/{e(ch["instagram"])}/" rel="noopener" target="_blank">instagram</a>'] if ch.get("instagram") else [])
-        side = " ".join(([f"<span>{e(o['city'])}</span>"] if town and o["city"] else []) + links)
-        note = (o["note"] or "").rstrip(". ")
-        styles = [STYLE_SHORT[g] for g in json.loads(o["genres"] or "[]") if g in STYLE_SHORT][:4]
-        if styles and not any(x[:5] in note.lower() for x in styles):  # 'Pub con conciertos de rock. Estilos: rock'
-            note = f"{note}. {_list(styles).capitalize()}" if note else _list(styles).capitalize()
-        out = f'<li><div class="h">{name}{f'<span class="l">{side}</span>' if side else ""}</div>{f"<p>{e(note)}.</p>" if note else ""}'
-        if up:
-            r, n = up[0], len(up) - 1
-            day = re.sub(r"^\w+ ", "", day_short(r["date"]))
-            out += (f'<p class="s"><span>{e(day)}</span> <a href="/e/{e(page_id(r["key"]))}">{e(cut(title_of(r), 70))}</a>'
-                    f'{f" y {n} más" if n else ""}</p>')
-        return out + "</li>"
+        where = f'<span class="w">{e(o["city"])}</span>' if town and o["city"] else ""
+        note = f'<p>{e(cut(o["note"].rstrip(". "), 90))}</p>' if o["note"] else ""
+        ch = self.H.ch.get(o["id"], {})
+        links = "".join(f'<a href="{e(u)}" rel="noopener" target="_blank">{t}</a>' for t, u in (
+            ("web", ch.get("web")), ("instagram", ch.get("instagram") and f"https://www.instagram.com/{ch['instagram']}/")) if u)
+        return (f'<li>{pic}<div>{name}{where}{note}<p class="s"><b>{e(re.sub(r"^\w+ ", "", day_short(r["date"])))}</b> '
+                f'<a href="/e/{e(page_id(r["key"]))}">{e(cut(title_of(r), 60))}</a>{f" y {n} más" if n else ""}</p>'
+                f'{f"<p class=l>{links}</p>" if links else ""}</div></li>')
+
+    def _line(self, o: dict, town: bool) -> str:
+        """One without shows ahead: its name, and in two words what it is."""
+        from .pages import e
+        url = self.H.org_url(o["id"])
+        name = f'<a href="{e(url)}">{e(o["name"])}</a>' if url else e(o["name"])
+        kind = kind_es(o).lower() if o["kind"] == "venue" else ""
+        styles = ", ".join([STYLE_SHORT[g] for g in json.loads(o["genres"] or "[]") if g in STYLE_SHORT][:3])
+        what = " · ".join(x for x in (o["city"] if town else "", " de ".join(x for x in (kind, styles) if x)) if x)
+        return f'<li>{name} <span class="m">{e(what)}</span></li>'
+
+    def _block(self, orgs: list, up: dict, town: bool, more: str) -> str:
+        cards = "".join(self._card(o, up[o["id"]], town) for o in orgs if up[o["id"]])
+        lines = "".join(self._line(o, town) for o in orgs if not up[o["id"]])
+        return ((f'<ul class="dir">{cards}</ul>' if cards else "") + (f'<h3 class="more">{more}</h3>' if cards and lines and more else "")
+                + (f'<ul class="orgs dirs">{lines}</ul>' if lines else ""))
 
     def _page(self, prov: str, kind: str, path: str, orgs: list) -> str:
         from .pages import SITE_URL, e, night_order, slug
@@ -108,7 +127,6 @@ class Guides:
             towns.setdefault(slug(town_of(o)), []).append(o)
             spelt.setdefault(slug(town_of(o)), town_of(o))
         biggest = [spelt[k] for k in sorted(towns, key=lambda k: (-len(towns[k]), k)) if k][:4]
-        block = lambda os, town=False: f'<ul class="dir">{"".join(self._entry(o, up[o["id"]], town) for o in os)}</ul>' if os else ""
         label = f"{LABEL[kind]} en {prov}"
         if kind == "venue":
             title = f"{label}: dónde ver y dónde tocar"
@@ -118,7 +136,7 @@ class Guides:
                     + f"; {active} con conciertos próximos en la agenda. Qué programa cada sitio, su web y su Instagram: "
                     "para ir de concierto o para buscar dónde tocar con tu grupo.")
             by_name = lambda o: (-len(up[o["id"]]), o["name"].lower())
-            body = "".join(f"<h2>{e(spelt[k] or 'Otros sitios')}</h2>{block(sorted(towns[k], key=by_name))}"
+            body = "".join(f"<h2>{e(spelt[k] or 'Otros sitios')}</h2>{self._block(sorted(towns[k], key=by_name), up, False, 'Sin conciertos en la agenda ahora')}"
                            for k in sorted(towns, key=lambda k: (not k, -len(towns[k]), k)))
         else:
             today = dt.date.fromisoformat(H.today)
@@ -127,8 +145,8 @@ class Guides:
             rest = sorted((o for o in orgs if not up[o["id"]]), key=lambda o: o["name"].lower())
             lead = (f"{n} festivales de música en {prov}, sobre todo pequeños e independientes: dónde son, de qué estilos, "
                     f"su web y su Instagram. {len(dated) or 'Ninguno'} con fecha en la agenda.")
-            body = ((f"<h2>Con fecha en la agenda</h2>{block(dated, True)}" if dated else "")
-                    + (f"<h2>Sin fecha por ahora</h2>{block(rest, True)}" if rest else ""))
+            body = ((f"<h2>Con fecha en la agenda</h2>{self._block(dated, up, True, "")}" if dated else "")
+                    + (f"<h2>Sin fecha por ahora</h2>{self._block(rest, up, True, "")}" if rest else ""))
         other = next(k for k in KINDS if k != kind)
         go = (f'<a class="btn main" href="/{slug(prov)}/">Conciertos en {e(prov)}</a>'
               + (f'<a class="btn" href="{e(u)}">{e(LABEL[other])} en {e(prov)}</a>' if (u := self.url(prov, other)) else ""))
