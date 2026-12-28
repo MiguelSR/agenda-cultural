@@ -247,6 +247,21 @@ def _only_organiser(e: dict, names: set[str]) -> bool:
     return len(e["artists"]) == 1 and db._key(e["artists"][0]) in names
 
 
+_MONTH = (r"enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|gener|febrer|març|maig|juny|juliol"
+          r"|agost|setembre|octubre|novembre|desembre|xaneiro|febreiro|maio|xuño|xullo|setembro|outubro|novembro|decembro")
+_DAY = re.compile(rf"\b\d{{1,2}}(?:\s+de|\s+d['’])?\s*(?:{_MONTH})\b", re.I)
+_BILL = re.compile(r"\bcartel(?:l|ón|azo)?\b|\bcartaz\b|\bkartela?\b|\bline[ -]?up\b", re.I)
+
+
+def _missed_bill(r, today: str) -> bool:
+    """A festival's post with a day, or any organiser's that also speaks of its bill, in next year's or this one's edition. When the
+    text gives no show, the poster is read (owner, 2026-12-28: Trespa & Roll's '8 bandazas… el sábado 8 de mayo' gave nothing)."""
+    text = db.plain_letters(r["caption"] or "")
+    if r["kind"] not in ORGANISERS or not _DAY.search(text):
+        return False
+    return bool(_BILL.search(text)) or r["kind"] == "festival" and str(int(today[:4]) + 1) in text
+
+
 def _ask_posts(rows, today, organisers: set[str] = frozenset()) -> tuple[dict, dict | None]:
     """Claude's reading of one batch of posts, and of the posters it asked for. No database here (a thread)."""
     data = [{"post": r["shortcode"], "account": r["username"], "account_name": r["full_name"],
@@ -258,7 +273,10 @@ def _ask_posts(rows, today, organisers: set[str] = frozenset()) -> tuple[dict, d
     # an organiser's post without a caption is its poster: read always, Claude asked for barely half (2026-12-24)
     asked = [c for c in res.get("needs_poster", []) if c in by] + [
         c for c, r in by.items() if r["kind"] in ORGANISERS and len((r["caption"] or "").strip()) < 15]
-    doubtful = [e for e in res["events"] if e["post"] in by and _only_organiser(e, organisers)]
+    gave = {e["post"] for e in res["events"] if e["artists"]}  # only the festival's name is no bill either
+    missed = {c for c, r in by.items() if c not in gave and _missed_bill(r, today)}
+    asked += sorted(missed)
+    doubtful = [e for e in res["events"] if e["post"] in missed or e["post"] in by and _only_organiser(e, organisers)]
     poster = [by[c] for c in dict.fromkeys(asked + [e["post"] for e in doubtful])]
     seen = _ask_posters(poster, today) if poster else None
     read = {(e["post"], e["date"]) for e in (seen or {"events": []})["events"] if e["artists"]}

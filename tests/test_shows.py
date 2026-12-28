@@ -616,6 +616,22 @@ def test_new_years_eve_is_the_31st(con):
     assert db.new_years_nights(con) == 1 and con.execute("SELECT date FROM events WHERE key='2098-12-31|sala|x2'").fetchone()
 
 
+def test_a_festivals_dated_post_that_gave_no_show_has_its_poster_read(monkeypatch):
+    # owner, 2026-12-28: Trespa & Roll's line-up post was read, gave nothing, and its poster had the eight bands
+    from agenda import events
+    row = lambda c, kind, text: {"shortcode": c, "username": "x", "full_name": "", "kind": kind, "city": "", "province": "", "taken_at": 1797182959.0,
+                                 "caption": text, "alt": "", "image_url": "u"}
+    rows = [row("A", "festival", "Os presentamos el cartelón del Trespa&Roll 2027!!! 8 bandazas, el sábado 8 de mayo en Trespaderne"),
+            row("B", "festival", "El Sabika ya tiene fecha: sábado 23 de octubre de 2027 en Padul"),
+            row("C", "venue", "Las entradas salen el 6 de diciembre a las 12"),
+            row("D", "venue", "Cartel completo del 12 de febrero"),
+            row("E", "festival", "Gracias por venir a la edición de 2026")]
+    monkeypatch.setattr(events.llm, "ask", lambda *a, **k: {"events": [{"post": "D", "artists": ["Uno"], "date": "2027-02-12"},
+                                                                      {"post": "A", "artists": [], "date": "2027-05-08"}], "needs_poster": []})
+    monkeypatch.setattr(events, "_ask_posters", lambda rows, today: {"events": [], "asked": [r["shortcode"] for r in rows]})
+    assert events._ask_posts(rows, "2026-12-28")[1]["asked"] == ["A", "B"]
+
+
 def test_a_date_misread_off_a_poster_goes_to_the_accounts_own(con):
     """owner, 2026-12-24: Akeron in Murcia twice, on the 8th and on the 5th (the poster's broken 8)"""
     import json

@@ -869,6 +869,11 @@ usan"; the post said "un setlist digno de su desgarrador Basktard Rock"): said i
 posts by our organisers in 45 days, 270 were never looked at, since Claude has to ask for a poster and there is nothing to make it ask.
 `events._ask_posts` now always sends them to the poster reading.
 
+**A dated announcement that gave no show** (owner, 2026-12-28: Trespa & Roll, Trespaderne; its post said "8 bandazas… el sábado 8 de mayo" and the poster had the bill; Claude
+answered nothing and nobody looked again). `events._missed_bill`: an organiser's post with a day that speaks of its bill, or a festival's with a day and next year, whose text gave no show or no
+band, has its poster read. ~7 posts a day. The 74 stored ones of organisers without any upcoming show were read again: Sabika, Vértigo Rock, Beach Beer & Chaos, Moradillos' bill…, and
+Sadness' move from Wurlitzer to El Sol. Trespa & Roll and Tresparock (July) are two festivals of one association, Trespa Joven.
+
 **A jam is an event, not a band** (owner, 2026-12-20: "Cremita Jam no es un grupo, es un evento recurrente en Granada"; Mini
 Jam, Salsa Jam, Jam Funk had band pages): a performer with the word 'jam' on its own (`db.is_jam`; not Pearl Jam, The Jam or
 '… Jam Trio') is the event's name beside others and no performer alone, and gets no band page. 'Afrojam'-like names stay.
