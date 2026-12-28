@@ -97,3 +97,4 @@ sorollvdk               # SorollVDK, Viladecans: young collective that books the
 rockamsherry            # Rock Am Sherry Metal Fest, Jerez (owner, 2026-12-27: its confirmations were shown as six shows)
 la_hora_del_1080        # La Hora del Lobo, El Prat de Llobregat: metal radio show that organises La nit més freda de l'any (owner, 2026-12-27)
 sexitanianfest          # Sexitanian Fest, Almuñécar (Granada): metal at Parque El Majuelo, IV on 29 May 2027 (owner, 2026-12-28; its association, sexitanianmetalrock, was already read but doesn't repeat the dates)
+grabbinghold.fanzine    # Grabbing Hold, Madrid: hardcore fanzine that puts on shows; #1 on 19 Feb 2027 at Sala Madreams (owner, 2026-12-28)
