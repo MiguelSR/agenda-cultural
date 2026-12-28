@@ -20,3 +20,6 @@ The Metal Family | https://metalfamily.es/eventos/
 # Owner, 2026-12-24 (XpresidentX's tour): Gazpatxo FestCultura's agenda has every date of the bands it books; only some have a
 # page of their own, which is all `venues.py` reads there. robots.txt allows all.
 Gazpatxo FestCultura | https://www.gazpatxofestcultura.com/conciertos
+# Owner, 2026-12-26 (A Place to Bury Strangers): the booking agency's tours, all Europe; only Spain's shows are read, with code
+# (listings.tour_listing). robots.txt allows us.
+Swamp Booking | https://swampbooking.com/shows/

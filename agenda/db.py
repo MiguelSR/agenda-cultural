@@ -450,9 +450,13 @@ def _no_place(r) -> bool:
     return not v or v in NO_PLACE or bool(FEST.search(g("venue") or "")) or v in _key(g("title"))
 
 
+# Which edition a festival is on: '25° Skulls of Metal', 'Skulls of Metal XXV' (owner, 2026-12-26). One letter alone is left: 'X', 'V'
+EDITION = re.compile(r"\b(?=[XVI]{2})X{0,3}(?:IX|IV|V?I{0,3})\b|\b\d{1,2}\s?[°ºª]")
+
+
 def _fest_name(r) -> str:
     g = lambda k: r[k] if k in r.keys() else None
-    head = re.split(r"[:(·|]", g("title") or "")[0]
+    head = EDITION.sub(" ", re.split(r"[:(·|]", g("title") or "")[0])
     return re.sub(r"\d+|festival|fest|edicion|vol[a-z]*|parte?|part", "", _key(head))
 
 
@@ -465,7 +469,9 @@ def same_festival(a, b) -> bool:
     pa, pb = g(a, "province"), g(b, "province")
     if (pa and pb and pa != pb) or (not pa and not pb and _key(g(a, "city")) != _key(g(b, "city"))):
         return False
-    if not any(FEST.search(f"{g(r, 'title') or ''} {g(r, 'venue') or ''}") for r in (a, b)):
+    # both numbered is as good as the word 'fest': two confirmations of 'Skulls of Metal' were two shows (owner, 2026-12-26)
+    if not any(FEST.search(f"{g(r, 'title') or ''} {g(r, 'venue') or ''}") for r in (a, b)) and not all(
+            EDITION.search(re.split(r"[:(·|]", g(r, "title") or "")[0]) for r in (a, b)):
         return False
     x, y = _fest_name(a), _fest_name(b)
     if min(len(x), len(y)) < 5 or not (x.startswith(y) or y.startswith(x)):

@@ -333,6 +333,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   The 43 were hidden with `review --set … fit 0` (kept by `reapply`).
   There were 150 more (2026-12-23, seen while adding a tour): read before the fix, or let through because another line of the text said 2027. The guide
   writes the year only for next December's. Hidden the same way; `gone_by` now wants the year beside that day or on a heading.
+- **Swamp Booking** (owner, 2026-12-26, on A Place to Bury Strangers' missing dates): an agency's tours of all Europe, a table per band (GigPress), in
+  listings.txt. `listings.tour_listing` gives Claude only Spain's dates, each line with its band. First read: 34 dates, some 15 new. Promoters' own
+  announcements win over it (it still said La Nau for Sala Wolf).
 - **A show cut between two parts** (owner, 2026-12-25: Meshuggah at El Tren, "una cagada gorda"; it only plays Madrid): the cuts fall on any line, and
   The Metal Family's last part began with the place of the show before, so Claude gave each of its 12 shows its neighbour's place (Tierra Santa's
   whole tour). Each part now goes with the 10 lines before and after it (`listings.with_edges`), and the prompt says to see first in which order the
@@ -824,6 +827,9 @@ signed by it, in decorated letters (🅼🅴🆃🅰🅻). `events.RULES` says a
 to Claude in plain letters (`db.plain_letters`); and `db.same_signed_night` joins acts of one day and venue whose posts the same festival, or the night one of them is
 named after, signs (never a venue or promoter). The duplicates' judge had said "two shows" of all: it doesn't see who signs; those verdicts were deleted. It joined 3 more nights.
 
+**A festival's edition number** (owner, 2026-12-26: Skulls of Metal, Begíjar, twice: '25° Skulls of Metal: Leize' and 'Skulls of Metal XXV: Neurosis').
+`db.EDITION` leaves ordinals and Roman numerals out of a festival's name, and two numbered names count as a festival without the word 'fest'.
+
 **Committee is Sala Moon** (owner, 2026-12-27, on Muchachito Bombo Infierno in Valencia): Salamandra's website gives each concert at Sala Moon as
 "Committee", the nightclub of the same building; the ticket shops of the four we had say Moon. `db.VENUE_ALIAS`, on insert and each build: a room that one
 site calls by another place's name goes there. "Hacemos caso a la sala" is for hours and dates; a band's poster and the ticket shop agreeing on the room win.
@@ -864,6 +870,10 @@ other performers are named; 'DJ Mata' = 'Mata'. 'Wicked: El Musical' or 'The Nig
 
 **A band's name for its own style is not a band** (owner, 2026-12-24: 'Shallow Waters + Hortzak + Basktard Rock': "es el género q ellos
 usan"; the post said "un setlist digno de su desgarrador Basktard Rock"): said in `events.RULES`.
+
+**A festival of two days on one line** (owner, 2026-12-27: El Gorrino de San Antón, Villamalea): Córdoba Rock's list gives '15–16 Ene' and some bands of both days; stored
+as one show with Saturday's bill on Friday. Split by hand from its ticket shop, whose picture is the festival's poster (Córdoba Rock's copy isn't taken, even when the owner points at it).
+Its Instagram link was Loncha Velasco's tour, taken before posts had to name the place (`names_place`): the only one of those left.
 
 **A post without a caption is its poster** (2026-12-24, on Camelbleu + Desorden at The Hall, Málaga, whose account posts only posters): of 620 such
 posts by our organisers in 45 days, 270 were never looked at, since Claude has to ask for a poster and there is nothing to make it ask.

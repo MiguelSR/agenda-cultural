@@ -232,6 +232,16 @@ def test_a_festival_with_its_town_in_one_name_only():
     assert not db.same_show(a, ev(date="2027-01-30", title="Málaga Metal Fest", artists=[], city="Málaga", province="Málaga"))
 
 
+def test_a_numbered_festival_under_two_numbers():
+    # Skulls of Metal's two confirmations were two shows (owner, 2026-12-26)
+    a = ev(date="2027-10-09", title="25° Skulls of Metal: Leize", artists=["Leize"], city="Begíjar", province="Jaén")
+    b = ev(date="2027-10-09", title="Skulls of Metal XXV: Neurosis", artists=["Neurosis"], venue="Recinto Ferial",
+           city="Begíjar", province="Jaén")
+    assert db.same_show(a, b)
+    assert not db.same_show(a, {**b, "title": "Noche de Metal XXV: Neurosis"})
+    assert not db.same_show({**a, "title": "Skulls of Metal: Leize"}, {**b, "title": "Skulls of Metal Club: Neurosis"})
+
+
 def test_testarudes_article_venue_spelling_and_wrong_province():
     # 'Les Testarudes' and 'Testarudes' twice (owner, 2026-12-08)
     a = ev(date="2026-12-18", title="Les Testarudes", artists=["Les Testarudes"], venue="D8 Sorkuntza Faktoria",

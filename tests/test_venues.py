@@ -209,6 +209,17 @@ def test_a_listing_is_read_and_its_shows_stored(con, monkeypatch):
     assert listings.crawl(con, log=said.append, force=True)["chunks"] == 0  # the same text isn't asked again
 
 
+def test_an_agencys_tours_keep_their_band_and_only_spain():
+    # Swamp Booking (owner, 2026-12-26)
+    from agenda import listings
+    row = lambda d, c, v, k: (f'<tr class="gigpress-row active"><td class="gigpress-date">{d}\t</td><td class="gigpress-city">{c}</td>'
+                              f'<td class="gigpress-venue">{v}</td><td class="gigpress-country">{k}</td></tr>')
+    head = lambda n: f'<h3 class="gigpress-artist-heading" id="a">{n}\t<span class="x"><a>RSS</a></span></h3><table>'
+    page = (head("Adult.") + row("10/03/99", "Belgrade", "Klub", "Serbia") + "</table>" + head("Ak&#8217;Chamel")
+            + row("17/03/99", "Bilbao", "Kafe Antzokia", "Spain") + row("17/03/20", "Vigo", "La Fábrica", "Spain") + "</table>")
+    assert listings.tour_listing(page) == "2099-03-17 | Ak’Chamel | Kafe Antzokia | Bilbao"
+
+
 def test_zgz_en_vivos_rss_gives_each_show_its_page(con, monkeypatch):
     # owner, 2026-12-26: "sisi pon RSS así tenemos enlaces a las fichas"
     from agenda import listings, llm

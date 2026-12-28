@@ -145,6 +145,24 @@ def rss_listing(raw: str) -> str:
     return "\n".join(sorted(lines))
 
 
+def tour_listing(page: str) -> str:
+    """An agency's page of tours made with GigPress (Swamp Booking's; owner, 2026-12-26): a table per band under its name, shows
+    of all Europe. A line per upcoming show in Spain with its band: cut in parts, a show would lose the name it is under."""
+    today = dt.date.today().isoformat()
+    clean = lambda s: " ".join(html.unescape(re.sub(r"<[^>]+>", " ", s)).split())
+    lines = set()
+    for block in re.split(r'<h3 class="gigpress-artist-heading"[^>]*>', page)[1:]:
+        band = clean(re.split(r"<span|</h3>", block)[0])
+        for row in re.findall(r'(?s)<tr class="gigpress-row\b.*?</tr>', block):
+            get = lambda c: clean(m[1]) if (m := re.search(rf'(?s)class="gigpress-{c}"[^>]*>(.*?)</td>', row)) else ""
+            day = re.match(r"(\d\d)/(\d\d)/(\d\d)\b", get("date"))
+            if day and get("country").lower() in ("spain", "españa"):
+                date = f"20{day[3]}-{day[2]}-{day[1]}"
+                if date >= today:
+                    lines.add(f"{date} | {band} | {get('venue')} | {get('city')}")
+    return "\n".join(sorted(lines))
+
+
 def own_page(ev: dict, post: str | None, pages: dict[str, tuple]) -> str | None:
     """The page of the show in the listing, when Claude names one of those in its text; its date and time are the line's."""
     if post not in pages:
@@ -238,7 +256,7 @@ def crawl(con, log=print, force: bool = False) -> dict:
             return None
         file = s["url"].split("?")[0]
         text = (json_listing(got[0]) if file.endswith(".json") else rss_listing(got[0]) if file.endswith("/rss.xml")
-                else read_all(s["url"], got[0], log))
+                else tour_listing(got[0]) if 'class="gigpress-artist-heading"' in got[0] else read_all(s["url"], got[0], log))
         return chunks(text)
 
     asks, per = [], {}
