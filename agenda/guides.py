@@ -75,25 +75,26 @@ class Guides:
         return out
 
     def _entry(self, o: dict, up: list, town: bool) -> str:
-        from .pages import day_short, e, page_id, title_of
+        """Name and links on one line, what it is below, and its next show: one thing in bold, nothing said twice (owner,
+        2026-12-28, on the first version: "un poco agobiante o es cosa mía?")."""
+        from .pages import cut, day_short, e, page_id, title_of
         H, ch = self.H, self.H.ch.get(o["id"], {})
         url = H.org_url(o["id"])
-        name = f'<a href="{e(url)}">{e(o["name"])}</a>' if url else f"<b>{e(o['name'])}</b>"
-        where = f' <span class="m">{e(o["city"])}</span>' if town and o["city"] else ""
-        styles = _list([STYLE_SHORT[g] for g in json.loads(o["genres"] or "[]") if g in STYLE_SHORT][:5])
-        text = " ".join(x for x in ((o["note"] or "").rstrip(". ") + "." if o["note"] else "",
-                                    f"Estilos: {styles}." if styles else "") if x)
-        more = []
+        name = f'<a class="n" href="{e(url)}">{e(o["name"])}</a>' if url else f'<b class="n">{e(o["name"])}</b>'
+        links = ([f'<a href="{e(ch["web"])}" rel="noopener" target="_blank">web</a>'] if ch.get("web") else []) + (
+            [f'<a href="https://www.instagram.com/{e(ch["instagram"])}/" rel="noopener" target="_blank">instagram</a>'] if ch.get("instagram") else [])
+        side = " ".join(([f"<span>{e(o['city'])}</span>"] if town and o["city"] else []) + links)
+        note = (o["note"] or "").rstrip(". ")
+        styles = [STYLE_SHORT[g] for g in json.loads(o["genres"] or "[]") if g in STYLE_SHORT][:4]
+        if styles and not any(x[:5] in note.lower() for x in styles):  # 'Pub con conciertos de rock. Estilos: rock'
+            note = f"{note}. {_list(styles).capitalize()}" if note else _list(styles).capitalize()
+        out = f'<li><div class="h">{name}{f'<span class="l">{side}</span>' if side else ""}</div>{f"<p>{e(note)}.</p>" if note else ""}'
         if up:
             r, n = up[0], len(up) - 1
-            more.append(f'{"Próximo" if o["kind"] == "venue" else "En la agenda"}: <a href="/e/{e(page_id(r["key"]))}">{e(title_of(r))}</a>, '
-                        f'{e(day_short(r["date"]))}{f" y {n} más" if n else ""}')
-        if ch.get("web"):
-            more.append(f'<a href="{e(ch["web"])}" rel="noopener" target="_blank">web</a>')
-        if ch.get("instagram"):
-            more.append(f'<a href="https://www.instagram.com/{e(ch["instagram"])}/" rel="noopener" target="_blank">Instagram</a>')
-        return (f'<li>{name}{where}{f"<p>{e(text)}</p>" if text else ""}'
-                f'{f"<p>{" · ".join(more)}</p>" if more else ""}</li>')
+            day = re.sub(r"^\w+ ", "", day_short(r["date"]))
+            out += (f'<p class="s"><span>{e(day)}</span> <a href="/e/{e(page_id(r["key"]))}">{e(cut(title_of(r), 70))}</a>'
+                    f'{f" y {n} más" if n else ""}</p>')
+        return out + "</li>"
 
     def _page(self, prov: str, kind: str, path: str, orgs: list) -> str:
         from .pages import SITE_URL, e, night_order, slug
@@ -107,7 +108,7 @@ class Guides:
             towns.setdefault(slug(town_of(o)), []).append(o)
             spelt.setdefault(slug(town_of(o)), town_of(o))
         biggest = [spelt[k] for k in sorted(towns, key=lambda k: (-len(towns[k]), k)) if k][:4]
-        block = lambda os, town=False: f'<ul class="dir">{"".join(self._entry(o, up[o["id"]], town) for o in os)}</ul>'
+        block = lambda os, town=False: f'<ul class="dir">{"".join(self._entry(o, up[o["id"]], town) for o in os)}</ul>' if os else ""
         label = f"{LABEL[kind]} en {prov}"
         if kind == "venue":
             title = f"{label}: dónde ver y dónde tocar"

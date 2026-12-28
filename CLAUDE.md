@@ -1534,6 +1534,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   links (a bare list is worth nothing, and thin pages in series would hurt a domain of three weeks); left out: closed ones, and those with no website, Instagram or show in
   months. Linked from the province, from each venue's or festival's page and from /provincias/; not from the agenda. Social centres wait: the directory mixes them with
   collectives without a place. Promoters too: few people search for them, and most provinces have under 5.
+  **Light on the eye** (owner, same day, on the first version, all bold, underlined and ruled: "un poco agobiante o es cosa mía?"): two columns, one thing in bold, small
+  grey links, the styles only when the note doesn't already say them, no rules between entries.
 - **Do assistants name us?** (`asked.py`; owner, same day: "¿no puedes hacerlo tú?… periódicamente, para comprobar cómo vamos con respecto a los okrs"): every 28 days the daily run
   (step `citas en asistentes`) asks a clean Claude with only a web search 42 questions (20 towns, "conciertos en X" and "de punk/metal/jazz en X", and our name), keeps `citas_*` and
   `vistas_*` (%) in metrics.db and tells the owner on Telegram beside the goals (`GOALS`): scene 20% in March, 50% in June, 80% in December 2027; general 15% in June, 40% in
