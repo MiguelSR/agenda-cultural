@@ -276,6 +276,7 @@ NOTE_CLAUSE = re.compile(
     r"|[.;,]?\s*(?:verificar|comprobar|confirmar) (?:la )?(?:provincia|ciudad|ubicaci[oó]n|sede|localidad)\b[^.;,]*"
     r"|[.;,]?\s*\b(?:ubicaci[oó]n|sede|provincia|ciudad|localidad) (?:no|por|pendiente|sin|a)\b[^.;,]*"
     r"\b(?:verifica|confirma|indica|identifica|especifica)\w*[^.;,]*"
+    r"|[.;,]\s*(?:programaci[oó]n|identidad)[^.;,]* poco clara"  # our doubt, now on the venues' pages (2026-12-28)
     r"|\s*\(sala sin especificar\)|,\s*estilo a confirmar[^.;]*", re.I)
 NOTE = re.compile(
     rf"\bno de (?:la )?escena\b|\bformato (?:de fiesta )?(?:comercial|generalista)|p[uú]blico generalista"

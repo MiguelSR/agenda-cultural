@@ -176,6 +176,8 @@ footer a{color:var(--ink);text-decoration-color:var(--pink);text-decoration-thic
 .lead{color:var(--muted);margin:6px 0 0;font-size:16.5px}
 h1.big{font-size:64px;line-height:.88;margin:26px 0 12px;text-shadow:.03em .03em 0 var(--pink)}
 h3.day{font:900 26px/1 var(--cond);font-stretch:62%;margin:28px 0 4px;color:var(--ink)}h3.day::first-letter{text-transform:uppercase}
+ul.dir{list-style:none;padding:0;margin:0}ul.dir li{padding:12px 0;border-bottom:1.5px dotted var(--line)}ul.dir p{margin:3px 0 0;font-size:15px;color:var(--muted)}
+ul.dir a{color:var(--ink);font-weight:600;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:2px}ul.dir li>a,ul.dir li>b{font-size:19px;font-weight:800}ul.dir .m{color:var(--muted);font-size:14px}
 ul.orgs{list-style:none;padding:0;margin:0;columns:2;column-gap:24px}ul.orgs li{break-inside:avoid;padding:4px 0;font-size:15px}
 ul.orgs a{color:var(--ink);font-weight:700;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:2px}ul.orgs .m{color:var(--muted);font-size:13px}
 ul.provs{list-style:none;padding:0;margin:0;columns:3;column-gap:20px}ul.provs li{padding:3px 0}
@@ -554,7 +556,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None, T=N
 <h1 class="big">Conciertos en {e(prov)}</h1>
 <p class="lead">Conciertos fuera del circuito comercial en {e(prov)}: salas pequeñas, centros sociales,
 espacios autogestionados y promotoras independientes. {e(H.prov_intro(prov, shows)) + " " if H else f"{n} conciertos próximos. "}Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
-<nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a>{T.links(sl + "/") if T else ""}</nav>
+<nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a>{T.links(sl + "/") if T else ""}{H.guides.buttons(prov) if H and H.guides else ""}</nav>
 {T.towns(prov) if T else ""}
 {H.prov_styles(prov) if H else ""}
 {body}
@@ -577,7 +579,7 @@ def _empty_province(prov: str) -> str:
 """ + FOOT)
 
 
-def _provinces_index(counts: dict, towns: list = ()) -> str:
+def _provinces_index(counts: dict, towns: list = (), guides: str = "") -> str:
     url = f"{SITE_URL}provincias/"
     items = "".join(f'<li><a href="../{e(slug(p))}/">{e(p)}</a> <span class="m">{c}</span></li>'
                     for p, c in sorted(counts.items(), key=lambda x: slug(x[0])))
@@ -592,6 +594,7 @@ def _provinces_index(counts: dict, towns: list = ()) -> str:
 <p class="lead">Próximos conciertos independientes y no comerciales en cada provincia.</p>
 <ul class="provs" style="margin-top:16px">{items}</ul>
 {f'<h2>Por ciudad</h2><ul class="provs">{more}</ul>' if more else ""}
+{guides}
 """ + FOOT)
 
 
@@ -688,10 +691,13 @@ def write(con, log=print) -> int:
     rows = [shown_row(r) for r in rows]
     from .hubs import Hubs
     H = Hubs(con, rows, today)
+    from .guides import Guides
+    H.guides = Guides(H)
     H.write(SITE, log)
     from .towns import Towns
     T = Towns(H)
     T.write(SITE, log)
+    H.guides.write(SITE, log)
     by_day: dict[tuple, list] = {}
     for r in rows:
         by_day.setdefault((r["date"], r["province"]), []).append(r)
@@ -727,7 +733,7 @@ def write(con, log=print) -> int:
         d.mkdir(exist_ok=True)
         (d / "index.html").write_text(_province_page(prov, shows, orgs, counts, H, T))
     (SITE / "provincias").mkdir(exist_ok=True)
-    (SITE / "provincias" / "index.html").write_text(_provinces_index(counts, T.all_towns()))
+    (SITE / "provincias" / "index.html").write_text(_provinces_index(counts, T.all_towns(), H.guides.index()))
     # sitemap: the home page, province pages and upcoming shows (past ones are noindex), each with the day it
     # really changed (changes.py; owner, 2026-12-22)
     con.commit()
@@ -741,6 +747,6 @@ def write(con, log=print) -> int:
                                       + "\n".join(urls) + "\n</urlset>\n")
     (SITE / "robots.txt").write_text(ROBOTS)
     n_orgs = con.execute("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES'").fetchone()[0]
-    (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today) + T.llms() + H.llms())
+    (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today) + T.llms() + H.guides.llms() + H.llms())
     log(f"  páginas de concierto: {len(rows)}; de provincia: {len(by_prov)}; sitemap: {len(urls)} direcciones")
     return len(rows)

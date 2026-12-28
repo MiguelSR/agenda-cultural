@@ -73,7 +73,9 @@ def deeper(s: str) -> str:
 
 
 def _list(xs: list[str]) -> str:
-    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1] if xs else ""
+    if len(xs) < 2:
+        return "".join(xs)
+    return ", ".join(xs[:-1]) + (" e " if xs[-1][:1].lower() in "ií" else " y ") + xs[-1]  # 'punk e indie'
 
 
 def host(url: str | None) -> str:
@@ -159,6 +161,7 @@ class Hubs:
                 if all(x["key"] != r["key"] for x in self.art.get(k, [])):
                     self.art.setdefault(k, []).append(r)
                 spell.setdefault(k, {})[a] = spell.get(k, {}).get(a, 0) + 1
+        self.guides = None  # guides.py, set before `write`
         self.art_name = {k: max(v, key=lambda a: (v[a], a != a.upper())) for k, v in spell.items()}
 
     # --- index decisions -------------------------------------------------------------------------
@@ -419,6 +422,8 @@ class Hubs:
         links.append(f'<a class="btn main" href="../../?q={q}">Ver en la agenda</a>')
         if o["province"]:
             links.append(f'<a class="btn" href="../../{e(slug(o["province"]))}/">Conciertos en {e(o["province"])}</a>')
+        if self.guides:
+            links.append(self.guides.button(o))
         hosted = [r for r, role in evs if role != "venue" and r["venue"] and r["date"] >= self.today]
         at = sorted({r["venue"] for r in hosted})
         body = (f'<h1 class="big">{e(o["name"])}</h1><p class="lead">{e(lead)}</p>'

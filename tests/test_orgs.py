@@ -185,6 +185,7 @@ def test_directory_notes_without_our_doubts():
     from agenda.db import reader_text
     assert reader_text("Festival de metal; sede en Poble Espanyol, verificar provincia.") == "Festival de metal; sede en Poble Espanyol."
     assert reader_text("Pub de metal desde 1996; ubicación no indicada en el perfil.") == "Pub de metal desde 1996."
+    assert reader_text("Bar de rock en Granada; programación en directo poco clara.") == "Bar de rock en Granada."
     assert reader_text("Sala con sede en la ciudad vieja.") == "Sala con sede en la ciudad vieja."
 
 

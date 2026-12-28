@@ -1529,6 +1529,11 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   its province has the province's; spellings joined by `ALIAS`: Donostia/San Sebastián); and `hoy/` (today and tomorrow, since a late build must not lie), `este-fin-de-semana/` and
   three months for places with 20+ shows. The size of the place decides, not the day's shows, so they don't flap; a month gone by sends to the place. First build: 60 towns, 267 by date.
   Nothing of it in the agenda itself. What counts most, links from other sites, isn't code: venues, promoters, radios, press.
+- **Venues and festivals by province** (`guides.py`; owner, 2026-12-28: "salas de conciertos de asturias… quiero tu opinión real" → "empecemos por salas y festivales"):
+  `/asturias/salas/`, `/asturias/festivales/`, only with 5+ in the directory (3 to stay): 34 and 26 on the first build. Each one with its town, note, styles, next show and
+  links (a bare list is worth nothing, and thin pages in series would hurt a domain of three weeks); left out: closed ones, and those with no website, Instagram or show in
+  months. Linked from the province, from each venue's or festival's page and from /provincias/; not from the agenda. Social centres wait: the directory mixes them with
+  collectives without a place. Promoters too: few people search for them, and most provinces have under 5.
 - **Do assistants name us?** (`asked.py`; owner, same day: "¿no puedes hacerlo tú?… periódicamente, para comprobar cómo vamos con respecto a los okrs"): every 28 days the daily run
   (step `citas en asistentes`) asks a clean Claude with only a web search 42 questions (20 towns, "conciertos en X" and "de punk/metal/jazz en X", and our name), keeps `citas_*` and
   `vistas_*` (%) in metrics.db and tells the owner on Telegram beside the goals (`GOALS`): scene 20% in March, 50% in June, 80% in December 2027; general 15% in June, 40% in
