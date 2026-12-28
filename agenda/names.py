@@ -37,7 +37,11 @@ def handle_like(a: str) -> bool:
 
 def clean(name: str | None) -> str:
     """'𝖜𝖎𝖙𝖍𝖗𝖊𝖉𝖉' → 'withredd'; 'Turboanx 🔥 | noise rock' → 'Turboanx'."""
-    s = unicodedata.normalize("NFKC", name or "")
+    s = unicodedata.normalize("NFKC", name or "").replace("\ufe0f", "")
+    if sum(unicodedata.category(ch) == "Mn" for ch in s) >= 3:  # letters buried in marks: 'p̱͓e̡͇n̸c͙a͜'
+        s = "".join(ch for ch in unicodedata.normalize("NFD", s) if unicodedata.category(ch) != "Mn")
+    if len((first := re.split(r"\s+[\u2600-\u27bf\U0001f000-\U0001faff]+\s+", s.strip())[0]).strip()) >= 3:
+        s = first  # 'Demuja ♻ Dubmuja': two projects of one account, the first is it
     s = re.split(r"\s*[|•·/(\[]|\s+[-–—]\s+", s.strip())[0]
     s = "".join(ch for ch in s if not (ord(ch) > 0x7f and unicodedata.category(ch) in ("Ps", "Pe")) and unicodedata.category(ch) not in ("So", "Cs", "Co", "Cn", "Cf", "Sk"))
     s = _TAIL.sub("", " ".join(s.split())).strip(" .,:;-_")
@@ -181,6 +185,12 @@ def apply(con) -> int:
                 b = known.get(_pkey(names[k]), names[k])
                 # a name that already reads well isn't changed for a longer or merely restyled one
                 if not handle_like(a) and (_pkey(b) == _pkey(a) or len(b.split()) > len(a.split())):
+                    b = a
+                # nor for another name: Marcelo Criminal's account says 'marcelo garcía', Elena Setién's 'Setien Elena'
+                # (2026-12-28). Only another source's spelling, or a part of the handle written as words, is better
+                elif not handle_like(a) and _pkey(b) not in known and _pkey(b) not in _key(a):
+                    b = a
+                elif _key(b) * 2 == _key(handles[k]):  # @pablopablo is pablopablo, not 'Pablo'
                     b = a
                 # nor for a part of it that no other source uses ('Laurine Slowlife' → 'Laurine')
                 elif not handle_like(a) and _pkey(b) in _key(a) and _pkey(b) not in known \

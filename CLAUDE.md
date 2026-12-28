@@ -1077,6 +1077,9 @@ stay as they were. Each build applies it (`names.apply`), also a venue given as 
 calls itself Doctrinapunk too, so asking Meta was no use): `names.without_added` drops what was added (punk, hc, rock, band, oficial, music…) when
 another of our shows has the band by its name (shinovaoficial, sidecarsrock, blakemusica); one written like a name also needs to be a handle of
 the post and the band to be of that province (Peterpunk isn't Peter). A sound file's ending too ('fiasco.wav' is Fiasco; owner, 2026-12-24). The account was in the directory as a promoter in Parla: a band, taken out.
+**A good name isn't changed for the account's other name** (2026-12-28, on 'ragebeat_hc + ingude.hc', which were still in the queue of 60 a day; the owner: "está mal
+el nombre del grupo"): asking for 150 more at once turned Marcelo Criminal into 'marcelo garcía' and Elena Setién into 'Setien Elena'. A performer already written
+like a name only takes another source's spelling or a part of its own handle; @pablopablo isn't 'Pablo'; names buried in accents or emojis are read clean.
 **Bands with a personal account** (owner, 2026-12-23: 'Desarrollos Esmeralda' is Esmeralda, "lo podías haber sacado del nombre de la cuenta"): Meta's API
 can't read them (78 of the first 230 asked), so the Mac's lane asks their page (`names.personal`, up to 30 of its 150 requests a day, ten kept even on
 a full day; answers of kind `name`). And a shorter name from the account wins when ours was only the handle written as words (`names.only_handle`:

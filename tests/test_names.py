@@ -134,3 +134,17 @@ def test_a_handle_that_is_the_name_plus_wav(con):
     show(con, "a", ["Barajas Banda", "fiasco.wav", "babyromeo.wav"], "Maqeta: Barajas Banda + fiasco.wav + babyromeo.wav")
     names.apply(con)
     assert bill(con, "a")[:2] == ("Maqeta: Barajas Banda + Fiasco + babyromeo.wav", ["Barajas Banda", "Fiasco", "babyromeo.wav"])
+
+
+def test_a_good_name_is_not_changed_for_the_account_s_other_name(con):
+    # 2026-12-28: a run over the whole queue made Marcelo Criminal 'marcelo garcía' and Elena Setién 'Setien Elena'
+    con.execute("INSERT INTO posts(shortcode, username, caption, mentions) VALUES ('AAA', 'x', 'x',"
+                " '[\"marcelocriminal\", \"elena_setien\", \"pablopablo\", \"ragebeat_hc\"]')")
+    names.ensure(con)
+    con.execute("INSERT INTO handle_names VALUES ('marcelocriminal', 'marcelo garcía', 9e9), ('pablopablo', 'Pablo', 9e9),"
+                " ('elena_setien', 'Setien Elena', 9e9), ('ragebeat_hc', 'Ragebeat', 9e9)")
+    show(con, "a", ["Marcelo Criminal", "Elena Setién", "pablopablo", "ragebeat_hc"])
+    names.apply(con)
+    assert bill(con, "a")[1] == ["Marcelo Criminal", "Elena Setién", "pablopablo", "Ragebeat"]
+    assert names.clean("p\u0331\u0353e\u0321n\u0338c\u0319a\u0359") == "penca"
+    assert names.clean("Demuja \u267b\ufe0f Dubmuja") == "Demuja"
