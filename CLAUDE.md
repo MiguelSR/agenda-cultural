@@ -1535,8 +1535,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   months. Linked from the province, from each venue's or festival's page and from /provincias/; not from the agenda. Social centres wait: the directory mixes them with
   collectives without a place. Promoters too: few people search for them, and most provinces have under 5.
   **Light on the eye** (owner, same day, on the first version, all bold, underlined and ruled: "un poco agobiante o es cosa mía?"). Text alone was still
-  too much ("me genera estrés visual"): those with shows ahead are cards with a poster of their next ones, in the agenda's two inks (without one, the initial), what they are, the
-  next show and, on a line of their own, web and instagram; those without shows are one line each, below.
+  too much ("me genera estrés visual"): those with shows ahead are cards with room around them: what they are, the
+  next show and, on a line of their own, web and instagram. Posters on the cards were tried for an hour ("las imágenes también saturan"); those without shows are one line each, below.
   **A place by its own name** (owner, same day, reading Granada's): not its account's nor its town's or slogan's (RocknRolla, not 'Rocknrollagranada'; Mala Vida; Perro
   Andaluz): the entry with `review --set org:ID name`, the shows' venue in `db.VENUE_ALIAS`. And a small bar isn't a "Sala": `hubs.kind_es` takes the word its note begins with.
 - **Do assistants name us?** (`asked.py`; owner, same day: "¿no puedes hacerlo tú?… periódicamente, para comprobar cómo vamos con respecto a los okrs"): every 28 days the daily run

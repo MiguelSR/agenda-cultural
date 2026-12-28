@@ -20,13 +20,6 @@ LABEL = {"venue": "Salas de conciertos", "festival": "Festivales"}
 CLOSED = re.compile(r"\b(?:ahora|ya|actualmente|cuenta) cerrad[oa]|\bcerró\b|cierre definitivo", re.I)
 
 
-def _initial(name: str) -> str:
-    """'Sala El Tren' → 'T'."""
-    from .cc import norm
-    k = norm(name) or name
-    return next((ch for ch in k if ch.isalnum()), "·").upper()
-
-
 class Guides:
     """Decided before the organisations' pages are written (they link here), written by `write`."""
 
@@ -82,22 +75,19 @@ class Guides:
         return out
 
     def _card(self, o: dict, up: list, town: bool) -> str:
-        """One with shows ahead: a poster of its next ones (or its initial), what it is, its next show and, on a
-        line of their own, its links. Owner, 2026-12-28, on two versions that were only text: "me genera estrés visual"."""
-        from .pages import SITE_URL, cut, day_short, e, page_id, poster, title_of
+        """One with shows ahead: what it is, its next show and, on a line of their own, its links. No poster nor initial: they
+        were tried (owner, 2026-12-28: "las imágenes también saturan… la tarjeta con hueco y ya")."""
+        from .pages import cut, day_short, e, page_id, title_of
         url, r, n = self.H.org_url(o["id"]), up[0], len(up) - 1
-        img = next((u for x in up if (u := poster(x["image_url"]))), None)
-        pic = (f'<span class="pic"><img src="{e(img.replace(SITE_URL, "/"))}" alt="" loading="lazy" decoding="async"></span>' if img else
-               f'<span class="pic no" aria-hidden="true">{e(_initial(o["name"]))}</span>')
         name = f'<a class="n" href="{e(url)}">{e(o["name"])}</a>' if url else f'<b class="n">{e(o["name"])}</b>'
         where = f'<span class="w">{e(o["city"])}</span>' if town and o["city"] else ""
         note = f'<p>{e(cut(o["note"].rstrip(". "), 90))}</p>' if o["note"] else ""
         ch = self.H.ch.get(o["id"], {})
         links = "".join(f'<a href="{e(u)}" rel="noopener" target="_blank">{t}</a>' for t, u in (
             ("web", ch.get("web")), ("instagram", ch.get("instagram") and f"https://www.instagram.com/{ch['instagram']}/")) if u)
-        return (f'<li>{pic}<div>{name}{where}{note}<p class="s"><b>{e(re.sub(r"^\w+ ", "", day_short(r["date"])))}</b> '
-                f'<a href="/e/{e(page_id(r["key"]))}">{e(cut(title_of(r), 60))}</a>{f" y {n} más" if n else ""}</p>'
-                f'{f"<p class=l>{links}</p>" if links else ""}</div></li>')
+        return (f'<li>{name}{where}{note}<p class="s"><b>{e(re.sub(r"^\w+ ", "", day_short(r["date"])))}</b> '
+                f'<a href="/e/{e(page_id(r["key"]))}">{e(cut(title_of(r), 60))}</a>{f" y&nbsp;{n}&nbsp;más" if n else ""}</p>'
+                f'{f"<p class=l>{links}</p>" if links else ""}</li>')
 
     def _line(self, o: dict, town: bool) -> str:
         """One without shows ahead: its name, and in two words what it is."""

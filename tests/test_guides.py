@@ -44,7 +44,7 @@ def test_five_venues_make_a_page_and_each_says_what_it_is(con, built):
     assert "5 salas, bares" in html and "1 con conciertos próximos" in html
     assert "<h2>Gijón</h2>" in html and "<p>Club de rock &lt;con&gt; punk</p>" in html  # Xixón is Gijón
     assert 'Sala 1</a> <span class="m">sala de rock</span>' in html  # without shows ahead: a line, not a card
-    assert '<span class="pic no" aria-hidden="true">B</span>' in html  # no poster: its initial
+    assert "<img" not in html.split("<main>")[1]  # owner: "las imágenes también saturan"
     assert re.search(r'<p class=l>.*<a href="https://www.instagram.com/[^"]+/"[^>]*>instagram</a></p>', html)  # a line of their own
     assert '<b>9 de enero</b> <a href="/e/2027-01-09_bola8_grupo">Grupo Uno</a>' in html
     assert not any(x in html for x in ("Sin Nada", "La Cerrada", "Mainstream Arena"))
