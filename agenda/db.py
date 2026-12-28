@@ -451,7 +451,7 @@ def _no_place(r) -> bool:
 
 
 # Which edition a festival is on: '25° Skulls of Metal', 'Skulls of Metal XXV' (owner, 2026-12-26). One letter alone is left: 'X', 'V'
-EDITION = re.compile(r"\b(?=[XVI]{2})X{0,3}(?:IX|IV|V?I{0,3})\b|\b\d{1,2}\s?[°ºª]")
+EDITION = re.compile(r"\b(?=[XVI]{2,}\b)X{0,3}(?:IX|IV|V?I{0,3})\b|\b\d{1,2}\s?[°ºª]")
 
 
 def _fest_name(r) -> str:

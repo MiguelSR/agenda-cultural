@@ -240,6 +240,7 @@ def test_a_numbered_festival_under_two_numbers():
     assert db.same_show(a, b)
     assert not db.same_show(a, {**b, "title": "Noche de Metal XXV: Neurosis"})
     assert not db.same_show({**a, "title": "Skulls of Metal: Leize"}, {**b, "title": "Skulls of Metal Club: Neurosis"})
+    assert not db.EDITION.search("Duro XXL") and db.EDITION.search("II Kucharock Festival")
 
 
 def test_testarudes_article_venue_spelling_and_wrong_province():
