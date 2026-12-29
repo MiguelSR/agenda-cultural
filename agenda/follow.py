@@ -23,7 +23,7 @@ import unicodedata
 import urllib.parse
 import urllib.request
 
-from .config import PROVINCES, STYLES
+from .config import FOLLOW_BOT, PROVINCES, STYLES
 
 ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"  # the order is part of every code given out
 PROV = list(PROVINCES)  # new provinces or styles go at the end of their lists, or old codes change meaning
@@ -88,6 +88,54 @@ def agenda_link(f: dict) -> str:
     return SITE + ("?" + urllib.parse.urlencode(q, safe=",") if q else "")
 
 
+def haystack(r, sg) -> str:
+    """What a followed search's words are looked for in: a show (db.shown_row) and its subgenres."""
+    from . import subgenres
+    return " " + norm(" ".join([r["title"] or "", " ".join(json.loads(r["artists"] or "[]")), r["venue"] or "", r["city"] or "",
+                                r["province"] or "", r["description"] or "",
+                                " ".join(s.get("account") or "" for s in json.loads(r["sources"] or "[]")),
+                                " ".join(subgenres.label(s) for s in sg)])) + " "
+
+
+def button(what: str, where: str, provinces=(), styles=(), q: str = "") -> str:
+    """The link of a generated page that follows what the page is about (owner, 2026-12-29: people from search engines and
+    assistants land there, and only the agenda had it). Apart from the text a reader came for: data-nosnippet, and
+    changes.py leaves it out. GoatCounter counts the presses by kind of page (`where`)."""
+    code = encode(provinces, styles, q)
+    if not FOLLOW_BOT or len(code) > 64 or code == "t":
+        return ""
+    return (f'<p class="follow" data-nosnippet><a href="https://t.me/{FOLLOW_BOT}?start={code}" target="_blank" rel="noopener nofollow"'
+            f' data-goatcounter-click="telegram-{where}">{html.escape(what)} ↗</a></p>')
+
+
+class Words:
+    """The words that find a page's shows in the bot, or None when they would miss some or bring others' ("Ruido" is in
+    many descriptions): then the page has no button rather than one that lies."""
+
+    def __init__(self, H):
+        self.H, self.hay = H, {}
+        self.all = "\n".join(self._of(r) for r in H.upcoming)
+
+    def _of(self, r) -> str:
+        if r["key"] not in self.hay:
+            self.hay[r["key"]] = haystack(r, self.H.sub[r["key"]])
+        return self.hay[r["key"]]
+
+    def find(self, names, shows: list, province: str | None = None) -> str | None:
+        own = [self._of(r) for r in shows]
+        coming = [self._of(r) for r in shows if r["date"] >= self.H.today]
+        for name in dict.fromkeys(n for n in names if n):
+            q = f" {norm(name)}"
+            if len(q) < 4 or not own or sum(q in h for h in own) < 0.9 * len(own):
+                continue
+            if self.all.count(q) - sum(h.count(q) for h in coming) > len(coming):
+                other = {r["key"] for r in self.H.upcoming if q in self._of(r) and province in (None, r["province"])}
+                if len(other - {r["key"] for r in shows}) > len(coming):
+                    continue
+            return name
+        return None
+
+
 def shows(con, since: str | None, until: str) -> list[dict]:
     """Upcoming shown shows that came in after `since` and by `until` (days; `since` None = all upcoming in 7 days),
     with what the agenda's search looks at."""
@@ -106,12 +154,9 @@ def shows(con, since: str | None, until: str) -> list[dict]:
         r = shown_row(r)
         arts = json.loads(r["artists"] or "[]")
         sg = subgenres.of_event(r)
-        hay = norm(" ".join([r["title"] or "", " ".join(arts), r["venue"] or "", r["city"] or "", r["province"] or "",
-                             r["description"] or "", " ".join(s.get("account") or "" for s in json.loads(r["sources"])),
-                             " ".join(subgenres.label(s) for s in sg)]))
         out.append({"k": r["key"].replace("|", "_"), "d": r["date"], "t": r["time"] and r["time"] + (" (madrugada)" if next_day(r) else ""), "ti": r["title"] or ", ".join(arts),
                     "v": r["venue"], "c": r["city"], "p": r["province"], "g": set(json.loads(r["genres"] or "[]") or ["otros"]),
-                    "h": f" {hay} "})
+                    "h": haystack(r, sg)})
     return out
 
 

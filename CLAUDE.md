@@ -638,6 +638,12 @@ reads `FOLLOW_URL`. Counted from that day (its morning message added by hand).
 That button draws pink marker arrows at the province, search and styles (`pointAtFilters`; owner, same day: "medio punkis… nada con brillos"), not at the dates; gone by themselves in 5 s or when a filter is touched.
 Not only for those who see them (owner, same day): the focus goes to the filters, whose label tells a screen reader what to choose; the three fields get a strong border (an ink edge on the arrows was tried: the owner prefers them without).
 
+**The button on the pages people land on** (owner, 2026-12-29: "apenas sube el número de gente que usa lo de Telegram"; 3 to 7 daily messages): only the
+agenda had it, while search engines and ChatGPT (~40 visits a day) send people to the generated pages. `follow.button` puts "Avísame por Telegram de los conciertos de
+punk en Granada ↗" (or "cuando toque X") under the buttons of provinces, towns, dates, styles, subgenres, bands and organisations. `follow.Words` first checks that the name finds that
+page's shows and doesn't bring many others' ("Ruido"): else a venue or town offers its province, a band nothing. It isn't a change of the page (`changes.py`), and GoatCounter counts the presses
+by kind of page (`telegram-grupo`…). Next, agreed as ideas only: a public channel for Granada (one month's trial), the bot in groups, sharing from its messages.
+
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
 drops such sentences on insert and in `build` (89 cleaned), directory notes too.

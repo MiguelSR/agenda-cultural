@@ -27,9 +27,10 @@ import datetime as dt
 import json
 import re
 import time
+from collections import Counter
 from urllib.parse import urlsplit
 
-from . import subgenres
+from . import follow, subgenres
 from .config import MERGED_STYLES, STYLES
 from .db import is_jam
 
@@ -171,6 +172,7 @@ class Hubs:
                 if all(x["key"] != r["key"] for x in self.art.get(k, [])):
                     self.art.setdefault(k, []).append(r)
                 spell.setdefault(k, {})[a] = spell.get(k, {}).get(a, 0) + 1
+        self.words = follow.Words(self)  # the words that follow a page's shows on Telegram
         self.guides = None  # guides.py, set before `write`
         self.art_name = {k: max(v, key=lambda a: (v[a], a != a.upper())) for k, v in spell.items()}
 
@@ -439,7 +441,7 @@ class Hubs:
         body = (f'<h1 class="big">{e(o["name"])}</h1><p class="lead">{e(lead)}</p>'
                 f'<p class="lead">{e(" ".join(facts))}'
                 f'{" Organiza en " + e(_list(at[:6])) + "." if at and o["kind"] != "venue" else ""}</p>'
-                f'<nav class="go">{"".join(links)}</nav>')
+                f'<nav class="go">{"".join(links)}</nav>' + self._follow_org(o, [r for r, _ in evs], up))
         if up:
             body += f"<h2>Próximos conciertos</h2>{self._show_list(up, with_prov=o['kind'] != 'venue', no_place=o['kind'] == 'venue')}"
         recent = [r for r in past if r["date"] >= (dt.date.fromisoformat(self.today) - dt.timedelta(days=ORG_PAST)).isoformat()]
@@ -464,6 +466,18 @@ class Hubs:
                  if o["province"] else f"› {e(o['name'])}")
         bc = ([(o["province"], slug(o["province"]) + "/")] if o["province"] else []) + [(o["name"], path)]
         return self._page(f"{title}: conciertos · Agenda underground", desc, path, ld, body, crumb, bc)
+
+    def _follow_org(self, o: dict, shows: list, up: list) -> str:
+        """Its shows on Telegram, by its name or, for a place, as its shows write it ('Moon', 'Sala Moon')."""
+        place = o["kind"] == "venue"
+        prov = o["province"] if place and o["province"] in follow.PROV else None
+        spelt = [v for v, _ in Counter(r["venue"] for r in shows if r["venue"]).most_common(2)] if place else []
+        q = self.words.find([o["name"], *spelt], up or shows, prov)
+        if not q:  # no words of its own: its province's shows
+            return follow.button(f"Avísame por Telegram de los conciertos en {o['province']}", "provincia",
+                                 [o["province"]]) if o["province"] in follow.PROV else ""
+        return follow.button(f"Avísame por Telegram de los conciertos {'en' if place else 'de'} {o['name']}",
+                             "sala" if place else "promotora", [prov] if prov else [], q=q)
 
     def _artist_page(self, k: str, path: str) -> str:
         from .pages import SITE_URL, e, event_ld, night_order, slug
@@ -491,7 +505,8 @@ class Hubs:
         if st or sg:
             lead += f" {_list(sg or st).capitalize()}."
         body = (f'<h1 class="big">{e(name)}: conciertos</h1><p class="lead">{e(lead)}</p>'
-                f'<nav class="go"><a class="btn main" href="../../?q={e(name)}">Ver en la agenda</a></nav>')
+                f'<nav class="go"><a class="btn main" href="../../?q={e(name)}">Ver en la agenda</a></nav>'
+                + (follow.button(f"Avísame por Telegram cuando toque {name}", "grupo", q=q) if (q := self.words.find([name], shows)) else ""))
         if up:
             body += f"<h2>Próximos conciertos</h2>{self._show_list(up, with_prov=True)}"
         if past:
@@ -538,6 +553,7 @@ class Hubs:
         body = (f'<h1 class="big">Conciertos de {e(name)} en {e(prov)}</h1><p class="lead">{e(lead)}</p>'
                 f'<nav class="go"><a class="btn main" href="../../?prov={e(slug(prov))}&amp;estilo={e(g)}">Abrir en la agenda</a>'
                 f'<a class="btn" href="../">Todos los conciertos en {e(prov)}</a></nav>'
+                + follow.button(f"Avísame por Telegram de los conciertos de {name} en {prov}", "estilo", [prov], [g])
                 + self._show_list(shows)
                 + (f"<h2>Salas y promotoras</h2>{self._org_links(orgs)}" if orgs else "")
                 + (f'<h2>Otros estilos en {e(prov)}</h2><ul class="provs">{"".join(others)}</ul>' if others else ""))
@@ -567,6 +583,7 @@ class Hubs:
             for p, _ in top[:4] if parent in STYLE_TITLE and (u := self.style_url(p, parent)))
         body = (f'<h1 class="big">Conciertos de {e(name)} en España</h1><p class="lead">{e(lead)}</p>'
                 f'<nav class="go"><a class="btn main" href="../../?q={e(name)}">Abrir en la agenda</a>{parent_links}</nav>'
+                + (follow.button(f"Avísame por Telegram de los conciertos de {name}", "subgenero", q=name) if shows and self.words.find([name], shows) else "")
                 + self._show_list(shows, with_prov=True)
                 + (f"<h2>Salas y promotoras</h2>{self._org_links(orgs, 20)}" if orgs else ""))
         ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"Conciertos de {name} en España",

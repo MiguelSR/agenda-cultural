@@ -1,5 +1,6 @@
 """Following a search on Telegram (agenda/follow.py; owner, 2026-12-18)."""
 import json
+import re
 
 from agenda import follow
 from agenda.config import PROVINCES, STYLES
@@ -292,3 +293,40 @@ def test_the_telegram_link_is_only_as_wide_as_its_words_on_a_phone(site, phone):
                    " r.selectNodeContents(a); return [a.getBoundingClientRect().width, r.getBoundingClientRect().width,"
                    " a.parentElement.getBoundingClientRect().width] })()")
     assert w[0] <= w[1] + 2 and w[0] < w[2] - 20
+
+
+def _hub(con, rows):
+    from agenda import hubs
+    base = dict(time="21:00", venue="Sala Uno", city="Vigo", province="Pontevedra", price=None, description=None, image_url=None,
+                sources="[]", genres='["punk"]', fit=2, tags=None, updated_at=0)
+    rows = [base | {"key": f"{r['date']}|{i}", "artists": json.dumps([r["title"]])} | r for i, r in enumerate(rows)]
+    return hubs.Hubs(con, rows, "2027-01-13"), rows
+
+
+def test_the_words_of_a_page_find_its_shows_and_not_others(con):
+    H, rows = _hub(con, [dict(date="2027-02-01", title="Mar de Puces"), dict(date="2027-02-02", title="Ruido")]
+                   + [dict(date=f"2027-02-{d}", title=f"Grupo {d}", description="Mucho ruido", venue="Moon") for d in range(10, 16)])
+    assert H.words.find(["Mar de Puces"], rows[:1]) == "Mar de Puces"
+    assert H.words.find(["Ruido"], rows[1:2]) is None  # it would bring six others
+    assert H.words.find(["Sala Moon", "Moon"], rows[2:], "Pontevedra") == "Moon"  # as its shows write it
+    assert H.words.find(["Sala Moon"], rows[2:]) is None and H.words.find(["Mar"], []) is None
+
+
+def test_generated_pages_link_what_they_are_about_to_the_bot(site):
+    """owner, 2026-12-29: people land on these pages from search engines and assistants; only the agenda had the button."""
+    from agenda.config import FOLLOW_BOT
+    out = site[1]
+    link = lambda f: re.findall(r'<p class="follow" data-nosnippet><a href="https://t\.me/' + FOLLOW_BOT + r'\?start=([^"]+)"', f.read_text())
+    assert link(out / "granada" / "index.html") == [follow.encode(["Granada"])]
+    orgs, bands = [[f for f in out.glob(p) if link(f)] for p in ("org/*/index.html", "grupo/*/index.html")]
+    assert orgs or bands
+    for f in out.glob("*/*/index.html"):
+        for code in link(f):
+            assert len(code) <= 64 and follow.decode(code)
+
+
+def test_the_button_is_not_a_change_of_the_page():
+    from agenda import changes
+    page = "<title>x</title><body><p>Uno</p>%s</body>"
+    assert changes.fingerprint(page % "") == changes.fingerprint(page % follow.button("Avísame", "provincia", ["Granada"]))
+    assert follow.button("x", "grupo", q="palabra " * 12) == "" and follow.button("x", "grupo") == ""  # too long; everything

@@ -24,7 +24,7 @@ from .config import DATA, SITE
 
 NAME = "pages-seen.json"
 # what changes without the page changing: header and footer, the province's other shows that day, the page's own date
-_SKIP = re.compile(r'<(header|footer) data-nosnippet>.*?</\1>|<h2>Ese día en .*?</ul>|<(script|style)\b.*?</\2>'
+_SKIP = re.compile(r'<(header|footer) data-nosnippet>.*?</\1>|<p class="follow" data-nosnippet>.*?</p>|<h2>Ese día en .*?</ul>|<(script|style)\b.*?</\2>'
                    r'|<time datetime=.*?</time>', re.S)
 _DATED = re.compile(r'("@type": "WebPage", "url": "[^"]*", "dateModified": ")[^"]*')
 

@@ -164,6 +164,8 @@ border:1.5px solid var(--ink);border-radius:2px;background:var(--bg);color:var(-
 .tix{margin:16px 0 0}.tix a{display:inline-block;font-size:14px;font-weight:700;background:var(--pink);color:var(--on-pink);
 border:1.5px solid var(--pink);border-radius:2px;padding:6px 13px;text-decoration:none}.tix a:hover{background:var(--bg);color:var(--ink)}
 .tix span{font-size:13px;color:var(--muted);margin-left:8px}
+.follow{margin:10px 0 0;font-size:14px}.follow a{display:inline-block;padding:3px 0;color:var(--ink);font-weight:700;
+text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}.follow a:hover{background:var(--pink);color:var(--on-pink)}
 .btn.main{background:var(--pink);color:var(--on-pink)}.btn.main:hover{box-shadow:3px 3px 0 var(--ink)}
 h2{font:900 32px/.95 var(--cond);font-stretch:62%;color:var(--ink);margin:40px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
 ul.more{list-style:none;margin:0;padding:0}ul.more li{border-bottom:1.5px dotted var(--line);padding:10px 0;display:grid;
@@ -557,6 +559,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None, T=N
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script>\n'
     extra += _page_ld(url, dt.date.today().isoformat())
     extra += crumb_ld([("Agenda underground", SITE_URL), (prov, url)])
+    from . import follow
     from .towns import place_title
     return (_head(place_title(prov), desc, url, extra) +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
@@ -565,6 +568,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None, T=N
 <p class="lead">Conciertos fuera del circuito comercial en {e(prov)}: salas pequeñas, centros sociales,
 espacios autogestionados y promotoras independientes. {e(H.prov_intro(prov, shows)) + " " if H else f"{n} conciertos próximos. "}Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
 <nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a>{T.links(sl + "/") if T else ""}{H.guides.buttons(prov) if H and H.guides else ""}</nav>
+{follow.button(f"Avísame por Telegram de los conciertos en {prov}", "provincia", [prov])}
 {T.towns(prov) if T else ""}
 {H.prov_styles(prov) if H else ""}
 {body}

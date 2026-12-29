@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import calendar
 import datetime as dt
+from collections import Counter
 
+from . import follow
 from .db import _venue_bag
 from .hubs import ENTER, HORIZON, STAY, _list, moved
 
@@ -152,6 +154,13 @@ class Towns:
             q += f"&desde={p['a']}&hasta={p['b']}"
         return f'<a class="btn main" href="{e(q)}">Abrir en la agenda</a>'
 
+    def _follow(self, name: str, prov: str, shows: list, town: bool) -> str:
+        spelt = [c for c, _ in Counter(r["city"] for r in shows if r["city"]).most_common(1)]
+        q = self.H.words.find([name, *spelt], shows, prov) if town else ""
+        if q is None:  # a town written in several ways: the whole province
+            name, town, q = prov, False, ""
+        return follow.button(f"Avísame por Telegram de los conciertos en {name}", "ciudad" if town else "provincia", [prov], q=q)
+
     def _ld(self, name: str, shows: list) -> dict:
         from .pages import SITE_URL, page_id
         return {"@context": "https://schema.org", "@type": "ItemList", "name": name, "itemListElement": [
@@ -168,7 +177,7 @@ class Towns:
         body = (f'<h1 class="big">Conciertos en {e(name)}</h1><p class="lead">Agenda de conciertos en {e(name)} ({e(prov)}): salas '
                 f'pequeñas, centros sociales, espacios autogestionados y promotoras independientes. {e(H.prov_intro(name, shows))} '
                 f'Se actualiza cada día.</p><nav class="go">{self._agenda(name, prov, shows, True)}{self.links(path)}'
-                f'<a class="btn" href="/{slug(prov)}/">Todo en {e(prov)}</a></nav>' + H._show_list(shows)
+                f'<a class="btn" href="/{slug(prov)}/">Todo en {e(prov)}</a></nav>' + self._follow(name, prov, shows, True) + H._show_list(shows)
                 + (f"<h2>Salas y promotoras</h2>{H._org_links(orgs)}" if orgs else "")
                 + self.towns(prov, path).replace("Por ciudad", f"Más ciudades de {e(prov)}"))
         return H._page(place_title(name), desc, path,
@@ -194,7 +203,8 @@ class Towns:
         crumb = "".join(f'› <a href="/{q}">{e(t)}</a> ' for t, q in trail[:-1]) + f"› {e(p['label'])}"
         body = (f'<h1 class="big">{e(title)}</h1><p class="lead">{e(lead)} Sobre todo salas pequeñas, centros sociales y promotoras '
                 f'independientes, de cualquier estilo.</p><nav class="go">{self._agenda(name, prov, shows, town, p)}'
-                f'{self.links(base, p["slug"])}<a class="btn" href="/{base}">Todos los conciertos en {e(name)}</a></nav>' + listing)
+                f'{self.links(base, p["slug"])}<a class="btn" href="/{base}">Todos los conciertos en {e(name)}</a></nav>'
+                + self._follow(name, prov, shows, town) + listing)
         return H._page(f"{title} · Agenda underground", lead[:300], path, self._ld(title, on) if on else None, body, crumb, trail)
 
     def write(self, site, log=print) -> None:
