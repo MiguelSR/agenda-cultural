@@ -648,6 +648,8 @@ by kind of page (`telegram-grupo`…). No public channels by province (owner, sa
 title in extra bold with a big hour beside it (empty when unknown) and a dotted line under each. Now each day is a panel with room, two columns (one on phones): the title and, under it
 in small, the hour, the place and the subgenre; a town's own page doesn't repeat the town, and the opening paragraph names 6 styles and 4 subgenres at most. CSS only (`ul.more`), so
 the pages' text, and what IndexNow is told, hardly change.
+The first try put each day in a panel with two columns. Owner, same day: "no tiene sentido 2 columnas, es difícil de leer y hay mucha carga visual". **One column, no
+panels nor lines**: a day's name, then each show's title and its small grey line, with only space between them.
 
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
