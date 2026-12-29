@@ -642,7 +642,7 @@ Not only for those who see them (owner, same day): the focus goes to the filters
 agenda had it, while search engines and ChatGPT (~40 visits a day) send people to the generated pages. `follow.button` puts "Avísame por Telegram de los conciertos de
 punk en Granada ↗" (or "cuando toque X") under the buttons of provinces, towns, dates, styles, subgenres, bands and organisations. `follow.Words` first checks that the name finds that
 page's shows and doesn't bring many others' ("Ruido"): else a venue or town offers its province, a band nothing. It isn't a change of the page (`changes.py`), and GoatCounter counts the presses
-by kind of page (`telegram-grupo`…). Next, agreed as ideas only: a public channel for Granada (one month's trial), the bot in groups, sharing from its messages.
+by kind of page (`telegram-grupo`…). No public channels by province (owner, same day: "prefiero no tener esos canales"). Ideas not decided: the bot in groups, sharing from its messages.
 
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
