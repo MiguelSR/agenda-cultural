@@ -99,3 +99,4 @@ la_hora_del_1080        # La Hora del Lobo, El Prat de Llobregat: metal radio sh
 sexitanianfest          # Sexitanian Fest, Almuñécar (Granada): metal at Parque El Majuelo, IV on 29 May 2027 (owner, 2026-12-28; its association, sexitanianmetalrock, was already read but doesn't repeat the dates)
 grabbinghold.fanzine    # Grabbing Hold, Madrid: hardcore fanzine that puts on shows; #1 on 19 Feb 2027 at Sala Madreams (owner, 2026-12-28)
 taberna_del_beso        # Taberna del Beso, Granada: bar with live folk and singer-songwriters (owner, 2026-12-28)
+clubderockbunyol        # Club de Rock Buñol (Valencia): association that puts on CRB Fest and Tomate Rock (owner, 2026-12-29)
