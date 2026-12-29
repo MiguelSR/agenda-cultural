@@ -66,6 +66,15 @@ def test_links_inside_a_show_dont_toggle_it(site, desktop):
     assert p.locator("article.ev.open").count() == 0
 
 
+def test_a_shows_links_get_an_underline_on_hover_not_a_block(site, desktop):
+    # owner, 2026-12-29: the pink block, now 26 px tall for a finger, was a tight box around "enlace"
+    p = home(desktop, site[0])
+    a = p.locator("#list article.ev a.perm").first
+    a.hover()
+    look = a.evaluate("e => { const c = getComputedStyle(e); return [c.backgroundColor, c.textDecorationLine, c.textDecorationThickness] }")
+    assert look == ["rgba(0, 0, 0, 0)", "underline", "4px"]
+
+
 def test_keyboard_opens_a_show(site, desktop):
     p = home(desktop, site[0])
     p.locator(card(AVULSED)).focus()

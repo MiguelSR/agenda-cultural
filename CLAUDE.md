@@ -1470,8 +1470,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   `pages.FONTS`) is the system's Arial/Liberation/Roboto with `size-adjust` to Archivo's widths (62, 70, 100%): measured by holding the font back and using
   Verdana or Arial, 0.327 → 0.007. And the data goes in files of ~250 KB (`site.data_files`: data.js, data-2.js…, data-more-N.js; run in order, each
   leaves a JSON text in window.AGENDA_PART): one of 3.6 MB blocked a phone while read; cutting it only inside the file didn't help. Local Lighthouse 95 → 100.
-  **Room for a finger** (owner, same day, PageSpeed's accessibility): a show's links (source, "enlace") are 26 px tall, 24 at least (WCAG 2.5.8);
-  the generated pages have a `<main>`, the directory's provinces are `h2`. Lighthouse accessibility 100 on the home and the directory.
+  **Room for a finger** (owner, same day, PageSpeed's accessibility): a show's links (source, "enlace") are 26 px tall, 24 at least (WCAG 2.5.8).
+  On hover they get a thicker pink underline, not a pink block (owner, 2026-12-29: at that height it was a tight box). The generated pages have a `<main>`, the directory's provinces are `h2`. Lighthouse accessibility 100 on the home and the directory.
   A hidden Browser pane doesn't fire IntersectionObserver: test infinite scroll with the pane shown.
 - Performance (owner noticed slowness, 2026-11-30): with no province selected the agenda drew 1,000+
   cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60
