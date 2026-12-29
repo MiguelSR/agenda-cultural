@@ -23,3 +23,5 @@ Gazpatxo FestCultura | https://www.gazpatxofestcultura.com/conciertos
 # Owner, 2026-12-26 (A Place to Bury Strangers): the booking agency's tours, all Europe; only Spain's shows are read, with code
 # (listings.tour_listing). robots.txt allows us.
 Swamp Booking | https://swampbooking.com/shows/
+# Owner, 2026-12-29 ("son de Oviedo"): label and promoter; its bands' dates, many abroad (Claude leaves those out). robots.txt allows us.
+Humo Internacional | https://humointernacional.com/conciertos/

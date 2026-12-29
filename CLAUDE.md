@@ -333,6 +333,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   The 43 were hidden with `review --set … fit 0` (kept by `reapply`).
   There were 150 more (2026-12-23, seen while adding a tour): read before the fix, or let through because another line of the text said 2027. The guide
   writes the year only for next December's. Hidden the same way; `gone_by` now wants the year beside that day or on a heading.
+- **Humo Internacional** (owner, 2026-12-29: "¿por qué es de Barcelona? son de Oviedo"): the label and promoter was known only from VOL's website, which named it as
+  organiser of a show, so it had taken that show's province; its account (@humointl) waited unread, taken for an artist. Now a seed, in Oviedo, and its page of concerts is in
+  listings.txt (30 dates in Spain, some 20 new: La URSS' and Vacíos Cuerpos' tours). A promoter's province that comes only from one venue's website is a guess.
 - **Swamp Booking** (owner, 2026-12-26, on A Place to Bury Strangers' missing dates): an agency's tours of all Europe, a table per band (GigPress), in
   listings.txt. `listings.tour_listing` gives Claude only Spain's dates, each line with its band. First read: 34 dates, some 15 new. Promoters' own
   announcements win over it (it still said La Nau for Sala Wolf).
