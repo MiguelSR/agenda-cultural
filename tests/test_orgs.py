@@ -390,3 +390,22 @@ def test_names_are_remembered_until_one_changes(con):
     assert find("Berenjenal") is None
     con.execute("UPDATE orgs SET name='Otra', key=? WHERE id=?", (orgs.norm("Otra Cosa"), a))
     assert find("Sala Zarzaparrilla") is None and find("Otra Cosa") == a
+
+
+def test_a_deduced_place_is_marked_until_somebody_checks_it(con):
+    # owner, 2026-12-29: Humo Internacional (Oviedo) was in Barcelona, the town of the venue whose website named it
+    from agenda import review
+    orgs.ensure_schema(con)
+    for i, name, kind in ((901, "Humo Internacional", "promoter"), (902, "Sala VOL", "venue"), (903, "Cavernal", "promoter")):
+        con.execute("INSERT INTO orgs(id, key, name, kind, province, country, fit, origin) VALUES (?,?,?,?,'Barcelona','ES',2,'organiser')",
+                    (i, name.lower(), name, kind))
+    con.execute("INSERT INTO accounts(username, org_id, province, classified_at) VALUES ('cavernalx', 903, 'Barcelona', 1)")
+    # a label's account isn't tied to the entry, only its channel is (Boomerang Discos)
+    con.execute("INSERT INTO orgs(id, key, name, kind, province, country, fit, origin) VALUES (904,'boom','Boom','promoter','Madrid','ES',2,'organiser')")
+    con.execute("INSERT INTO accounts(username, province, classified_at) VALUES ('boomx', 'Madrid', 1)")
+    con.execute("INSERT INTO channels(org_id, type, value) VALUES (904, 'instagram', 'boomx')")
+    con.commit()
+    marked = lambda: orgs.mark_guessed(con) and [r[0] for r in con.execute("SELECT id FROM orgs WHERE place_guessed=1 AND id>900")]
+    assert marked() == [901]
+    review.fix(con, "org:901", "province", "Barcelona", "comprobado en su web")  # the same place, now checked
+    assert 901 not in (marked() or [])

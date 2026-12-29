@@ -430,6 +430,7 @@ def sync(con, log=print) -> None:
     from . import review
     review.reapply_orgs(con)  # what the owner or a session corrected wins over all the above
     merge(con, apply=True, log=log, exact=True)
+    mark_guessed(con)
     review.org_doubts(con)
     n1 = con.execute("SELECT COUNT(*) FROM orgs").fetchone()[0]
     log(f"  red: {n1} organizaciones ({n1 - n0} nuevas)")
@@ -495,6 +496,7 @@ def ensure_schema(con) -> None:
     cols = {r[1] for r in con.execute("PRAGMA table_info(orgs)")}
     for col, typ in (("site_checked", "REAL"), ("site_note", "TEXT"),  # find_sites
                      ("origin", "TEXT"),  # how it entered: instagram | site | organiser | cc | event
+                     ("place_guessed", "INTEGER"),  # 1: its province is only that of the show that named it (mark_guessed)
                      ("found_at", "REAL"),  # when it entered (network page); see network.backfill_found
                      ("doubt", "TEXT"),  # what the classification wasn't sure of (review.org_doubts)
                      ("last_new", "REAL")):  # when we last found a new show of it (org_seen; stale_report)
@@ -802,6 +804,24 @@ def directory(con, since: str) -> list[dict]:
                     "e": len(keys), "ek": keys, "sv": sorted(seen.items(), key=lambda x: -x[1])[:4],
                     "rd": _reading(con, o, acc)})
     return out
+
+
+def mark_guessed(con) -> int:
+    """`orgs.place_guessed`: 1 when the place is only deduced, 0 when we know it (owner, 2026-12-29, after Humo
+    Internacional, from Oviedo, was in Barcelona; only to query, never shown). Named on a venue's website, an organiser
+    takes the place of that show. Sure ones: an Instagram account that was read says it, or a person or a session checked
+    it (`review --set org:ID province …`, also with the same value). Venues and festivals are where their shows are."""
+    from . import review
+    ensure_schema(con)
+    review.ensure_schema(con)
+    con.execute(
+        "UPDATE orgs SET place_guessed = (origin='organiser' AND province IS NOT NULL AND kind NOT IN ('venue', 'festival')"
+        " AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.classified_at IS NOT NULL AND a.province=orgs.province"
+        " AND (a.org_id=orgs.id OR a.username IN (SELECT value FROM channels WHERE org_id=orgs.id AND type='instagram')))"
+        " AND NOT EXISTS (SELECT 1 FROM review_log l WHERE l.key='org:' || orgs.id AND l.op='org' AND l.field='province'"
+        " AND l.status='applied'))")
+    con.commit()
+    return con.execute("SELECT COUNT(*) FROM orgs WHERE place_guessed=1 AND fit>=2").fetchone()[0]
 
 
 def _reading(con, o, acc) -> dict:
