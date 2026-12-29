@@ -162,6 +162,13 @@ class Hubs:
                 self.hosted.setdefault(oe["org_id"], set()).add(r["key"])
             elif oe["role"] == "organiser":
                 self.organisers_of.setdefault(r["key"], []).append(oe["org_id"])
+        # a venue's page is about the shows at it: what its account announces elsewhere goes apart, saying where (owner,
+        # 2026-12-29: Loop, a small bar, had shows of other places as its own)
+        self.elsewhere: dict[int, list] = {}
+        for oid, evs in self.org_ev.items():
+            if (o := self.orgs[oid])["kind"] == "venue":
+                self.elsewhere[oid] = [x for x in evs if not self.is_at(o, x[0])]
+                self.org_ev[oid] = [x for x in evs if self.is_at(o, x[0])]
         self.indexed: dict[str, bool] = {}  # path → indexed, for every hub page written this build
         # bands: every spelling of a name (slug) together, the commonest spelling shown
         self.art: dict[str, list] = {}
@@ -177,6 +184,21 @@ class Hubs:
         self.words = follow.Words(self)  # the words that follow a page's shows on Telegram
         self.guides = None  # guides.py, set before `write`
         self.art_name = {k: max(v, key=lambda a: (v[a], a != a.upper())) for k, v in spell.items()}
+
+    def is_at(self, o: dict, r) -> bool:
+        """Is this show, which a venue hosts or announces, at that venue? Its name may be spelt otherwise ('Sala Copérnico
+        Madrid', the show's 'Sala Copérnico'); announced without saying where, it is at home."""
+        from . import db
+        from .cc import norm
+        from .db import _near_venue, same_venue
+        if r["key"] in self.hosted.get(o["id"], ()):
+            return True
+        if r["province"] and o["province"] and r["province"] != o["province"]:
+            return False
+        a, b = ({"venue": v, "city": "", "province": o["province"], "title": ""} for v in (r["venue"], o["name"]))
+        words = lambda v: {w for w in re.findall(r"\w+", db._plain(v or "")) if norm(w)}
+        x, y = words(r["venue"]), words(o["name"])  # 'LAUT' ↔ 'LAUT Concert'
+        return not r["venue"] or same_venue(a, b) or _near_venue(a, b) or bool(x and y and (x <= y or y <= x))
 
     # --- index decisions -------------------------------------------------------------------------
     def _decide(self, path: str, kind: str, n: int, enter: int, stay: int) -> bool | None:
@@ -370,15 +392,11 @@ class Hubs:
     def _style_places(self, prov: str, g: str) -> list[tuple[dict, int]]:
         """Where a style is played most in a province (owner, 2026-12-29, instead of a page per style of /madrid/salas/): the
         places with 2+ of its shows, the recent ones and the ones to come; [] when fewer than 3 places."""
-        from .db import same_venue
-        # 'Sala Copérnico Madrid', announced by its account, is the show's 'Sala Copérnico'
-        at = lambda o, r: r["key"] in self.hosted.get(o["id"], ()) or o["kind"] == "venue" and r["venue"] and same_venue(
-            *({"venue": v, "city": "", "province": prov, "title": ""} for v in (r["venue"], o["name"])))
         out = []
         for oid, evs in self.org_ev.items():
             o = self.orgs[oid]
             if (o["fit"] or 0) >= 2 and o["province"] == prov and o["kind"] != "festival":
-                n = sum(1 for r, _ in evs if at(o, r) and g in json.loads(r["genres"] or "[]"))
+                n = sum(1 for r, _ in evs if self.is_at(o, r) and g in json.loads(r["genres"] or "[]"))
                 if n >= 2:
                     out.append((o, n))
         return sorted(out, key=lambda x: (-x[1], x[0]["name"].lower()))[:20] if len(out) >= 3 else []
@@ -465,6 +483,9 @@ class Hubs:
         if recent:
             body += (f"<h2>Conciertos recientes</h2>"
                      f"{self._show_list(sorted(recent[:12], key=lambda r: r['date']), with_prov=o['kind'] != 'venue', no_place=o['kind'] == 'venue')}")
+        other = sorted((r for r, _ in self.elsewhere.get(oid, []) if r["date"] >= self.today), key=lambda r: (r["date"], night_order(r)))
+        if other:
+            body += f"<h2>También anuncia, en otros sitios</h2>{self._show_list(other, with_prov=True)}"
         url = SITE_URL + path
         same = [x for x in (web, f"https://www.instagram.com/{ig}/" if ig else None) if x]
         typ = "MusicVenue" if o["kind"] == "venue" else "Festival" if o["kind"] == "festival" else "Organization"

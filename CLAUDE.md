@@ -1561,6 +1561,9 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   "Salas de punk en Madrid" (`hubs._style_places`: the places (up to 20) with 2+ of its shows, recent and coming, when 3+ places have them), a button to it and "Conciertos y salas de…"
   in the title. Pages of their own were counted first: ~35, half of them Madrid's and Barcelona's, and Madrid's punk venues are all rock's too. If the venues' pages
   bring people, those two cities could have them. Our shows go back only to late November 2026, so the counts grow for some months.
+- **A venue's page is about the shows at it** (owner, 2026-12-29, on Loop, a small bar in Granada: "le tenemos marcados conciertos q no son ahí"). Two faults: its entry
+  had an empty name key (its Instagram name was in decorated letters), so `link_events` gave it every show of Granada without a venue (now such a show is nobody's); and a venue's page listed what its
+  account only announces, without saying where (300 of 4,400 upcoming links). `Hubs.is_at` tells them apart; the rest go under "También anuncia, en otros sitios", with the place.
 - **Do assistants name us?** (`asked.py`; owner, same day: "¿no puedes hacerlo tú?… periódicamente, para comprobar cómo vamos con respecto a los okrs"): every 28 days the daily run
   (step `citas en asistentes`) asks a clean Claude with only a web search 42 questions (20 towns, "conciertos en X" and "de punk/metal/jazz en X", and our name), keeps `citas_*` and
   `vistas_*` (%) in metrics.db and tells the owner on Telegram beside the goals (`GOALS`): scene 20% in March, 50% in June, 80% in December 2027; general 15% in June, 40% in

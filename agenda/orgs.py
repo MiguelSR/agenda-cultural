@@ -250,7 +250,7 @@ def upsert(con, name: str, province: str | None, kind_hint: str | None = None,
            channels: list[tuple[str, str | None]] = (), origin: str | None = None) -> int:
     """The organisation for these channels/name, created if new; adds the missing channels."""
     name = clean_name(name) or name
-    key = norm(name)
+    key = norm(name) or norm(name.replace(" ", "")) or name.lower()  # 'La Bar' is only words `norm` drops
     oid = None
     ig = next((v for t, v in channels if t == "instagram" and v), None)
     for t, v in channels:
@@ -555,7 +555,8 @@ def link_events(con) -> None:
         # 'Martell Rovellat presenta: Mothgruth + …', 'Diabolical Mayhem: Sepulcre + …' (owner, 2026-12-27)
         if (m := TITLE_ORG.match(e["title"] or "")) and (oid := presents.get((norm(m[1]), e["province"]))):
             rows.append((oid, e["key"], "organiser"))
-        vid = venue_orgs.get((norm(e["venue"]), e["province"]))
+        # without a venue it is nobody's: 'Loopbar Records', whose key was empty, had every such show of Granada (owner, 2026-12-29)
+        vid = (v := norm(e["venue"])) and venue_orgs.get((v, e["province"]))
         if vid:
             rows.append((vid, e["key"], "venue"))
         for s in json.loads(e["sources"]):

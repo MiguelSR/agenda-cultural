@@ -121,3 +121,31 @@ def test_a_style_page_says_where_it_is_played_most(con, built):
     assert 'href="#salas"' in page and "Sala Mucha" not in rest
     assert re.search(r"<title>Conciertos y salas de punk[^<]* en Asturias", page) and re.search(r">Salas de punk[^<]* en Asturias</h2>", page)
     assert 'id="salas"' not in built(rows)[1]("asturias/jazz")   # one place alone isn't a list
+
+
+def test_a_venues_page_keeps_apart_what_it_announces_elsewhere(con, built):
+    """Owner, 2026-12-29: Loop, a small bar in Granada, had shows of other places listed as its own."""
+    org(con, 1, "Sala Copérnico Asturias")
+    H = hubs.Hubs(con, [], TODAY)
+    laut = {"id": 7, "name": "LAUT Concert", "province": "Asturias"}
+    assert H.is_at(laut, {"key": "x", "venue": "Laut", "province": "Asturias"}) and not H.is_at(laut, {"key": "x", "venue": "Loco Club", "province": "Asturias"})
+
+    def show(key, venue, prov="Asturias"):
+        con.execute("INSERT INTO org_events(org_id, event_key, role) VALUES (1, ?, 'announcer')", (key,))
+        return dict(key=key, date="2027-01-09", time="21:00", title=key.split("|")[2], artists="[]", venue=venue, city=None, province=prov,
+                    price=None, description=None, image_url=None, sources="[]", genres='["punk"]', fit=2, tags=None, updated_at=0)
+    H, page = built([show("2027-01-09|a|encasa", "Sala Copérnico"), show("2027-01-09|b|sindecir", None),
+                     show("2027-01-09|c|fuera", "Apolo", "Barcelona")])
+    mine, others = page(H.org_path[1]).split("También anuncia, en otros sitios")
+    assert "encasa" in mine and "sindecir" in mine and "Apolo" not in mine and "2 conciertos próximos" in mine
+    assert "fuera" in others and "Apolo" in others
+
+
+def test_a_show_without_a_venue_is_no_venues(con):
+    from agenda import orgs
+    con.execute("INSERT INTO orgs(id, name, key, kind, province, fit) VALUES (9001, 'Loopbar', '', 'venue', 'Granada', 2)")
+    con.execute("INSERT INTO events(key, date, title, artists, venue, province, sources, genres, fit) VALUES"
+                " ('2027-02-02||x', '2027-02-02', 'X', '[]', NULL, 'Granada', '[]', '[]', 2)")
+    orgs.link_events(con)
+    assert not con.execute("SELECT 1 FROM org_events WHERE org_id=9001").fetchone()
+    assert con.execute("SELECT key FROM orgs WHERE id=?", (orgs.upsert(con, "La Bar", "Granada", "venue"),)).fetchone()[0]
