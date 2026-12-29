@@ -581,7 +581,8 @@ Lezo): the evidence given to Claude lacked the shows' town; now it has it, and `
 most of its own shows name. A town given as the venue ('Dalías') makes no venue. The media's doubts (16 that day: where a podcast is
 based) aren't listed: they mislead nobody. Nor, since 2026-12-24, what is
 only a matter of fit (how much is DJs or covers, how commercial it is, no concerts seen in its posts: about half of that day's doubts):
-both prompts say so. Same day: a name's ending matches another's only at a word (`orgs._ends`:
+both prompts say so, and since 2026-12-29 Claude also names what each doubt is about (`doubt_about`) and `classify.doubt_of` drops those of
+fit and a promoter's town (they kept coming: 184 were waiting). Same day as the prompts: a name's ending matches another's only at a word (`orgs._ends`:
 AliveAsturias had joined 'Tribeca Live' by 'alive').
 
 **A venue off the scene that hosts the scene** (owner, 2026-12-18: Kraanium at The Time, El Ejido, missing). The Time's Instagram

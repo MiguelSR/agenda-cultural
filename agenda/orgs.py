@@ -26,7 +26,7 @@ from difflib import SequenceMatcher
 
 from . import db, llm
 from .cc import base_url, norm
-from .classify import KINDS
+from .classify import KINDS, doubt_of
 from .config import PROVINCES, STYLES
 
 ORG_KINDS = ("promoter", "venue", "collective", "festival", "media")
@@ -637,8 +637,9 @@ SCHEMA = {
             "fit": {"type": "integer", "minimum": 0, "maximum": 3},
             "note": {"type": "string", "description": "max 12 words, Spanish"},
             "doubt": {"type": "string", "description": "Spanish, '' if none"},
+            "doubt_about": {"type": "string", "enum": ["none", "place", "identity", "closed", "fit"]},
         },
-        "required": ["id", "kind", "province", "city", "genres", "fit", "note", "doubt"]}}},
+        "required": ["id", "kind", "province", "city", "genres", "fit", "note", "doubt", "doubt_about"]}}},
     "required": ["items"],
 }
 
@@ -676,6 +677,9 @@ For each organisation give:
   one short Spanish sentence; '' if none. A promoter, label or media without a known town is not a doubt, nor is
   how much of the programme is DJs, parties or covers, how commercial or self-managed it is, or not seeing concerts
   in the posts: that is what fit is for
+- doubt_about: what the doubt is about: place (its town or province), identity (whether it is one place or another, or
+  what it is), closed (whether it still exists), fit (its style, its programme, how commercial, municipal or
+  self-managed it is, few or no concerts seen), none
 
 Organisations (JSON):
 {data}
@@ -733,7 +737,7 @@ def classify(con, batch: int = 15, limit: int = 120, log=print) -> int:
             con.execute("UPDATE orgs SET kind=?, province=COALESCE(?, province), city=?, country='ES', genres=?,"
                         " fit=?, note=?, doubt=?, class_src='events', classified_at=? WHERE id=?",
                         (it["kind"], it["province"] or None, it["city"] or None, json.dumps(it["genres"]),
-                         it["fit"], it["note"], it.get("doubt") or None, now, o["id"]))
+                         it["fit"], it["note"], doubt_of(it), now, o["id"]))
         con.commit()
         done += len(part)
     if done:

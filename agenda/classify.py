@@ -23,8 +23,9 @@ SCHEMA = {
             "fit": {"type": "integer", "minimum": 0, "maximum": 3},
             "note": {"type": "string", "description": "max 12 words, Spanish"},
             "doubt": {"type": "string", "description": "Spanish, '' if none"},
+            "doubt_about": {"type": "string", "enum": ["none", "place", "identity", "closed", "fit"]},
         },
-        "required": ["username", "kind", "country", "province", "city", "genres", "fit", "note", "doubt"]}}},
+        "required": ["username", "kind", "country", "province", "city", "genres", "fit", "note", "doubt", "doubt_about"]}}},
     "required": ["items"],
 }
 
@@ -56,10 +57,22 @@ For each account give:
   one short Spanish sentence; '' if none. A promoter, label or media without a known town is not a doubt, nor is
   how much of the programme is DJs, parties or covers, how commercial or self-managed it is, or not seeing concerts
   in the posts: that is what fit is for
+- doubt_about: what the doubt is about: place (its town or province), identity (whether it is one place or another, or
+  what it is), closed (whether it still exists), fit (its style, its programme, how commercial, municipal or
+  self-managed it is, few or no concerts seen), none
 
 Accounts (JSON):
 {data}
 """
+
+
+def doubt_of(item: dict) -> str | None:
+    """The doubt worth the owner's time (2026-12-29: the prompt alone didn't keep out matters of fit nor promoters'
+    towns, and 184 were waiting): Claude says what each is about and code drops those."""
+    about = item.get("doubt_about")
+    if about in ("fit", "none") or about == "place" and item["kind"] in ("promoter", "label", "media"):
+        return None
+    return item.get("doubt") or None
 
 
 def _summary(con, row) -> dict:
@@ -90,6 +103,6 @@ def classify_pending(con, batch: int = 12, limit: int | None = None) -> int:
             con.execute("UPDATE accounts SET kind=?, country=?, province=?, city=?, genres=?, fit=?, note=?,"
                         " doubt=?, classified_at=? WHERE username=?",
                         (i["kind"], i["country"].upper(), i["province"] or None, i["city"] or None,
-                         json.dumps(i["genres"]), i["fit"], i["note"], i.get("doubt") or None, now, r["username"]))
+                         json.dumps(i["genres"]), i["fit"], i["note"], doubt_of(i), now, r["username"]))
         con.commit()
         done += len(rows)

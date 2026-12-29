@@ -188,3 +188,12 @@ def test_a_matter_of_fit_is_not_a_doubt_about_an_organisation():
     from agenda import classify, orgs
     for prompt in (classify.PROMPT, orgs.PROMPT):
         assert "that is what fit is for" in prompt
+
+
+def test_code_drops_doubts_that_are_about_fit_or_a_promoters_town():
+    """2026-12-29: 184 doubts waiting, most of them what the prompt already said not to list."""
+    from agenda.classify import doubt_of
+    item = lambda kind, about: {"kind": kind, "doubt": "No sé…", "doubt_about": about}
+    assert doubt_of(item("venue", "fit")) is None and doubt_of(item("venue", "none")) is None
+    assert doubt_of(item("promoter", "place")) is None
+    assert doubt_of(item("venue", "place")) and doubt_of(item("promoter", "closed")) and doubt_of(item("festival", "identity"))
