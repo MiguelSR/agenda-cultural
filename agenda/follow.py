@@ -22,6 +22,7 @@ import time
 import unicodedata
 import urllib.parse
 import urllib.request
+from zoneinfo import ZoneInfo
 
 from .config import FOLLOW_BOT, PROVINCES, STYLES
 
@@ -252,11 +253,21 @@ def tg_send(token: str, chat: int, text: str) -> str:
         return "error"
 
 
+def awake(now: dt.datetime | None = None) -> bool:
+    """Nobody is written to at night (owner, 2026-12-29: "no molestes a la gente de madrugada hombre"), whatever started
+    the send. Nothing is lost: each search keeps its last moment sent and the next send takes it all."""
+    now = now or dt.datetime.now(ZoneInfo("Europe/Madrid"))
+    return 9 <= now.hour < 22
+
+
 def send(con, dry: bool = False, log=print) -> int:
     """Each followed search gets the shows that came in since its last message; nothing when there are none."""
     url, key, token = (os.environ.get(k, "") for k in ("FOLLOW_URL", "FOLLOW_KEY", "FOLLOW_BOT_TOKEN"))
     if not (url and key and token):
         log("seguir: faltan FOLLOW_URL, FOLLOW_KEY o FOLLOW_BOT_TOKEN; no se manda nada")
+        return 0
+    if not dry and not awake():
+        log("seguir: es de noche; los avisos esperan al próximo envío")
         return 0
     hook = _req(url.rstrip("/") + "/hook", {}, key=key)  # the Worker keeps Telegram's webhook as it needs it (buttons too)
     log(f"seguir: webhook {'al día' if (hook or {}).get('ok') else 'sin confirmar'}")

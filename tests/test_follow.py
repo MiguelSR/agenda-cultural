@@ -1,6 +1,9 @@
 """Following a search on Telegram (agenda/follow.py; owner, 2026-12-18)."""
+import datetime as dt
 import json
 import re
+
+import pytest
 
 from agenda import follow
 from agenda.config import PROVINCES, STYLES
@@ -10,6 +13,15 @@ from tests.test_web import home
 BOT = """Object.defineProperty(window, 'AGENDA', {configurable: true,
   set(v) { v.bot = 'agendatestbot'; this._a = v; }, get() { return this._a; }});"""
 NOBOT = BOT.replace("v.bot = 'agendatestbot'", "delete v.bot")
+
+
+REAL_AWAKE = follow.awake
+
+
+@pytest.fixture(autouse=True)
+def _daytime(monkeypatch):
+    """The sends below are tried at whatever hour the tests run."""
+    monkeypatch.setattr(follow, "awake", lambda now=None: True)
 
 
 def test_a_search_goes_into_the_bot_link_and_back():
@@ -349,3 +361,15 @@ def test_the_fallback_send_never_writes_at_night(tmp_path):
         subprocess.run(["bash", "-e", "-c", script], check=True, capture_output=True,
                        env={"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "x/y"})
         assert ("skip=1" in out.read_text()) == skipped, hour
+
+
+def test_nobody_is_written_to_at_night(con, monkeypatch):
+    # owner, 2026-12-29: "no molestes a la gente de madrugada hombre"
+    asked = []
+    monkeypatch.setenv("FOLLOW_URL", "https://w.test"), monkeypatch.setenv("FOLLOW_KEY", "k"), monkeypatch.setenv("FOLLOW_BOT_TOKEN", "t")
+    monkeypatch.setattr(follow, "_req", lambda url, *a, **k: asked.append(url))
+    monkeypatch.setattr(follow, "awake", lambda: False)
+    assert follow.send(con, log=lambda *a: None) == 0
+    assert asked == []  # not even the last moment sent is touched: the next send takes those shows
+    at = lambda h, m=0: REAL_AWAKE(dt.datetime(2026, 12, 29, h, m))
+    assert [at(0, 6), at(8, 59), at(9), at(14), at(21, 59), at(22)] == [False, False, True, True, True, False]
