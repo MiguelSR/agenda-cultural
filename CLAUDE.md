@@ -775,6 +775,8 @@ it as published but not as a recommended show. **The owner's corrections feed th
 correcciones?… ¡claro!"): a bill or style line changed by hand on a draft (`enrich.from_draft`: 'Doom metal' → metal + doom;
 a cut 'y N más' isn't a bill) and the accounts tagged that the network lacks (`enrich.add_tags`: pending, priority 4) go to
 the site the same way. Claude runs locally there: an expired `claude` login on the Mac is told on the page. One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
+**One account Meta refuses isn't the whole post** (owner, 2026-12-29: "User not visible" on the New Year's Eve at Porta Caeli: @inkilinodj is private and can't be tagged,
+@losbengala can be tagged but not invited): `insta._without_refused` asks for each alone in drafts never published, publishes without them and the notice names them. Meta did name the account, in `error_user_msg`, which we threw away: `_graph` keeps the whole error now.
 **In Grafana** (owner, same day: "géneros que pongo en Instagram, ciudades…"): the product dashboard's row "Recomendados en
 Instagram" (`metrics.instagram`, from schedule.json): shows recommended (published or scheduled, each once), by style, province
 and town, and posts and stories published per day. What `insta publish` sends at once is added to schedule.json as done

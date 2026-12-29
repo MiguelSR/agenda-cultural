@@ -417,12 +417,61 @@ def _graph(path: str, data: dict | None = None) -> dict:
         return json.load(urllib.request.urlopen(urllib.request.Request(url, body), timeout=60))
     except urllib.error.HTTPError as e:
         err = json.loads(e.read().decode() or "{}").get("error", {})
-        raise SystemExit(f"Meta: {err.get('message', e)}")
+        # everything Meta says, not only its short message (owner, 2026-12-29: "¿no tienes log de qué fallo ha dado?")
+        more = " · ".join(str(x) for x in (err.get("error_user_title"), err.get("error_user_msg"),
+                                           "/".join(str(err[k]) for k in ("code", "error_subcode") if err.get(k))) if x)
+        raise SystemExit(f"Meta: {err.get('message', e)}" + (f" ({more})" if more else ""))
+
+
+# Meta refuses the whole post for one account: a private one can't be tagged, some don't let themselves be invited
+REFUSED = re.compile(r"user not visible|invalid user id", re.I)
+
+
+def _without_refused(params: dict) -> tuple[dict, dict]:
+    """The same post without the accounts Meta refuses, and which ones: {"tags": […], "collaborators": […]}. Meta names
+    one at a time and not whether tagged or invited, so each is asked for alone, in a draft that is never published."""
+    me = igapi._conf()["ig_user"]
+    base = {k: v for k, v in params.items() if k not in ("user_tags", "collaborators")}
+
+    def ok(**one) -> bool:
+        try:
+            _graph(f"{me}/media", {**base, **{k: json.dumps(v) for k, v in one.items()}})
+        except SystemExit as e:
+            if REFUSED.search(str(e)):
+                return False
+            raise
+        return True
+    out, gone = dict(base), {"tags": [], "collaborators": []}
+    tags = json.loads(params.get("user_tags") or "[]")
+    who = json.loads(params.get("collaborators") or "[]")
+    good = [t for t in tags if ok(user_tags=[t])]
+    gone["tags"] = [t["username"] for t in tags if t not in good]
+    friends = [u for u in who if u not in gone["tags"] and ok(collaborators=[u])]
+    gone["collaborators"] = [u for u in who if u not in friends and u not in gone["tags"]]
+    if good:
+        out["user_tags"] = json.dumps(good)
+    if friends:
+        out["collaborators"] = json.dumps(friends)
+    return out, gone
+
+
+def _refused_text(r: dict) -> str:
+    gone = r.get("refused") or {}
+    return "".join(f"\n{what}: {', '.join('@' + u for u in gone[k])}" for k, what in (
+        ("tags", "Sin etiquetar (Instagram no deja; suele ser una cuenta privada)"),
+        ("collaborators", "Etiquetada pero sin invitar como colaboradora (no lo permite)")) if gone.get(k))
 
 
 def _publish_one(params: dict) -> dict:
     cfg = igapi._conf()
-    c = _graph(f"{cfg['ig_user']}/media", params)
+    gone = {}
+    try:
+        c = _graph(f"{cfg['ig_user']}/media", params)
+    except SystemExit as e:
+        if not REFUSED.search(str(e)):
+            raise
+        params, gone = _without_refused(params)
+        c = _graph(f"{cfg['ig_user']}/media", params)
     for _ in range(36):
         s = _graph(f"{c['id']}?fields=status_code,status")
         if s.get("status_code") == "FINISHED":
@@ -431,7 +480,7 @@ def _publish_one(params: dict) -> dict:
             raise SystemExit(f"Meta no pudo procesar la imagen: {s.get('status')}")
         time.sleep(5)
     p = _graph(f"{cfg['ig_user']}/media_publish", {"creation_id": c["id"]})
-    return _graph(f"{p['id']}?fields=permalink,media_product_type")
+    return {**_graph(f"{p['id']}?fields=permalink,media_product_type"), **({"refused": gone} if gone else {})}
 
 
 def invited(tags: list[dict], collab: list[str] | None, old: list[dict] | None = None) -> list[dict]:
@@ -649,7 +698,7 @@ def due(now=None, notify=None) -> int:
             continue
         i["done"] = r.get("permalink") or "ok"
         n += 1
-        notify(f"📸 Publicada {what} de {i['title']}\n{i['done']}")
+        notify(f"📸 Publicada {what} de {i['title']}\n{i['done']}{_refused_text(r)}")
     if touched:
         _save_due(touched, before)
     return n

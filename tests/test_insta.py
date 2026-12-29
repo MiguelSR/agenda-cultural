@@ -703,3 +703,34 @@ def test_a_correction_cut_half_way_is_taken_up_again(monkeypatch, tmp_path):
     assert ran == [("2027-01-01|x|a", {"price": "15 €"}, None, [], "w")] * 2  # refused once, tried again
     assert insta_ui._site_state("2027-01-01|x|a")["state"] == "done"
     assert insta_ui._site_state("2027-01-01|x|b")["state"] == "error"  # told, not "Publicando…" for ever
+
+
+def test_an_account_meta_refuses_does_not_stop_the_post(monkeypatch):
+    """Owner, 2026-12-29: 'User not visible' for a private DJ and a band that can't be invited; nothing was published."""
+    import json
+    from agenda import igapi, insta
+    monkeypatch.setattr(igapi, "_conf", lambda: {"ig_user": "me", "token": "t", "version": "v"})
+    sent, published = {}, []
+
+    def graph(path, data=None):
+        if path == "me/media":
+            tags = [t["username"] for t in json.loads(data.get("user_tags", "[]"))]
+            if "privada" in tags:
+                raise SystemExit("Meta: Invalid user id")
+            if "sin_invitar" in json.loads(data.get("collaborators", "[]")):
+                raise SystemExit("Meta: User not visible")
+            sent[str(len(sent))] = data
+            return {"id": str(len(sent) - 1)}
+        if path == "me/media_publish":
+            published.append(sent[data["creation_id"]])
+            return {"id": "p"}
+        return {"permalink": "https://instagram.com/p/x", "status_code": "FINISHED"}
+    monkeypatch.setattr(insta, "_graph", graph)
+    tags = [{"username": u, "x": .5, "y": .5} for u in ("sala", "sin_invitar", "privada")]
+    r = insta._publish_one({"image_url": "i", "caption": "c", "user_tags": json.dumps(tags),
+                            "collaborators": json.dumps(["sala", "sin_invitar", "privada"])})
+    assert len(published) == 1 and published[0]["caption"] == "c"
+    assert [t["username"] for t in json.loads(published[0]["user_tags"])] == ["sala", "sin_invitar"]
+    assert json.loads(published[0]["collaborators"]) == ["sala"]
+    assert r["refused"] == {"tags": ["privada"], "collaborators": ["sin_invitar"]}
+    assert "@privada" in insta._refused_text(r) and "@sin_invitar" in insta._refused_text(r)

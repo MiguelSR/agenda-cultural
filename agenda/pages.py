@@ -193,7 +193,7 @@ nav.tabs a:hover{background:var(--chip)}nav.tabs a[aria-current]{background:var(
 .about p,.about li{line-height:1.62}.about code{background:var(--chip);padding:1px 5px;border-radius:2px}
 h1.big{font-size:64px;line-height:.88;margin:26px 0 12px;text-shadow:.03em .03em 0 var(--pink)}
 .d{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 28px;padding:30px 0 40px;border-top:1px solid color-mix(in srgb,var(--muted) 40%,transparent)}
-.btns+.d,.follow+.d{margin-top:30px}h2+.d{border-top:0;padding-top:14px}
+.btns+.d,.follow+.d,ul+.d{margin-top:30px}h2+.d{border-top:0;padding-top:14px}
 h3.day{position:sticky;top:20px;align-self:start;display:grid;margin:0;font:800 17px/1.12 var(--cond);font-stretch:70%;color:var(--ink)}
 h3.day b{grid-row:1;font:900 84px/.8 var(--cond);font-stretch:62%;letter-spacing:-.02em;color:var(--pink);font-variant-numeric:lining-nums;margin-bottom:10px}
 @media (max-width:700px){.d{display:block;padding:26px 0 34px}h3.day{position:static;grid-template-columns:auto 1fr;column-gap:10px;margin-bottom:22px}
