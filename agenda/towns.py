@@ -177,7 +177,7 @@ class Towns:
         body = (f'<h1 class="big">Conciertos en {e(name)}</h1><p class="lead">Agenda de conciertos en {e(name)} ({e(prov)}): salas '
                 f'pequeñas, centros sociales, espacios autogestionados y promotoras independientes. {e(H.prov_intro(name, shows))} '
                 f'Se actualiza cada día.</p><nav class="go">{self._agenda(name, prov, shows, True)}{self.links(path)}'
-                f'<a class="btn" href="/{slug(prov)}/">Todo en {e(prov)}</a></nav>' + self._follow(name, prov, shows, True) + H._show_list(shows)
+                f'<a class="btn" href="/{slug(prov)}/">Todo en {e(prov)}</a></nav>' + self._follow(name, prov, shows, True) + H._show_list(shows, no_city=True)
                 + (f"<h2>Salas y promotoras</h2>{H._org_links(orgs)}" if orgs else "")
                 + self.towns(prov, path).replace("Por ciudad", f"Más ciudades de {e(prov)}"))
         return H._page(place_title(name), desc, path,
@@ -193,12 +193,12 @@ class Towns:
             venues = list({tuple(_venue_bag(r["venue"])): r["venue"] for r in on if r["venue"]}.values())  # 'JJ Taberna' = 'Taberna JJ'
             lead = (f"{n} concierto{'s' if n != 1 else ''} en {name} {p['title']}"
                     + (f": en {', '.join(venues[:5])} y más sitios" if len(venues) > 5 else f": en {_list(venues)}" if venues else "") + ".")
-            listing = H._show_list(on, with_prov=False)
+            listing = H._show_list(on, no_city=town)
         else:
             after = [r for r in shows if r["date"] > p["b"].isoformat()][:NEXT]
             lead = f"{p['none']} conciertos en {name} en la agenda." + (
                 f" El próximo: {title_of(after[0])}, {day_short(after[0]['date'])}." if after else "")
-            listing = f"<h2>Los próximos</h2>{H._show_list(after)}" if after else ""
+            listing = f"<h2>Los próximos</h2>{H._show_list(after, no_city=town)}" if after else ""
         trail = [(prov, slug(prov) + "/")] + ([(name, base)] if town else []) + [(p["label"], path)]
         crumb = "".join(f'› <a href="/{q}">{e(t)}</a> ' for t, q in trail[:-1]) + f"› {e(p['label'])}"
         body = (f'<h1 class="big">{e(title)}</h1><p class="lead">{e(lead)} Sobre todo salas pequeñas, centros sociales y promotoras '

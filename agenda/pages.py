@@ -168,11 +168,12 @@ border:1.5px solid var(--pink);border-radius:2px;padding:6px 13px;text-decoratio
 text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}.follow a:hover{background:var(--pink);color:var(--on-pink)}
 .btn.main{background:var(--pink);color:var(--on-pink)}.btn.main:hover{box-shadow:3px 3px 0 var(--ink)}
 h2{font:900 32px/.95 var(--cond);font-stretch:62%;color:var(--ink);margin:40px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
-ul.more{list-style:none;margin:0;padding:0}ul.more li{border-bottom:1.5px dotted var(--line);padding:10px 0;display:grid;
-grid-template-columns:54px minmax(0,1fr);gap:12px}
-ul.more .t{font:800 19px/1.25 var(--cond);font-stretch:66%;font-variant-numeric:tabular-nums}
-ul.more a{color:var(--ink);font-weight:800;text-decoration:none}ul.more a:hover{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px}
-ul.more .m{display:block;color:var(--muted);font-size:14px;font-weight:400}
+ul.more{list-style:none;margin:0;padding:20px 22px;background:var(--panel);display:grid;grid-template-columns:1fr 1fr;gap:20px 30px}
+ul.more li:only-child{grid-column:1/-1}ul.more li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-content:start}ul.more li>span+span{display:contents}
+ul.more a{grid-area:1/1/2/3;color:var(--ink);font-weight:700;font-size:16px;line-height:1.3;text-decoration:none}
+ul.more a:hover{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px}
+ul.more .t,ul.more .m{grid-row:2;margin-top:3px;font-size:14px;line-height:1.45;color:var(--muted);font-weight:400}
+ul.more .t{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}ul.more .t:empty{display:none}ul.more .t:empty+span .m{grid-column:1/3}
 footer{margin:48px 0 12px;padding-top:12px;border-top:3px solid var(--ink);font-size:13px;color:var(--muted)}
 footer a{color:var(--ink);text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:2px}
 .lead{color:var(--muted);margin:6px 0 0;font-size:16.5px}
@@ -181,13 +182,13 @@ nav.tabs a:hover{background:var(--chip)}nav.tabs a[aria-current]{background:var(
 @media (max-width:560px){nav.tabs{margin-left:-8px;width:100%}}
 .about p,.about li{line-height:1.62}.about code{background:var(--chip);padding:1px 5px;border-radius:2px}
 h1.big{font-size:64px;line-height:.88;margin:26px 0 12px;text-shadow:.03em .03em 0 var(--pink)}
-h3.day{font:900 26px/1 var(--cond);font-stretch:62%;margin:28px 0 4px;color:var(--ink)}h3.day::first-letter{text-transform:uppercase}
+h3.day{font:900 24px/1 var(--cond);font-stretch:62%;margin:34px 0 10px;color:var(--ink)}h3.day::first-letter{text-transform:uppercase}
 ul.dir{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:18px}ul.dir li{position:relative;background:var(--panel);padding:20px 22px 16px}ul.dir li:hover{background:var(--chip)}
 ul.dir .n{font-weight:800;font-size:18px;line-height:1.2;color:var(--ink);text-decoration:none}ul.dir a.n::after{content:"";position:absolute;inset:0}ul.dir .w{font-size:13px;color:var(--muted);margin-left:8px}
 ul.dir p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}ul.dir p.s{margin-top:12px}ul.dir p.s b{color:var(--pink)}ul.dir p.s a{position:relative;color:var(--ink);text-decoration:none;font-weight:600}
 ul.dir p.l{margin-top:10px;display:flex;gap:14px;font-size:13px}ul.dir p.l a{position:relative;color:var(--muted);text-decoration:none;padding:4px 0}
 ul.dir a:hover{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px}h3.more{font-size:14px;font-weight:600;color:var(--muted);margin:22px 0 4px}ul.dirs{margin-top:8px}ul.dirs a{text-decoration:none}
-@media (max-width:700px){ul.dir{grid-template-columns:1fr}}
+@media (max-width:700px){ul.dir,ul.more{grid-template-columns:1fr}ul.more{padding:18px;gap:18px}}
 ul.orgs{list-style:none;padding:0;margin:0;columns:2;column-gap:24px}ul.orgs li{break-inside:avoid;padding:4px 0;font-size:15px}
 ul.orgs a{color:var(--ink);font-weight:700;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:2px}ul.orgs .m{color:var(--muted);font-size:13px}
 ul.provs{list-style:none;padding:0;margin:0;columns:3;column-gap:20px}ul.provs li{padding:3px 0}

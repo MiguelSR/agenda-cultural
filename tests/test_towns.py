@@ -154,3 +154,14 @@ def test_visits_from_assistants_are_kept_by_day_and_told(monkeypatch, tmp_path):
     with pytest.raises(ValueError):
         asked.visits(lambda *a: None)
     assert len(asked._past("visitas_chatgpt")) == 3
+
+
+def test_a_town_s_list_doesn_t_repeat_the_town_nor_name_every_style(built):
+    """owner, 2026-12-29: the lists were "difícil de digerir"."""
+    styles = ["punk", "metal", "jazz", "rock", "folk", "flamenco", "electronica", "indie"]
+    H, T, read = built([show(i, d, genres=json.dumps([styles[i % 8]])) for i, d in enumerate(days(25))]
+                       + [show(99, WED, venue=None)], WED)
+    page = read("pontevedra/vigo")
+    assert '<span class="m">Sala Uno' in page and "Sala Uno, Vigo" not in page and '<span class="m">Vigo' in page
+    assert " y más." in page.split("próximos 90 días")[1][:120]
+    assert "Sala Uno, Vigo" in read("pontevedra/este-fin-de-semana")  # the province's names its towns

@@ -338,7 +338,7 @@ class Hubs:
             f" ({sum(self.indexed.values())} indexables)")
 
     # --- pieces ----------------------------------------------------------------------------------
-    def _show_list(self, shows: list, with_prov: bool = False, no_place: bool = False) -> str:
+    def _show_list(self, shows: list, with_prov: bool = False, no_place: bool = False, no_city: bool = False) -> str:
         from .pages import day_short, e, page_id, place, title_of, with_night
         out, cur = [], None
         for r in shows[:LIST_MAX]:
@@ -346,7 +346,7 @@ class Hubs:
                 cur = r["date"]
                 day = day_short(cur)
                 out.append(f'</ul><h3 class="day">{e(day[0].upper() + day[1:])}</h3><ul class="more">')
-            where = "" if no_place else place(r) if with_prov else ", ".join(x for x in (r["venue"], r["city"]) if x)
+            where = "" if no_place else place(r) if with_prov else ", ".join(x for x in (r["venue"], None if no_city and r["venue"] else r["city"]) if x)
             where = with_night(r, where)
             tags = [subgenres.label(k) for k in self.sub.get(r["key"], [])]
             out.append(f'<li><span class="t">{e(r["time"] or "")}</span><span><a href="/e/{e(page_id(r["key"]))}">'
@@ -629,9 +629,10 @@ class Hubs:
         if not near:
             return ""
         st = [STYLE_SHORT[g] for g, _ in sorted(styles.items(), key=lambda x: -x[1])]
-        sg = [subgenres.label(k) for k, _ in sorted(subs.items(), key=lambda x: -x[1])[:8]]
+        sg = [subgenres.label(k) for k, _ in sorted(subs.items(), key=lambda x: -x[1])[:4]]
+        some = ", ".join(st[:6]) + " y más" if len(st) > 6 else _list(st)  # a long list wasn't read (owner, 2026-12-29)
         return (f"En {prov} hay {len(near)} conciertos independientes en los próximos {HORIZON} días"
-                + (f": {_list(st)}" if st else "") + "." + (f" Entre ellos, {_list(sg)}." if sg else ""))
+                + (f": {some}" if st else "") + "." + (f" Entre ellos, {_list(sg)}." if sg else ""))
 
     def prov_styles(self, prov: str) -> str:
         from .pages import e

@@ -644,6 +644,11 @@ punk en Granada ↗" (or "cuando toque X") under the buttons of provinces, towns
 page's shows and doesn't bring many others' ("Ruido"): else a venue or town offers its province, a band nothing. It isn't a change of the page (`changes.py`), and GoatCounter counts the presses
 by kind of page (`telegram-grupo`…). No public channels by province (owner, same day: "prefiero no tener esos canales"). Ideas not decided: the bot in groups, sharing from its messages.
 
+**The generated pages' show lists, lighter** (owner, 2026-12-29, on Vigo's: "¿no es un poco agobiante este formato en las webs de SEO? difícil de digerir"): every
+title in extra bold with a big hour beside it (empty when unknown) and a dotted line under each. Now each day is a panel with room, two columns (one on phones): the title and, under it
+in small, the hour, the place and the subgenre; a town's own page doesn't repeat the town, and the opening paragraph names 6 styles and 4 subgenres at most. CSS only (`ul.more`), so
+the pages' text, and what IndexNow is told, hardly change.
+
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
 drops such sentences on insert and in `build` (89 cleaned), directory notes too.
