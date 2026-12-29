@@ -365,6 +365,18 @@ class Hubs:
                 out.append((o, n))
         return sorted(out, key=lambda x: (-x[1], x[0]["name"].lower()))
 
+    def _style_places(self, prov: str, g: str) -> list[tuple[dict, int]]:
+        """Where a style is played most in a province (owner, 2026-12-29, instead of a page per style of /madrid/salas/): the
+        places with 2+ of its shows, the recent ones and the ones to come; [] when fewer than 3 places."""
+        out = []
+        for oid, evs in self.org_ev.items():
+            o = self.orgs[oid]
+            if (o["fit"] or 0) >= 2 and o["province"] == prov and o["kind"] != "festival":
+                n = sum(1 for r, role in evs if role == "venue" and g in json.loads(r["genres"] or "[]"))
+                if n >= 2:
+                    out.append((o, n))
+        return sorted(out, key=lambda x: (-x[1], x[0]["name"].lower()))[:12] if len(out) >= 3 else []
+
     def _org_links(self, orgs: list[tuple[dict, int]], limit: int = 30) -> str:
         from .pages import e
         items = []
@@ -538,6 +550,15 @@ class Hubs:
         sg = [subgenres.label(k) for k, _ in sorted(subs.items(), key=lambda x: -x[1])[:6]]
         orgs = self._orgs_for(prov, lambda r: g in json.loads(r["genres"] or "[]"))
         venues = [o["name"] for o, _ in orgs if o["kind"] == "venue"][:4]
+        places = self._style_places(prov, g)
+        rest = [x for x in orgs if x[0]["id"] not in {o["id"] for o, _ in places}]
+        salas = self.guides and self.guides.url(prov, "venue")
+        where = ""
+        if places:
+            where = (f'<h2 id="salas">Salas de {e(name)} en {e(prov)}</h2>'
+                     f'<p class="lead">Las salas, bares y centros sociales donde más se programa, con sus conciertos de {e(name)} de los últimos meses y los que vienen: '
+                     f'para ir de concierto o para buscar dónde tocar.</p>{self._org_links(places)}'
+                     + (f'<p><a href="{e(salas)}">Todas las salas de {e(prov)}</a></p>' if salas else ""))
         if n:
             lead = (f"{n} concierto{'s' if n != 1 else ''} de {name} en {prov} en los próximos {HORIZON} días"
                     + (f", sobre todo en {_list(venues)}" if venues else "") + "."
@@ -551,15 +572,17 @@ class Hubs:
                 others.append(f'<li><a href="{e(u)}">{e(STYLE_TITLE[g2].capitalize())}</a></li>')
         body = (f'<h1 class="big">Conciertos de {e(name)} en {e(prov)}</h1><p class="lead">{e(lead)}</p>'
                 f'<nav class="go"><a class="btn main" href="../../?prov={e(slug(prov))}&amp;estilo={e(g)}">Abrir en la agenda</a>'
-                f'<a class="btn" href="../">Todos los conciertos en {e(prov)}</a></nav>'
+                f'<a class="btn" href="../">Todos los conciertos en {e(prov)}</a>'
+                + (f'<a class="btn" href="#salas">Salas de {e(name)}</a>' if places else "") + "</nav>"
                 + follow.button(f"Avísame por Telegram de los conciertos de {name} en {prov}", "estilo", [prov], [g])
                 + self._show_list(shows)
-                + (f"<h2>Salas y promotoras</h2>{self._org_links(orgs)}" if orgs else "")
+                + where + (f"<h2>{'Otras salas y promotoras' if places else 'Salas y promotoras'}</h2>{self._org_links(rest)}" if rest else "")
                 + (f'<h2>Otros estilos en {e(prov)}</h2><ul class="provs">{"".join(others)}</ul>' if others else ""))
         ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"Conciertos de {name} en {prov}",
               "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{SITE_URL}e/{page_id(r['key'])}"}
                                   for i, r in enumerate(shows[:100])]}
-        return self._page(f"Conciertos de {name} en {prov} · Agenda underground", lead[:300], path, ld, body,
+        # "salas punk madrid" is searched too (owner, 2026-12-29)
+        return self._page(f"Conciertos {'y salas ' if places else ''}de {name} en {prov} · Agenda underground", lead[:300], path, ld, body,
                           f'› <a href="../">{e(prov)}</a> › {e(name.capitalize())}',
                           [(prov, slug(prov) + "/"), (name.capitalize(), path)])
 

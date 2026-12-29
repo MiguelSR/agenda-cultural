@@ -1557,6 +1557,10 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   next show and, on a line of their own, web and instagram. Posters on the cards were tried for an hour ("las imágenes también saturan"); those without shows are one line each, below.
   **A place by its own name** (owner, same day, reading Granada's): not its account's nor its town's or slogan's (RocknRolla, not 'Rocknrollagranada'; Mala Vida; Perro
   Andaluz): the entry with `review --set org:ID name`, the shows' venue in `db.VENUE_ALIAS`. And a small bar isn't a "Sala": `hubs.kind_es` takes the word its note begins with.
+- **Salas by style, inside the style pages** (owner, 2026-12-29: "¿tiene sentido tener cosas tipo /madrid/salas/punk?" → "me parece bien"): `/madrid/punk/` has
+  "Salas de punk en Madrid" (`hubs._style_places`: the places with 2+ of its shows, recent and coming, when 3+ places have them), a button to it and "Conciertos y salas de…"
+  in the title. Pages of their own were counted first: ~35, half of them Madrid's and Barcelona's, and Madrid's punk venues are all rock's too. If the venues' pages
+  bring people, those two cities could have them. Our shows go back only to late November 2026, so the counts grow for some months.
 - **Do assistants name us?** (`asked.py`; owner, same day: "¿no puedes hacerlo tú?… periódicamente, para comprobar cómo vamos con respecto a los okrs"): every 28 days the daily run
   (step `citas en asistentes`) asks a clean Claude with only a web search 42 questions (20 towns, "conciertos en X" and "de punk/metal/jazz en X", and our name), keeps `citas_*` and
   `vistas_*` (%) in metrics.db and tells the owner on Telegram beside the goals (`GOALS`): scene 20% in March, 50% in June, 80% in December 2027; general 15% in June, 40% in

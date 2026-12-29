@@ -94,3 +94,28 @@ def test_a_bar_is_called_a_bar():
     assert hubs.kind_es({"kind": "venue", "note": "Bar pequeño de punk rock."}) == "Bar"  # owner, 2026-12-28: Perro Andaluz
     assert hubs.kind_es({"kind": "venue", "note": "Sala de rock."}) == hubs.kind_es({"kind": "venue", "note": None}) == "Sala"
     assert hubs.kind_es({"kind": "promoter", "note": "Bar que organiza."}) == "Promotora"
+
+
+def test_a_style_page_says_where_it_is_played_most(con, built):
+    """Owner, 2026-12-29 (instead of /madrid/salas/punk/): recent and coming shows, 2+ each, at least 3 places."""
+    rows = []
+
+    def shows(oid, name, n, genre="punk", role="venue", start=1):
+        for i in range(n):
+            d = f"2027-01-{start + i:02d}" if i else "2026-12-12"
+            rows.append(dict(key=f"{d}|{name}|g{i}", date=d, time="21:00", title=f"Grupo {name} {i}", artists="[]", venue=name, city="Oviedo",
+                             province="Asturias", price=None, description=None, image_url=None, sources="[]", genres=json.dumps([genre]),
+                             fit=2, tags=None, updated_at=0))
+            con.execute("INSERT INTO org_events(org_id, event_key, role) VALUES (?,?,?)", (oid, rows[-1]["key"], role))
+    org(con, 1, "Sala Mucha"); shows(1, "Sala Mucha", 5)
+    org(con, 2, "Sala Poca"); shows(2, "Sala Poca", 2)
+    org(con, 3, "CSO Uno", kind="collective"); shows(3, "CSO Uno", 3)
+    org(con, 4, "Sala Jazz"); shows(4, "Sala Jazz", 6, "jazz")
+    org(con, 5, "Promotora Tal", kind="promoter"); shows(5, "otra", 4, role="organiser")
+    page = built(rows)[1]("asturias/punk")
+    where, rest = page.split('id="salas"')[1].split("Otras salas y promotoras")
+    assert [where.index(x) for x in ("Sala Mucha", "CSO Uno", "Sala Poca")] == sorted(where.index(x) for x in ("Sala Mucha", "CSO Uno", "Sala Poca"))
+    assert "· 5<" in where and "Sala Jazz" not in where and "Promotora Tal" not in where and "Promotora Tal" in rest
+    assert 'href="#salas"' in page and "Sala Mucha" not in rest
+    assert re.search(r"<title>Conciertos y salas de punk[^<]* en Asturias", page) and re.search(r">Salas de punk[^<]* en Asturias</h2>", page)
+    assert 'id="salas"' not in built(rows)[1]("asturias/jazz")   # one place alone isn't a list
