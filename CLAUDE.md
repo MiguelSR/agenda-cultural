@@ -630,7 +630,7 @@ followers and distinct searches (owner): the Worker's public `/stats` (counts on
 from the address `follow setup` keeps in data/follow.json. **Sent right after the daily run** (owner, 2026-12-21: the 9:00 send went while the day's update was still running, so
 its new shows waited a day): daily-run's last step starts follow.yml (`after_run`), which sends what came in until that
 moment (`events.born_at`, UTC to the second; `upto` is that moment; a date alone means that whole day). Its clocks (GitHub's
-and Cloudflare's, 13:00 UTC) are a fallback: they send nothing while the day's run goes on or once it ran. Messages sent per day too (owner, 2026-12-19): the Worker counts them in D1's `sent` table
+and Cloudflare's, 13:00 UTC) are a fallback: they send nothing while the day's run goes on or once it ran. Nor outside 12:00–22:00 (2026-12-29: GitHub's 14:00 clock came at 00:06, a new day without a run yet: three people were written to at midnight, and 4 more messages went after the morning's run). Messages sent per day too (owner, 2026-12-19): the Worker counts them in D1's `sent` table
 ('daily' from `/done`, 'welcome' when it sends the first 7 days) and `/stats` gives the last 30 days; on GitHub `follow.stats`
 reads `FOLLOW_URL`. Counted from that day (its morning message added by hand).
 **What is going to be followed is said first** (owner, 2026-12-25: somebody followed "t", everything): the link opens a box (`#followAsk`, a

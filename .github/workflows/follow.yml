@@ -43,6 +43,9 @@ jobs:
         run: |
           ran=$(python3 -c "import sqlite3,time; r=sqlite3.connect('data/agenda.db').execute(\"SELECT at FROM runs WHERE name='daily'\").fetchone(); print(int(bool(r) and time.strftime('%F', time.localtime(r[0])) == time.strftime('%F')))")
           going=$(gh run list -R "$GITHUB_REPOSITORY" -w daily-run.yml -s in_progress --json databaseId -q length)
+          # GitHub's own clock came 10 hours late (2026-12-29: three messages at 00:06, the new day not run yet)
+          hour=$(date +%-H)
+          if [ "$hour" -lt 12 ] || [ "$hour" -ge 22 ]; then echo "a estas horas no se manda nada"; echo skip=1 >> "$GITHUB_OUTPUT"; fi
           if [ "$ran" = 1 ] || [ "$going" != 0 ]; then echo "la actualización de hoy manda los avisos al terminar"; echo skip=1 >> "$GITHUB_OUTPUT"; fi
       - if: ${{ steps.when.outputs.skip != '1' }}
         run: python -m agenda follow send

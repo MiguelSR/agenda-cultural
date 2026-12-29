@@ -330,3 +330,22 @@ def test_the_button_is_not_a_change_of_the_page():
     page = "<title>x</title><body><p>Uno</p>%s</body>"
     assert changes.fingerprint(page % "") == changes.fingerprint(page % follow.button("Avísame", "provincia", ["Granada"]))
     assert follow.button("x", "grupo", q="palabra " * 12) == "" and follow.button("x", "grupo") == ""  # too long; everything
+
+
+def test_the_fallback_send_never_writes_at_night(tmp_path):
+    # 2026-12-29: GitHub started the 14:00 fallback at 00:06, "today" hadn't run yet, and three people got a message
+    import os
+    import subprocess
+    import textwrap
+    from pathlib import Path
+    wf = (Path(__file__).parent.parent / ".github/workflows/follow.yml").read_text()
+    script = textwrap.dedent(wf.split("id: when", 1)[1].split("run: |\n", 1)[1].split("\n      - ", 1)[0])
+    for hour, skipped in ((0, True), (9, True), (14, False), (15, False), (23, True)):
+        for name, body in (("date", f"echo {hour}"), ("python3", "echo 0"), ("gh", "echo 0")):
+            (tmp_path / name).write_text(f"#!/bin/sh\n{body}\n")
+            (tmp_path / name).chmod(0o755)
+        out = tmp_path / "out"
+        out.write_text("")
+        subprocess.run(["bash", "-e", "-c", script], check=True, capture_output=True,
+                       env={"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "x/y"})
+        assert ("skip=1" in out.read_text()) == skipped, hour

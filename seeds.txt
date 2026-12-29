@@ -100,3 +100,4 @@ sexitanianfest          # Sexitanian Fest, Almuñécar (Granada): metal at Parqu
 grabbinghold.fanzine    # Grabbing Hold, Madrid: hardcore fanzine that puts on shows; #1 on 19 Feb 2027 at Sala Madreams (owner, 2026-12-28)
 taberna_del_beso        # Taberna del Beso, Granada: bar with live folk and singer-songwriters (owner, 2026-12-28)
 clubderockbunyol        # Club de Rock Buñol (Valencia): association that puts on CRB Fest and Tomate Rock (owner, 2026-12-29)
+abejarockoficial        # AbejaRock, Béjar (Salamanca): volunteer-run benefit rock/punk festival, XVII on 30-31 Jul 2027 (owner, 2026-12-29)
