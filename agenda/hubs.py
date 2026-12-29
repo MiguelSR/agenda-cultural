@@ -142,6 +142,7 @@ class Hubs:
             self.ch.setdefault(c["org_id"], {}).setdefault(c["type"], c["value"])
         self.org_ev: dict[int, list] = {}   # org id → [(event row, role)]
         self.venue_of: dict[str, int] = {}  # event key → venue org id
+        self.hosted: dict[int, set] = {}    # org id → keys of the shows at it (org_ev keeps one role per show)
         self.organisers_of: dict[str, list] = {}  # event key → organiser org ids
         by_key = {r["key"]: r for r in rows}
         # every organisation's name: a show's venue and organisers are named in its schema.org data,
@@ -158,6 +159,7 @@ class Hubs:
                     lst.append((r, oe["role"]))
             if oe["role"] == "venue":
                 self.venue_of.setdefault(r["key"], oe["org_id"])
+                self.hosted.setdefault(oe["org_id"], set()).add(r["key"])
             elif oe["role"] == "organiser":
                 self.organisers_of.setdefault(r["key"], []).append(oe["org_id"])
         self.indexed: dict[str, bool] = {}  # path → indexed, for every hub page written this build
@@ -368,14 +370,18 @@ class Hubs:
     def _style_places(self, prov: str, g: str) -> list[tuple[dict, int]]:
         """Where a style is played most in a province (owner, 2026-12-29, instead of a page per style of /madrid/salas/): the
         places with 2+ of its shows, the recent ones and the ones to come; [] when fewer than 3 places."""
+        from .db import same_venue
+        # 'Sala Copérnico Madrid', announced by its account, is the show's 'Sala Copérnico'
+        at = lambda o, r: r["key"] in self.hosted.get(o["id"], ()) or o["kind"] == "venue" and r["venue"] and same_venue(
+            *({"venue": v, "city": "", "province": prov, "title": ""} for v in (r["venue"], o["name"])))
         out = []
         for oid, evs in self.org_ev.items():
             o = self.orgs[oid]
             if (o["fit"] or 0) >= 2 and o["province"] == prov and o["kind"] != "festival":
-                n = sum(1 for r, role in evs if role == "venue" and g in json.loads(r["genres"] or "[]"))
+                n = sum(1 for r, _ in evs if at(o, r) and g in json.loads(r["genres"] or "[]"))
                 if n >= 2:
                     out.append((o, n))
-        return sorted(out, key=lambda x: (-x[1], x[0]["name"].lower()))[:12] if len(out) >= 3 else []
+        return sorted(out, key=lambda x: (-x[1], x[0]["name"].lower()))[:20] if len(out) >= 3 else []
 
     def _org_links(self, orgs: list[tuple[dict, int]], limit: int = 30) -> str:
         from .pages import e
@@ -556,9 +562,9 @@ class Hubs:
         where = ""
         if places:
             where = (f'<h2 id="salas">Salas de {e(name)} en {e(prov)}</h2>'
-                     f'<p class="lead">Las salas, bares y centros sociales donde más se programa, con sus conciertos de {e(name)} de los últimos meses y los que vienen: '
+                     f'<p class="lead">Las salas, bares y centros sociales donde más se programa, con el número de conciertos de {e(name)} que llevan en los últimos meses y los que tienen por delante: '
                      f'para ir de concierto o para buscar dónde tocar.</p>{self._org_links(places)}'
-                     + (f'<p><a href="{e(salas)}">Todas las salas de {e(prov)}</a></p>' if salas else ""))
+                     + (f'<nav class="go"><a class="btn" href="{e(salas)}">Todas las salas de {e(prov)}</a></nav>' if salas else ""))
         if n:
             lead = (f"{n} concierto{'s' if n != 1 else ''} de {name} en {prov} en los próximos {HORIZON} días"
                     + (f", sobre todo en {_list(venues)}" if venues else "") + "."

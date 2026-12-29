@@ -108,8 +108,10 @@ def test_a_style_page_says_where_it_is_played_most(con, built):
                              fit=2, tags=None, updated_at=0))
             con.execute("INSERT INTO org_events(org_id, event_key, role) VALUES (?,?,?)", (oid, rows[-1]["key"], role))
     org(con, 1, "Sala Mucha"); shows(1, "Sala Mucha", 5)
-    org(con, 2, "Sala Poca"); shows(2, "Sala Poca", 2)
+    org(con, 2, "Sala Poca Asturias"); shows(2, "Sala Poca", 2, role="announcer")
     org(con, 3, "CSO Uno", kind="collective"); shows(3, "CSO Uno", 3)
+    con.execute("UPDATE org_events SET role='announcer' WHERE org_id=3")  # announced by its own account and held there
+    con.execute("INSERT INTO org_events SELECT org_id, event_key, 'venue' FROM org_events WHERE org_id=3")
     org(con, 4, "Sala Jazz"); shows(4, "Sala Jazz", 6, "jazz")
     org(con, 5, "Promotora Tal", kind="promoter"); shows(5, "otra", 4, role="organiser")
     page = built(rows)[1]("asturias/punk")

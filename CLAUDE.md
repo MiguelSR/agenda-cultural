@@ -1558,7 +1558,7 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   **A place by its own name** (owner, same day, reading Granada's): not its account's nor its town's or slogan's (RocknRolla, not 'Rocknrollagranada'; Mala Vida; Perro
   Andaluz): the entry with `review --set org:ID name`, the shows' venue in `db.VENUE_ALIAS`. And a small bar isn't a "Sala": `hubs.kind_es` takes the word its note begins with.
 - **Salas by style, inside the style pages** (owner, 2026-12-29: "¿tiene sentido tener cosas tipo /madrid/salas/punk?" → "me parece bien"): `/madrid/punk/` has
-  "Salas de punk en Madrid" (`hubs._style_places`: the places with 2+ of its shows, recent and coming, when 3+ places have them), a button to it and "Conciertos y salas de…"
+  "Salas de punk en Madrid" (`hubs._style_places`: the places (up to 20) with 2+ of its shows, recent and coming, when 3+ places have them), a button to it and "Conciertos y salas de…"
   in the title. Pages of their own were counted first: ~35, half of them Madrid's and Barcelona's, and Madrid's punk venues are all rock's too. If the venues' pages
   bring people, those two cities could have them. Our shows go back only to late November 2026, so the counts grow for some months.
 - **Do assistants name us?** (`asked.py`; owner, same day: "¿no puedes hacerlo tú?… periódicamente, para comprobar cómo vamos con respecto a los okrs"): every 28 days the daily run
