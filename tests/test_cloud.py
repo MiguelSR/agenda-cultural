@@ -294,6 +294,12 @@ def test_venues_that_live_off_collab_posts_are_read_by_the_mac_too(con):
     now = time.time()
     assert home.collabs(con, {}) == ["sala_riff", "sinleer"]
     assert home.collabs(con, {"collab:sala_riff": now - 86400}) == ["sinleer"]
+    # owner, 2026-12-29: New Fizz's collab posts were 729th in the queue; those with shows ahead that only others tell go first
+    con.execute("INSERT INTO accounts(username, full_name, status, source, kind, country, fit, pro, org_id)"
+                " VALUES ('zfizz','New Fizz','ok','mention','venue','ES',2,1,9001)")
+    con.execute("INSERT INTO events(key, date, title, fit, sources) VALUES ('2099-01-01|fizz|x','2099-01-01','X',2,'[{\"type\": \"cc\", \"account\": null}]')")
+    con.execute("INSERT INTO org_events(org_id, event_key, role) VALUES (9001,'2099-01-01|fizz|x','venue')")
+    assert home.collabs(con, {"collab:sala_riff": now - 86400}) == ["zfizz", "sinleer"]
 
 
 def test_a_promoter_without_a_town_or_country_is_read(con):

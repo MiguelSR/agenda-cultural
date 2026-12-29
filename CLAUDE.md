@@ -170,6 +170,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   read before 2026-12-12: 36% of the posts of our professional organisers (2,693 of 7,471), half or more for 164 accounts. `home.collabs`: the Mac's lane also
   reads, every 5 days, the professional ones with 30% or more signed by others (and once a month those never read that way), seeds and fit 3
   first, up to 50 of its 150 requests a day; same pace. They stay `pro=1`, read by the API each day as before.
+  Among those never read, first the ones with most shows ahead that only other sources tell (owner, 2026-12-29: "¿cómo que no lo hemos pillado del instagram de new fizz?":
+  Willy Tornado's own post, a collab with the room, whose page was 729th in the queue and whose website's robots.txt keeps us out; now 70th).
 - **One request per profile**: `get_page_data("<user>/")` returns bio + the 12 latest posts with
   caption, 640px poster URL and id (post time = `(pk >> 23) + 1314220021721` ms). Instaloader's
   `get_posts()` must not be used: it requests full metadata per post, which fails logged out.

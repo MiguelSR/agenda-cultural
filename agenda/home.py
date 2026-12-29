@@ -72,8 +72,13 @@ def due(con, sent: dict, now: float | None = None) -> list[str]:
 def collabs(con, sent: dict, now: float | None = None) -> list[str]:
     """Professional organisers whose grids live off other people's posts, to be read here too: Meta's API leaves collab
     posts out (owner, 2026-12-24, on a show of Sala Riff's we lacked: the API's newest post was from 30 November, its page had four of
-    December). First those where 30% or more of what the page showed was signed by others, then those never read this way."""
+    December). First those where 30% or more of what the page showed was signed by others, then those never read this way:
+    first the ones with most shows ahead that we know from others and not from their own posts (owner, 2026-12-29, on a
+    show at New Fizz: ten ahead, none from its account, and it was 729th in the queue)."""
     now = now or time.time()
+    ahead = dict(con.execute("SELECT a.username, COUNT(DISTINCT e.key) FROM accounts a JOIN org_events x ON x.org_id=a.org_id"
+                             " JOIN events e ON e.key=x.event_key WHERE a.pro=1 AND e.date>=date('now') AND e.fit>0"
+                             " AND e.sources NOT LIKE '%\"account\": \"' || a.username || '\"%' GROUP BY a.username"))
     out = []
     for r in con.execute("SELECT username, full_name, source, fit FROM accounts WHERE status='ok' AND pro=1 AND (source='seed' OR"
                          " (fit>=2 AND country='ES')) AND kind IN ('promoter','venue','collective','festival')").fetchall():
@@ -87,7 +92,7 @@ def collabs(con, sent: dict, now: float | None = None) -> list[str]:
         last = sent.get("collab:" + r["username"], 0)
         if now - last >= (COLLAB_EVERY if known else 30 * 86400):
             core = r["source"] == "seed" or (r["fit"] or 0) >= 3
-            out.append((not known, not core, last, -others, r["username"]))
+            out.append((not known, not core, 0 if known else -ahead.get(r["username"], 0), last, -others, r["username"]))
     return [u for *_, u in sorted(out)]
 
 
