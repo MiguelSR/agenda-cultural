@@ -101,6 +101,16 @@ def day_short(date: str) -> str:
     return f"{DAYS[d.weekday()]} {d.day} de {MONTHS[d.month - 1]}"
 
 
+def day_head(date: str) -> str:
+    """Opens a day of a generated page's list, its number as big as in the agenda. DAY_END closes it."""
+    d = dt.date.fromisoformat(date)
+    return (f'<section class="d"><h3 class="day"><span>{DAYS[d.weekday()].capitalize()}</span> <b>{d.day}</b> '
+            f'<span>de {MONTHS[d.month - 1]}</span></h3><ul class="more">')
+
+
+DAY_END = "</ul></section>"
+
+
 def place(r) -> str:
     return ", ".join(x for x in (r["venue"], r["city"] if r["city"] != r["venue"] else None,
                                  r["province"] if r["province"] != r["city"] else None) if x)
@@ -168,11 +178,11 @@ border:1.5px solid var(--pink);border-radius:2px;padding:6px 13px;text-decoratio
 text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}.follow a:hover{background:var(--pink);color:var(--on-pink)}
 .btn.main{background:var(--pink);color:var(--on-pink)}.btn.main:hover{box-shadow:3px 3px 0 var(--ink)}
 h2{font:900 32px/.95 var(--cond);font-stretch:62%;color:var(--ink);margin:40px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
-ul.more{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+ul.more{list-style:none;margin:0;padding:0;display:grid;gap:26px}
 ul.more li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px}ul.more li>span+span{display:contents}
-ul.more a{grid-area:1/1/2/3;color:var(--ink);font-weight:600;font-size:16px;line-height:1.35;text-decoration:none}
+ul.more a{grid-area:1/1/2/3;color:var(--ink);font-weight:500;font-size:17px;line-height:1.35;text-decoration:none}
 ul.more a:hover{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px}
-ul.more .t,ul.more .m{grid-row:2;margin-top:2px;font-size:14px;line-height:1.45;color:var(--muted);font-weight:400}
+ul.more .t,ul.more .m{grid-row:2;margin-top:4px;font-size:14px;line-height:1.45;color:var(--muted);font-weight:400}
 ul.more .t{font-variant-numeric:tabular-nums}ul.more .t:empty{display:none}ul.more .t:empty+span .m{grid-column:1/3}
 footer{margin:48px 0 12px;padding-top:12px;border-top:3px solid var(--ink);font-size:13px;color:var(--muted)}
 footer a{color:var(--ink);text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:2px}
@@ -182,7 +192,12 @@ nav.tabs a:hover{background:var(--chip)}nav.tabs a[aria-current]{background:var(
 @media (max-width:560px){nav.tabs{margin-left:-8px;width:100%}}
 .about p,.about li{line-height:1.62}.about code{background:var(--chip);padding:1px 5px;border-radius:2px}
 h1.big{font-size:64px;line-height:.88;margin:26px 0 12px;text-shadow:.03em .03em 0 var(--pink)}
-h3.day{font:900 24px/1 var(--cond);font-stretch:62%;margin:44px 0 16px;color:var(--ink)}h3.day::first-letter{text-transform:uppercase}
+.d{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 28px;padding:30px 0 40px;border-top:1px solid color-mix(in srgb,var(--muted) 40%,transparent)}
+.btns+.d,.follow+.d{margin-top:30px}h2+.d{border-top:0;padding-top:14px}
+h3.day{position:sticky;top:20px;align-self:start;display:grid;margin:0;font:800 17px/1.12 var(--cond);font-stretch:70%;color:var(--ink)}
+h3.day b{grid-row:1;font:900 84px/.8 var(--cond);font-stretch:62%;letter-spacing:-.02em;color:var(--pink);font-variant-numeric:lining-nums;margin-bottom:10px}
+@media (max-width:700px){.d{display:block;padding:26px 0 34px}h3.day{position:static;grid-template-columns:auto 1fr;column-gap:10px;margin-bottom:22px}
+h3.day b{grid-row:1/3;font-size:56px;margin:0}h3.day span{grid-column:2}h3.day span:first-child{align-self:end}}
 ul.dir{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:18px}ul.dir li{position:relative;background:var(--panel);padding:20px 22px 16px}ul.dir li:hover{background:var(--chip)}
 ul.dir .n{font-weight:800;font-size:18px;line-height:1.2;color:var(--ink);text-decoration:none}ul.dir a.n::after{content:"";position:absolute;inset:0}ul.dir .w{font-size:13px;color:var(--muted);margin-left:8px}
 ul.dir p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}ul.dir p.s{margin-top:12px}ul.dir p.s b{color:var(--pink)}ul.dir p.s a{position:relative;color:var(--ink);text-decoration:none;font-weight:600}
@@ -534,10 +549,10 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None, T=N
     for r in listed:
         if r["date"] != cur:
             cur = r["date"]
-            days.append(f'</ul><h3 class="day">{e(day_short(cur)[0].upper() + day_short(cur)[1:])}</h3><ul class="more">')
+            days.append(DAY_END + day_head(cur))
         days.append(f'<li><span class="t">{e(r["time"] or "")}</span><span><a href="../e/{e(page_id(r["key"]))}">'
                     f'{e(title_of(r))}</a><span class="m">{e(with_night(r, place(r)))}{f" · {e(r["price"])}" if r["price"] else ""}</span></span></li>')
-    body = ("".join(days) + "</ul>")[5:]
+    body = ("".join(days) + DAY_END)[len(DAY_END):]
     by_kind: dict[str, list] = {}
     for o in orgs:
         by_kind.setdefault(o["kind"], []).append(o)

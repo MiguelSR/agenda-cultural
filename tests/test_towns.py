@@ -165,3 +165,13 @@ def test_a_town_s_list_doesn_t_repeat_the_town_nor_name_every_style(built):
     assert '<span class="m">Sala Uno' in page and "Sala Uno, Vigo" not in page and '<span class="m">Vigo' in page
     assert " y más." in page.split("próximos 90 días")[1][:120]
     assert "Sala Uno, Vigo" in read("pontevedra/este-fin-de-semana")  # the province's names its towns
+
+
+def test_a_day_in_a_list_has_the_agendas_big_number():
+    """Owner, 2026-12-29: "poca diferenciación entre días… usar los números grandes de la agenda". Read aloud or as
+    text it is still 'Martes 29 de diciembre'."""
+    import re
+    from agenda.pages import day_head
+    html = day_head("2026-12-29")
+    assert "<b>29</b>" in html
+    assert re.sub(r"<[^>]+>", "", html) == "Martes 29 de diciembre"

@@ -650,6 +650,8 @@ in small, the hour, the place and the subgenre; a town's own page doesn't repeat
 the pages' text, and what IndexNow is told, hardly change.
 The first try put each day in a panel with two columns. Owner, same day: "no tiene sentido 2 columnas, es difícil de leer y hay mucha carga visual". **One column, no
 panels nor lines**: a day's name, then each show's title and its small grey line, with only space between them.
+Then (owner, same day: "poca diferenciación entre días, mucha línea en negrita… usar los números grandes de la agenda"): `pages.day_head`, the agenda's big pink number beside
+its shows (above them on phones), a thin line between days, titles in medium weight and more air. No posters in these lists: half the shows have none, and they tired the owner on /salas/.
 
 **Descriptions are for readers** (owner, 2026-12-15: "Fiesta de club, no de escena", "Añadida por el autor", "¿por qué?"):
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`

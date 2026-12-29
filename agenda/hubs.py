@@ -339,20 +339,19 @@ class Hubs:
 
     # --- pieces ----------------------------------------------------------------------------------
     def _show_list(self, shows: list, with_prov: bool = False, no_place: bool = False, no_city: bool = False) -> str:
-        from .pages import day_short, e, page_id, place, title_of, with_night
+        from .pages import DAY_END, day_head, e, page_id, place, title_of, with_night
         out, cur = [], None
         for r in shows[:LIST_MAX]:
             if r["date"] != cur:
                 cur = r["date"]
-                day = day_short(cur)
-                out.append(f'</ul><h3 class="day">{e(day[0].upper() + day[1:])}</h3><ul class="more">')
+                out.append(DAY_END + day_head(cur))
             where = "" if no_place else place(r) if with_prov else ", ".join(x for x in (r["venue"], None if no_city and r["venue"] else r["city"]) if x)
             where = with_night(r, where)
             tags = [subgenres.label(k) for k in self.sub.get(r["key"], [])]
             out.append(f'<li><span class="t">{e(r["time"] or "")}</span><span><a href="/e/{e(page_id(r["key"]))}">'
                        f'{e(title_of(r))}</a><span class="m">{e(where)}'
                        f'{" · " if where and tags else ""}{e(", ".join(tags))}</span></span></li>')
-        return ("".join(out) + "</ul>")[5:] if out else ""
+        return ("".join(out) + DAY_END)[len(DAY_END):] if out else ""
 
     def _orgs_for(self, prov: str | None, test) -> list[tuple[dict, int]]:
         """Directory organisations (in `prov`, if given) with shows passing `test`, most shows first."""
