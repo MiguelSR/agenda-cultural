@@ -155,3 +155,13 @@ def test_venues_own_websites_are_linked_without_nofollow(con):
     assert '<a href="https://zgzenvivo.es/concierto/avulsed-2027-01-09/" rel="noopener" ' in page  # non-profit too (2026-12-26)
     assert '<a href="https://union25.org/concierto/avulsed" rel="noopener nofollow" ' in page
     assert '<a href="https://www.instagram.com/p/x/" rel="noopener nofollow" ' in page
+
+
+def test_a_show_somebody_told_us_about_names_no_source():
+    # owner, 2026-12-29, on "Fuentes: aviso": "No pongas eso de fuente aviso, si no hay fuentes no pasa nada"
+    told = '{"type": "aviso", "url": "https://agendaunderground.es/#acerca", "account": null}'
+    page = pages._show_page(row(genres="[]", tags="[]", updated_at=1.0, sources=f"[{told}]"), [], "2026-12-01", None)
+    assert "Fuentes:" not in page and "#acerca" not in page
+    both = pages._show_page(row(genres="[]", tags="[]", updated_at=1.0, sources=f'[{told}, {{"type": "ig", "url": "https://www.instagram.com/p/x/", "account": "sala"}}]'),
+                            [], "2026-12-01", None)
+    assert "@sala" in both and ">aviso<" not in both

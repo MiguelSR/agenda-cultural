@@ -1334,6 +1334,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   Directory notes are shown in English too (owner, 2026-12-19: "deberían estar en inglés si la web cambia de idioma"):
   `orgs.translate_notes` (daily step `clasificación`) translates each new note once, a batch per Claude call, kept
   by its Spanish text in `note_en`; until then the Spanish one shows.
+- **"aviso" isn't a source to show** (owner, 2026-12-29, on Willy Tornado's: "si no hay fuentes no pasa nada"): a show somebody told us about keeps it in the database, but
+  neither the agenda nor its page names it; its description still shows.
 - **Add to calendar** (owner, 2026-12-09): an opened upcoming show has "＋ añadir al calendario", which shows two
   options: Google Calendar's "new event" page (a link with title, dates, place, description and the show's page) and an
   .ics file made in the page (a Blob: Apple Calendar, Outlook, others). Madrid's wall time whatever the reader's zone;

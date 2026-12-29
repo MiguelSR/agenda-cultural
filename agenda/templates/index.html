@@ -800,7 +800,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const STYLE_EN = { indie: "Indie / Alternative", electronica: "Electronic / Experimental", folk: "Folk / Singer-songwriter",
     otros: "Other", jazz: "Jazz / Blues", latina: "Latin", clasica: "Classical" };
   const styleName = (k) => (LANG === "en" && STYLE_EN[k]) || D.styles[k] || k;
-  const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net", aviso: LANG === "en" ? "tip" : "aviso", web: LANG === "en" ? "venue website" : "web de la sala" };
+  const SRC = { ig: "Instagram", cc: "conciertos.club", radar: "radar.squat.net", web: LANG === "en" ? "venue website" : "web de la sala" };
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = T[el.dataset.i18n];
   for (const el of document.querySelectorAll("[data-i18n-ph]")) el.placeholder = T[el.dataset.i18nPh];
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", T[el.dataset.i18nAria]);
@@ -1200,7 +1200,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(styleName(g))}</span>`).join("") +
       (e.sg || []).map((s) => `<span class="tag sub">${esc(D.sub[s] || s)}</span>`).join("");
     const seenSrc = new Set();  // two pages of the same website: one link
-    const srcs = e.s.map((s) => [s.u, s.t === "ig" && s.a ? "@" + s.a : s.t === "web" && s.a ? T.webOf(s.a) : SRC[s.t] || s.t])
+    const srcs = e.s.filter((s) => s.t !== "aviso").map((s) => [s.u, s.t === "ig" && s.a ? "@" + s.a : s.t === "web" && s.a ? T.webOf(s.a) : SRC[s.t] || s.t])
       .filter(([, l]) => !seenSrc.has(l) && seenSrc.add(l))
       .map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("");
     const img = e.im && /^https:/.test(e.im) ? `<span class="pic"><img loading="lazy" decoding="async" width="92" height="92" src="${esc(e.im)}" alt="" onerror="this.parentNode.remove()"></span>` : "";

@@ -126,7 +126,7 @@ def source_label(s: dict) -> str:
         return "@" + a if a else "Instagram"
     if t == "web":
         return "web de " + a if a else urlparse(s.get("url") or "").netloc.removeprefix("www.") or "web"
-    return {"cc": "conciertos.club", "radar": "radar.squat.net", "aviso": "aviso"}.get(t, t or "fuente")
+    return {"cc": "conciertos.club", "radar": "radar.squat.net"}.get(t, t or "fuente")
 
 
 CSS = """:root{--bg:#f1f1ec;--panel:#fafaf7;--ink:#1c2b6e;--muted:#5b6491;--line:#cfd2e3;--pink:#ff4aa5;--on-pink:#1c2b6e;
@@ -336,7 +336,7 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     if is_pass(tk):  # not where the price of the offer is paid
         tk = None
     offer_url = tk or next((x["url"] for x in json.loads(r["sources"] or "[]")
-                            if x.get("url") and x.get("type") != "cc"), url)
+                            if x.get("url") and x.get("type") not in ("cc", "aviso")), url)
     off = _offer(r, offer_url) or ({"@type": "Offer", "url": tk, "priceCurrency": "EUR"} if tk else None)
     if off:
         ld["offers"] = off
@@ -409,6 +409,8 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     venue_url = H.org_url(H.venue_of.get(r["key"])) if H else None
     sources, seen = [], set()
     for s in json.loads(r["sources"] or "[]"):
+        if s.get("type") == "aviso":  # somebody told us: nothing to link (owner, 2026-12-29)
+            continue
         label = source_label(s)
         if s.get("url") and label not in seen:
             seen.add(label)

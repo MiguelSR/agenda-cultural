@@ -1,5 +1,6 @@
 """The home page in a real browser (headless Chromium): behaviours the owner asked for or reported as
 bugs. `page` runs a test on a desktop (1280×900) and on a phone (375×812, touch)."""
+import re
 import json
 
 import pytest
@@ -73,6 +74,17 @@ def test_a_shows_links_get_an_underline_on_hover_not_a_block(site, desktop):
     a.hover()
     look = a.evaluate("e => { const c = getComputedStyle(e); return [c.backgroundColor, c.textDecorationLine, c.textDecorationThickness] }")
     assert look == ["rgba(0, 0, 0, 0)", "underline", "4px"]
+
+
+def test_a_show_somebody_told_us_about_names_no_source(site, desktop):
+    # owner, 2026-12-29: "No pongas eso de fuente aviso, si no hay fuentes no pasa nada"
+    def told(route):
+        r = route.fetch()
+        route.fulfill(response=r, body=re.sub(r'(\\?"t\\?": ?\\?")(ig|web|cc|radar)(\\?")', r"\1aviso\3", r.text()))
+    desktop.route(re.compile(r"/(index\.html|data[^/]*\.js.*)?$"), told)
+    p = home(desktop, site[0])
+    assert shown(p)
+    assert set(p.eval_on_selector_all("#list article.ev .src", "xs => xs.map(x => x.querySelectorAll('a').length)")) == {1}  # "enlace"
 
 
 def test_keyboard_opens_a_show(site, desktop):
