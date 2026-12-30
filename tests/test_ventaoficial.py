@@ -23,7 +23,7 @@ def test_a_show_page_gives_facts_only():
     ev = vo.parse(page(), URL)
     assert (ev["date"], ev["time"], ev["title"], ev["venue"], ev["city"]) == \
         ("2099-01-22", "21:00", "sprgrs + Tzetze + SecoSecoSeco", "Sala Palo Palo", "Marinaleda")
-    assert ev["artists"] == ["sprgrs", "Tzetze", "SecoSecoSeco"] and ev["price"] == "11,72 €"
+    assert ev["artists"] == ["sprgrs", "Tzetze", "SecoSecoSeco"] and ev["price"] == "Desde 11,72 €"
     assert ev["image_url"] is None and ev["description"] is None  # its legal notice: no pictures, no texts
     assert ev["tickets"] == "https://entrance.es/events/sprgrs-22-enero"  # the shop, without its referral
     assert vo.parse(page(venue="Teatro Calderón."), URL)["venue"] == "Teatro Calderón"

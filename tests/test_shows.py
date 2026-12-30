@@ -725,3 +725,15 @@ def test_a_concert_at_committee_is_at_sala_moon(con):
     assert con.execute("SELECT venue FROM events WHERE date=?", (day,)).fetchone()["venue"] == "Sala Moon"
     assert db.venue_name("Committee", "Madrid") == "Committee"
     assert db.venue_name("Rocknrollagranada", "Granada") == db.venue_name("RocknRolla Underground Club", "Granada") == "RocknRolla"
+
+
+def test_two_prices_of_two_sources_say_from_the_lower(con):
+    from agenda import db
+    says = lambda *ps: json.dumps([{"type": "web", "url": f"https://x{i}.example/", "says": {"price": p}} for i, p in enumerate(ps)])
+    vo = json.dumps([{"type": "web", "url": "https://ventaoficial.es/c/x/", "says": {"price": "20 €"}}])
+    for k, price, src in (("two", "20 €", says("18 €", "20 €")), ("one", "20 €", says("20 €", "20.00 €")), ("fee", "20 €", says("5 €")),
+                          ("both", "10 € / 12 €", says("10 €", "12 €")), ("vo", "20 €", vo)):
+        con.execute("INSERT INTO events(key, date, title, artists, genres, price, sources) VALUES (?,'2099-01-01',?,'[]','[]',?,?)", (k, k, price, src))
+    db.from_prices(con)
+    got = dict(con.execute("SELECT key, price FROM events WHERE key IN ('two','one','fee','both','vo')"))
+    assert got == {"two": "Desde 18 €", "one": "20 €", "fee": "20 €", "both": "10 € / 12 €", "vo": "Desde 20 €"}

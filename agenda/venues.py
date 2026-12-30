@@ -699,7 +699,10 @@ def _extract(con, v: dict, pages: list[dict], today: str) -> tuple[int, int, int
                     ev["image_url"] = page["image"]
                 s_ = src
                 if page.get("html") and len(out["events"]) <= FEW_SHOWS:  # and where to buy (a night's 2 rooms share it)
+                    from . import structured
                     from .tickets import from_page
+                    if len(out["events"]) == 1 and (low := structured.from_price(page["html"])):
+                        ev["price"] = low
                     s_ = {**src, "tickets": from_page(page["html"], page["url"], ev) or ""}
                 upsert_event(con, ev, s_)
                 n_ev += 1

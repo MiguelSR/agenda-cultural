@@ -1168,6 +1168,39 @@ def venue_hours(con) -> int:
     return n
 
 
+ONE_PRICE = re.compile(r"\s*(desde|a partir de|des de)?\s*(\d+(?:[.,]\d+)?) ?(?:€|euros?)\s*", re.I)
+
+
+def euros(x: float) -> str:
+    return (f"{x:.0f}" if x == int(x) else f"{x:.2f}".replace(".", ",")) + " €"
+
+
+def from_prices(con) -> int:
+    """"Desde 25 €" instead of "25 €" when that isn't the only price (owner, 2026-12-30, on Independance's New Year's Eve, whose
+    25 € tickets were gone: "deberíamos usar ese patrón siempre q tengamos este caso"): a source says "desde", or two give
+    different ones. Venta Oficial's pages always say "desde". A price under half of the stored one is something else (a booking
+    fee, a member's), and one corrected by hand stays."""
+    fixed = {r[0] for r in con.execute("SELECT DISTINCT key FROM review_log WHERE field='price' AND status='applied'")} \
+        if con.execute("SELECT 1 FROM sqlite_master WHERE name='review_log'").fetchone() else set()
+    num = lambda m: float(m[2].replace(",", "."))
+    n = 0
+    for r in con.execute("SELECT key, price, sources FROM events WHERE date>=date('now') AND price LIKE '%€%'").fetchall():
+        now = ONE_PRICE.fullmatch(r["price"])
+        if not now or now[1] or r["key"] in fixed:
+            continue
+        said, several = {num(now)}, False
+        for s in json.loads(r["sources"] or "[]"):
+            m = ONE_PRICE.fullmatch((s.get("says") or {}).get("price") or "")
+            if m and num(m) >= num(now) / 2:
+                said.add(num(m))
+                several |= bool(m[1]) or "//ventaoficial.es/" in (s.get("url") or "")
+        if several or len(said) > 1:
+            con.execute("UPDATE events SET price=? WHERE key=?", (f"Desde {euros(min(said))}", r["key"]))
+            n += 1
+    con.commit()
+    return n
+
+
 def new_years_nights(con) -> int:
     rows = con.execute("SELECT * FROM events WHERE date>=date('now') AND date LIKE '%-01-01' AND time<?", (SMALL_HOURS,)).fetchall()
     moved = [move_show(con, r["key"], d) for r in rows if (d := new_years_eve(r))]

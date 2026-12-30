@@ -77,3 +77,17 @@ def test_pages_are_not_asked_for_every_day(con, site):
 def test_many_pages_gone_at_once_is_a_new_website(monkeypatch):
     monkeypatch.setattr(gone, "look", lambda u: "ok" if u.endswith("9") else "gone")
     assert gone.look_host([f"https://x.example/{i}" for i in range(10)]) == {"https://x.example/9": "ok"}
+
+
+def test_a_page_with_several_prices_says_from(site, con, monkeypatch):
+    """Owner, 2026-12-30: Independance's New Year's Eve said 25 €, the cheapest of four tickets, already sold out."""
+    from agenda import db
+    offer = lambda p: {"@type": "Product", "name": f"x {p}", "offers": {"@type": "Offer", "price": p}}
+    ld = [{"@type": "Event", "name": "a", "offers": {"@type": "Offer", "price": 25.0}},
+          {"@type": "ProductGroup", "name": "a", "hasVariant": [offer("25.00"), offer("50.00"), offer("250.00")]}]
+    monkeypatch.setattr(gone.venues, "fetch", lambda u: (f'<script type="application/ld+json">{json.dumps(ld)}</script>'
+                                                         if u.endswith("/a") else "<html>", u))
+    con.execute("UPDATE events SET price='25 €'")
+    gone.crawl(con, log=lambda *_: None)
+    db.from_prices(con)
+    assert dict(con.execute("SELECT key, price FROM events")) == {"a": "Desde 25 €", "b": "25 €", "c": "25 €"}

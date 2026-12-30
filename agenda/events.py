@@ -69,7 +69,8 @@ RULES = """Rules:
 - subgenres: the specific subgenres the text names or makes plain (grindcore, stoner, crust, black
   metal, techno, drum and bass, boom bap, free jazz…), lowercase, as people write them; [] if none.
   Don't guess them from band names you don't know.
-- price like "10 €", "gratis", "socios", or ''. "gratis" only when it is free for everybody, all the time:
+- price like "10 €", "gratis", "socios", or ''. Tickets of several prices (by batches, types, zones): "Desde 10 €", the
+  cheapest, even if sold out; only advance and door are given both, "10 € anticipada / 12 € taquilla". "gratis" only when it is free for everybody, all the time:
   a free pass or guest list for some hours ("FREE PASS de 22:30h a 23h") is "gratis de 22:30 a 23:00". artists: real performer names, not handles: turn
   "@wearenoviembre" into "Noviembre" when the post makes the name clear; otherwise the handle without @.
 - title: the bill as people would say it ("Liturgy + Simón del Desierto"), not a description.

@@ -109,7 +109,7 @@ def parse(page: str, url: str) -> dict | None:
     offer = ev.get("offers") or {}
     offer = offer[0] if isinstance(offer, list) and offer else offer
     price = offer.get("price") if isinstance(offer, dict) else None
-    price = None if price in (None, "") else "gratis" if float(price) == 0 else \
+    price = None if price in (None, "") else "gratis" if float(price) == 0 else "Desde " + \
         f"{float(price):.2f}".rstrip("0").rstrip(".").replace(".", ",") + " €"
     shop = clean(offer.get("url")) if isinstance(offer, dict) else None
     return {

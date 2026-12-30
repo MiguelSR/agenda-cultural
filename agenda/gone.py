@@ -15,7 +15,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 
-from . import review, venues
+from . import review, structured, venues
 
 PER_DAY, PER_HOST = 600, 40
 SOON_DAYS, SOON, LATER = 30, 3 * 86400, 10 * 86400   # how often a page is asked for: shows in 30 days, the others
@@ -33,10 +33,16 @@ def ensure(con) -> None:
     con.execute("CREATE TABLE IF NOT EXISTS page_checks (url TEXT PRIMARY KEY, at REAL, gone REAL)")  # gone: since when
 
 
+LOWEST: dict[str, str] = {}  # page → 'Desde 25 €', for the pages of this run that sell at several prices
+
+
 def look(url: str) -> str:
     """'ok', 'gone' (the server says so) or '?' (no answer, or not allowed to ask)."""
     try:
-        return "ok" if venues.fetch(url) else "?"
+        got = venues.fetch(url)
+        if got and (low := structured.from_price(got[0])):
+            LOWEST[url] = low
+        return "ok" if got else "?"
     except urllib.error.HTTPError as e:
         return "gone" if e.code in (404, 410) else "?"
     except Exception:  # noqa: BLE001 - no answer says nothing of the show
@@ -93,6 +99,20 @@ def _others(r, pages: list[str]) -> list[str]:
             if s.get("url") not in pages and host(s.get("url")) not in ONCE]
 
 
+def _several_prices(con, shows: list[tuple]) -> None:
+    """The pages just read that sell at several prices: kept in what their source says (`db.from_prices` does the rest)."""
+    alone = {r[0] for r in con.execute("SELECT url FROM venue_pages WHERE events=1")}
+    for r, pages in shows:
+        if not any(u in LOWEST and u in alone for u in pages):
+            continue
+        now = con.execute("SELECT sources FROM events WHERE key=?", (r["key"],)).fetchone()
+        srcs = json.loads(now["sources"] or "[]") if now else []
+        for s in srcs:
+            if s.get("url") in LOWEST and s["url"] in alone:
+                s["says"] = {**(s.get("says") or {}), "price": LOWEST[s["url"]]}
+        con.execute("UPDATE events SET sources=? WHERE key=?", (json.dumps(srcs, ensure_ascii=False), r["key"]))
+
+
 def crawl(con, limit: int = PER_DAY, log=print) -> dict:
     ensure(con)
     review.ensure_schema(con)
@@ -107,6 +127,7 @@ def crawl(con, limit: int = PER_DAY, log=print) -> dict:
     with ThreadPoolExecutor(venues.WORKERS) as pool:
         for got in pool.map(look_host, [us for us in by_host.values() if us]):
             seen |= got
+    _several_prices(con, shows)
     now = time.time()
     for u, s in seen.items():
         if s != "?":

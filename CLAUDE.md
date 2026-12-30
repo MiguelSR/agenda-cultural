@@ -509,6 +509,11 @@ as 20:30. `structured._local_as_utc`: with +00:00, the hour the reader sees on t
 ('2026-12-26T21:30:00.000Z', Mardi Gras and Garufa Club's site, 2026-12-21) lost its zone in `structured._when` and was stored as
 local, one or two hours early: 35 upcoming shows corrected from their pages.
 
+**"Desde 25 €" when there are several prices** (owner, 2026-12-30: Independance's New Year's Eve said 25 €, the cheapest of four tickets, sold out by then:
+"deberíamos usar ese patrón siempre q tengamos este caso"). Several prices in a show's own page data (`structured.from_price`, also when `gone.py` asks for the page again,
+so stored shows get it in some days), two sources with different ones, or Venta Oficial, whose pages always say "desde" (`db.from_prices`, each build: 1,418 the first time). Advance and
+door are still given both; a price corrected by hand stays.
+
 **The venue's own hour over a guide's** (2026-12-25, a dozen of the review's doubts): the first source's hour stayed, and
 conciertos.club's or union25's is often the doors' (Sala Impala: "Puertas 20:00 · 20:45h"; El Veintiuno: doors 22:30, start 23:00).
 `db.venue_hours` (each build) takes the hour of the venue's own page when it is later, up to 2.5 h; an earlier one may be the

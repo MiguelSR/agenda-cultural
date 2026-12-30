@@ -110,6 +110,56 @@ def _announced_night(page: str, day: str, start: str) -> str | None:
     return before.isoformat() if first and (int(first[1]), first[2]) == (before.day, MONTHS[before.month - 1]) else None
 
 
+def _offer_prices(offers) -> list[float]:
+    out = []
+    for o in offers if isinstance(offers, list) else [offers]:
+        if isinstance(o, dict):
+            for k in ("price", "lowPrice", "highPrice"):
+                try:
+                    out.append(float(str(o.get(k) or 0).replace(",", ".")))
+                except ValueError:
+                    pass
+            out += _offer_prices(o.get("offers")) if o.get("offers") else []
+    return [p for p in out if p > 0]
+
+
+def _from(prices: list[float]) -> str:
+    """'Desde 25 €' for tickets of several prices, '' for one: the cheapest alone reads as the price, and it's the first to sell out."""
+    from .db import euros
+    return f"Desde {euros(min(prices))}" if len(set(prices)) > 1 else ""
+
+
+def from_price(page: str) -> str:
+    """'Desde 25 €' when a show's own page sells it at several prices (owner, 2026-12-30: Independance's New Year's Eve, at 25,
+    50, 60 and 250 €, the two cheapest sold out, its Event data saying only 25). '' for one price or a page of several shows."""
+    found = {}
+
+    def walk(o):
+        if isinstance(o, list):
+            for x in o:
+                walk(x)
+        elif isinstance(o, dict):
+            types = o.get("@type") if isinstance(o.get("@type"), list) else [o.get("@type")]
+            kind = next((k for k in ("ProductGroup", "Product", "Event") if any(str(t).endswith(k) for t in types)), None)
+            if kind:
+                prices = _offer_prices(o.get("offers"))
+                for v in o.get("hasVariant") or []:
+                    prices += _offer_prices(v.get("offers")) if isinstance(v, dict) else []
+                found.setdefault((kind == "Event", _text(o.get("name"))), []).extend(prices)
+            for k in ("@graph", "itemListElement", "item", "mainEntity"):
+                walk(o.get(k))
+
+    for block in re.findall(r'(?is)<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page):
+        try:
+            walk(json.loads(block.strip()))
+        except ValueError:
+            continue
+    events, products = ([p for (ev, _), p in found.items() if ev is which] for which in (True, False))
+    if len(events) > 1 or len(products) > 1:
+        return ""
+    return _from([p for ps in events + products for p in ps])
+
+
 def _jsonld(page: str) -> list[dict]:
     out = []
     local = _local_as_utc(page)
@@ -136,11 +186,12 @@ def _jsonld(page: str) -> list[dict]:
                 img = (img[0] if isinstance(img, list) and img else img) or ""
                 img = img.get("url", "") if isinstance(img, dict) else img
                 price = offers.get("price") if isinstance(offers, dict) else None
+                least = _from(_offer_prices(o.get("offers")))
                 if day:
                     out.append({"title": _text(o.get("name")), "date": day, "time": hm, "url": o.get("url") or "",
                                 "place": _text(loc.get("name")) if isinstance(loc, dict) else _text(loc),
                                 "desc": _text(o.get("description"))[:400],
-                                "price": f"{price} €" if price not in (None, "", "0", 0) else "",
+                                "price": least or (f"{price} €" if price not in (None, "", "0", 0) else ""),
                                 "image": img if isinstance(img, str) else "",
                                 "tickets": offers.get("url") or "" if isinstance(offers, dict) else ""})
             for k in ("@graph", "itemListElement", "item", "subEvent", "event", "events"):
