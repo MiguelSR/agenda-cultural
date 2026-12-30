@@ -1,5 +1,6 @@
 """Pages by town and by date, titles as people ask, and the monthly question to an assistant (owner, 2026-12-27)."""
 import datetime as dt
+import re
 import json
 
 import pytest
@@ -163,7 +164,7 @@ def test_a_town_s_list_doesn_t_repeat_the_town_nor_name_every_style(built):
                        + [show(99, WED, venue=None)], WED)
     page = read("pontevedra/vigo")
     assert '<span class="m">Sala Uno' in page and "Sala Uno, Vigo" not in page and '<span class="m">Vigo' in page
-    assert " y más." in page.split("próximos 90 días")[1][:120]
+    assert re.search(r"de todos los estilos: (?:[\w /-]+, ){5}[\w /-]+… Conciertos en salas", page)  # six of the eight
     assert "Sala Uno, Vigo" in read("pontevedra/este-fin-de-semana")  # the province's names its towns
 
 

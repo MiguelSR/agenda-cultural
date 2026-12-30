@@ -653,35 +653,30 @@ class Hubs:
                              f' <span class="m">{len(by_ps[(p, g)])}</span></li>' for p, g in ps)
         body = ('<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› Estilos</span></header><main>'
                 '<h1 class="big">Conciertos por estilo</h1>'
-                f'<p class="lead">Conciertos independientes de los próximos {HORIZON} días, por subgénero y por '
+                f'<p class="lead">Conciertos de los próximos {HORIZON} días, por subgénero y por '
                 'estilo en cada provincia.</p>'
                 + (f'<h2>Subgéneros</h2><ul class="provs">{sub_html}</ul>' if sub_html else "")
                 + (f'<h2>Estilos por provincia</h2><ul class="orgs">{style_html}</ul>' if style_html else ""))
         return (_head("Conciertos por estilo · Agenda underground",
-                      "Conciertos independientes en España por estilo y subgénero: grindcore, stoner, techno, "
+                      "Conciertos en España por estilo y subgénero: grindcore, stoner, techno, "
                       "free jazz… y por estilo en cada provincia.", url,
                       _page_ld(url, self.today) + crumb_ld([("Agenda underground", SITE_URL), ("Estilos", url)]))
                 + body + FOOT)
 
     # --- for the rest of the site ------------------------------------------------------------------
-    def prov_intro(self, prov: str, shows: list) -> str:
-        """A paragraph naming the province's styles and subgenres (what people search with)."""
-        near = [r for r in shows if r["date"] <= self.end]
+    def prov_intro(self, name: str, shows: list) -> str:
+        """The first words of a province's or town's page, the owner's own (2026-12-30): what there is first, then who we
+        are. It began "fuera del circuito comercial", though over half of the shows are generalist."""
         styles: dict[str, int] = {}
-        subs: dict[str, int] = {}
-        for r in near:
+        for r in shows:
             for g in json.loads(r["genres"] or "[]"):
                 if g in STYLE_TITLE:
                     styles[g] = styles.get(g, 0) + 1
-            for k in self.sub[r["key"]]:
-                subs[k] = subs.get(k, 0) + 1
-        if not near:
-            return ""
         st = [STYLE_SHORT[g] for g, _ in sorted(styles.items(), key=lambda x: -x[1])]
-        sg = [subgenres.label(k) for k, _ in sorted(subs.items(), key=lambda x: -x[1])[:4]]
-        some = ", ".join(st[:6]) + " y más" if len(st) > 6 else _list(st)  # a long list wasn't read (owner, 2026-12-29)
-        return (f"En {prov} hay {len(near)} conciertos independientes en los próximos {HORIZON} días"
-                + (f": {some}" if st else "") + "." + (f" Entre ellos, {_list(sg)}." if sg else ""))
+        kinds = f", de todos los estilos: {', '.join(st[:6])}…" if len(st) > 4 else f": {_list(st)}." if st else "."
+        n = len(shows)
+        return (f"{n} concierto{'s' if n != 1 else ''} próximamente en {name}{kinds} Conciertos en salas, en pequeños bares, en centros "
+                "sociales o en espacios autogestionados, con especial cariño por lo independiente y lo underground.")
 
     def prov_styles(self, prov: str) -> str:
         from .pages import e

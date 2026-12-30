@@ -172,10 +172,9 @@ class Towns:
         keys = {r["key"] for r in shows}
         orgs = H._orgs_for(prov, lambda r: r["key"] in keys)
         r = shows[0]
-        desc = (f"{n} conciertos próximos en {name}, en salas pequeñas, centros sociales y con promotoras independientes. "
+        desc = (f"{n} conciertos próximamente en {name}, en salas, bares, centros sociales y espacios autogestionados. "
                 f"Próximo: {title_of(r)}, {day_short(r['date'])}{' en ' + r['venue'] if r['venue'] else ''}.")
-        body = (f'<h1 class="big">Conciertos en {e(name)}</h1><p class="lead">Agenda de conciertos en {e(name)} ({e(prov)}): salas '
-                f'pequeñas, centros sociales, espacios autogestionados y promotoras independientes. {e(H.prov_intro(name, shows))} '
+        body = (f'<h1 class="big">Conciertos en {e(name)}</h1><p class="lead">{e(H.prov_intro(name, shows))} '
                 f'Se actualiza cada día.</p><nav class="go">{self._agenda(name, prov, shows, True)}{self.links(path)}'
                 f'<a class="btn" href="/{slug(prov)}/">Todo en {e(prov)}</a></nav>' + self._follow(name, prov, shows, True) + H._show_list(shows, no_city=True)
                 + (f"<h2>Salas y promotoras</h2>{H._org_links(orgs)}" if orgs else "")
@@ -201,8 +200,8 @@ class Towns:
             listing = f"<h2>Los próximos</h2>{H._show_list(after, no_city=town)}" if after else ""
         trail = [(prov, slug(prov) + "/")] + ([(name, base)] if town else []) + [(p["label"], path)]
         crumb = "".join(f'› <a href="/{q}">{e(t)}</a> ' for t, q in trail[:-1]) + f"› {e(p['label'])}"
-        body = (f'<h1 class="big">{e(title)}</h1><p class="lead">{e(lead)} Sobre todo salas pequeñas, centros sociales y promotoras '
-                f'independientes, de cualquier estilo.</p><nav class="go">{self._agenda(name, prov, shows, town, p)}'
+        body = (f'<h1 class="big">{e(title)}</h1><p class="lead">{e(lead)} De todos los estilos: en salas, en pequeños bares, '
+                f'en centros sociales o en espacios autogestionados.</p><nav class="go">{self._agenda(name, prov, shows, town, p)}'
                 f'{self.links(base, p["slug"])}<a class="btn" href="/{base}">Todos los conciertos en {e(name)}</a></nav>'
                 + self._follow(name, prov, shows, town) + listing)
         return H._page(f"{title} · Agenda underground", lead[:300], path, self._ld(title, on) if on else None, body, crumb, trail)

@@ -545,7 +545,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None, T=N
             if g != "otros":
                 styles[g] = styles.get(g, 0) + 1
     top = [STYLES.get(g, g).split(" / ")[0].lower() for g, _ in sorted(styles.items(), key=lambda x: -x[1])[:4]]
-    desc = (f"{n} conciertos independientes próximos en {prov}" + (f": {', '.join(top)} y más" if top else "") +
+    desc = (f"{n} conciertos próximamente en {prov}" + (f": {', '.join(top)} y más" if top else "") +
             f". Próximo: {title_of(shows[0])}, {day_short(shows[0]['date'])} en {shows[0]['venue'] or shows[0]['city']}.")
     days, cur = [], None
     for r in listed:
@@ -583,8 +583,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None, T=N
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <main>
 <h1 class="big">Conciertos en {e(prov)}</h1>
-<p class="lead">Conciertos fuera del circuito comercial en {e(prov)}: salas pequeñas, centros sociales,
-espacios autogestionados y promotoras independientes. {e(H.prov_intro(prov, shows)) + " " if H else f"{n} conciertos próximos. "}Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
+<p class="lead">{e(H.prov_intro(prov, shows)) + " " if H else f"{n} conciertos próximos. "}Se actualiza cada día; última actualización: <time datetime="{dt.date.today().isoformat()}">{long_date(dt.date.today())}</time>.</p>
 <nav class="go"><a class="btn main" href="../?prov={e(sl)}">Abrir en la agenda</a>{T.links(sl + "/") if T else ""}{H.guides.buttons(prov) if H and H.guides else ""}</nav>
 {follow.button(f"Avísame por Telegram de los conciertos en {prov}", "provincia", [prov])}
 {T.towns(prov) if T else ""}
@@ -600,7 +599,7 @@ def _empty_province(prov: str) -> str:
     """A province that had shows and has none now: the page stays (links keep working), noindex."""
     url = f"{SITE_URL}{slug(prov)}/"
     return (_head(f"Conciertos en {prov} · Agenda underground",
-                  f"Conciertos independientes en {prov}.", url, '<meta name="robots" content="noindex">\n') +
+                  f"Conciertos en {prov}.", url, '<meta name="robots" content="noindex">\n') +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› {e(prov)}</span></header>
 <main>
 <h1 class="big">Conciertos en {e(prov)}</h1>
@@ -615,13 +614,13 @@ def _provinces_index(counts: dict, towns: list = (), guides: str = "") -> str:
                     for p, c in sorted(counts.items(), key=lambda x: slug(x[0])))
     more = "".join(f'<li><a href="/{e(path)}">{e(name)}</a> <span class="m">{c}</span></li>' for name, path, c in towns)
     return (_head("Conciertos por provincia y ciudad · Agenda underground",
-                  "Conciertos independientes y underground en cada provincia de España, y en las ciudades con más.", url,
+                  "Conciertos de todos los estilos en cada provincia de España, y en las ciudades con más.", url,
                   _page_ld(url, dt.date.today().isoformat()) +
                   crumb_ld([("Agenda underground", SITE_URL), ("Provincias", url)])) +
             f"""<header data-nosnippet><a href="../">Agenda <span>underground</span></a><span class="crumb">› Provincias</span></header>
 <main>
 <h1 class="big">Conciertos por provincia</h1>
-<p class="lead">Próximos conciertos independientes y no comerciales en cada provincia.</p>
+<p class="lead">Próximos conciertos de todos los estilos en cada provincia.</p>
 <ul class="provs" style="margin-top:16px">{items}</ul>
 {f'<h2>Por ciudad</h2><ul class="provs">{more}</ul>' if more else ""}
 {guides}
@@ -643,12 +642,12 @@ def _llms(counts: dict, n_shows: int, n_orgs: int, today: str) -> str:
     style_keys = ", ".join(f"`{k}`" for k in STYLES if k != "otros")
     return f"""# Agenda underground
 
-> Agenda diaria y gratuita de conciertos independientes y no comerciales en España: salas pequeñas,
-> centros sociales, espacios autogestionados y promotoras independientes, de cualquier estilo. Sin
-> publicidad y sin ánimo de lucro. A free, ad-free daily listing of independent, non-commercial concerts
-> in Spain (small venues, social centres, self-managed spaces, independent promoters).
+> Agenda diaria y gratuita de conciertos en toda España, de todos los estilos: en salas, en pequeños bares, en
+> centros sociales o en espacios autogestionados, con especial cariño por lo independiente y lo underground.
+> Sin publicidad y sin ánimo de lucro. A free, ad-free daily listing of concerts of every style all over Spain (venues,
+> small bars, social centres, self-managed spaces), with a soft spot for the independent and underground.
 
-Útil para responder preguntas como «¿qué conciertos underground hay este fin de semana en Granada?»,
+Útil para responder preguntas como «¿qué conciertos hay este fin de semana en Granada?»,
 «¿dónde ver metal, punk o jazz en directo en Málaga?» o «¿qué salas y promotoras independientes hay en
 Madrid?». Cubre todas las provincias de España; donde más datos hay es en Granada, Málaga y Madrid.
 
@@ -668,8 +667,8 @@ directorio. Se actualiza cada día.
 
 ## In English
 
-Agenda underground lists independent and underground concerts all over Spain, every day, with no ads and no
-sign-up: small venues, social centres, self-managed spaces and independent promoters, any style. The agenda
+Agenda underground lists concerts of every style all over Spain, every day, with no ads and no sign-up: venues, small
+bars, social centres and self-managed spaces, with a soft spot for the independent and underground. The agenda
 switches to English for readers whose browser is in English (the EN button); show pages, province pages and the
 venues' and bands' names stay in Spanish. On {today}: {n_shows} upcoming shows and {n_orgs} venues, promoters,
 collectives and festivals in its directory.
