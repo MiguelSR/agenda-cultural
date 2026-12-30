@@ -63,7 +63,7 @@ SOCIAL = re.compile(r"instagram|facebook|linktr\.ee|lnk\.bio|linkin\.bio|beacons
                     r"youtube|spotify|bandcamp|entradium|dice\.fm|wegow|amzn|amazon|whatsapp|t\.me|"
                     r"google\.|goo\.gl|bit\.ly|smartmenu|netlify|entradas|tickets?\b|ticketgate|qr4events|compralaentrada|"
                     r"forms\.gle|gofund|mtrbio|paypal|bio\.site|hoo\.be|campsite\.bio|solo\.to|carrd\.co|taplink|allmylinks|entrees\.es|tomaticket|ticketmaster|eventbrite|"
-                    r"youtu\.be|mtr\.bio|atom\.bio|share\.google|\bg\.co\b|wa\.me|linkfly|notikumi|soundcloud|mixcloud|helloasso|"
+                    r"youtu\.be|mtr\.bio|atom\.bio|share\.google|\bg\.co\b|wa\.me|linkfly|notikumi|eventick|soundcloud|mixcloud|helloasso|"
                     r"weezevent|ticketrona|musikaze|giglon|mutick|lostmerch|"
                     r"\bra\.co\b|fourvenues|passline|ticketandroll|xceed|shotgun\.live", re.I)
 
@@ -520,7 +520,18 @@ def _signers(con, ig_orgs: dict[str, int]) -> dict[str, int]:
     return out
 
 
-TITLE_ORG = re.compile(r"\s*([^:]{3,80}?)(?:\s+(?:presenta|presentan|presents?|pres\.))?\s*:\s", re.I)
+TITLE_ORG = re.compile(r"\s*([^:]{3,80}?)(?:(?:\s+(?:presenta|presentan|presents?|pres\.))?\s*:\s|\s+vol(?:umen)?\.?\s*\d)", re.I)
+
+
+def _agenda_pages(con) -> set[str]:
+    """Pages listing over 3 different shows: who one of them names doesn't organise them all (owner, 2026-12-30: Neon
+    Collective had the 39 shows of Teatro Carrión's agenda). A tour or a run of dates is one show."""
+    shows: dict[str, set[str]] = {}
+    for e in con.execute("SELECT title, sources FROM events"):
+        for s in json.loads(e["sources"]):
+            if s.get("url") and s["type"] != "ig":
+                shows.setdefault(s["url"], set()).add(norm(e["title"] or "")[:6])
+    return {u for u, t in shows.items() if len(t) > 3}
 
 
 def link_events(con) -> None:
@@ -539,6 +550,7 @@ def link_events(con) -> None:
         venue_orgs.setdefault((r["key"], r["province"]), r["id"])
     ig_orgs = {r["value"]: r["org_id"] for r in con.execute("SELECT * FROM channels WHERE type='instagram'")}
     page_orgs: dict[str, list[int]] = {}
+    agendas = _agenda_pages(con)
     placed = {r["key"]: r["province"] for r in con.execute("SELECT key, province FROM promoters")}
     for pg in con.execute("SELECT p.url, p.promoters, s.province, s.kind, s.org_id FROM venue_pages p"
                           " JOIN venue_sites s ON s.name=p.venue"):
@@ -546,6 +558,8 @@ def link_events(con) -> None:
             page_orgs.setdefault(pg["url"], []).append(pg["org_id"])
         for name in json.loads(pg["promoters"] or "[]"):
             key = norm(clean_name(name))
+            if pg["url"] in agendas and key not in norm(pg["url"]):  # a cycle's own page (…/ciclos/inverfest-2027) is all its
+                continue
             oid = by_name(con, key, placed.get(key) or placed.get(norm(name)) or pg["province"], name=name)
             if oid:
                 page_orgs.setdefault(pg["url"], []).append(oid)

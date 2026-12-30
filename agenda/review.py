@@ -436,6 +436,25 @@ ELSEWHERE = "Está en {0}, pero todos sus conciertos son en {1}."
 ORG_FIELDS = ("province", "city", "kind", "note", "fit", "name")
 
 
+OTHERS_SITE = "su web ({}) no lleva su nombre y tiene conciertos en varios sitios: puede ser de otra organización de la que es solo una parte"
+
+
+def _others_sites(con) -> list[tuple[int, str]]:
+    """Organisers whose website, taken from their bio, has another name and shows at 3+ places: maybe the site of a larger
+    one, whose shows they were all given (owner, 2026-12-30: Diversessions, a project of the Casa de la Música)."""
+    from .orgs import norm_words
+    flat = lambda s: re.sub(r"[^a-z0-9]", "", norm_words(s))
+    out = []
+    for r in con.execute("SELECT o.id, o.name, s.site, s.ig FROM venue_sites s JOIN orgs o ON o.id=s.org_id WHERE s.auto=1 AND o.kind<>'venue'"
+                         " AND (SELECT COUNT(DISTINCT e.venue) FROM org_events x JOIN events e ON e.key=x.event_key"
+                         "      WHERE x.org_id=o.id AND x.role='organiser' AND e.date>=date('now'))>=3").fetchall():
+        host = re.sub(r"^https?://(www\.)?", "", r["site"] or "").split("/")[0].rsplit(".", 1)[0]
+        words = [w for w in re.split(r"[^a-z0-9]+", norm_words(f"{r['name']} {r['ig'] or ''}").replace("_", " ")) if len(w) >= 4]
+        if not any(w in flat(host) for w in words) and flat(host) not in flat(f"{r['name']} {r['ig'] or ''}"):
+            out.append((r["id"], host))
+    return out
+
+
 def org_doubts(con) -> int:
     """Each directory organisation's doubt, once: what the classification wasn't sure of; a place, collective or
     festival without a province; a venue whose shows (3+) are all in another one (La Bohemia, Castellón, was in
@@ -446,6 +465,8 @@ def org_doubts(con) -> int:
         "SELECT o.id, o.province AS here, MIN(e.province) AS there FROM orgs o JOIN org_events oe ON oe.org_id=o.id"
         " JOIN events e ON e.key=oe.event_key WHERE o.kind='venue' AND e.province IS NOT NULL GROUP BY o.id"
         " HAVING COUNT(DISTINCT e.key)>=3 AND MIN(e.province)=MAX(e.province) AND MIN(e.province)<>o.province")}
+    for i, site in _others_sites(con):
+        away.setdefault(i, OTHERS_SITE.format(site))
     for o in con.execute("SELECT * FROM orgs WHERE fit>=2 AND COALESCE(country, 'ES')='ES'"
                          " AND kind IN ('venue', 'collective', 'festival', 'promoter')"
                          " AND (COALESCE(doubt, '')<>'' OR province IS NULL AND kind IN ('venue', 'collective', 'festival')"

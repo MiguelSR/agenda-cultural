@@ -426,3 +426,29 @@ def test_the_path_through_a_band_keeps_the_post_of_each_step(con, tmp_path, monk
     out = network.build(con, log=lambda *a: None)
     n = next(n for n in out["nodes"] if n["ig"] == "finalx")
     assert n["via"] == ["grupox"] and [s["u"].split("/")[4] for s in n["st"]] == ["P1", "P2"] and n["st"][0]["ig"] == "grupox"
+
+
+def test_who_one_show_of_an_agenda_names_doesnt_organise_them_all(con):
+    # owner, 2026-12-30: "etiquetamos la web de la casa de la música como diversessions, que es solo una de sus facetas"
+    from agenda import review
+    orgs.ensure_schema(con)
+    ids = {}
+    for n, site in (("Neon Collective", None), ("Inverfest", None), ("Diversessions", "https://casadelamusica.cat/"), ("Bola Ocho", "https://bolaocho.es/")):
+        ids[n] = con.execute("INSERT INTO orgs (name, key, kind, province, fit) VALUES (?,?,'promoter','Barcelona',2)", (n, orgs.norm(n))).lastrowid
+        if site:
+            con.execute("INSERT INTO venue_sites (name, province, site, kind, org_id, auto) VALUES (?,'Barcelona',?,'promoter',?,1)", (n, site, ids[n]))
+    con.execute("INSERT INTO venue_sites (name, province, site, kind) VALUES ('Teatro X','Barcelona','https://teatrox.es/','venue')")
+    pages = {"https://teatrox.es/agenda": ("Teatro X", ["Neon Collective"]), "https://teatrox.es/ciclos/inverfest-2027": ("Teatro X", ["Inverfest"]),
+             "https://casadelamusica.cat/agenda": ("Diversessions", []), "https://bolaocho.es/agenda": ("Bola Ocho", [])}
+    for u, (v, p) in pages.items():
+        con.execute("INSERT INTO venue_pages (url, venue, fetched, promoters) VALUES (?,?,1,?)", (u, v, json.dumps(p)))
+        for i, t in enumerate(("Abeto", "Bronce", "Cobalto", "Diversessions Vol.37 amb TURA")):
+            con.execute("INSERT INTO events (key, date, title, artists, venue, province, genres, sources, fit) VALUES (?, '2099-01-05', ?, '[]', ?, 'Barcelona', '[]', ?, 2)",
+                        (f"{u}{i}", t, f"Sala {i}", json.dumps([{"type": "web", "url": u}])))
+    orgs.link_events(con)
+    has = lambda n: con.execute("SELECT COUNT(*) FROM org_events WHERE org_id=? AND role='organiser'", (ids[n],)).fetchone()[0]
+    assert has("Neon Collective") == 0 and has("Inverfest") == 4
+    assert has("Diversessions") == 4 + 3  # its site's, and the ones named after it elsewhere
+    assert [i for i, _ in review._others_sites(con)] == [ids["Diversessions"]]
+    review.org_doubts(con)
+    assert "casadelamusica" in con.execute("SELECT why FROM review_log WHERE key=?", (f"org:{ids['Diversessions']}",)).fetchone()[0]

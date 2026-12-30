@@ -875,6 +875,12 @@ signed by it, in decorated letters (🅼🅴🆃🅰🅻). `events.RULES` says a
 to Claude in plain letters (`db.plain_letters`); and `db.same_signed_night` joins acts of one day and venue whose posts the same festival, or the night one of them is
 named after, signs (never a venue or promoter). The duplicates' judge had said "two shows" of all: it doesn't see who signs; those verdicts were deleted. It joined 3 more nights.
 
+**A project isn't the whole house** (owner, 2026-12-30: searching "diversessions", inclusive evenings in L'Hospitalet, gave 21 shows of others). Its bio links
+casadelamusica.cat, the site of all the Cases de la Música, which became its own. That site belongs to an entry of the network's now ('Cases de la Música', fit 1, not
+in the directory); same with Joventuts Musicals de Lleida (Spain's agenda, 31 shows) and oleoSónica (eventick.es, a ticket shop, now in `orgs.SOCIAL`).
+`review._others_sites` makes the next one a doubt: an organiser's site with another name and shows at 3+ places. And an organiser named on a page that lists
+more than 3 different shows isn't given them all (`orgs._agenda_pages`: Neon Collective had Teatro Carrión's 39), unless the page is its cycle's. 'Diversessions Vol.37' is Diversessions'.
+
 **A festival's edition number** (owner, 2026-12-26: Skulls of Metal, Begíjar, twice: '25° Skulls of Metal: Leize' and 'Skulls of Metal XXV: Neurosis').
 `db.EDITION` leaves ordinals and Roman numerals out of a festival's name, and two numbered names count as a festival without the word 'fest'.
 
