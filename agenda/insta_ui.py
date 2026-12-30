@@ -108,7 +108,7 @@ article img{{width:150px;display:block;border:3px solid #ff4aa5}}article.post im
 button.hold{{border-color:#ffd84a;color:#ffd84a}}button.hold:hover{{background:#ffd84a}}a{{color:#ff8cc6}}.tags{{margin:0 0 8px;color:#cfd2ec}}
 pre{{white-space:pre-wrap;font:14px/1.45 system-ui,sans-serif;background:#0e1335;padding:10px 12px;border-radius:4px;margin:0 0 10px}}
 button{{background:none;border:1px solid #ff7a7a;color:#ff7a7a;padding:5px 10px;border-radius:4px;cursor:pointer}}
-button:hover{{background:#ff7a7a;color:#101639}}
+button:hover{{background:#ff7a7a;color:#101639}}button:disabled{{opacity:.4;cursor:default}}
 form.new,form.edit{{background:#182055;border-radius:6px;padding:16px;margin:20px 0}}
 label{{display:block;margin:10px 0 4px;color:#cfd2ec;font-weight:600}}label small{{font-weight:400;color:#aab}}
 input[type=text],input[type=datetime-local],textarea{{width:100%;box-sizing:border-box;background:#0e1335;color:#e8e8f0;
@@ -310,6 +310,75 @@ def find_key(con, s: str) -> str | None:
     return r[0] if r else None
 
 
+# The slow parts of a draft (its images; reading the link that completes it), each in a thread: the page opens at once and
+# asks how they go (owner, 2026-12-30: "que no me bloquee el proceso, si no q la imagen se vaya generando en background")
+_work: dict[str, dict] = {}
+MAKING, COMPLETING = "Generando las imágenes…", "Leyendo el enlace para completarlo… un post que no tenemos puede tardar un par de minutos."
+
+
+def _busy(key: str) -> str:
+    """What is being done with this draft, else ""."""
+    w = _work.get(key)
+    return w["text"] if w and w["thread"].is_alive() else ""
+
+
+def _start(key: str, text: str, job) -> None:
+    def run():
+        try:
+            job()
+        except (SystemExit, Exception) as e:  # noqa: BLE001 - told on the page
+            w["error"] = str(e) or type(e).__name__
+    w = _work[key] = {"text": text, "error": "", "thread": threading.Thread(target=run, daemon=True)}
+    w["thread"].start()
+
+
+def _make_images(key: str) -> None:
+    d = insta.DIR / insta.slug(key)
+    try:
+        insta.images(d)
+    except (SystemExit, Exception) as e:
+        (d / "meta.json").unlink(missing_ok=True)  # no images, no draft: opening it again tries again
+        raise RuntimeError(f"No he podido generar las imágenes: {e}") from e
+
+
+def _complete(file: Path, key: str, link: str, account: str) -> None:
+    """The draft made again with what the owner's link says of the show, and the site's record corrected with it."""
+    from . import enrich
+    from .home import open_copy
+    con = open_copy(file)  # SQLite: a connection of this thread's own
+    try:
+        ev = dict(con.execute("SELECT * FROM events WHERE key=?", (key,)).fetchone())
+        ev["artists"] = json.loads(ev["artists"] or "[]")
+        src = enrich.read(con, link, account)
+        fix = enrich.judge(ev, src)
+        if not fix["same_show"]:
+            raise RuntimeError("ese enlace no parece de este concierto (otra fecha o sitio)")
+        d = insta.DIR / insta.slug(key)
+        d.mkdir(parents=True, exist_ok=True)
+        if src["image"]:
+            insta._poster_jpg(src["image"], d / "poster.jpg")
+        m = _meta(key)
+        for k in ("band", "genre"):  # made again from what the link says
+            m.pop(k, None)
+        m["source"] = src["url"]
+        (d / "meta.json").write_text(json.dumps(m, ensure_ascii=False, indent=1))
+        # the accounts the post names (and its own) to tag, unless the owner chose them already
+        tags = None if m.get("tags") else list(dict.fromkeys(
+            [*([src["account"]] if src["account"] else []), *src["mentions"]]))[:20] or None  # Meta's limit; 10 left @ce.lia.tron out
+        insta.draft(con, key, tags=tags, fix={k: fix[k] for k in fix if k != "same_show"})
+        if waiting := pending(key):
+            insta.schedule(key, waiting)
+    except (SystemExit, Exception) as e:
+        if "caption" not in _meta(key):  # it wasn't a draft yet
+            (insta.DIR / insta.slug(key) / "meta.json").unlink(missing_ok=True)
+        why = ("tu sesión de Claude en este Mac ha caducado: escribe «claude auth login» en una terminal y vuelve a"
+               " probar" if "authenticate" in str(e) else str(e))
+        raise RuntimeError(f"No he podido completarlo: {why}") from e
+    finally:
+        con.close()
+    start_fix(key, fix, src, [t["username"] for t in _meta(key).get("tags", [])])
+
+
 def _meta(key: str) -> dict:
     f = insta.DIR / insta.slug(key) / "meta.json"
     return json.loads(f.read_text()) if f.exists() else {}
@@ -358,6 +427,27 @@ COLLAB_JS = """<script>
 })();
 </script>"""
 
+# while something is being done: no saving nor scheduling, and the page asks until it is over, without losing what is typed
+BUSY_JS = """<script>
+(() => {
+  const p = document.getElementById("busy"), key = p.dataset.key, reload = p.dataset.reload === "1";
+  const forms = [...document.querySelectorAll("form.edit")], btns = forms.flatMap((f) => [...f.querySelectorAll("button")]);
+  let typed = false;
+  forms.forEach((f) => f.addEventListener("input", () => { typed = true; }));
+  btns.forEach((b) => { b.disabled = true; });
+  const ask = async () => {
+    const r = await fetch("/busy?ev=" + encodeURIComponent(key)).then((x) => x.json()).catch(() => ({ busy: "?" }));
+    if (r.busy) return setTimeout(ask, 500);
+    if (r.error) { p.className = "err"; p.textContent = r.error; }
+    else if (reload && !typed) return location.replace("/draft?ev=" + encodeURIComponent(key));
+    else if (reload) p.textContent = "Ya está completado. Recarga para verlo (perderás lo que has escrito sin guardar).";
+    else { document.querySelectorAll("img[data-src]").forEach((i) => { i.src = i.dataset.src; i.hidden = false; }); p.remove(); }
+    if (!(reload && !r.error)) btns.forEach((b) => { b.disabled = false; });
+  };
+  setTimeout(ask, 300);
+})();
+</script>"""
+
 
 def pending(key: str) -> dict[str, str]:
     """What of this show is still waiting to go out: {kind: 'YYYY-MM-DD HH:MM'}."""
@@ -395,8 +485,12 @@ def draft_page(key: str, error: str = "", note: str = "") -> str:
     v = lambda k: html.escape(m.get(k) or "", quote=True)
     s = insta.slug(key)
     stamp = int(time.time())
-    imgs = (f'<div class="imgs"><img class="zoom" src="/img/{s}/post.jpg?{stamp}" title="Ver más grande">'
-            f'<img class="zoom" src="/img/{s}/story.jpg?{stamp}" title="Ver más grande"></div>'
+    busy = _busy(key)
+    if not busy and not error:
+        error = _work.pop(key, {}).get("error", "")
+    src_ = "hidden data-src" if busy == MAKING else "src"
+    imgs = (f'<div class="imgs"><img class="zoom" {src_}="/img/{s}/post.jpg?{stamp}" title="Ver más grande">'
+            f'<img class="zoom" {src_}="/img/{s}/story.jpg?{stamp}" title="Ver más grande"></div>'
             f'<pre>{html.escape(m.get("caption", ""))}</pre>') if m else "<p>Aún sin imágenes.</p>"
     tags = " ".join(t["username"] for t in m.get("tags", []))
     why = "; ".join(f'@{t["username"]}: {t["why"]}' for t in m.get("tags", []))
@@ -412,6 +506,9 @@ def draft_page(key: str, error: str = "", note: str = "") -> str:
                  'imágenes y el texto.</p>')
     done = m.get("published", {})
     err = f'<p class="err">{html.escape(error)}</p>' if error else ""
+    if busy:
+        err += (f'<p class="note" id="busy" role="status" data-key="{html.escape(key, quote=True)}" '
+                f'data-reload="{int(busy != MAKING)}">{html.escape(busy)}</p>')
     site = _site_state(key)
     site = (f'<p class="note{" ok" if site.get("state") == "done" else ""}">Ficha de la web ({site["at"]}): '
             f'{html.escape(site["text"])}{" Recarga para ver cómo va." if site.get("state") == "running" else ""}</p>') if site else ""
@@ -461,7 +558,7 @@ estaba programado, se quita). Lo que esté en pausa sigue en pausa. La story lle
 <input type="datetime-local" id="post_at" name="post_at" value="{at("post")}"{" disabled" if "post" in done else ""}></div>
 <div><label for="story_at">Story {("· ya publicada" if "story" in done else "")}</label>
 <input type="datetime-local" id="story_at" name="story_at" value="{at("story")}"{" disabled" if "story" in done else ""}></div></div>
-<button class="go">Programar</button></form>{discard}{COLLAB_JS}'''
+<button class="go">Programar</button></form>{discard}{COLLAB_JS}{BUSY_JS if busy else ""}'''
     return _wrap(body)
 
 
@@ -517,13 +614,20 @@ class _Handler(BaseHTTPRequestHandler):
             key = find_key(_db(), ev) or find_key(_db(fresh=True), ev)  # a show published a moment ago
             if not key:
                 return self._send(200, _wrap(NEW_FORM + f'<p class="err">No encuentro ese concierto en la agenda: {html.escape(ev)}</p>'))
-            if not _meta(key):
+            failed = _work.get(key, {}).get("error")  # told once; opening it again tries again
+            if not _busy(key) and not failed and (not (m := _meta(key)) or "making" in m):
                 try:
-                    insta.draft(_db(), key)
+                    insta.draft(_db(), key, later=True)
+                    _start(key, MAKING, lambda: _make_images(key))
                 except (SystemExit, Exception) as e:  # noqa: BLE001 - shown on the page
                     return self._send(200, draft_page(key, f"No he podido generar las imágenes: {e}"))
             ok = parse_qs(qs).get("ok") == ["1"]
             return self._send(200, draft_page(key, note="Guardado: lo programado ya lleva estas imágenes y este texto." if ok else ""))
+        if path == "/busy":
+            key = parse_qs(qs).get("ev", [""])[0]
+            busy = _busy(key)
+            return self._send(200, json.dumps({"busy": busy, "error": "" if busy else _work.pop(key, {}).get("error", "")}),
+                              "application/json")
         if m := re.fullmatch(r"/img/([a-z0-9-]+)/(post|story)\.jpg", path):
             f = insta.DIR / m.group(1) / f"{m.group(2)}.jpg"
             if f.exists():
@@ -548,6 +652,9 @@ class _Handler(BaseHTTPRequestHandler):
             _sched["at"] = 0
 
     def _post(self, key: str, form: dict, collab: list[str] | None) -> None:
+        if self.path in ("/draft", "/schedule", "/enrich", "/discard") and _busy(key):  # the page's buttons are off meanwhile
+            return self._send(200, draft_page(key, "Espera a que termine lo que está en marcha."))
+        _work.pop(key, None)
         if self.path == "/cancel":
             if key and form.get("kind") in ("post", "story"):
                 insta.cancel(key, (form["kind"],))
@@ -589,35 +696,9 @@ class _Handler(BaseHTTPRequestHandler):
                 shutil.rmtree(insta.DIR / insta.slug(key), ignore_errors=True)
             return self._send(303, "", Location="/")
         if self.path == "/enrich" and key:
-            from . import enrich
-            try:
-                con = _db()
-                ev = dict(con.execute("SELECT * FROM events WHERE key=?", (key,)).fetchone())
-                ev["artists"] = json.loads(ev["artists"] or "[]")
-                src = enrich.read(con, form.get("link", ""), form.get("account", ""))
-                fix = enrich.judge(ev, src)
-                if not fix["same_show"]:
-                    return self._send(200, draft_page(key, "Ese enlace no parece de este concierto (otra fecha o sitio)."))
-                d = insta.DIR / insta.slug(key)
-                d.mkdir(parents=True, exist_ok=True)
-                if src["image"]:
-                    insta._poster_jpg(src["image"], d / "poster.jpg")
-                m = _meta(key)
-                for k in ("band", "genre"):  # made again from what the link says
-                    m.pop(k, None)
-                m["source"] = src["url"]
-                (d / "meta.json").write_text(json.dumps(m, ensure_ascii=False, indent=1))
-                # the accounts the post names (and its own) to tag, unless the owner chose them already
-                tags = None if m.get("tags") else list(dict.fromkeys(
-                    [*([src["account"]] if src["account"] else []), *src["mentions"]]))[:20] or None  # Meta's limit; 10 left @ce.lia.tron out
-                insta.draft(con, key, tags=tags, fix={k: fix[k] for k in fix if k != "same_show"})
-                if pending(key):
-                    insta.schedule(key, pending(key))
-            except (SystemExit, Exception) as e:  # noqa: BLE001 - told on the page
-                why = ("tu sesión de Claude en este Mac ha caducado: escribe «claude auth login» en una terminal y vuelve a"
-                       " probar" if "authenticate" in str(e) else str(e))
-                return self._send(200, draft_page(key, f"No he podido completarlo: {why}"))
-            start_fix(key, fix, src, [t["username"] for t in _meta(key).get("tags", [])])
+            _db()  # the newest there is
+            file = _con["file"]
+            _start(key, COMPLETING, lambda: _complete(file, key, form.get("link", ""), form.get("account", "")))
             return self._send(303, "", Location=f"/draft?ev={quote(key)}")
         if self.path == "/schedule" and key:
             when = {k: form[f"{k}_at"].replace("T", " ") for k in ("post", "story") if form.get(f"{k}_at")}

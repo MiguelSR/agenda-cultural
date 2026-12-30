@@ -296,8 +296,9 @@ def _esc(s: str) -> str:
 
 def draft(con, key: str, genre_label: str | None = None, band: str | None = None, place: str | None = None,
           tags: list[str] | None = None, text: str | None = None, intro: str | None = None,
-          date_label: str | None = None, fix: dict | None = None, collab: list[str] | None = None) -> Path:
-    """Both images and data/insta/<slug>/meta.json (caption, accounts to tag), for the owner to look at."""
+          date_label: str | None = None, fix: dict | None = None, collab: list[str] | None = None, later: bool = False) -> Path:
+    """Both images and data/insta/<slug>/meta.json (caption, accounts to tag), for the owner to look at. `later`: only the
+    texts now; `images` makes the rest, and until then the draft says "making" and can't be scheduled or published."""
     if free(key):
         return _free_draft(key, tags, text, intro, genre_label, band, place, date_label, collab)
     r = con.execute("SELECT key, date, time, title, artists, venue, city, genres, tags, price, image_url "
@@ -342,12 +343,23 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
     meta["text"] = (text if text is not None else old.get("text") or "").strip()
     facts = meta["text"] or caption(ev, g, found, meta["intro"])
     meta["caption"] = f"{meta['intro']}\n\n{facts}" if meta["intro"] else facts
-    if not (d / "poster.jpg").exists():
-        _poster_jpg(ev["image"], d / "poster.jpg")
     meta["today"] = on_the_day(key, meta.get("scheduled", {}).get("story"))
-    render(d, meta)
-    (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    meta["making"] = ev["image"] or ""
+    if later:
+        (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    else:
+        images(d, meta)
     return d
+
+
+def images(d: Path, meta: dict | None = None) -> None:
+    """The slow part of a draft: the poster downloaded and both images drawn; then it is a whole draft."""
+    meta = meta or json.loads((d / "meta.json").read_text())
+    if not (d / "poster.jpg").exists():
+        _poster_jpg(meta["making"], d / "poster.jpg")
+    render(d, meta)
+    meta.pop("making", None)
+    (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
 
 
 def free(key: str) -> bool:
@@ -577,6 +589,8 @@ def schedule(key: str, when: dict[str, str]) -> list[dict]:
     """Only after the owner's yes to both images: each kind at its Madrid time ('2026-12-21 12:00')."""
     d = DIR / slug(key)
     meta = json.loads((d / "meta.json").read_text())
+    if "making" in meta:
+        raise SystemExit("las imágenes aún se están haciendo")
     if "story" in when and meta.get("today") != (today := on_the_day(key, when["story"])):
         meta["today"] = today  # another day than the images were made for
         render(d, meta)

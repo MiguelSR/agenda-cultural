@@ -769,3 +769,54 @@ def test_an_account_meta_refuses_does_not_stop_the_post(monkeypatch):
     assert json.loads(published[0]["collaborators"]) == ["sala"]
     assert r["refused"] == {"tags": ["privada"], "collaborators": ["sin_invitar"]}
     assert "@privada" in insta._refused_text(r) and "@sin_invitar" in insta._refused_text(r)
+
+
+def test_a_new_draft_opens_before_its_images_are_made(con, tmp_path, monkeypatch, page):
+    """owner, 2026-12-30: "que no me bloquee el proceso, si no q la imagen se vaya generando en background", and nothing can be
+    scheduled until they are there; the link that completes a show, minutes sometimes, neither stops the page"""
+    import threading
+    from http.server import HTTPServer
+    import pytest
+    from agenda import enrich, home, insta_ui
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    monkeypatch.setattr(insta.posters, "expired", lambda u: False)
+    key = show(con, tmp_path)
+    con.commit()
+    file = con.execute("PRAGMA database_list").fetchone()[2]
+    monkeypatch.setattr(insta_ui, "_db", lambda fresh=False: home.open_copy(file))  # one per thread
+    monkeypatch.setattr(insta_ui, "find_key", lambda c, s: s)
+    go = threading.Event()
+
+    def render(d, meta):
+        go.wait(20)
+        for k in ("post", "story"):
+            (d / f"{k}.jpg").write_bytes((d / "poster.jpg").read_bytes())
+    monkeypatch.setattr(insta, "render", render)
+    srv = HTTPServer(("127.0.0.1", 0), insta_ui._Handler)
+    url = f"http://127.0.0.1:{srv.server_port}"
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        page.goto(f"{url}/draft?ev={key.replace('|', '%7C')}")
+        assert "Generando las imágenes" in page.inner_text("#busy")
+        assert page.locator("form.edit button:not([disabled])").count() == 0
+        page.fill("#intro", "Mi texto")
+        with pytest.raises(SystemExit, match="haciendo"):
+            insta.schedule(key, {"post": "2099-12-21 12:00"})
+        go.set()
+        page.wait_for_selector("#busy", state="detached")
+        assert page.input_value("#intro") == "Mi texto"  # what was typed meanwhile stays
+        page.wait_for_function("[...document.querySelectorAll('.imgs img')].every(i => i.naturalWidth > 0 && !i.hidden)")
+        assert page.locator("form.edit button[disabled]").count() == 0
+        assert "making" not in insta_ui._meta(key)
+        # the link: read in a thread; what fails is told there
+        go2 = threading.Event()
+        monkeypatch.setattr(enrich, "read", lambda *a: go2.wait(20) and (_ for _ in ()).throw(RuntimeError("no carga")))
+        monkeypatch.setitem(insta_ui._con, "file", file)
+        page.fill("#link", "https://sala.test/x")
+        page.click('form[action="/enrich"] button')
+        assert "Leyendo el enlace" in page.inner_text("#busy")
+        go2.set()
+        page.wait_for_selector("#busy.err")
+    finally:
+        go.set()
+        srv.shutdown()

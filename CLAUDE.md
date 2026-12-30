@@ -786,6 +786,9 @@ it as published but not as a recommended show. **The owner's corrections feed th
 correcciones?… ¡claro!"): a bill or style line changed by hand on a draft (`enrich.from_draft`: 'Doom metal' → metal + doom;
 a cut 'y N más' isn't a bill) and the accounts tagged that the network lacks (`enrich.add_tags`: pending, priority 4) go to
 the site the same way. Claude runs locally there: an expired `claude` login on the Mac is told on the page. One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
+**A new draft opens at once** (owner, same day: "que no me bloquee el proceso, si no q la imagen se vaya generando en background"): its texts are there, the
+images (2 s, more when a poster's server is slow) are made in a thread (`insta.images`; the draft says "making" meanwhile) and appear by themselves; until
+then nothing can be saved or scheduled. "Completar con un enlace", minutes at times, also goes in a thread and no longer stops the page (`insta_ui._start`).
 **One account Meta refuses isn't the whole post** (owner, 2026-12-29: "User not visible" on the New Year's Eve at Porta Caeli: @inkilinodj is private and can't be tagged,
 @losbengala can be tagged but not invited): `insta._without_refused` asks for each alone in drafts never published, publishes without them and the notice names them. Meta did name the account, in `error_user_msg`, which we threw away: `_graph` keeps the whole error now.
 **Its database never stops the page** (owner, 2026-12-30: "cuando hago click a un enlace es muyyyy lento", thinking it was the images: they take 0.6 s, once). Every 30
@@ -1448,6 +1451,10 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   legend, and a selected organisation shows its own lines, the rest faded. The wheel moves the page (Ctrl/⌘ + wheel zooms); on phones one
   finger scrolls the page until zoomed in. Names keep 12 px, stay inside the map and don't overlap. "Cargando el mapa…" while
   network.js arrives. Brighter series colours in the dark theme (blue on navy was hard to see). No internal notes in the log's texts.
+- **Search and whole path** (owner, 2026-12-30: they had to scroll the log's days to find an organisation, and only the last mention had its post):
+  a search box over the map (name, account or province, accents ignored), and "Ver paso a paso" under the selected one: every step from the seed with the post, bio or
+  page where it was seen and its date, the bands in between too (`st` in network.js, beside `via`). Folded by default ("no quiero meter ruido eh?"). It works
+  backwards too: each step's first mention was already in `posts`; ~20 of 175 paths through a band lack some link.
 - **Nodes stay inside their province** (owner, 2026-12-05: crowded ones spilled into neighbours; owner
   chose packing over clustering, which would have hidden the growth animation): the spiral keeps only
   points inside the province's polygon (`geo.load()["_rings"]`) at a margin from its border; if they

@@ -664,6 +664,39 @@ def test_the_map_is_readable_and_does_not_trap_the_wheel(site, page):
     assert "conciertos.club" not in p.locator("#netLog").inner_text()
 
 
+def test_the_network_is_searched_and_its_path_unfolds(site, page):
+    """owner, 2026-12-30: no search but scrolling the log's days, and only the last mentions had a post to look at; the
+    whole path is folded by default ("no quiero meter ruido eh?")"""
+    import json
+    text = (site[1] / "network.js").read_text()
+    net = json.loads(text.removeprefix("window.NETWORK=").strip().rstrip(";"))
+    node = lambda i, n, g, **k: {"id": i, "n": n, "k": "venue", "p": "Granada", "f": 3, "g": g, "t": "2026-12-01", "e": 1, "ig": None,
+                                 "rel": True, "x": 400, "y": 600, **k}
+    post = lambda c, d: {"u": f"https://www.instagram.com/p/{c}/", "d": d}
+    net.update(days=["2026-12-01"], nodes=[
+        node("o1", "La Semilla", "seed"), node("o2", "Sala Ñu", "ig", ig="nu_sala", par="o1"),
+        node("o3", "Peña Final", "ig", par="o2", via=["Voul"], st=[{"ig": "voul", **post("BBB", "2026-11-02")}, {"ig": None, **post("CCC", "2026-11-03")}])],
+        links=[{"s": "o1", "t": "o2", "k": "d", **post("AAA", "2025-10-01")}, {"s": "o2", "t": "o3", "k": "d", "v": 1}])
+    page.add_init_script("window.NETWORK = " + json.dumps(net))
+    p = home(page, site[0], "#red")
+    p.wait_for_function("document.getElementById('netLoad').hidden")
+    p.fill("#netQ", "nada de nada")
+    assert "No está en la red" in p.locator("#netHits").inner_text()
+    p.fill("#netQ", "nu_sa")  # by its account
+    assert p.locator("#netHits li").count() == 1
+    p.fill("#netQ", "pena")  # no accents needed
+    p.press("#netQ", "Enter")
+    assert not p.locator("#netHits").is_visible() and "Peña Final" in p.locator("#netInfo").inner_text()
+    assert not p.locator("#netSteps").is_visible()
+    p.click("#netStepsBtn")
+    steps = p.locator("#netSteps li")
+    assert steps.count() == 4  # the band in between too
+    assert p.eval_on_selector_all("#netSteps .how a", "as => as.map(a => a.href.split('/')[4])") == ["AAA", "BBB", "CCC"]
+    assert "2025" in steps.nth(1).inner_text() and "Voul" in steps.nth(2).inner_text() and "Sala Ñu" in steps.nth(2).inner_text()
+    p.click("#netStepsBtn")
+    assert not p.locator("#netSteps").is_visible()
+
+
 def test_directory_filters_beside_the_list_like_the_agenda(site, page):
     # owner, 2026-12-16: the filters had gone below the whole directory, leaving an empty column
     page.set_viewport_size({"width": 1280, "height": 800})

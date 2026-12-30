@@ -269,6 +269,10 @@ def build(con, log=print) -> dict:
             new_parent[nid] = up
             if via:
                 nodes[nid]["via"] = [v["n"] for v in reversed(via)]
+                # each step through them with its evidence, for "step by step" (owner, 2026-12-30)
+                ids = [up, *(v["id"] for v in reversed(via)), nid]
+                nodes[nid]["st"] = [{"ig": nodes[b]["ig"], **{k: l[k] for k in ("u", "d", "r") if (l := links.get((a, b), {})).get(k)}}
+                                    for a, b in zip(ids, ids[1:])]
                 if (up, nid) in links:  # it also mentioned it directly
                     links[(up, nid)]["k"] = "d"
                 else:  # only through the band: a path link, not a mention

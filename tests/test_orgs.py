@@ -409,3 +409,20 @@ def test_a_deduced_place_is_marked_until_somebody_checks_it(con):
     assert marked() == [901]
     review.fix(con, "org:901", "province", "Barcelona", "comprobado en su web")  # the same place, now checked
     assert 901 not in (marked() or [])
+
+
+def test_the_path_through_a_band_keeps_the_post_of_each_step(con, tmp_path, monkeypatch):
+    """owner, 2026-12-30: "reconstruir el camino completo", from the seed, with what we already keep"""
+    from agenda import network
+    monkeypatch.setattr(network, "SITE", tmp_path)
+    for u, kind, src, up in (("semillax", "venue", "seed", None), ("grupox", "band", "mention", "semillax"),
+                             ("finalx", "venue", "mention", "grupox")):
+        con.execute("INSERT INTO accounts(username, full_name, status, source, kind, country, province, fit, classified_at,"
+                    " last_fetched, discovered_from) VALUES (?,?,'ok',?,?,'ES','Granada',3,1,1,?)", (u, u, src, kind, up))
+    for a, b, code in (("semillax", "grupox", "P1"), ("grupox", "finalx", "P2")):
+        con.execute("INSERT INTO edges VALUES (?, ?)", (a, b))
+        con.execute("INSERT INTO posts(username, shortcode, taken_at, mentions) VALUES (?,?,1764000000,?)", (a, code, f'["{b}"]'))
+    orgs.sync(con, log=lambda *a: None)
+    out = network.build(con, log=lambda *a: None)
+    n = next(n for n in out["nodes"] if n["ig"] == "finalx")
+    assert n["via"] == ["grupox"] and [s["u"].split("/")[4] for s in n["st"]] == ["P1", "P2"] and n["st"][0]["ig"] == "grupox"

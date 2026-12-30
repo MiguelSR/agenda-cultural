@@ -406,6 +406,26 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .netinfo .path button { all: unset; cursor: pointer; padding: 1px 8px; border-radius: 2px; background: var(--chip); font-size: 13px; }
 .netinfo .path button:focus-visible { outline: 2px solid var(--accent); }
 .netinfo .path span { color: var(--muted); }
+.netinfo #netStepsBtn { all: unset; cursor: pointer; margin-top: 8px; font-size: 13px; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.netinfo #netStepsBtn:focus-visible { outline: 2px solid var(--accent); }
+.netsteps { list-style: none; margin: 10px 0 14px; padding: 0; }
+.netsteps[hidden] { display: none; }
+.netsteps li { position: relative; padding: 0 0 14px 24px; }
+.netsteps li::before { content: ""; position: absolute; left: 4px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--muted)); }
+.netsteps li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 18px; bottom: -2px; border-left: 1px solid var(--line); }
+.netsteps button { all: unset; cursor: pointer; font-weight: 600; }
+.netsteps button:hover { text-decoration: underline; }
+.netsteps button:focus-visible { outline: 2px solid var(--accent); }
+.netsteps .k, .netsteps .how { color: var(--muted); font-size: 13px; }
+.netsteps .how { display: block; }
+.netfind { max-width: 420px; margin: 10px 0 0; position: relative; }
+.netfind input { width: 100%; box-sizing: border-box; }
+.netfind ul { width: 100%; box-sizing: border-box; left: 0; }
+.netfind li { justify-content: space-between; align-items: baseline; }
+.netfind li::before, .netfind li[aria-selected="true"]::before { content: none; }
+.netfind li.cur { background: var(--chip); }
+.netfind li small { color: var(--muted); text-align: right; }
+.netfind li.none { color: var(--muted); cursor: default; }
 #netChart svg { display: block; width: 100%; height: auto; overflow: visible; }
 #netChart .grid { stroke: var(--line); }
 #netChart text { fill: var(--muted); font-size: 11px; }
@@ -525,6 +545,11 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       <button id="netPlay" class="qbtn"></button>
       <input type="range" id="netDay" min="0" max="0" step="1" value="0">
       <span class="lbl" id="netDayLbl"></span>
+    </div>
+    <div class="dd netfind" id="netFind">
+      <input type="search" id="netQ" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="netHits" aria-autocomplete="list"
+        placeholder="Buscar una organización…" data-i18n-ph="netSearch" aria-label="Buscar una organización" data-i18n-aria="netSearch">
+      <ul id="netHits" role="listbox" hidden></ul>
     </div>
     <p class="count" id="netStat"></p>
     <div class="netlegend" id="netLegend"></div>
@@ -675,6 +700,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       explored: (d) => `Última actualización de la red: ${d}. Crece una vez al día.`,
       log: "Bitácora: qué entró cada día", logNew: (n) => `${n} nueva${n === 1 ? "" : "s"}`,
       lseed: "semilla elegida a mano", lpick: "semilla elegida por Claude", lig: "mencionada por", lweb: "nombrada en la web de", llist: "con conciertos de", lnone: "desde las agendas generales",
+      netSearch: "Buscar una organización…", netNone: "No está en la red.", steps: "Ver paso a paso", stepsHide: "Ocultar los pasos", stepsAll: "Camino",
       logNote: "Las fechas anteriores al 30 de noviembre son aproximadas.",
     },
     en: {
@@ -786,6 +812,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       hostedBy: "Shows announced or organised by", playsAt: "Announces or organises shows at",
       namedBy: "Named as organiser on the website of", names: "Its website names as organiser", listing: "listing",
       explored: (d) => `Network last updated on ${d}. It grows once a day.`,
+      netSearch: "Search an organisation…", netNone: "Not in the network.", steps: "See step by step", stepsHide: "Hide the steps", stepsAll: "Path",
       log: "Log: what joined each day", logNew: (n) => `${n} new`,
       lseed: "hand-picked seed", lpick: "seed picked by Claude", lig: "mentioned by", lweb: "named on the website of", llist: "with shows by", lnone: "from general listings",
       logNote: "Dates before 30 November are approximate.",
@@ -1528,10 +1555,37 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
           ` <span class="k">${esc([KIND[n.k] || n.k, n.p].filter(Boolean).join(" · "))} — ${esc(how(n))}</span></span></li>`).join("") + "</ul></details>";
     }).join("") + `<p class="note">${esc(T.logNote)}</p>`;
   }
+  const pickNode = (id) => { netStop(); netDay = N.days.length - 1; $("netDay").value = netDay; drawNet(); selectNode(id); };
+  // Search by name, handle or place, instead of scrolling the log (owner, 2026-12-30)
+  const nq = $("netQ"), hits = $("netHits"); let found = [], hitIx = 0;
+  function netFind() {
+    const q = norm(nq.value).replace(/^@/, "").trim(), words = q.split(/\s+/);
+    if (!N || !q) { hits.hidden = true; nq.setAttribute("aria-expanded", "false"); found = []; return; }
+    for (const n of N.nodes) n.s ??= norm(`${n.n} ${n.ig || ""} ${n.p || ""}`);
+    const rank = (n) => { const s = norm(n.n); return s.startsWith(q) ? 0 : (" " + s).includes(" " + q) ? 1 : s.includes(q) ? 2 : 3; };
+    found = N.nodes.filter((n) => words.every((w) => n.s.includes(w))).sort((a, b) => rank(a) - rank(b) || b.e - a.e || a.n.localeCompare(b.n, "es")).slice(0, 12);
+    hitIx = 0; drawHits();
+  }
+  function drawHits() {
+    hits.innerHTML = found.map((n, i) => `<li role="option" id="nh${i}" data-id="${esc(n.id)}" aria-selected="${i === hitIx}" class="${i === hitIx ? "cur" : ""}">${esc(n.n)} <small>${esc([KIND[n.k] || n.k, n.p].filter(Boolean).join(" · "))}</small></li>`).join("") ||
+      `<li class="none">${esc(T.netNone)}</li>`;
+    hits.hidden = false; nq.setAttribute("aria-expanded", "true");
+    if (found.length) nq.setAttribute("aria-activedescendant", "nh" + hitIx); else nq.removeAttribute("aria-activedescendant");
+  }
+  function closeHits() { hits.hidden = true; nq.setAttribute("aria-expanded", "false"); nq.removeAttribute("aria-activedescendant"); }
+  function takeHit(id) { nq.value = byId[id].n; closeHits(); pickNode(id); $("netInfo").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  nq.addEventListener("input", netFind); nq.addEventListener("focus", () => { nq.select(); });
+  nq.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") return closeHits();
+    if (hits.hidden || !found.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hitIx = (hitIx + (e.key === "ArrowDown" ? 1 : found.length - 1)) % found.length; drawHits(); $("nh" + hitIx).scrollIntoView({ block: "nearest" }); }
+    if (e.key === "Enter") { e.preventDefault(); takeHit(found[hitIx].id); }
+  });
+  hits.addEventListener("click", (e) => { const l = e.target.closest("li[data-id]"); if (l) takeHit(l.dataset.id); });
+  document.addEventListener("click", (e) => { if (!$("netFind").contains(e.target)) closeHits(); });
   $("netLog").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-id]"); if (!b) return;
-    netStop(); netDay = N.days.length - 1; $("netDay").value = netDay; drawNet();
-    selectNode(b.dataset.id); $("netMap").scrollIntoView({ behavior: "smooth", block: "start" });
+    pickNode(b.dataset.id); $("netMap").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   function netPlay() {
     if (netDay >= N.days.length - 1) netDay = -1;
@@ -1603,9 +1657,28 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   }
   function linkRow(l, other, dir) {
     const o = byId[other];
-    const when = l.d ? ` · ${shortDay(l.d)}` : "";
-    const src = l.u ? ` <a href="${esc(l.u)}" target="_blank" rel="noopener">${l.u.includes("/p/") ? "post" : l.u.includes("instagram.com") ? "bio" : l.u.includes("conciertos") || l.u.includes("radar.squat") ? T.listing : "web"}${esc(when)} ↗</a>` : esc(when);
-    return `<button data-id="${esc(o.id)}">${esc(o.n)}</button>${src}`;
+    return `<button data-id="${esc(o.id)}">${esc(o.n)}</button>${evidence(l, shortDay)}`;
+  }
+  function evidence(l, day) {  // the post, bio or page where a link was seen
+    const when = l.d ? ` · ${day(l.d)}` : "";
+    return l.u ? ` <a href="${esc(l.u)}" target="_blank" rel="noopener">${l.u.includes("/p/") ? "post" : l.u.includes("instagram.com") ? "bio" : l.u.includes("conciertos") || l.u.includes("radar.squat") ? T.listing : "web"}${esc(when)} ↗</a>` : esc(when);
+  }
+  // The whole path, a line per step with where it was seen, bands in between included (owner, 2026-12-30). Folded: only for
+  // who asks; it stays open while going from one organisation to another.
+  let stepsOpen = false;
+  const fullDay = (d) => parseDay(d).toLocaleDateString(LOC, { day: "numeric", month: "short", year: "numeric" });
+  function stepsHtml(path) {
+    const li = (name, k, how, g) => `<li${g ? ` style="--c:${GCOL[g]}"` : ""}>${name} <span class="k">${esc(k)}</span><span class="how">${how}</span></li>`;
+    const how = (l, from) => `${esc(l.r === "web" ? T.via_web : l.r === "host" ? T.via_list : T.via_ig)} ${esc(from)}${evidence(l, fullDay)}`;
+    return path.map((p, i) => {
+      const name = `<button data-id="${esc(p.id)}">${esc(p.n)}</button>`;
+      const k = [KIND[p.k] || p.k, p.p, `${T.entered} ${shortDay(p.t)}`].filter(Boolean).join(" · "), up = byId[p.par];
+      if (isSeed(p.g) || !up) return li(name, k, esc(isSeed(p.g) ? T["via_" + p.g] : T.via_none), p.g);
+      if (!p.via) return li(name, k, how(p.in.find((l) => l.s === p.par) || {}, up.n), p.g);
+      const from = [up.n, ...p.via];
+      return p.via.map((v, j) => li(p.st[j].ig ? `${esc(v)} ${igLink(p.st[j].ig)}` : esc(v), "", how(p.st[j], from[j]))).join("") +
+        li(name, k, how(p.st[p.via.length], from[p.via.length]), p.g);
+    }).join("");
   }
   function selectNode(id) {
     netSel = id; highlight();
@@ -1613,18 +1686,23 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     const n = byId[id], par = byId[n.par];
     const through = n.via ? ` (${T.through} ${n.via.map(esc).join(", ")})` : "";
     const via = isSeed(n.g) ? T["via_" + n.g] : par ? `${T["via_" + n.g] || T.via_list} <b>${esc(par.n)}</b>${through}.` : T.via_none;
-    const path = pathTo(id);
+    const path = pathTo(id), fromSeed = isSeed(path[0].g);
     const vis = (ls, key, r) => ls.filter((l) => visible(byId[l[key]]) && !l.v && (l.r || "m") === r);
     const ins = vis(n.in, "s", "m"), outs = vis(n.out, "t", "m");
     const list = (title, ls, key) => ls.length ? `<div class="path"><span>${title}:</span>${ls.map((l) => linkRow(l, l[key])).join('<span>·</span>')}</div>` : "";
     $("netInfo").innerHTML = `<b>${esc(n.n)}</b> <span class="k">${esc([KIND[n.k] || n.k, n.p, `${T.entered} ${shortDay(n.t)}`].filter(Boolean).join(" · "))}</span>
       ${n.ig ? " · " + igLink(n.ig) : ""}<div>${via}</div>
-      ${path.length > 1 ? `<div class="path"><span>${T.path}:</span>${path.map((p) => (p.via ? p.via.map((v) => `<span>${esc(v)}</span>`).join("<span>→</span>") + "<span>→</span>" : "") + `<button data-id="${esc(p.id)}">${esc(p.n)}</button>`).join("<span>→</span>")}</div>` : ""}
+      ${path.length > 1 ? `<div class="path"><span>${fromSeed ? T.path : T.stepsAll}:</span>${path.map((p) => (p.via ? p.via.map((v) => `<span>${esc(v)}</span>`).join("<span>→</span>") + "<span>→</span>" : "") + `<button data-id="${esc(p.id)}">${esc(p.n)}</button>`).join("<span>→</span>")}</div>
+        <button id="netStepsBtn" aria-expanded="${stepsOpen}" aria-controls="netSteps">${stepsOpen ? T.stepsHide : T.steps}</button>
+        <ol class="netsteps" id="netSteps"${stepsOpen ? "" : " hidden"}>${stepsHtml(path)}</ol>` : ""}
       ${list(T.mentionedBy, ins, "s")}${list(T.mentions, outs, "t")}
       ${list(T.hostedBy, vis(n.in, "s", "host"), "s")}${list(T.playsAt, vis(n.out, "t", "host"), "t")}
       ${list(T.namedBy, vis(n.in, "s", "web"), "s")}${list(T.names, vis(n.out, "t", "web"), "t")}`;
   }
-  $("netInfo").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) selectNode(b.dataset.id); });
+  $("netInfo").addEventListener("click", (e) => {
+    if (e.target.id === "netStepsBtn") { stepsOpen = !stepsOpen; $("netSteps").hidden = !stepsOpen;
+      e.target.textContent = stepsOpen ? T.stepsHide : T.steps; e.target.setAttribute("aria-expanded", stepsOpen); return; }
+    const b = e.target.closest("button[data-id]"); if (b) selectNode(b.dataset.id); });
   function tipFor(n, ev) {
     const box = $("netMap").getBoundingClientRect(), tip = $("netTip");
     tip.textContent = [n.n, KIND[n.k] || n.k, n.p, shortDay(n.t)].filter(Boolean).join(" · ");
