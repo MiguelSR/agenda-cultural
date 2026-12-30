@@ -121,6 +121,22 @@ def test_doubts_are_listed_until_settled_and_a_fix_stays(con, claude):
     assert review.open_flags(con) == []
 
 
+def test_the_same_doubt_is_not_raised_twice(con, claude):
+    add(con, "Hazas", ["Hazas"], "Zentral", "a", "28 de noviembre: Dinamita")
+    doubt = {"quote": "28 de noviembre: Dinamita", "why": "¿es ese día?"}
+    claude["changes"] = lambda ids: [{"op": "flag", "id": ids["Hazas"], **doubt}]
+    review.run(con, log=lambda *a: None)
+    (f,) = review.open_flags(con)
+    for asked in (True, False):  # asked to the owner, then settled
+        review.settle(con, [f["id"]], asked=asked)
+        con.execute("DELETE FROM reviewed")  # a source read again
+        assert review.run(con, log=lambda *a: None)["flag"] == 0
+    assert review.open_flags(con) == []
+    doubt["quote"] = "cancelado"  # other words: another doubt
+    con.execute("DELETE FROM reviewed")
+    assert review.run(con, log=lambda *a: None)["flag"] == 1
+
+
 def test_the_scenes_mentions_are_explored_first(con):
     from agenda import discover
     con.execute(discover.EDGES)
