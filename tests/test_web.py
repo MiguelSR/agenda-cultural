@@ -453,8 +453,11 @@ def test_desktop_link_copies_only_the_show_address(site, desktop):
     p.context.grant_permissions(["clipboard-read", "clipboard-write"])
     perm = p.locator(card(AVULSED)).locator("a.perm")
     assert "enlace" in perm.inner_text()
+    p.evaluate("window.__n = []; window.goatcounter = { count: (v) => window.__n.push(v) }")
     perm.click()
-    assert p.evaluate("navigator.clipboard.readText()") == site[0] + f"e/{AVULSED}"
+    assert p.evaluate("navigator.clipboard.readText()") == site[0] + f"e/{AVULSED}?ref=compartido"
+    p.wait_for_function("window.__n.length === 1")  # times shared, against the visits it brings (owner, 2026-12-30)
+    assert p.evaluate("[window.__n[0].path, window.__n[0].event]") == ["copiar-enlace-concierto", True]
 
 
 def test_phone_uses_the_share_sheet(site, phone):
@@ -462,13 +465,20 @@ def test_phone_uses_the_share_sheet(site, phone):
     p = home(phone, site[0])
     perm = p.locator(card(AVULSED)).locator("a.perm")
     assert "compartir" in perm.inner_text() and perm.locator("svg").count() == 1
+    p.evaluate("window.__n = []; window.goatcounter = { count: (v) => window.__n.push(v) }")
     perm.click()
-    assert p.evaluate("window.__shared.url") == site[0] + f"e/{AVULSED}"
+    assert p.evaluate("window.__shared.url") == site[0] + f"e/{AVULSED}?ref=compartido"
+    p.wait_for_function("window.__n.length === 1")
+    assert p.evaluate("window.__n[0].path") == "compartir-concierto"
+    p.evaluate("() => { navigator.share = () => Promise.reject(new Error('AbortError')); }")  # closed without sharing
+    perm.click(); p.wait_for_timeout(100)
+    assert p.evaluate("window.__n.length") == 1
 
 
 def test_show_page_address_works_without_html(site, page):
-    r = page.goto(site[0] + f"e/{AVULSED}")
-    assert r.ok and "Avulsed" in page.title()
+    for q in ("", "?ref=compartido"):
+        r = page.goto(site[0] + f"e/{AVULSED}{q}")
+        assert r.ok and "Avulsed" in page.title()
 
 
 

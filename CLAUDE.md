@@ -1646,6 +1646,9 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   **The bot's messages are counted apart** (owner, 2026-12-30: a quarter of the visits came as "unknown"; "sí hazlo"): their links carry
   `?ref=telegram-avisos`, the same for everybody (which message or who pressed isn't told), and GoatCounter shows it as the source. The home cleans
   its address before the counter runs, so it hands it over first (`window.goatcounter.referrer`); ChatGPT's `utm_source` was lost there too.
+  **Sharing a show is counted twice** (owner, same day: "así podemos comparar las veces q ha sido compartido vs el rate success"): events
+  `compartir-concierto` (the phone's sheet, only when something was shared) and `copiar-enlace-concierto`, and the link given carries `?ref=compartido`, the
+  source of the visits it brings. Which app it went to can't be known; og: tags can't tell either.
 - **Radar as inspiration** (owner, 2026-12-19): the about page's first part says the site is inspired by radar.squat.net, the agenda
   of social centres and self-managed spaces, for a wider audience and focused on music, with a link. No comparison of ethics
   (owner: "no quiero meterme en todo el berenjenal político").
