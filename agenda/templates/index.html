@@ -948,20 +948,20 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     : '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="12" cy="3.5" r="2" fill="currentColor"/><circle cx="4" cy="8" r="2" fill="currentColor"/><circle cx="12" cy="12.5" r="2" fill="currentColor"/><path d="M12 3.5 4 8l8 4.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
   // Counted as an event, and the link carries ?ref=compartido: times shared against visits it brings (owner, 2026-12-30); a share sheet closed without sharing isn't
   const counted = (path, title) => { try { window.goatcounter.count({ path, title, event: true }); } catch {} };
-  async function share(url, text, copy, title) {  // phones: the system share sheet; elsewhere: the clipboard
+  async function share(url, text, copy, title, id) {  // phones: the system share sheet; elsewhere: the clipboard
     if (SHEET) {
       try { await navigator.share(text ? { title: title || document.title, text, url } : { title: title || document.title, url });
-        counted("compartir-concierto", "Concierto compartido (móvil)"); }
+        counted("compartir-concierto/" + id, title); }
       catch {} return;
     }
-    try { await navigator.clipboard.writeText(copy); toast(T.copied); counted("copiar-enlace-concierto", "Enlace de concierto copiado"); } catch { prompt(T.copyThis, url); }
+    try { await navigator.clipboard.writeText(copy); toast(T.copied); counted("copiar-enlace-concierto/" + id, title); } catch { prompt(T.copyThis, url); }
   }
   // A show's link is its own static page (site/e/<id>.html, built with its title, date and poster for
   // link previews), which sends a browser on to ?e=<id>. Only the link is copied (owner, 2026-12-05).
   const evUrl = (e) => new URL("e/" + encodeURIComponent(e.k), location.origin + location.pathname).href;
   function shareEvent(k) {
     const e = D.events.find((x) => x.k === k); if (!e) return;
-    const u = evUrl(e) + "?ref=compartido"; share(u, "", u, e.ti);
+    const u = evUrl(e) + "?ref=compartido"; share(u, "", u, calTitle(e), e.k);
   }
   // Add to calendar (owner, 2026-12-09): Google Calendar's own "new event" page, or an .ics file that
   // Apple Calendar, Outlook and others open. Times are Madrid's; a show without a time is a whole day,

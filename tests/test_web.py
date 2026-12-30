@@ -457,7 +457,7 @@ def test_desktop_link_copies_only_the_show_address(site, desktop):
     perm.click()
     assert p.evaluate("navigator.clipboard.readText()") == site[0] + f"e/{AVULSED}?ref=compartido"
     p.wait_for_function("window.__n.length === 1")  # times shared, against the visits it brings (owner, 2026-12-30)
-    assert p.evaluate("[window.__n[0].path, window.__n[0].event]") == ["copiar-enlace-concierto", True]
+    assert p.evaluate("[window.__n[0].path, window.__n[0].event]") == [f"copiar-enlace-concierto/{AVULSED}", True]
 
 
 def test_phone_uses_the_share_sheet(site, phone):
@@ -469,7 +469,7 @@ def test_phone_uses_the_share_sheet(site, phone):
     perm.click()
     assert p.evaluate("window.__shared.url") == site[0] + f"e/{AVULSED}?ref=compartido"
     p.wait_for_function("window.__n.length === 1")
-    assert p.evaluate("window.__n[0].path") == "compartir-concierto"
+    assert p.evaluate("window.__n[0].path") == f"compartir-concierto/{AVULSED}"
     p.evaluate("() => { navigator.share = () => Promise.reject(new Error('AbortError')); }")  # closed without sharing
     perm.click(); p.wait_for_timeout(100)
     assert p.evaluate("window.__n.length") == 1
