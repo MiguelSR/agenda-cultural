@@ -175,10 +175,10 @@ def test_places_say_what_there_is_before_who_we_are(site):
     from agenda import hubs
     h = (out / "granada" / "index.html").read_text()
     lead = re.search(r'<p class="lead">(.*?)</p>', h, re.S)[1]
-    assert re.match(r"\d+ conciertos? próximamente en Granada", lead)
+    assert re.match(r"\d+ conciertos? en Granada", lead)
     assert "con especial cariño por lo independiente y lo underground" in lead
     assert "circuito comercial" not in h and "no comerciales" not in (out / "llms.txt").read_text()
     rows = [{"genres": json.dumps([g])} for g in ("rock", "indie", "jazz", "metal", "flamenco")]
     text = hubs.Hubs.prov_intro(None, "Granada", rows)
-    assert text.startswith("5 conciertos próximamente en Granada, de todos los estilos: rock, indie, jazz, metal, flamenco… Conciertos en salas")
-    assert hubs.Hubs.prov_intro(None, "Begíjar", rows[3:4]).startswith("1 concierto próximamente en Begíjar: metal. Conciertos")
+    assert text.startswith("5 conciertos en Granada, de todos los estilos: rock, indie, jazz, metal, flamenco… Conciertos en salas")
+    assert hubs.Hubs.prov_intro(None, "Begíjar", rows[3:4]).startswith("1 concierto en Begíjar: metal. Conciertos")

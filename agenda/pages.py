@@ -545,7 +545,7 @@ def _province_page(prov: str, shows: list, orgs: list, counts: dict, H=None, T=N
             if g != "otros":
                 styles[g] = styles.get(g, 0) + 1
     top = [STYLES.get(g, g).split(" / ")[0].lower() for g, _ in sorted(styles.items(), key=lambda x: -x[1])[:4]]
-    desc = (f"{n} conciertos próximamente en {prov}" + (f": {', '.join(top)} y más" if top else "") +
+    desc = (f"{n} conciertos en {prov}" + (f": {', '.join(top)} y más" if top else "") +
             f". Próximo: {title_of(shows[0])}, {day_short(shows[0]['date'])} en {shows[0]['venue'] or shows[0]['city']}.")
     days, cur = [], None
     for r in listed:

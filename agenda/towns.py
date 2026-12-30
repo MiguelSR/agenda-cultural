@@ -172,7 +172,7 @@ class Towns:
         keys = {r["key"] for r in shows}
         orgs = H._orgs_for(prov, lambda r: r["key"] in keys)
         r = shows[0]
-        desc = (f"{n} conciertos próximamente en {name}, en salas, bares, centros sociales y espacios autogestionados. "
+        desc = (f"{n} conciertos en {name}, en salas, bares, centros sociales y espacios autogestionados. "
                 f"Próximo: {title_of(r)}, {day_short(r['date'])}{' en ' + r['venue'] if r['venue'] else ''}.")
         body = (f'<h1 class="big">Conciertos en {e(name)}</h1><p class="lead">{e(H.prov_intro(name, shows))} '
                 f'Se actualiza cada día.</p><nav class="go">{self._agenda(name, prov, shows, True)}{self.links(path)}'

@@ -675,7 +675,7 @@ class Hubs:
         st = [STYLE_SHORT[g] for g, _ in sorted(styles.items(), key=lambda x: -x[1])]
         kinds = f", de todos los estilos: {', '.join(st[:6])}…" if len(st) > 4 else f": {_list(st)}." if st else "."
         n = len(shows)
-        return (f"{n} concierto{'s' if n != 1 else ''} próximamente en {name}{kinds} Conciertos en salas, en pequeños bares, en centros "
+        return (f"{n} concierto{'s' if n != 1 else ''} en {name}{kinds} Conciertos en salas, en pequeños bares, en centros "
                 "sociales o en espacios autogestionados, con especial cariño por lo independiente y lo underground.")
 
     def prov_styles(self, prov: str) -> str:
