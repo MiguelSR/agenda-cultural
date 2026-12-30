@@ -107,6 +107,7 @@ def fetch(con, days_back: int = 120, limit: int = 3000, log=print) -> int:
     # the ones already in the `posters` release too: this Mac lacks those GitHub's daily run kept, and a fetch here
     # started to download them all again (2026-12-23)
     have = _have() | {r[0] for r in con.execute("SELECT file FROM posters WHERE uploaded IS NOT NULL")}
+    disk, known = _have(), {r[0] for r in con.execute("SELECT file FROM posters")}
     rows = con.execute("SELECT key, image_url, sources FROM events WHERE date>=date('now', ?)"
                        " AND image_url LIKE 'https://%' AND COALESCE(fit, 1)>=1 ORDER BY date",
                        (f"-{days_back} day",)).fetchall()
@@ -119,6 +120,12 @@ def fetch(con, days_back: int = 120, limit: int = 3000, log=print) -> int:
         url = r["image_url"]
         f = file_for(url)
         host = urllib.parse.urlsplit(url).netloc
+        # on this disk but unknown to this database (the row went with a later ./pull.sh): it was never uploaded, and the
+        # site had no poster (Claudia Arenas's tour, 2026-12-30)
+        if f in disk and f not in known and not NOT_OURS.search(url):
+            con.execute("INSERT INTO posters(file, src, fetched, uploaded) VALUES (?,?,?,NULL)", (f, url, time.time()))
+            con.commit()
+            known.add(f)
         if f in have or NOT_OURS.search(url) or silent[host] >= SILENCES:
             continue
         # an Instagram picture is looked at again anyway: a fresher link to it may have been read since, and an expired one costs nothing

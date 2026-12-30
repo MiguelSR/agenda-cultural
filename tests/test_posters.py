@@ -191,3 +191,16 @@ def test_a_poster_that_failed_waits_and_a_silent_site_is_left(con, tmp_path, mon
     con.execute("UPDATE poster_misses SET at=at-?", (posters.RETRY_DAYS * 86400 + 1,)); asked.clear()
     posters.fetch(con, log=lambda *_: None)
     assert first & set(asked)                  # and are asked again later
+
+
+def test_a_poster_on_the_disk_the_database_doesnt_know_is_uploaded(con, tmp_path, monkeypatch):
+    """2026-12-30: Claudia Arenas's poster was on the Mac, its row lost with a later copy of the database: never uploaded"""
+    posters.ensure_schema(con)
+    monkeypatch.setattr(posters, "POSTERS", tmp_path)
+    url = "https://scontent.cdninstagram.com/v/7_8_9_n.jpg?oe=60000000"
+    con.execute("INSERT INTO events(key, date, title, artists, genres, fit, image_url, sources) VALUES"
+                " ('2099-05-02|x|y', '2099-05-02', 'Y', '[]', '[]', 2, ?, '[]')", (url,))
+    (tmp_path / posters.file_for(url)).write_bytes(b"x")
+    monkeypatch.setattr(posters, "_get", lambda url: None)
+    posters.fetch(con, log=lambda *a: None)
+    assert posters.pack(con, tmp_path / "p.tar") == 1
