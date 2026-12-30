@@ -85,6 +85,31 @@ def test_poster_not_a_band_photo_nor_a_month_agenda(con):
     assert img["k2"] == month  # only the month's agenda: better than nothing (owner, 2026-12-07)
 
 
+def test_the_poster_the_owner_chose_is_never_replaced(con, monkeypatch):
+    """owner, 2026-12-30, on completing a show with a link as a way to give it a poster: "sí, que no cambie" """
+    from agenda import enrich
+    mine, other = ig("7_7_7", 5), ig("8_8_8", 5)
+    _post(con, "P", "Photo by Riff. May be an image of poster and text.", "Estado Metal Fest, Eshtadur", other)
+    _show(con, "k9", None, [{"type": "ig", "url": "https://www.instagram.com/p/P/"}])
+    src = {"url": "https://www.instagram.com/p/M/", "kind": "ig", "account": "x", "text": "", "alt": "Video by X",
+           "image": mine, "shortcode": "M", "taken_at": 1, "mentions": []}
+    def no_network(*a, **k):
+        raise OSError
+    monkeypatch.setattr(enrich.urllib.request, "urlopen", no_network)
+    enrich.apply(con, "k9", {}, src)
+    img = lambda k: con.execute("SELECT image_url FROM events WHERE key=?", (k,)).fetchone()[0]
+    db.fix_images(con)
+    assert img("k9") == mine
+    con.execute("UPDATE events SET image_url=? WHERE key='k9'", (other,))  # another source brought its own
+    db.fix_images(con)
+    assert img("k9") == mine
+    # the same show from another source, richer: the two are joined, and the chosen poster goes with it
+    _show(con, "k10", other, [{"type": "ig", "url": f"https://www.instagram.com/p/{c}/"} for c in "PQRS"])
+    db.dedupe_events(con)
+    db.fix_images(con)
+    assert con.execute("SELECT key FROM events").fetchall()[0][0] == "k10" and img("k10") == mine
+
+
 def test_poster_not_a_tour_and_expired_ideal_is_fetched_again(con):
     # owner, 2026-12-07: Estado Metal Fest showed Los Cuervos' European tour (23 dates)
     tour, fest = ig("4_4_4", 5), ig("5_5_5", -1)

@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS venues (
     province TEXT NOT NULL, name TEXT NOT NULL, city TEXT, cc_slug TEXT, ig TEXT,
     PRIMARY KEY (province, name)
 );
+CREATE TABLE IF NOT EXISTS hand_posters (  -- the poster the owner chose for a show: never replaced
+    key TEXT PRIMARY KEY, image_url TEXT NOT NULL, at REAL
+);
 CREATE INDEX IF NOT EXISTS posts_user ON posts(username);
 CREATE INDEX IF NOT EXISTS events_date ON events(date);
 """
@@ -794,9 +797,12 @@ def fix_images(con) -> int:
     not expired); then not a week's or month's agenda (still better than nothing); not a video's frame;
     alt text saying poster or text; about 1–2 dates (not a tour); naming the show; fewest dates. When the
     ideal one's link expired before we kept a copy, its account is read again first by the next refresh
-    (`poster_refetch`): new links for its latest 12 posts. A venue's own page image (not Instagram) is kept."""
+    (`poster_refetch`): new links for its latest 12 posts. A venue's own page image (not Instagram) is kept, and
+    the one the owner chose (`hand_posters`) is put back whatever came since."""
     from . import posters
     have = {p.name for p in posters.POSTERS.glob("*.webp")} if posters.POSTERS.exists() else set()
+    con.execute("UPDATE events SET image_url=(SELECT h.image_url FROM hand_posters h WHERE h.key=events.key)"
+                " WHERE key IN (SELECT key FROM hand_posters)")
     # Venta Oficial's own pictures are never shown (its legal notice; owner, 2026-12-19: facts only)
     con.execute("UPDATE events SET image_url=NULL WHERE image_url LIKE '%ventaoficial.es/%'")
     con.execute("CREATE TABLE IF NOT EXISTS poster_refetch (username TEXT PRIMARY KEY, at REAL)")
@@ -804,7 +810,8 @@ def fix_images(con) -> int:
     n = 0
     for r in con.execute("SELECT key, title, artists, image_url, sources FROM events WHERE date>=date('now')"
                          " AND (image_url IS NULL OR image_url LIKE '%cdninstagram%')"
-                         " AND sources LIKE '%instagram.com/p/%'").fetchall():
+                         " AND sources LIKE '%instagram.com/p/%'"
+                         " AND key NOT IN (SELECT key FROM hand_posters)").fetchall():
         words = {w for a in json.loads(r["artists"] or "[]") + [r["title"] or ""]
                  for w in re.findall(r"[a-z0-9]{4,}", _plain(a))} - COMMON
         ig = [posts[m.group(1)] for s in json.loads(r["sources"] or "[]")
@@ -982,6 +989,7 @@ def _dedupe_pass(con) -> int:
             keep, drop = (a, b) if rank(a) >= rank(b) else (b, a)
             gone.update((keep["key"], drop["key"]))  # keep's row is stale now: next pass
             con.execute("DELETE FROM events WHERE key=?", (drop["key"],))
+            con.execute("UPDATE OR IGNORE hand_posters SET key=? WHERE key=?", (keep["key"], drop["key"]))
             if (drop["born"] or "") < (keep["born"] or ""):  # the show is as old as the first of the two
                 con.execute("UPDATE events SET born=?, born_by=?, born_at=? WHERE key=?",
                             (drop["born"], drop["born_by"], drop["born_at"], keep["key"]))

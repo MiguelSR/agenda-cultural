@@ -205,6 +205,7 @@ def apply(con, key: str, fix: dict, src: dict | None, why: str = "") -> list[str
         sets["sources"] = json.dumps(sources, ensure_ascii=False)
     if src["image"]:
         sets["image_url"] = src["image"]
+        con.execute("INSERT OR REPLACE INTO hand_posters (key, image_url, at) VALUES (?,?,?)", (key, src["image"], time.time()))
         try:
             raw = urllib.request.urlopen(urllib.request.Request(src["image"], headers={"User-Agent": USER_AGENT_CC}), timeout=30).read()
             if posters._webp(raw, posters.POSTERS / posters.file_for(src["image"])):

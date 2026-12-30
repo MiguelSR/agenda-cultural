@@ -807,6 +807,9 @@ rest, shows that came in later and took their poster from an older post, its lin
 those). The Mac's lane now reads up to 10 such posts a day by their own page (`home.lost_posters`); the run on GitHub copies them that day. That day 39 of the 40 posts were read again (one was deleted). And a
 poster on this disk without its row (lost with a later ./pull.sh) was never uploaded: `posters.fetch` writes the row again.
 
+**A poster given by hand stays** (owner, 2026-12-30: completing a show with a link is their way to give it a poster, published on Instagram or not; "sí, que
+no cambie"): `hand_posters` keeps the one `enrich.apply` brought, and `db.fix_images`, which picks among a show's Instagram posts, puts it back; it follows the show when two are joined.
+
 **A correction cut half way** (owner, 2026-12-27: Cremita Jam's new poster was on Instagram, the site kept the old one): the page was closed while
 publishing on the 20th and "Publicando…" stayed for a week, the change lost at the next pull. `insta_ui.start_fix` writes the job in site.json and
 `resume` does it again when the page opens (retrying while ./pull.sh refuses).
