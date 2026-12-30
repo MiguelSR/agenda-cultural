@@ -312,6 +312,11 @@ def test_a_link_completes_a_show_without_data(con, monkeypatch):
     monkeypatch.setattr(ig, "fetch_post", lambda code: {"shortcode": code, "username": "robothumano", "caption": "",
                                                         "alt": "", "image_url": "https://x/p.jpg", "taken_at": 1, "mentions": []})
     assert enrich.read(con, "https://www.instagram.com/p/NOTKEPT/")["account"] == "robothumano"
+    # one we keep whose picture link expired before we copied it is asked again (owner, 2026-12-30: Sigilo + Sacra)
+    con.execute("INSERT INTO posts(shortcode, username, caption, image_url, taken_at, extracted) VALUES"
+                " ('OLD', 'sala', 'x', 'https://scontent.cdninstagram.com/v/1_2_n.heic?oe=6B16EAAA', 1, 1)")
+    monkeypatch.setattr("agenda.posters.expired", lambda url: "oe=6B16EAAA" in url)
+    assert enrich.read(con, "https://www.instagram.com/p/OLD/")["image"] == "https://x/p.jpg"
 
 
 def test_a_draft_can_be_discarded_with_what_was_scheduled(monkeypatch, tmp_path):

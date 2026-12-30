@@ -790,6 +790,9 @@ and town, and posts and stories published per day. What `insta publish` sends at
 (`_note_done`; the first two, by hand). Tests never touch the release (conftest's `_no_instagram_release`: a publish test
 had written to it).
 
+**Completing with a post we already keep** (owner, 2026-12-30: Sigilo + Sacra, "este concierto no tiene cartel que podamos usar"): the page used the kept post's
+picture link, expired on the 7th without a copy of ours. `enrich.read` asks Instagram for such a post again (`_image_gone`), and the kept link is renewed.
+
 **A correction cut half way** (owner, 2026-12-27: Cremita Jam's new poster was on Instagram, the site kept the old one): the page was closed while
 publishing on the 20th and "Publicando…" stayed for a week, the change lost at the next pull. `insta_ui.start_fix` writes the job in site.json and
 `resume` does it again when the page opens (retrying while ./pull.sh refuses).

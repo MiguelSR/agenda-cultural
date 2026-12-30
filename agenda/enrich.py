@@ -56,10 +56,8 @@ def read(con, link: str, account: str = "") -> dict:
         code, account = m.group(2), (account or m.group(1) or "").strip().lstrip("@").lower()
         url = f"https://www.instagram.com/p/{code}/"
         row = con.execute("SELECT * FROM posts WHERE shortcode=?", (code,)).fetchone()
-        if row:
-            post = dict(row)
-            account = post["username"]
-        else:  # its own public page, one paced request without an account
+        post = dict(row) if row else None
+        if post is None or _image_gone(post):  # its own public page, one paced request without an account
             from . import ig
             try:
                 post = ig.fetch_post(code)
@@ -67,7 +65,7 @@ def read(con, link: str, account: str = "") -> dict:
                 raise Unreadable("Instagram ha pedido iniciar sesión para ver ese post; prueba otra vez dentro de un rato.")
             except Exception as e:  # noqa: BLE001 - private, missing, a pause: told as it is
                 raise Unreadable(f"No he podido leer ese post: {type(e).__name__} {e}") from e
-            account = post["username"]
+        account = post["username"]
         return {"url": url, "kind": "ig", "account": account, "text": post.get("caption") or "",
                 "image": post.get("image_url") or "", "shortcode": code, "taken_at": post.get("taken_at"),
                 "alt": post.get("alt") or "", "mentions": post.get("mentions") or []}
@@ -83,6 +81,13 @@ def read(con, link: str, account: str = "") -> dict:
     from .posters import NOT_OURS  # their pictures are never taken (conciertos.club, Córdoba Rock): facts only
     return {"url": link, "kind": "web", "account": "", "text": page_text(got[0], 6000),
             "image": "" if NOT_OURS.search(link) else share_image(got[0], got[1]) or page_poster(got[0], got[1]), "shortcode": "", "taken_at": None, "alt": "", "mentions": []}
+
+
+def _image_gone(post: dict) -> bool:
+    """A post we keep whose signed picture link expired before we made a copy (owner, 2026-12-30: Sigilo + Sacra)."""
+    from . import posters
+    url = post.get("image_url") or ""
+    return posters.expired(url) and not (posters.POSTERS / posters.file_for(url)).exists()
 
 
 def page_poster(page: str, url: str) -> str:
@@ -212,6 +217,8 @@ def apply(con, key: str, fix: dict, src: dict | None, why: str = "") -> list[str
                     " extracted, via) VALUES (?,?,?,?,?,?,?,1,'ig_anon')",
                     (src["shortcode"], src["account"], src["taken_at"], src["text"], src["alt"], src["image"],
                      json.dumps(src["mentions"])))
+        if src["image"]:  # a post we kept whose link had expired
+            con.execute("UPDATE posts SET image_url=? WHERE shortcode=?", (src["image"], src["shortcode"]))
     if sets:
         sets["updated_at"] = time.time()
         con.execute(f"UPDATE events SET {', '.join(k + '=?' for k in sets)} WHERE key=?", (*sets.values(), key))
