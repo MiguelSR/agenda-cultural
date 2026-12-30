@@ -843,3 +843,25 @@ def test_the_schedule_shown_on_a_draft_is_not_waited_for(monkeypatch):
     assert insta_ui._scheduled() == ["nuevo"]
     insta_ui._sched["at"], said[0] = 0, ["cambiado"]
     assert insta_ui._scheduled() == ["cambiado"]
+
+
+def test_the_page_says_which_posts_lack_the_owners_words():
+    """owner, 2026-12-30: "un aviso visual… para q yo vea cuando falta escribir el texto de algunas de las programadas" """
+    from datetime import datetime
+    from agenda import insta_ui
+    ev = {"artists": ["Willy Tornado"], "title": "", "date": "2027-04-09", "time": "21:00", "venue": "New Fizz", "city": "Valladolid"}
+    facts = insta.caption(ev, "Rock", [])
+    it = lambda key, title, at, cap, kind="post", **k: {"key": key, "kind": kind, "at": at, "title": title,
+                                                        "params": {"caption": cap} if kind == "post" else {}, **k}
+    items = [it("2027-04-09|newfizz|w", "Willy Tornado", "2027-04-06 12:00", facts),
+             it("2027-04-09|newfizz|w", "Willy Tornado", "2027-04-09 12:00", "", "story"),
+             it("2027-01-04|rambleta|l", "LCDD", "2027-01-01 12:00", "Vivir en un pueblo tiene lo suyo.\n\n" + facts),
+             it("2026-12-29|x|y", "Los Bengala", "2026-12-27 12:00", facts, done="https://x/"),
+             it("2027-01-03|libre|z", "Una mía", "2026-12-31 12:00", "")]
+    assert [insta_ui.no_words(i) for i in items] == [True, False, False, False, True]
+    h = insta_ui.page(items, datetime(2026, 12, 30, 20, 0))
+    top = h[h.index('class="towrite"'):h.index('class="new"')]
+    assert "Falta tu texto en 2 publicaciones" in top and "LCDD" not in top
+    assert top.index("Una mía") < top.index("Willy Tornado") and top.count("class=soon") == 1  # the one of tomorrow, in red
+    assert h.count('class="write"') == 2 and "#intro" in top
+    assert 'class="towrite"' not in insta_ui.page(items[1:4], datetime(2026, 12, 30, 20, 0))
