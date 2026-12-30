@@ -1643,6 +1643,9 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   kept. Its script (ISC) is served from our domain (`site/count.js`, a copy of gc.zgo.at/count.js), so the only request that
   goes out is the count itself to `<code>.goatcounter.com`; on every page (`config.count_tag`: the home's head, `pages.py`'s
   two layouts). `config.GOATCOUNTER` is the site's code, "" counts nothing. The about page says so and links its public figures (owner: no personal data, so they can be public; made public in GoatCounter's settings).
+  **The bot's messages are counted apart** (owner, 2026-12-30: a quarter of the visits came as "unknown"; "sí hazlo"): their links carry
+  `?ref=telegram-avisos`, the same for everybody (which message or who pressed isn't told), and GoatCounter shows it as the source. The home cleans
+  its address before the counter runs, so it hands it over first (`window.goatcounter.referrer`); ChatGPT's `utm_source` was lost there too.
 - **Radar as inspiration** (owner, 2026-12-19): the about page's first part says the site is inspired by radar.squat.net, the agenda
   of social centres and self-managed spaces, for a wider audience and focused on music, with a link. No comparison of ethics
   (owner: "no quiero meterme en todo el berenjenal político").

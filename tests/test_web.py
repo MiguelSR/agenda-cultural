@@ -916,3 +916,14 @@ def test_the_arrows_at_the_filters_go_away_by_themselves(site, desktop):
     p.click("#followAsk button")
     assert p.locator(".scrawl").count() == 3
     p.wait_for_function("!document.querySelector('.scrawl')", timeout=9000)
+
+
+def test_a_visit_from_the_bot_or_chatgpt_is_told_to_the_counter(page, site):
+    # owner, 2026-12-30: a quarter of the visits were "unknown"; the page cleans its address before the counter runs
+    for q, src in (("?ref=telegram-avisos", "telegram-avisos"), ("?prov=granada&ref=telegram-avisos", "telegram-avisos"),
+                   ("?utm_source=chatgpt.com", "chatgpt.com")):
+        home(page, site[0], q)
+        assert page.evaluate("window.goatcounter.referrer") == src
+        assert "ref=" not in page.url and "utm_" not in page.url
+    home(page, site[0], "?fbclid=x")
+    assert page.evaluate("(window.goatcounter || {}).referrer === undefined")

@@ -6,7 +6,7 @@ import re
 import pytest
 
 from agenda import follow
-from agenda.config import PROVINCES, STYLES
+from agenda.config import PROVINCES, ROOT, STYLES
 from tests import fixture as F
 from tests.test_web import home
 
@@ -373,3 +373,11 @@ def test_nobody_is_written_to_at_night(con, monkeypatch):
     assert asked == []  # not even the last moment sent is touched: the next send takes those shows
     at = lambda h, m=0: REAL_AWAKE(dt.datetime(2026, 12, 29, h, m))
     assert [at(0, 6), at(8, 59), at(9), at(14), at(21, 59), at(22)] == [False, False, True, True, True, False]
+
+
+def test_the_messages_links_say_where_the_visit_comes_from():
+    # owner, 2026-12-30: one mark for everybody, never which message or who
+    assert follow.marked("https://agendaunderground.es/").endswith("/?ref=telegram-avisos")
+    assert follow.marked("https://agendaunderground.es/?prov=granada").endswith("?prov=granada&ref=telegram-avisos")
+    js = (ROOT / "bot" / "worker.js").read_text()
+    assert f'const REF = "{follow.REF}"' in js and "?${REF}" in js and "marked(agendaLink(f))" in js

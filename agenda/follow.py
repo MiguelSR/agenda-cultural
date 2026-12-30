@@ -30,6 +30,7 @@ ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"  # the 
 PROV = list(PROVINCES)  # new provinces or styles go at the end of their lists, or old codes change meaning
 STY = list(STYLES)
 SITE = "https://agendaunderground.es/"
+REF = "ref=telegram-avisos"  # on the messages' links: GoatCounter's referrer (owner, 2026-12-30); the same for everybody
 WEEK = 7  # a new follower first gets the next 7 days (owner, 2026-12-18), from the Worker at once (site/seguir-7d.json)
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -193,11 +194,15 @@ def _section(prov: str, items: list[dict], k: int) -> str:
         if x["c"] and norm(x["c"]) != norm(prov) and norm(x["c"]) not in norm(place):
             place = f"{place}, {x['c']}" if place else x["c"]
         styles = ", ".join(STYLES[g] for g in sorted((g for g in x["g"] if g in STYLES and g != "otros"), key=STY.index))
-        lines.append((f"{x['t']} · " if x["t"] else "") + f"<a href=\"{SITE}e/{_e(x['k'])}\">{_e(x['ti'])}</a>"
+        lines.append((f"{x['t']} · " if x["t"] else "") + f"<a href=\"{SITE}e/{_e(x['k'])}?{REF}\">{_e(x['ti'])}</a>"
                      + (f" · {_e(place)}" if place else "") + (f" · <b>{_e(styles)}</b>" if styles else ""))
     if len(items) > k:
         lines.append(f"…y {len(items) - k} más en {_e(prov)}")
     return "\n".join(lines)
+
+
+def marked(url: str) -> str:
+    return url + ("&" if "?" in url else "?") + REF
 
 
 def message(fs: list[dict], evs: list[dict], first: bool) -> str:
@@ -205,7 +210,7 @@ def message(fs: list[dict], evs: list[dict], first: bool) -> str:
     agenda at the top, then the shows of any of them, each once, by province and then by day. Up to 12 shows a
     province, fewer when the message would be too long, and provinces that still don't fit are counted at the end."""
     head = [f"<b>{'Para empezar: los próximos 7 días' if first else 'Conciertos nuevos en la agenda'}</b>"]
-    head += [f"<a href=\"{_e(agenda_link(f))}\">{_e(label(f))}</a>" for f in fs]
+    head += [f"<a href=\"{_e(marked(agenda_link(f)))}\">{_e(label(f))}</a>" for f in fs]
     foot = ["/lista para ver o quitar tus búsquedas · /baja para borrarlo todo"]
     if first:  # owner, 2026-12-18: say what comes next, at the very end
         foot += ["", "A partir de ahora, te mandaré las novedades una vez al día."]

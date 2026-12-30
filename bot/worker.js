@@ -6,6 +6,8 @@
 // POST /done   what that send did: {done: [{chat_id, code, upto}], gone: [chat_id]}.
 // Kept per search: the chat's number, the code, the last day sent. Nothing else.
 const SITE = "https://agendaunderground.es/";
+const REF = "ref=telegram-avisos";  // on the messages' links, the same for everybody: GoatCounter's referrer (follow.REF)
+const marked = (url) => url + (url.includes("?") ? "&" : "?") + REF;
 const MAX_FOLLOWS = 10;
 const CODE = /^[A-Za-z0-9_-]{1,64}$/;
 const PRIVACY = "Solo guardo el número de este chat y lo que sigues; /baja lo borra todo al momento.";
@@ -65,7 +67,7 @@ function section(L, prov, items, k) {
     const keys = L.s.map((y) => y[0]);
     const styles = x.g.filter((g) => keys.includes(g) && g !== "otros").sort((a, b) => keys.indexOf(a) - keys.indexOf(b))
       .map((g) => L.s[keys.indexOf(g)][1]).join(", ");
-    lines.push((x.t ? `${x.t} · ` : "") + `<a href="${SITE}e/${esc(x.k)}">${esc(x.ti)}</a>`
+    lines.push((x.t ? `${x.t} · ` : "") + `<a href="${SITE}e/${esc(x.k)}?${REF}">${esc(x.ti)}</a>`
       + (place ? ` · ${esc(place)}` : "") + (styles ? ` · <b>${esc(styles)}</b>` : ""));
   }
   if (items.length > k) lines.push(`…y ${items.length - k} más en ${esc(prov)}`);
@@ -74,7 +76,7 @@ function section(L, prov, items, k) {
 const visible = (s) => s.replace(/<[^>]+>/g, "").length;  // Telegram counts 4096 characters without the tags
 function message(L, fs, evs, first) {
   const head = [`<b>${first ? "Para empezar: los próximos 7 días" : "Conciertos nuevos en la agenda"}</b>`,
-    ...fs.map((f) => `<a href="${esc(agendaLink(f))}">${esc(f.label)}</a>`)];
+    ...fs.map((f) => `<a href="${esc(marked(agendaLink(f)))}">${esc(f.label)}</a>`)];
   const foot = ["/lista para ver o quitar tus búsquedas · /baja para borrarlo todo"];
   if (first) foot.push("", "A partir de ahora, te mandaré las novedades una vez al día.");
   const by = new Map();

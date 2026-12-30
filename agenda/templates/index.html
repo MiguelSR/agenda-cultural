@@ -888,6 +888,9 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const MAILX = [89, 79, 4, 78, 68, 95, 69, 88, 77, 88, 79, 78, 68, 95, 75, 78, 68, 79, 77, 75, 106, 88, 79, 94, 89, 75, 71, 72, 79, 93];
   const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const qs = new URLSearchParams(location.search);
+  // Where the visit comes from (?ref=telegram-avisos, ChatGPT's utm_source): kept for the counter, since syncURL cleans the address before it runs
+  const from = qs.get("utm_source") || qs.get("ref");
+  if (from) window.goatcounter = { ...window.goatcounter, referrer: from.slice(0, 60) };
   // Only our own parameters make a shared link: ?fbclid=, ?utm_source=… from social media don't
   const ours = ["prov", "estilo", "desde", "hasta", "q", "e", "tipo"].some((k) => qs.has(k));
   // The directory's kind in the address (?tipo=salas), with #directorio (owner, 2026-12-06: no permalink)
