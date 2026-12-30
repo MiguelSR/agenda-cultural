@@ -860,8 +860,6 @@ def test_the_page_says_which_posts_lack_the_owners_words():
              it("2027-01-03|libre|z", "Una mía", "2026-12-31 12:00", "")]
     assert [insta_ui.no_words(i) for i in items] == [True, False, False, False, True]
     h = insta_ui.page(items, datetime(2026, 12, 30, 20, 0))
-    top = h[h.index('class="towrite"'):h.index('class="new"')]
-    assert "Falta tu texto en 2 publicaciones" in top and "LCDD" not in top
-    assert top.index("Una mía") < top.index("Willy Tornado") and top.count("class=soon") == 1  # the one of tomorrow, in red
-    assert h.count('class="write"') == 2 and "#intro" in top
-    assert 'class="towrite"' not in insta_ui.page(items[1:4], datetime(2026, 12, 30, 20, 0))
+    assert h.count("Falta tu texto") == 2 and h.count("#intro") == 2  # on the cards themselves, nothing at the top (owner)
+    assert h.index("Falta tu texto") > h.index('class="new"')
+    assert "Falta tu texto" not in insta_ui.page(items[1:4], datetime(2026, 12, 30, 20, 0))

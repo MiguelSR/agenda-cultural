@@ -810,8 +810,8 @@ poster on this disk without its row (lost with a later ./pull.sh) was never uplo
 **A poster given by hand stays** (owner, 2026-12-30: completing a show with a link is their way to give it a poster, published on Instagram or not; "sí, que
 no cambie"): `hand_posters` keeps the one `enrich.apply` brought, and `db.fix_images`, which picks among a show's Instagram posts, puts it back; it follows the show when two are joined.
 
-**Posts scheduled without the owner's words** (owner, 2026-12-30: schedules some and writes the text later): the page marks them in yellow and lists them at the top, in red from two days
-before (`insta_ui.no_words`, read in the caption itself). Only a notice: at its hour the post goes out with the facts alone.
+**Posts scheduled without the owner's words** (owner, 2026-12-30: schedules some and writes the text later): their cards in the list have a yellow frame and "Falta tu texto"
+(`insta_ui.no_words`, read in the caption itself); a list of them at the top was "ese cartel feo", removed. Only a notice: at its hour the post goes out with the facts alone.
 
 **A correction cut half way** (owner, 2026-12-27: Cremita Jam's new poster was on Instagram, the site kept the old one): the page was closed while
 publishing on the 20th and "Publicando…" stayed for a week, the change lost at the next pull. `insta_ui.start_fix` writes the job in site.json and

@@ -58,19 +58,6 @@ def no_words(i: dict) -> bool:
     return next((n for n, x in enumerate(lines) if x.startswith("📅")), 0 if not lines[0] else 9) < 2
 
 
-def _to_write(items: list[dict], now: datetime) -> str:
-    """At the top: the posts without the owner's words, the soonest first; in red when one goes out in two days or less."""
-    todo = sorted((i for i in items if no_words(i)), key=lambda i: i["at"])
-    if not todo:
-        return ""
-    soon = (now + dt.timedelta(days=2)).strftime("%Y-%m-%d %H:%M")
-    rows = "".join(f'<li{" class=soon" if i["at"] <= soon else ""}><a href="/draft?ev={quote(i["key"])}#intro">{html.escape(i["title"])}</a>'
-                   f' <small>{"en pausa" if i.get("paused") else "sale el " + _day(i["at"]).lower() + " a las " + i["at"][11:]}</small></li>' for i in todo)
-    n = len(todo)
-    return (f'<section class="towrite"><h2>✏️ {"Falta tu texto en 1 publicación" if n == 1 else f"Falta tu texto en {n} publicaciones"}</h2>'
-            f'<ul>{rows}</ul></section>')
-
-
 def page(items: list[dict], now: datetime | None = None) -> str:
     now = now or datetime.now()
     show_past = sorted(items, key=lambda i: i["at"])
@@ -103,8 +90,8 @@ def page(items: list[dict], now: datetime | None = None) -> str:
             write = (f'<p class="write"><a href="/draft?ev={quote(i["key"])}#intro">✏️ Falta tu texto</a></p>' if no_words(i) else "")
             cards.append(f'''<article class="{state} {i["kind"]}{" wordless" if write else ""}">
 {img}
-<div class="txt"><p class="when"><b>{i["at"][11:]}</b> · {kind}</p><h3>{html.escape(i["title"])}</h3>
-<p class="state">{label}</p>{write}
+<div class="txt">{write}<p class="when"><b>{i["at"][11:]}</b> · {kind}</p><h3>{html.escape(i["title"])}</h3>
+<p class="state">{label}</p>
 <p class="tags">{" ".join("@" + html.escape(t) for t in tags) or "sin etiquetas"}{
     f'<br><small>colaboradores invitados: {" ".join("@" + html.escape(c) for c in collab)}</small>' if collab else ""}</p>
 {caption}{cancel}</div></article>''')
@@ -114,7 +101,7 @@ def page(items: list[dict], now: datetime | None = None) -> str:
             f'<section class="day"><h2>{_day(day)}</h2>{"".join(cards)}</section>')
     past = (f'<details class="past"><summary>Días pasados ({len(old)})</summary>{"".join(reversed(old))}</details>'
             if old else "")
-    body = _to_write(items, now) + NEW_FORM + _drafts() + ("".join(out) or "<p>No hay nada programado para hoy ni más adelante.</p>") + past
+    body = NEW_FORM + _drafts() + ("".join(out) or "<p>No hay nada programado para hoy ni más adelante.</p>") + past
     return _wrap(body)
 
 
@@ -132,9 +119,7 @@ article img{{width:150px;display:block;border:3px solid #ff4aa5}}article.post im
 .state{{margin:0 0 6px;font-weight:600}}.pending .state{{color:#ffd84a}}.done .state{{color:#6fe39a}}
 .error .state,.dropped .state{{color:#ff7a7a}}.paused .state{{color:#9fb4ff}}.paused img{{opacity:.45}}
 button.hold{{border-color:#ffd84a;color:#ffd84a}}button.hold:hover{{background:#ffd84a}}a{{color:#ff8cc6}}.tags{{margin:0 0 8px;color:#cfd2ec}}
-.towrite{{background:#ffd84a;color:#101639;border-radius:6px;padding:14px 18px;margin:20px 0}}.towrite h2{{margin:0 0 6px;color:inherit}}
-.towrite ul{{margin:0;padding-left:20px}}.towrite a{{color:inherit;font-weight:700}}.towrite .soon small{{background:#b3122e;color:#fff;padding:2px 7px;border-radius:3px;font-weight:700}}
-article.wordless{{box-shadow:inset 6px 0 0 #ffd84a}}.write{{margin:0 0 8px}}.write a{{display:inline-block;background:#ffd84a;color:#101639;font-weight:700;padding:4px 10px;border-radius:4px;text-decoration:none}}
+article.wordless{{outline:4px solid #ffd84a}}.write{{margin:0 0 10px}}.write a{{display:block;background:#ffd84a;color:#101639;font-size:19px;font-weight:800;padding:9px 14px;border-radius:4px;text-decoration:none}}
 .write a:hover{{text-decoration:underline}}pre{{white-space:pre-wrap;font:14px/1.45 system-ui,sans-serif;background:#0e1335;padding:10px 12px;border-radius:4px;margin:0 0 10px}}
 button{{background:none;border:1px solid #ff7a7a;color:#ff7a7a;padding:5px 10px;border-radius:4px;cursor:pointer}}
 button:hover{{background:#ff7a7a;color:#101639}}button:disabled{{opacity:.4;cursor:default}}
