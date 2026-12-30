@@ -145,20 +145,80 @@ NEW_FORM = '''<form class="new" method="get" action="/draft"><h2>Nueva recomenda
 <input type="text" id="ev" name="ev" required placeholder="https://agendaunderground.es/e/2026-12-25_funhouse_grizzlygreasy">
 <button class="go">Abrir</button></form>'''
 
-_con = {"at": 0.0, "con": None}
+_con = {"at": 0.0, "con": None, "file": None, "stamp": "", "next": None, "thread": None}
+CHECK = 300  # seconds between looks at whether GitHub has published another database
 
 
-def _db():
-    """The published database, downloaded again after 30 minutes (the daily run is on GitHub) or once this Mac has published
-    or pulled another (pulled.txt): a show corrected in a session was still the old one here (owner, 2026-12-27)."""
+def _use(f: Path, stamp: str, at: float) -> None:
+    from .home import open_copy
+    old, old_file = _con["con"], _con["file"]
+    _con.update(con=open_copy(f), file=f, stamp=stamp, at=at)
+    if old is not None:
+        old.close()
+        import shutil
+        shutil.rmtree(old_file.parent, ignore_errors=True)
+
+
+def _mine(pulled: Path) -> Path:
+    """This Mac's database, just pulled or published, copied: ./pull.sh refuses while another program has it open."""
+    import sqlite3
+    import tempfile
+    from .home import COPY
+    f = Path(tempfile.mkdtemp(prefix=COPY)) / "agenda.db"
+    src, dst = sqlite3.connect(f"file:{pulled.parent / 'agenda.db'}?mode=ro", uri=True), sqlite3.connect(f)
+    try:
+        src.backup(dst)
+    finally:
+        src.close()
+        dst.close()
+    return f
+
+
+def _fetch(stamp: str) -> None:
+    """In a thread: the published database, only if it isn't the one we have."""
+    from . import home
+    try:
+        new = home.published_stamp()
+        if not new or new != stamp:
+            _con["next"] = (home.published_file(), new)
+    except Exception as e:  # noqa: BLE001 - the page goes on with the copy it has
+        print(f"  no he podido bajar la base de datos: {e}", flush=True)
+
+
+def _db(fresh: bool = False):
+    """The published database. Never waited for while there is a copy (owner, 2026-12-30: "cuando hago click a un enlace es
+    muyyyy lento": it was downloaded again every 30 minutes, 15 s with the page stopped): a newer one is looked for in a thread and
+    used from the next click. Once this Mac has published or pulled (pulled.txt), its own is taken at once: a show corrected
+    in a session was still the old one here (owner, 2026-12-27). `fresh` waits for the newest."""
     from .config import DATA
     pulled = DATA / "pulled.txt"
     changed = pulled.stat().st_mtime if pulled.exists() else 0
-    if _con["con"] is None or time.time() - _con["at"] > 1800 or changed > _con["at"]:
-        from .home import _published
-        at = time.time()  # before the download: what is published meanwhile is taken the next time
-        _con["con"], _con["at"] = _published(), at
+    if changed > _con["at"] and (DATA / "agenda.db").exists():
+        _con["next"] = None  # older than what this Mac has just published
+        _use(_mine(pulled), pulled.read_text().strip(), changed)
+    t = _con["thread"]
+    if not (t and t.is_alive()) and not _con["next"] and (fresh or _con["con"] is None or time.time() - _con.get("looked", 0) > CHECK):
+        _con["looked"] = time.time()
+        t = _con["thread"] = threading.Thread(target=_fetch, args=(_con["stamp"],), daemon=True)
+        t.start()
+    if t and (fresh or _con["con"] is None):
+        t.join()
+    if _con["next"]:
+        (f, stamp), _con["next"] = _con["next"], None
+        _use(f, stamp, time.time())
+    if _con["con"] is None:
+        raise RuntimeError("no he podido bajar la base de datos publicada")
     return _con["con"]
+
+
+_sched = {"at": 0.0, "items": []}
+
+
+def _scheduled(fresh: bool = False) -> list[dict]:
+    """schedule.json as shown on the page: kept for a minute (asking GitHub takes a second), never to change it."""
+    if fresh or time.time() - _sched["at"] > 60:
+        _sched.update(items=insta.schedule_get(), at=time.time())
+    return _sched["items"]
 
 
 _job = threading.Lock()
@@ -301,7 +361,7 @@ COLLAB_JS = """<script>
 
 def pending(key: str) -> dict[str, str]:
     """What of this show is still waiting to go out: {kind: 'YYYY-MM-DD HH:MM'}."""
-    return {i["kind"]: i["at"] for i in insta.schedule_get()
+    return {i["kind"]: i["at"] for i in _scheduled()
             if i["key"] == key and not i.get("done") and not i.get("dropped")}
 
 
@@ -447,14 +507,14 @@ class _Handler(BaseHTTPRequestHandler):
         path, _, qs = self.path.partition("?")
         if path == "/":
             try:
-                return self._send(200, page(insta.schedule_get()))
+                return self._send(200, page(_scheduled(fresh=True)))
             except RuntimeError as e:
                 return self._send(200, _wrap(f'<p class="err">{html.escape(str(e))}. Recarga en un momento.</p>'))
         if path == "/stats":
-            return self._send(200, stats_page(_db(), insta.schedule_get()))
+            return self._send(200, stats_page(_db(), _scheduled()))
         if path == "/draft":
             ev = parse_qs(qs).get("ev", [""])[0]
-            key = find_key(_db(), ev)
+            key = find_key(_db(), ev) or find_key(_db(fresh=True), ev)  # a show published a moment ago
             if not key:
                 return self._send(200, _wrap(NEW_FORM + f'<p class="err">No encuentro ese concierto en la agenda: {html.escape(ev)}</p>'))
             if not _meta(key):
@@ -481,6 +541,13 @@ class _Handler(BaseHTTPRequestHandler):
         form = {k: v[0] for k, v in sent.items()}
         collab = sent.get("collab", []) if "collab_sent" in form else None  # None: the page said nothing about it
         key = form.get("key", "")
+        _sched["at"] = 0  # what is changed is read from GitHub, not from the page's memory
+        try:
+            self._post(key, form, collab)
+        finally:
+            _sched["at"] = 0
+
+    def _post(self, key: str, form: dict, collab: list[str] | None) -> None:
         if self.path == "/cancel":
             if key and form.get("kind") in ("post", "story"):
                 insta.cancel(key, (form["kind"],))

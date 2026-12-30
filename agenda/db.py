@@ -287,7 +287,21 @@ NOTE = re.compile(
     rf"\bno de (?:la )?escena\b|\bformato (?:de fiesta )?(?:comercial|generalista)|p[uú]blico generalista"
     rf"|^(?:pop|rock|pop[- ]rock)\S* (?:comercial|generalista)\b|\b(?:el|en el|del) listado\b|\b(?:en|consultar) la fuente\b"
     rf"|\best[aá] en el cartel\b|^sin [^.]*\b(?:indicad|especificad)[oa]s?\b|\bno se (?:indica|especifica|menciona)"
-    rf"|\bestilo a confirmar|\bindicad[oa]s en (?:la|el) {_SRC}|^a[nñ]adid[oa] por (?:el|la)\b", re.I)
+    rf"|\bestilo a confirmar|\bindicad[oa]s en (?:la|el) {_SRC}|^a[nñ]adid[oa] por (?:el|la)\b"
+    rf"|^(?:año|fecha|hora|ciudad|estilo) (?:inferid|deducid)[oa]\b", re.I)
+
+# That a show has tickets on sale, or which shop has them: any paid show does, and the button takes there (owner, 2026-12-30:
+# "no aporta nada y suena mucho a ai slop"). What does tell something stays: free, sold out, the last ones, a price, what it includes.
+_SALE = (r"(?:ya |a[uú]n |las |pr[oó]ximamente |anticipadas? |generales? |numeradas? |online )*(?:a la venta|disponibles?|en venta|vuelan|en|a trav[eé]s de|por|desde|v[ií]a)\b"
+         r"(?:[^.;,()]|\.(?=\w))*")
+SALE_TELLS = re.compile(r"grat|libre|agotad|sold ?out|[uú]ltim|€|euros?\b|incluy|invitaci|soci[oa]s|mensaje|reducid|descuento|devol"
+                        r"|v[aá]lid|menores|niñ|puerta|taquilla|aforo", re.I)
+SALE_CLAUSE = re.compile(rf"(?:[,;]\s*(?:y |con )?|\s+(?:y|con) )(?:las )?(?:entradas?|tickets?|venta de entradas) {_SALE}(?=[.;,]|$)", re.I)
+SALE = re.compile(rf"^(?:las )?(?:entradas?|tickets?|venta (?:de entradas|general|anticipada)) {_SALE}[.;,]?$", re.I)
+
+
+def _sale(m) -> str:
+    return m.group(0) if SALE_TELLS.search(m.group(0)) else ""
 
 
 def _categories() -> set[str]:
@@ -302,9 +316,9 @@ def reader_text(text: str | None) -> str | None:
         return text
     if text.strip() in _categories():
         return None
-    t = NOTE_CLAUSE.sub("", text)
+    t = SALE_CLAUSE.sub(_sale, NOTE_CLAUSE.sub("", text))
     parts = re.split(r"(?<=[.;])\s+", t)
-    keep = [x for x in parts if not NOTE.search(x)]
+    keep = [x for x in parts if not NOTE.search(x) and not (SALE.match(x) and not SALE_TELLS.search(x))]
     if t == text and len(keep) == len(parts):
         return text
     out = " ".join(keep).strip().rstrip(";,")

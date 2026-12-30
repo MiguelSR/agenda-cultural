@@ -75,7 +75,8 @@ RULES = """Rules:
 - title: the bill as people would say it ("Liturgy + Simón del Desierto"), not a description.
 - description is read by the public: what the show is. Never how it was found or rated: nothing about the
   listing, poster, post or source, about missing data ("sin sala indicada"), or about fit ("fiesta de
-  club, no de escena", "formato comercial"). With nothing to say, ''.
+  club, no de escena", "formato comercial"). Nor that tickets are on sale or where ("entradas a la venta", "Entradas en
+  Dice"): any paid show has them. Plain facts, no filler. With nothing to say, ''.
 - A festival announces its bill act by act, a post each: "primera confirmación", "segunda confirmación", "se suma al
   cartel", "también estarán", or just "Killdozer en Jerez este 16 de enero" with the festival's hashtag or signed by it
   (image_alt "Photo by ROCK AM SHERRY METAL FEST"). That is not a show of that act: it is the festival. Title "<Festival>:

@@ -664,6 +664,9 @@ its shows (above them on phones), a thin line between days, titles in medium wei
 Claude wrote its rating or what the source lacked into the public text. `events.RULES` forbids it and `db.reader_text`
 drops such sentences on insert and in `build` (89 cleaned), directory notes too.
 
+**Nor that tickets are on sale** (owner, 2026-12-30, on "con entradas a la venta": "no aporta nada y suena mucho a ai slop"): the prompts forbid it and
+`db.reader_text` drops it, with the shop's name (the button takes there). Free, sold out, a price or what the ticket includes stays. 226 texts that day.
+
 **A style for the shows without one** (`styles.py`; owner, 2026-12-16, after the dashboard showed 1,991 of 6,068 upcoming shows as
 'Otros' or nothing: nobody filtering by style found them). Daily step `estilos`: first the style most of the same band's own other
 shows agree on (two at least; one listing alone gave Malú 'indie'), then Claude (Sonnet) once per bill (`bill_styles`), only from
@@ -784,6 +787,9 @@ a cut 'y N más' isn't a bill) and the accounts tagged that the network lacks (`
 the site the same way. Claude runs locally there: an expired `claude` login on the Mac is told on the page. One request at a time (the published database is one SQLite connection, downloaded again after 30 min).
 **One account Meta refuses isn't the whole post** (owner, 2026-12-29: "User not visible" on the New Year's Eve at Porta Caeli: @inkilinodj is private and can't be tagged,
 @losbengala can be tagged but not invited): `insta._without_refused` asks for each alone in drafts never published, publishes without them and the notice names them. Meta did name the account, in `error_user_msg`, which we threw away: `_graph` keeps the whole error now.
+**Its database never stops the page** (owner, 2026-12-30: "cuando hago click a un enlace es muyyyy lento", thinking it was the images: they take 0.6 s, once). Every 30
+minutes it downloaded the published database again, 15 s with the page stopped. Now it looks in a thread, only downloads another one, and uses it from the next click; what this
+Mac has just published is copied from its own disk. The schedule shown on a draft is a minute old at most; changes always read GitHub's. The copies in the temporary folder, never deleted (22 GB), go after a day.
 **In Grafana** (owner, same day: "géneros que pongo en Instagram, ciudades…"): the product dashboard's row "Recomendados en
 Instagram" (`metrics.instagram`, from schedule.json): shows recommended (published or scheduled, each once), by style, province
 and town, and posts and stories published per day. What `insta publish` sends at once is added to schedule.json as done

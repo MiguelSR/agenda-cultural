@@ -13,6 +13,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import re
+import shutil
 import sqlite3
 import tarfile
 import tempfile
@@ -35,15 +36,38 @@ NAMES = 30                    # of them, at most, for the names of bands with a 
 POSTERS = 10                  # and for posts whose picture link expired before we kept a copy (`lost_posters`)
 
 
-def _published() -> sqlite3.Connection:
-    """A read-only copy of the database GitHub published last."""
-    tmp = Path(tempfile.mkdtemp())
+COPY = "agenda-copia-"  # the temporary folders of the copies downloaded
+
+
+def published_stamp() -> str:
+    """When the published database was uploaded, as ./pull.sh notes it in pulled.txt ("" when GitHub can't be asked)."""
+    return gh.run("release", "view", "data", "-R", gh.REPO, "--json", "assets", "-q",
+                  '.assets[] | select(.name=="state.tar.gz") | .updatedAt', check=False).strip()
+
+
+def published_file() -> Path:
+    """The database GitHub published last, in a folder of its own. Copies over a day old are deleted: nobody did, and the
+    Instagram page's added up to 22 GB (2026-12-30)."""
+    for old in Path(tempfile.gettempdir()).glob(COPY + "*"):
+        if time.time() - old.stat().st_mtime > 86400:
+            shutil.rmtree(old, ignore_errors=True)
+    tmp = Path(tempfile.mkdtemp(prefix=COPY))
     gh.download("data", "state.tar.gz", tmp)
     with tarfile.open(tmp / "state.tar.gz") as t:
         t.extract("data/agenda.db", tmp, filter="data")
-    con = sqlite3.connect(f"file:{tmp / 'data/agenda.db'}?mode=ro", uri=True)
+    (tmp / "state.tar.gz").unlink()
+    return tmp / "data/agenda.db"
+
+
+def open_copy(f: Path) -> sqlite3.Connection:
+    con = sqlite3.connect(f"file:{f}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     return con
+
+
+def _published() -> sqlite3.Connection:
+    """A read-only copy of the database GitHub published last."""
+    return open_copy(published_file())
 
 
 def due(con, sent: dict, now: float | None = None) -> list[str]:

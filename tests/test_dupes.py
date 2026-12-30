@@ -68,6 +68,21 @@ def test_our_notes_never_reach_the_reader():
         assert r(ok) == ok
 
 
+def test_descriptions_dont_say_that_tickets_are_on_sale():
+    # owner, 2026-12-30: "no aporta nada y suena mucho a ai slop… si un evento no es gratis tendrá entradas a la venta"
+    r = db.reader_text
+    assert r("Concierto de Kamikaze Helmets dentro del ciclo Actual´27, con entradas a la venta.") \
+        == "Concierto de Kamikaze Helmets dentro del ciclo Actual´27."
+    assert r("Las Petunias en Planta Baja, entradas en crashmusic.es, tras su paso por Coachella.") \
+        == "Las Petunias en Planta Baja, tras su paso por Coachella."
+    assert r("Gira de Tregua. Entradas en Woutick. Año inferido del cartel.") == "Gira de Tregua."
+    assert r("Entradas ya a la venta.") is None
+    for ok in ("Concierto de Cero. Entradas agotadas.", "Jam semanal de blues con entrada libre.",
+               "Concierto con cuatro grupos, con entradas desde 5 €.", "Fiesta con entradas que incluyen copas según el pack.",
+               "Banda madrileña con su gira, con entrada gratuita en la plaza.", "Mercadillo con venta de libros y discos."):
+        assert r(ok) == ok
+
+
 def test_a_town_with_two_names(con):
     """'Santana 27' is also 'Santanazo', and Bilbao 'Bilbao-Bilbo'."""
     for v, c in (("Santana 27 / Discoteca Fever", "Bilbao-Bilbo"), ("Santanazo", "Bilbao")):

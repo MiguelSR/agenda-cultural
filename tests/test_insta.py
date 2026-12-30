@@ -672,18 +672,48 @@ def test_a_corrected_show_corrects_its_draft(con, tmp_path, monkeypatch):
     assert band() == "Mothgruth y amigos"
 
 
-def test_the_page_takes_what_this_mac_has_just_published(tmp_path, monkeypatch):
+def _copy(f, title):
+    import sqlite3
+    f.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(f)
+    c.execute("CREATE TABLE t(x)")
+    c.execute("INSERT INTO t VALUES(?)", (title,))
+    c.commit()
+    c.close()
+    return f
+
+
+def test_the_page_never_waits_for_a_newer_database(tmp_path, monkeypatch):
+    """owner, 2026-12-30: "cuando hago click a un enlace es muyyyy lento": 15 s every half an hour, downloading it again"""
     import os
+    import threading
     import time
     from agenda import config, home, insta_ui
     monkeypatch.setattr(config, "DATA", tmp_path)
-    monkeypatch.setattr(insta_ui, "_con", {"con": None, "at": 0})
-    n = []
-    monkeypatch.setattr(home, "_published", lambda: n.append(1) or len(n))
-    assert [insta_ui._db(), insta_ui._db()] == [1, 1]
-    (tmp_path / "pulled.txt").write_text("x")
+    monkeypatch.setattr(insta_ui, "_con", {"at": 0.0, "con": None, "file": None, "stamp": "", "next": None, "thread": None})
+    stamp, go, n = ["uno"], threading.Event(), []
+    go.set()
+
+    def download():
+        go.wait(10)
+        n.append(1)
+        return _copy(tmp_path / f"copia{len(n)}" / "agenda.db", f"publicada {len(n)}")
+    monkeypatch.setattr(home, "published_stamp", lambda: stamp[0])
+    monkeypatch.setattr(home, "published_file", download)
+    x = lambda **k: insta_ui._db(**k).execute("SELECT x FROM t").fetchone()[0]
+    assert x() == "publicada 1"  # the first time there is nothing else to show
+    go.clear()
+    stamp[0], insta_ui._con["looked"] = "dos", 0
+    assert x() == "publicada 1"  # the other one is on its way: this click doesn't wait
+    go.set()
+    insta_ui._con["thread"].join()
+    assert x() == "publicada 2" and not (tmp_path / "copia1").exists()
+    assert x(fresh=True) == "publicada 2" and len(n) == 2  # the same one isn't downloaded again
+    # this Mac has just published: its own copy at once, without a download (owner, 2026-12-27)
+    _copy(tmp_path / "agenda.db", "la del Mac")
+    (tmp_path / "pulled.txt").write_text("tres")
     os.utime(tmp_path / "pulled.txt", (time.time() + 1,) * 2)
-    assert insta_ui._db() == 2
+    assert x() == "la del Mac" and len(n) == 2 and (tmp_path / "agenda.db").exists()
 
 
 def test_a_correction_cut_half_way_is_taken_up_again(monkeypatch, tmp_path):
