@@ -20,7 +20,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from . import budget, db, gh, ig, names
+from . import budget, db, gh, ig, names, posters
 from .config import DATA
 
 RELEASE = "home"
@@ -31,6 +31,8 @@ MAX = 150                     # requests a day (≥90 s apart: ~4 h)
 COLLABS, COLLAB_EVERY = 50, 5 * 86400  # of them, for professional accounts whose collab posts the API leaves out (`collabs`)
 BY = re.compile(r"(?:Photo|Video)(?: shared)? by (.+?) (?:on|in) \w+")  # Instagram's alt text names who signs a post
 NAMES = 30                    # of them, at most, for the names of bands with a personal account (names.personal), after the rest
+
+POSTERS = 10                  # and for posts whose picture link expired before we kept a copy (`lost_posters`)
 
 
 def _published() -> sqlite3.Connection:
@@ -96,6 +98,51 @@ def collabs(con, sent: dict, now: float | None = None) -> list[str]:
     return [u for *_, u in sorted(out)]
 
 
+def lost_posters(con, sent: dict, now: float | None = None) -> list[str]:
+    """Posts whose picture an upcoming show should have, but whose signed link expired before we made a copy: a show that
+    came in later from another source and found its poster in an old post (owner, 2026-12-30: "¿volverá a pasar esto más
+    adelante?"). The API gives only an account's latest posts, and no collabs; the post's own page always has it."""
+    now = now or time.time()
+    kept = con.execute("SELECT 1 FROM sqlite_master WHERE name='posters'").fetchone()  # this copy is read-only
+    have = {r[0] for r in con.execute("SELECT file FROM posters")} if kept else set()
+    posts = {posters.file_for(r[1]): r[0] for r in con.execute(
+        "SELECT shortcode, image_url FROM posts WHERE image_url LIKE '%cdninstagram%'")}
+    out = []
+    for (url,) in con.execute("SELECT image_url FROM events WHERE date>=date('now') AND COALESCE(fit, 1)>=1 AND"
+                              " image_url LIKE '%cdninstagram%' ORDER BY date"):
+        f = posters.file_for(url)
+        code = posts.get(f)
+        if (code and f not in have and posters.expired(url) and code not in out
+                and now - sent.get("poster:" + code, 0) > 14 * 86400):
+            out.append(code)
+    return out
+
+
+def _read_posters(codes: list[str], sent: dict, st: dict, log=print) -> list[dict]:
+    lines = []
+    for code in codes:
+        st["ig_anon"] += 1
+        try:
+            url = ig.fetch_post(code).get("image_url")
+        except (ig.Blocked, budget.Exhausted) as e:
+            log(f"  ✗ Instagram pide pausa: {e}")
+            st["home_blocked"] = 1
+            break
+        except ig.LoginWall:
+            st["ig_walls"] += 1
+            continue  # asked again another day
+        except ig.NotFound:
+            url = None  # deleted: not asked again for a while
+        except Exception as e:  # noqa: BLE001
+            log(f"  · cartel {code}: {type(e).__name__}, se reintentará")
+            continue
+        sent["poster:" + code] = time.time()
+        if url:
+            lines.append({"u": code, "at": time.time(), "kind": "poster", "image_url": url})
+        log(f"  {'✓' if url else '·'} cartel {code}")
+    return lines
+
+
 def _plain(s: str | None) -> str:
     return re.sub(r"\W", "", unicodedata.normalize("NFKC", s or "").lower())
 
@@ -134,6 +181,8 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
     con = _published()
     bands = [u for u in names.personal(con) if time.time() - sent.get("name:" + u, 0) > 7 * 86400][:NAMES]
     shared = collabs(con, sent)[:COLLABS]
+    lost = lost_posters(con, sent)[:POSTERS]
+    max_fetch -= len(lost)
     room = max(0, max_fetch - min(len(bands), 10))  # ten places are theirs even on a full day
     todo = due(con, sent)[:max(0, room - min(len(shared), COLLABS // 2))]  # and half of theirs to the collab posts
     shared = [u for u in shared if u not in todo][:max(0, room - len(todo))]
@@ -146,8 +195,9 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
     st = {"day": time.strftime("%Y-%m-%d"), "home_due": len(todo) - len(shared), "ig_anon": 0, "ig_walls": 0, "home_read": 0,
           "home_blocked": 0}
     t0 = time.time()
-    batch, n = [], 0
-    for u in todo + bands:
+    batch, n = _read_posters(lost, sent, st, log), 0
+    SENT.write_text(json.dumps(sent))
+    for u in todo + bands if not st["home_blocked"] else []:
         band = u in bands
         st["ig_anon"] += 1
         try:
@@ -252,6 +302,9 @@ def apply(con, r: dict) -> int:
     from .discover import store_profile
     if r["kind"] == "name":
         names.store(con, r["u"], r["name"], r["at"])
+        return 0
+    if r["kind"] == "poster":  # a new link: `db.fix_images` gives it to the show, `posters.fetch` copies it that day
+        con.execute("UPDATE posts SET image_url=? WHERE shortcode=?", (r["image_url"], r["u"]))
         return 0
     row = con.execute("SELECT last_fetched FROM accounts WHERE username=?", (r["u"],)).fetchone()
     if not row or (row[0] or 0) >= r["at"]:

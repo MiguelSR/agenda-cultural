@@ -320,3 +320,29 @@ def test_every_publish_waits_for_the_tests():
     test, deploy = daily.split("\n  test:\n")[1].split("\n  deploy:\n")
     assert "pytest" in test and "event_name" not in test
     assert "needs: [build, test]" in deploy and "if:" not in deploy.split("steps:")[0]
+
+
+def test_a_poster_whose_link_expired_is_read_again_from_its_post(con, monkeypatch):
+    """owner, 2026-12-30: "¿volverá a pasar esto más adelante?" A show that comes in late finds its poster in a post whose
+    signed link is already dead, too old for the API's latest posts: the Mac reads that post's own page."""
+    from agenda import db, posters
+    posters.ensure_schema(con)
+    old = "https://scontent.cdninstagram.com/v/11_22_33_n.heic?oe=60000000"
+    new = "https://scontent.cdninstagram.com/v/11_22_33_n.webp?oe=FF000000"
+    con.execute("INSERT INTO posts(shortcode, username, caption, alt, image_url, taken_at, extracted) VALUES"
+                " ('LOST', 'sala', 'Bandaza', '', ?, 1, 1)", (old,))
+    con.execute("INSERT INTO events(key, date, title, artists, venue, province, genres, fit, image_url, sources) VALUES"
+                " ('2099-05-01|x|bandaza', '2099-05-01', 'Bandaza', '[\"Bandaza\"]', 'X', 'Madrid', '[]', 2, ?, ?)",
+                (old, json.dumps([{"type": "ig", "url": "https://www.instagram.com/p/LOST/", "account": "sala"}])))
+    assert "LOST" in home.lost_posters(con, {})
+    assert "LOST" not in home.lost_posters(con, {"poster:LOST": time.time()})
+    monkeypatch.setattr(ig, "fetch_post", lambda code: {"image_url": new})
+    sent, st = {}, {"ig_anon": 0, "ig_walls": 0, "home_blocked": 0}
+    lines = home._read_posters(["LOST"], sent, st, log=lambda *a: None)
+    assert "poster:LOST" in sent and st["ig_anon"] == 1
+    home.apply(con, lines[0])
+    db.fix_images(con)
+    assert con.execute("SELECT image_url FROM events WHERE key='2099-05-01|x|bandaza'").fetchone()[0] == new
+    con.execute("INSERT INTO posters(file, src, fetched) VALUES (?, ?, 1)", (posters.file_for(old), old))
+    con.execute("UPDATE events SET image_url=? WHERE key='2099-05-01|x|bandaza'", (old,))
+    assert "LOST" not in home.lost_posters(con, {})  # we have our copy

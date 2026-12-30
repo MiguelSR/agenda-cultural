@@ -792,6 +792,9 @@ had written to it).
 
 **Completing with a post we already keep** (owner, 2026-12-30: Sigilo + Sacra, "este concierto no tiene cartel que podamos usar"): the page used the kept post's
 picture link, expired on the 7th without a copy of ours. `enrich.read` asks Instagram for such a post again (`_image_gone`), and the kept link is renewed.
+**It kept happening** (owner: "¿volverá a pasar esto más adelante?"): 40 pictures (78 shows) had no copy, over half from before 7 December, when copies began; the
+rest, shows that came in later and took their poster from an older post, its link dead by then and the post past the API's latest ones (`poster_refetch` can't get
+those). The Mac's lane now reads up to 10 such posts a day by their own page (`home.lost_posters`); the run on GitHub copies them that day.
 
 **A correction cut half way** (owner, 2026-12-27: Cremita Jam's new poster was on Instagram, the site kept the old one): the page was closed while
 publishing on the 20th and "Publicando…" stayed for a week, the change lost at the next pull. `insta_ui.start_fix` writes the job in site.json and
