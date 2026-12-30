@@ -215,9 +215,21 @@ _sched = {"at": 0.0, "items": []}
 
 
 def _scheduled(fresh: bool = False) -> list[dict]:
-    """schedule.json as shown on the page: kept for a minute (asking GitHub takes a second), never to change it."""
-    if fresh or time.time() - _sched["at"] > 60:
+    """schedule.json as shown on the page, never to change it: asking GitHub takes a second, so what was read over a minute ago is
+    shown and read again in a thread. After a change (`at` 0) it is waited for."""
+    if fresh or not _sched["at"]:
         _sched.update(items=insta.schedule_get(), at=time.time())
+    elif time.time() - _sched["at"] > 60:
+        was = _sched["at"] = time.time()
+
+        def again():
+            try:
+                items = insta.schedule_get()
+            except (SystemExit, Exception):  # noqa: BLE001 - the next look will do
+                return
+            if _sched["at"] == was:  # nothing was changed or read meanwhile
+                _sched["items"] = items
+        threading.Thread(target=again, daemon=True).start()
     return _sched["items"]
 
 

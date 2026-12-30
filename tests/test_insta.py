@@ -820,3 +820,26 @@ def test_a_new_draft_opens_before_its_images_are_made(con, tmp_path, monkeypatch
     finally:
         go.set()
         srv.shutdown()
+
+
+def test_the_schedule_shown_on_a_draft_is_not_waited_for(monkeypatch):
+    """owner, 2026-12-30: opening a draft waited a second for GitHub; after a change it is read before showing it"""
+    import threading
+    import time
+    from agenda import insta_ui
+    go, said = threading.Event(), [["viejo"]]
+    monkeypatch.setattr(insta_ui, "_sched", {"at": 0.0, "items": []})
+    monkeypatch.setattr(insta, "schedule_get", lambda: go.wait(10) and said[0])
+    go.set()
+    assert insta_ui._scheduled() == ["viejo"]
+    go.clear()
+    insta_ui._sched["at"], said[0] = time.time() - 100, ["nuevo"]
+    assert insta_ui._scheduled() == ["viejo"]
+    go.set()
+    for _ in range(100):
+        if insta_ui._scheduled() == ["nuevo"]:
+            break
+        time.sleep(0.02)
+    assert insta_ui._scheduled() == ["nuevo"]
+    insta_ui._sched["at"], said[0] = 0, ["cambiado"]
+    assert insta_ui._scheduled() == ["cambiado"]
