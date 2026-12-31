@@ -183,7 +183,7 @@ def run_lanes(con, steps: list, read=None) -> None:
 LANE_WAIT = 1800  # seconds a lane may wait for the other's write: a step commits as it goes, this is only a bound
 
 
-CHECKS = 100  # Claude calls kept for what `store` does after extracting: its first day published 300 calls' worth unreviewed
+CHECKS = 200  # Claude calls kept for what `store` does after extracting: its first day published 300 calls' worth unreviewed
 
 
 def store(con, log=print) -> None:

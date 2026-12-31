@@ -23,7 +23,7 @@ jobs:
       TZ: Europe/Madrid
       AGENDA_NO_ANON: "1"
       AGENDA_IG_CAP: "120"
-      AGENDA_BUDGET_CLAUDE: "300"   # the daily run has its own; what this reads, that one no longer has to
+      AGENDA_BUDGET_CLAUDE: "1000"   # only against a runaway: it spends what the day's accounts need (owner, 2026-12-31)
       PYTHONUNBUFFERED: "1"
       GH_TOKEN: ${{ github.token }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
