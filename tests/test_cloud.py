@@ -423,6 +423,21 @@ def test_new_accounts_are_stored_the_same_day_when_nobody_else_writes(releases, 
     assert pull.index("editing.txt") < pull.index('.name=="Publish"') < pull.index("release download data") and "name: Publish" in store
 
 
+def test_the_checks_keep_claude_calls_of_their_own(con, monkeypatch):
+    """31 December 2026, the first day: the new accounts' posts spent all the calls, and duplicates and review didn't run."""
+    from agenda import budget
+    monkeypatch.setenv("AGENDA_BUDGET_CLAUDE", "300")
+    monkeypatch.setitem(budget.LIMITS, "claude", 800)
+    seen = {}
+    for mod, fn, name in ((cli.home, "ingest", None), (cli.discover, "run", "descubrimiento"), (cli.events, "extract_ig", "extracción"),
+                          (cli.orgs, "sync", None), (cli.orgs, "classify", None), (cli.orgs, "translate_notes", None),
+                          (cli.styles, "fill", "estilos"), (cli.dupes, "judge", "duplicados"), (cli.review, "run", "revisión"),
+                          (cli.db, "posters_from_posts", None), (cli.db, "fix_images", None), (cli.posters, "fetch", None)):
+        monkeypatch.setattr(mod, fn, lambda *a, name=name, **k: seen.__setitem__(name, budget.limit("claude")))
+    cli.store(con, log=lambda *a: None)
+    assert seen["extracción"] == 300 and seen["duplicados"] == seen["revisión"] == 300 + cli.CHECKS
+
+
 def test_the_mac_keeps_places_for_accounts_never_read(con, monkeypatch):
     """Owner, 2026-12-31: "reserva 40 para cuentas nuevas"."""
     monkeypatch.setattr(home, "NEW", 2)

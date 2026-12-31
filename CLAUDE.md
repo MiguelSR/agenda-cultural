@@ -229,7 +229,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
 - **What those readings bring is published the same day** (`home store`, store.yml; owner, 2026-12-31: "por qué esperamos al día siguiente?"): waiting for the 05:30 run was only to have one
   writer. Now the hourly telegram.yml asks `home ready` (the reading has ended, no daily run, no change by hand under way) and starts store.yml, in the group `writer`: the new accounts and what the Mac read
   that morning are stored, classified, their shows extracted and passed through styles, duplicates, review and posters, and published. **A change by hand goes first**: with `./pull.sh`'s mark, or
-  another publish meanwhile, it publishes nothing (`home ours`) and is tried again an hour later; the answers leave the `home` release only once published (`home clear`). At most 300 Claude calls of its own.
+  another publish meanwhile, it publishes nothing (`home ours`) and is tried again an hour later; the answers leave the `home` release only once published (`home clear`). At most 300 Claude calls of its own, and 100 more only for what comes after the extraction
+  (`CHECKS`: on its first day the posts spent them all and duplicates and review didn't run; it was run again).
   The daily run reads new accounts itself only when none was stored in 30 hours (`home.scouted`). Not in Grafana's step minutes.
 - **Followers' messages at 10:00, however early the run ends** (owner, same day: "no quiero mandarle mensajes a la gente tan temprano"): follow.yml waits for that hour before it downloads the
   database. Without it an 8:30 end would have sent nothing all day (`awake` starts at 9:00, and the 14:00 fallback leaves it to the run). The bot's own messages to the owner before 10:00 make no sound.

@@ -183,6 +183,9 @@ def run_lanes(con, steps: list, read=None) -> None:
 LANE_WAIT = 1800  # seconds a lane may wait for the other's write: a step commits as it goes, this is only a bound
 
 
+CHECKS = 100  # Claude calls kept for what `store` does after extracting: its first day published 300 calls' worth unreviewed
+
+
 def store(con, log=print) -> None:
     """The accounts read today, stored and published the same day (store.yml; owner, 2026-12-31): classified, their posts'
     shows extracted and passed through the same checks as the daily run's. Its steps aren't timed as the run's (Grafana).
@@ -197,6 +200,9 @@ def store(con, log=print) -> None:
                      "carteles": lambda: (db.posters_from_posts(con), db.fix_images(con), posters.fetch(con)),
                      "clasificación": lambda: (orgs.sync(con), orgs.classify(con), orgs.translate_notes(con))}.items():
         log(f"-- {name} {time.strftime('%H:%M:%S')}")
+        if name == "red":  # the extraction may have spent them all: the checks have their own
+            budget.LIMITS["claude"] = budget.limit("claude") + CHECKS
+            os.environ.pop("AGENDA_BUDGET_CLAUDE", None)
         try:
             fn()
         except budget.Exhausted as e:
