@@ -192,12 +192,11 @@ nav.tabs a:hover{background:var(--chip)}nav.tabs a[aria-current]{background:var(
 @media (max-width:560px){nav.tabs{margin-left:-8px;width:100%}}
 .about p,.about li{line-height:1.62}.about code{background:var(--chip);padding:1px 5px;border-radius:2px}
 h1.big{font-size:64px;line-height:.88;margin:26px 0 12px;text-shadow:.03em .03em 0 var(--pink)}
-.d{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 28px;padding:30px 0 40px;border-top:1px solid color-mix(in srgb,var(--muted) 40%,transparent)}
+.d{display:grid;grid-template-columns:152px minmax(0,1fr);gap:0 28px;align-items:start;padding:24px 0 28px;border-top:1px solid color-mix(in srgb,var(--muted) 40%,transparent)}
 .btns+.d,.follow+.d,ul+.d{margin-top:30px}h2+.d{border-top:0;padding-top:14px}
-h3.day{position:sticky;top:20px;align-self:start;display:grid;margin:0;font:800 17px/1.12 var(--cond);font-stretch:70%;color:var(--ink)}
-h3.day b{grid-row:1;font:900 84px/.8 var(--cond);font-stretch:62%;letter-spacing:-.02em;color:var(--pink);font-variant-numeric:lining-nums;margin-bottom:10px}
-@media (max-width:700px){.d{display:block;padding:26px 0 34px}h3.day{position:static;grid-template-columns:auto 1fr;column-gap:10px;margin-bottom:22px}
-h3.day b{grid-row:1/3;font-size:56px;margin:0}h3.day span{grid-column:2}h3.day span:first-child{align-self:end}}
+h3.day{position:sticky;top:20px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;margin:0;font:800 17px/1.12 var(--cond);font-stretch:70%;color:var(--ink)}
+h3.day b{grid-row:1/3;font:900 64px/.8 var(--cond);font-stretch:62%;letter-spacing:-.02em;color:var(--pink);font-variant-numeric:lining-nums}h3.day span{grid-column:2}h3.day span:first-child{align-self:end}
+@media (max-width:700px){.d{display:block}h3.day{position:static;margin-bottom:18px}h3.day b{font-size:56px}}
 ul.dir{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:18px}ul.dir li{position:relative;background:var(--panel);padding:20px 22px 16px}ul.dir li:hover{background:var(--chip)}
 ul.dir .n{font-weight:800;font-size:18px;line-height:1.2;color:var(--ink);text-decoration:none}ul.dir a.n::after{content:"";position:absolute;inset:0}ul.dir .w{font-size:13px;color:var(--muted);margin-left:8px}
 ul.dir p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}ul.dir p.s{margin-top:12px}ul.dir p.s b{color:var(--pink)}ul.dir p.s a{position:relative;color:var(--ink);text-decoration:none;font-weight:600}

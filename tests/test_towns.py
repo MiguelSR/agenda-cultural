@@ -176,3 +176,19 @@ def test_a_day_in_a_list_has_the_agendas_big_number():
     html = day_head("2026-12-29")
     assert "<b>29</b>" in html
     assert re.sub(r"<[^>]+>", "", html) == "Martes 29 de diciembre"
+
+
+def test_a_day_with_one_show_leaves_no_gap(site, page):
+    """Owner, 2026-12-31: a day with one show was twice as tall as it, and its hour far under a long title."""
+    from agenda.pages import CSS, DAY_END, day_head
+    li = lambda t: f'<li><span class="t">20:30</span> <span><a href="#">{t}</a><span class="m">Sala Riff</span></span></li>'
+    one = lambda t: day_head("2027-01-23") + li(t) + DAY_END
+    page.goto(site[0])
+    for w in (1100, 390):
+        page.set_viewport_size({"width": w, "height": 800})
+        page.set_content(f"<style>{CSS}</style><main>{one('Uno')}{one('Buio Omega Fest: ' + 'Gruesome Stuff Relish + ' * 5)}</main>")
+        gaps = page.evaluate("""[...document.querySelectorAll('.d li')].map(li => { const a = li.querySelector('a'), r = document.createRange();
+            r.selectNodeContents(a); return li.querySelector('.m').getBoundingClientRect().top - r.getBoundingClientRect().bottom; })""")
+        assert max(gaps) < 12
+        if w > 700:
+            assert page.evaluate("document.querySelector('.d').offsetHeight") < 125
