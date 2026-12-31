@@ -251,8 +251,14 @@ def poll(log=print) -> int:
         return n
 
 
+def _own(text: str) -> str:
+    """The owner's words without the message of ours they answer: a link in our question isn't one they share (2026-12-31:
+    'es el domingo 17', answering about a post, had it read again and its show added a second time, on the 16th)."""
+    return re.sub(r"^\[Responde a este mensaje del bot: «.*?»\] ", "", text or "", flags=re.S)
+
+
 def _codes(text: str) -> list[str]:
-    return list(dict.fromkeys(IG_POST.findall(text or "")))
+    return list(dict.fromkeys(IG_POST.findall(_own(text))))
 
 
 def read_shared(log=print) -> int:
@@ -318,8 +324,9 @@ def _edited_by_hand() -> bool:
 
 def _named(text: str) -> list[str]:
     """The accounts a message names beside a post's link: '@salatren', or instagram.com/salatren/p/…"""
-    found = re.findall(r"instagram\.com/([\w.]+)/(?:p|reels?|tv)/", text or "") + \
-        re.findall(r"(?<![\w.])@([\w.]+)", re.sub(r"https?://\S+", " ", text or ""))
+    text = _own(text)
+    found = re.findall(r"instagram\.com/([\w.]+)/(?:p|reels?|tv)/", text) + \
+        re.findall(r"(?<![\w.])@([\w.]+)", re.sub(r"https?://\S+", " ", text))
     return list(dict.fromkeys(h.lower().strip(".") for h in found))[:3]
 
 
@@ -510,7 +517,7 @@ Messages (JSON):
 
 
 def _urls(text: str) -> list[str]:
-    return re.findall(r"https?://[^\s<>\"']+", text or "")
+    return re.findall(r"https?://[^\s<>\"']+", _own(text))
 
 
 def _ig_handle(url: str) -> str | None:

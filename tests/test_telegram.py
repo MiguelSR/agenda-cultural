@@ -171,6 +171,32 @@ def test_an_answer_to_the_bot_carries_the_question(tg):
     assert "Chuck Ragan" in t and t.endswith("la de 20:45")
 
 
+def test_a_link_in_our_question_isnt_a_post_the_owner_shares(tg, con, monkeypatch):
+    # 2026-12-31: the answer about Coro do Beco had its post read again, and the show added twice, on the 16th and the 17th
+    from agenda import feed
+    asked = []
+    monkeypatch.setattr(feed, "study", lambda *a: pytest.fail("the post is ours, not shared"))
+    monkeypatch.setattr(telegram, "_page", lambda u: pytest.fail("nor the page"))
+    monkeypatch.setattr(llm, "ask", lambda prompt, *a, **k: asked.append(prompt) or {
+        "events": [], "accounts": [], "sites": [], "places": [], "not_understood": [],
+        "notes": [{"post": "1", "text": "Coro do Beco es el domingo 17"}]})
+    m = msg(1, "Tiene pinta de ser domingo 17")
+    m["message"]["reply_to_message"] = {"text": "• Coro do Beco (https://www.instagram.com/p/DhkSZ4uuVph/)\n"
+                                                "• Va por Pata Negra (https://berlincafe.es/programa/va-x-pata-negra/) de @sala"}
+    tg["updates"].append(m)
+    con.execute("INSERT INTO posts(shortcode, username, taken_at, caption, mentions) VALUES ('DhkSZ4uuVph','sala',1,'Hoy','[]')")
+    try:
+        telegram.process(con, log=lambda *a: None)
+    finally:
+        con.execute("DELETE FROM posts WHERE shortcode='DhkSZ4uuVph'")
+        con.commit()
+    assert len(asked) == 1 and "Coro do Beco" in asked[0]  # Claude still reads the question
+    assert telegram.pending()[0]["note"].endswith("domingo 17")
+    said = "[Responde a este mensaje del bot: «mira https://www.instagram.com/p/NUESTRO1/»] "
+    assert telegram._codes(said + "https://www.instagram.com/p/SUYO1/") == ["SUYO1"]
+    assert telegram._named(said + "@salariff") == ["salariff"]
+
+
 def test_the_owners_messages_never_reach_the_public_release_in_clear(tg, monkeypatch, tmp_path):
     # owner, 2026-12-23: "los mensajes que yo le mando a telegram los puede ver alguien en el repo no?"
     from agenda import gh
