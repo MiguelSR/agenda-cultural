@@ -438,6 +438,30 @@ def test_the_checks_keep_claude_calls_of_their_own(con, monkeypatch):
     assert seen["extracción"] == 300 and seen["duplicados"] == seen["revisión"] == 300 + cli.CHECKS
 
 
+def test_an_account_claude_skips_is_asked_again(con, monkeypatch):
+    """31 December 2026: 8 accounts Claude had left out of its answers (Vigo Metalheads, Visor Fest) were never judged again."""
+    from agenda import classify
+    con.execute("DELETE FROM accounts")
+    old = time.time() - 86400
+    con.executemany("INSERT INTO accounts(username, source, status, note, classified_at) VALUES (?,'mention','ok',?,?)",
+                    [("sala", None, None), ("saltada", None, None), ("vieja", "sin clasificar", old), ("muda", None, None)])
+    asked = []
+
+    def ask(prompt, schema, **k):
+        users = [u for u in ("sala", "saltada", "vieja", "muda") if f'"username": "{u}"' in prompt]
+        asked.append(users)
+        return {"items": [{"username": u, "kind": "venue", "country": "ES", "province": "Madrid", "city": "", "genres": [], "fit": 2,
+                           "note": "", "doubt": "", "doubt_about": "none"}
+                          for u in users if u != "muda" and (u != "saltada" or len(users) == 1)]}
+    monkeypatch.setattr(classify.llm, "ask", ask)
+    classify.classify_pending(con)
+    got = dict(con.execute("SELECT username, kind FROM accounts").fetchall())
+    assert got == {"sala": "venue", "saltada": "venue", "vieja": "venue", "muda": None}
+    assert len(asked) == 3  # the batch, and each skipped one alone
+    classify.classify_pending(con)
+    assert len(asked) == 3  # not again until another day
+
+
 def test_the_mac_keeps_places_for_accounts_never_read(con, monkeypatch):
     """Owner, 2026-12-31: "reserva 40 para cuentas nuevas"."""
     monkeypatch.setattr(home, "NEW", 2)

@@ -233,6 +233,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   pero no dejes basura colgando"): 1,000 at most, against a runaway, and 200 more only for what comes after the extraction (`CHECKS`: on its first day, with 300 in all, the posts spent them and
   duplicates and review didn't run; it was run again).
   The daily run reads new accounts itself only when none was stored in 30 hours (`home.scouted`). Not in Grafana's step minutes.
+- **An account Claude leaves out of its answer is asked again alone**, and another day if it is skipped then too (`classify.classify_pending`, 2026-12-31): until then it was marked 'sin clasificar' and nobody
+  came back to it (8 that day, Vigo Metalheads and Visor Fest among them).
 - **Followers' messages at 10:00, however early the run ends** (owner, same day: "no quiero mandarle mensajes a la gente tan temprano"): follow.yml waits for that hour before it downloads the
   database. Without it an 8:30 end would have sent nothing all day (`awake` starts at 9:00, and the 14:00 fallback leaves it to the run). The bot's own messages to the owner before 10:00 make no sound.
 - **JSON lines are split on "\n" only** (2026-12-19): captions carry U+2028 and other separators that `splitlines()` also cuts at;

@@ -83,20 +83,29 @@ def _summary(con, row) -> dict:
             "followers": row["followers"], "link": row["external_url"], "recent_posts": caps}
 
 
+def _ask(con, rows: list) -> dict[str, dict]:
+    data = [_summary(con, r) for r in rows]
+    res = llm.ask(PROMPT.format(data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
+    return {i["username"].lower().lstrip("@"): i for i in res["items"]}
+
+
 def classify_pending(con, batch: int = 12, limit: int | None = None) -> int:
     done = 0
+    # the ones Claude skipped another day: nobody came back to them (8 on 2026-12-31, Vigo Metalheads and Visor Fest among them)
+    con.execute("UPDATE accounts SET classified_at=NULL WHERE status='ok' AND kind IS NULL AND note='sin clasificar'"
+                " AND classified_at<?", (time.time() - 6 * 3600,))
     while True:
         rows = con.execute("SELECT * FROM accounts WHERE status='ok' AND classified_at IS NULL "
                            "ORDER BY mentions DESC LIMIT ?", (batch,)).fetchall()
         if not rows or (limit is not None and done >= limit):
             return done
-        data = [_summary(con, r) for r in rows]
-        res = llm.ask(PROMPT.format(data=json.dumps(data, ensure_ascii=False, indent=1)), SCHEMA)
-        got = {i["username"].lower().lstrip("@"): i for i in res["items"]}
+        got = _ask(con, rows)
+        for r in [r for r in rows if r["username"] not in got] if len(rows) > 1 else []:
+            got |= _ask(con, [r])  # skipped among the others: asked again alone
         now = time.time()
         for r in rows:
             i = got.get(r["username"])
-            if i is None:  # model skipped it; mark so we don't loop forever, retry later manually
+            if i is None:  # skipped alone too: marked so we don't loop, asked again another day
                 con.execute("UPDATE accounts SET classified_at=?, note='sin clasificar' WHERE username=?",
                             (now, r["username"]))
                 continue
