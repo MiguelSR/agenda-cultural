@@ -33,11 +33,15 @@ def fill_places(con) -> None:
     from collections import Counter
     from .db import _key
     known: dict[str, Counter] = {}
+    bare = lambda k: k.removeprefix("sala")
+    rooms: dict[str, Counter] = {}  # 'Sala Plantabaja' is 'Planta Baja', when all of that name are in one town
     for r in con.execute("SELECT venue, city, province FROM events WHERE province IS NOT NULL AND province != ''"
                          " AND venue IS NOT NULL"):
         k = _key(r["venue"])
         if len(k) >= 5:
             known.setdefault(k, Counter())[(r["city"], r["province"])] += 1
+        if len(bare(k)) >= 5:
+            rooms.setdefault(bare(k), Counter())[(r["city"], r["province"])] += 1
     for r in con.execute("SELECT key, venue, sources, city FROM events WHERE province IS NULL OR province = ''").fetchall():
         place = None
         c = known.get(_key(r["venue"]))
@@ -45,6 +49,8 @@ def fill_places(con) -> None:
             (top, n), *rest = c.most_common(2)
             if not rest or n > rest[0][1]:
                 place = top
+        elif len(c := rooms.get(bare(_key(r["venue"])), ())) == 1:
+            [place] = c
         if not place:
             for s in json.loads(r["sources"]):
                 a = s.get("account") and con.execute(

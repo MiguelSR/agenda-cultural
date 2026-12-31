@@ -504,6 +504,7 @@ Output, each with "post" = the message id it comes from:
    with what it refers to. Never a description of the message or of what 1-4 already do: a message that only
    gives a handle, a website, a place or a show has no note (owner, 2026-12-14: notes like "comparte el
    Instagram de X; no indica qué es" read as if something had failed). Usually notes is empty.
+   Nor that a poster doesn't say the town of its venue: leave town and province empty, we know our venues.
 6. not_understood: messages you can't turn into any of the above, with a short reason in Spanish (e.g. "no
    dice la fecha").
 
@@ -750,6 +751,7 @@ def process(con, log=print) -> int:
     """Waiting messages → events, accounts, websites, notes; then a summary to the owner."""
     from . import events, llm
     from .db import upsert_event
+    from .site import fill_places
     c = _conf()
     if not c:
         return 0
@@ -821,6 +823,7 @@ def process(con, log=print) -> int:
             key, new = upsert_event(con, {**ev, "image_url": _poster(con, img, raw["post"])}, sources[raw["post"]]) \
                 or (None, True)
             say(raw["post"], _told(ev, key, new))
+    fill_places(con)  # a poster naming only the room: its town is in our other shows there
     for a in res["accounts"]:
         h = a["handle"].lstrip("@").lower().strip()
         say(a["post"], f"✓ @{h}: la sigo desde ahora" if _add_account(con, h, a["kind"], a["province"])

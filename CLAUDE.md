@@ -1103,6 +1103,9 @@ that post, or the message names its account ("@salatren" beside the link) and Me
 accounts and posts signed with others aren't in the API. The task `telegram-claude` (corrections, questions)
 runs each hour from 10:20 to 23:20, the review's doubts only in the day's first run. Old poster tars are repacked only on GitHub: this Mac lacks many posters, and they would have gone with them.
 
+**A poster that doesn't say the town** (2026-12-31: Serpiente Negra's, "Sala Plantabaja"): the bot stored two shows without a province and passed the town on as a
+note. `process` now runs `site.fill_places` (the town of our other shows at that venue; now also 'Sala X' = 'X', when all of that name are in one town), and the prompt says a missing town isn't a note.
+
 **The owner's messages are private** (owner, 2026-12-23: "los puede ver alguien en el repo no?"): they were. The repo's releases and
 artifacts are public, and the published state carried `done.jsonl` and `notas.md` (nothing reads them) while the `telegram` release held the
 waiting ones in clear. Now nothing of data/telegram is published, and inbox-*/queue-* files are encrypted (`telegram._box`, Fernet, a key made

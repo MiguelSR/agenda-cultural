@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from agenda import llm, telegram, venues
+from agenda import db, events, llm, telegram, venues
 
 OWNER, CHAT = 111, 111
 
@@ -159,6 +159,22 @@ def test_each_message_gets_its_own_reply(tg, con, monkeypatch):
     telegram.process(con, log=lambda *a: None)
     assert replies[-2][0] == 5 and "no saqué nada" in replies[-2][1]
     assert replies[-1][0] == 6 and "@salatren: la sigo" in replies[-1][1]
+
+
+def test_a_poster_without_the_town_of_a_venue_we_know(tg, con, monkeypatch):
+    # 2026-12-31: Serpiente Negra's poster said only 'Sala Plantabaja', and its town went to the notes
+    ev = {"title": "Izaro", "artists": ["Izaro"], "date": "2099-03-05", "time": "21:00", "venue": "Planta Baja", "city": "Granada",
+          "province": "Granada", "genres": ["indie"], "subgenres": [], "price": "", "fit": 2, "description": ""}
+    db.upsert_event(con, events._clean(ev), {"type": "web", "url": "https://plantabaja.example/izaro", "account": None})
+    tg["updates"] += [msg(7, "Foto")]
+    asked = []
+    monkeypatch.setattr(llm, "ask", lambda prompt, *a, **k: asked.append(prompt) or {
+        "events": [{**ev, "post": "7", "title": "Guadalupe Plata", "artists": ["Guadalupe Plata"], "date": "2099-04-25",
+                    "venue": "Sala Plantabaja", "city": "", "province": ""}],
+        "accounts": [], "sites": [], "places": [], "notes": [], "not_understood": []})
+    telegram.process(con, log=lambda *a: None)
+    assert tuple(con.execute("SELECT city, province FROM events WHERE title='Guadalupe Plata'").fetchone()) == ("Granada", "Granada")
+    assert "we know our venues" in asked[0]
 
 
 def test_an_answer_to_the_bot_carries_the_question(tg):
