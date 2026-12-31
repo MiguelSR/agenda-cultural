@@ -114,12 +114,19 @@ def _api(token: str, method: str, **params):
     return out["result"]
 
 
+def _asleep(now: dt.datetime | None = None) -> bool:
+    """The owner sleeps until 10:00 (2026-12-31): what the bot says before arrives without a sound."""
+    from zoneinfo import ZoneInfo
+    return (now or dt.datetime.now(ZoneInfo("Europe/Madrid"))).hour < 10
+
+
 def send(c: dict, text: str, reply_to: int | None = None) -> None:
+    quiet = {"disable_notification": True} if _asleep() else {}
     for i in range(0, len(text), 3500):  # Telegram's limit is 4096 characters
         extra = {"reply_parameters": {"message_id": reply_to, "allow_sending_without_reply": True}} \
             if reply_to and i == 0 else {}
         _api(c["token"], "sendMessage", chat_id=c["chat"], text=text[i:i + 3500], disable_web_page_preview=True,
-             **extra)
+             **quiet, **extra)
 
 
 def notify(text: str) -> bool:

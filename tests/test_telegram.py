@@ -363,3 +363,15 @@ def test_a_shared_post_doesnt_wait_for_the_mac_when_github_can_have_it(tg, con, 
     finally:
         con.execute("DELETE FROM posts WHERE shortcode='GUARDADO1'")
         con.commit()
+
+
+def test_the_owner_isnt_woken_up(tg, monkeypatch):
+    # 2026-12-31: the day's run publishes about 8:30 now, and its notice with it; "de 5.30 a 10 estoy sobando"
+    import datetime as dt
+    assert telegram._asleep(dt.datetime(2026, 12, 31, 8, 30)) and not telegram._asleep(dt.datetime(2026, 12, 31, 10, 0))
+    got = []
+    monkeypatch.setattr(telegram, "_api", lambda token, method, **p: got.append(p.get("disable_notification")))
+    for asleep in (True, False):
+        monkeypatch.setattr(telegram, "_asleep", lambda: asleep)
+        telegram.send({"token": "T", "chat": 1}, "Publicado")
+    assert got == [True, None]

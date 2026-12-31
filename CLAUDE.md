@@ -223,6 +223,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   for what is published meanwhile), no database written, the answers waiting in the `home` release like the Mac's; the next run stores them and its step "descubrimiento" classifies them, 70–90
   minutes less there. Without those answers it reads 150 itself, as before. Media go last (`discover.TURN`: of those read since 14 December 1 in 16 was an organiser; labels 1 in 6; the likely ones 4 in 10). Grafana's
   line is three (`metrics.queues`). The Mac's 150 a day stay, so that Instagram doesn't block it.
+- **Followers' messages at 10:00, however early the run ends** (owner, same day: "no quiero mandarle mensajes a la gente tan temprano"): follow.yml waits for that hour before it downloads the
+  database. Without it an 8:30 end would have sent nothing all day (`awake` starts at 9:00, and the 14:00 fallback leaves it to the run). The bot's own messages to the owner before 10:00 make no sound.
 - **JSON lines are split on "\n" only** (2026-12-19): captions carry U+2028 and other separators that `splitlines()` also cuts at;
   the first day's 92 answers from the Mac failed to store for it (`home.ingest`, the Telegram queues and inbox, the token log).
   A broken line is skipped, not the whole file.

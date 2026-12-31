@@ -381,3 +381,11 @@ def test_the_messages_links_say_where_the_visit_comes_from():
     assert follow.marked("https://agendaunderground.es/?prov=granada").endswith("?prov=granada&ref=telegram-avisos")
     js = (ROOT / "bot" / "worker.js").read_text()
     assert f'const REF = "{follow.REF}"' in js and "?${REF}" in js and "marked(agendaLink(f))" in js
+
+
+def test_the_mornings_messages_wait_until_ten():
+    """Owner, 2026-12-31: the run ends earlier now, "no quiero mandarle mensajes a la gente tan temprano"."""
+    from agenda.config import ROOT
+    wf = (ROOT / ".github/workflows/follow.yml").read_text()
+    assert wf.index("date -d 10:00") < wf.index("release download data") < wf.index("follow send")
+    assert "timeout-minutes: 330" in wf
