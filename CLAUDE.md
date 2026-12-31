@@ -559,6 +559,9 @@ Sunday, on the poster: for a doubt about a date or a town, open the poster.
 directory by 'Órbita // Püblic Club', one of its nights (fit 0), joined by the name and read after it; Sala Copérnico, a seed from
 the first day, by Copérnico The Club. `orgs.sync` takes the seeds last. Between accounts that aren't seeds the last one still wins.
 
+**An account's name that is a joke** (owner, 2026-12-31: 'Abierto por obras' is Espacio Seara, @seara.espacio, hola@espacioseara.com: "difícil pillar esto"). `review._odd_names`: when nothing of the
+name is in the handle, but the email or website is, it is a doubt for the daily session. The first look found 13; 8 were corrected (Esquirlas de Metal and Noche de Rock had a person's name, Metal Garrotxa was 'MG2026').
+
 **A promoter's tour page without towns** (2026-12-18, found by the review's doubts): HFMN Crew's pages for Ignite and Chuck
 Ragan list every date of the tour; extraction gave some dates with the band as venue and no town, put in Barcelona (the agency's
 province), so they never joined the real dates in Donostia, Oviedo, Castelló, Madrid. A show from a promoter's, collective's or

@@ -455,6 +455,29 @@ def _others_sites(con) -> list[tuple[int, str]]:
     return out
 
 
+OTHER_NAME = "su cuenta (@{}) y su correo o su web dicen «{}», no el nombre que tenemos: ¿cómo se llama?"
+MAILBOXES = {"gmail", "hotmail", "outlook", "yahoo", "protonmail", "proton", "riseup", "icloud"}
+
+
+def _odd_names(con):
+    """Organisations whose Instagram name is something else (owner, 2026-12-31: Espacio Seara, @seara.espacio, calls itself
+    "Abierto por obras", a joke: "difícil pillar esto"): nothing of the name is in the handle, while its email or website is."""
+    plain = lambda s: re.sub(r"[^a-z0-9]", "", db._plain(s or ""))  # noqa: E731
+    for r in con.execute("SELECT o.id, o.name, a.username, a.bio, a.external_url FROM orgs o JOIN accounts a ON a.org_id=o.id"
+                         " WHERE o.fit>=2 AND a.status='ok'"):
+        name, handle = plain(r["name"]), plain(r["username"])
+        parts = [p for p in re.split(r"[^a-z0-9]+", r["username"].lower()) if len(p) >= 4]
+        if not name or any(plain(w) in handle for w in re.findall(r"\w{3,}", r["name"]) if plain(w)) or any(p in name for p in parts):
+            continue
+        text = f"{r['bio'] or ''} {r['external_url'] or ''}"
+        said = [w for m in re.findall(r"([\w.-]+)@([\w-]+)\.", text) for w in m]
+        said += re.findall(r"(?:^|[\s/.])([\w-]{4,})\.(?:com|es|org|net|cat|eus|gal)\b", text)
+        for w in said:
+            if plain(w) not in MAILBOXES and len(plain(w)) > 4 and (plain(w) in handle or any(p in plain(w) for p in parts)):
+                yield r["id"], r["username"], w
+                break
+
+
 def org_doubts(con) -> int:
     """Each directory organisation's doubt, once: what the classification wasn't sure of; a place, collective or
     festival without a province; a venue whose shows (3+) are all in another one (La Bohemia, Castellón, was in
@@ -467,6 +490,8 @@ def org_doubts(con) -> int:
         " HAVING COUNT(DISTINCT e.key)>=3 AND MIN(e.province)=MAX(e.province) AND MIN(e.province)<>o.province")}
     for i, site in _others_sites(con):
         away.setdefault(i, OTHERS_SITE.format(site))
+    for i, user, said in _odd_names(con):
+        away.setdefault(i, OTHER_NAME.format(user, said))
     for o in con.execute("SELECT * FROM orgs WHERE fit>=2 AND COALESCE(country, 'ES')='ES'"
                          " AND kind IN ('venue', 'collective', 'festival', 'promoter')"
                          " AND (COALESCE(doubt, '')<>'' OR province IS NULL AND kind IN ('venue', 'collective', 'festival')"

@@ -452,3 +452,21 @@ def test_who_one_show_of_an_agenda_names_doesnt_organise_them_all(con):
     assert [i for i, _ in review._others_sites(con)] == [ids["Diversessions"]]
     review.org_doubts(con)
     assert "casadelamusica" in con.execute("SELECT why FROM review_log WHERE key=?", (f"org:{ids['Diversessions']}",)).fetchone()[0]
+
+
+def test_a_name_that_neither_the_handle_nor_the_email_has_is_a_doubt(con):
+    # owner, 2026-12-31: 'Abierto por obras' is Espacio Seara's joke on its Instagram
+    from agenda import review
+    ids = {}
+    for name, user, bio, url in (("Abierto por obras", "seara.espacio", "creación\nhola@espacioseara.com", None),
+                                 ("Sala El Tren", "salatren", "info@salatren.com", None),
+                                 ("Colectivo Raro", "otra_cosa", "otracosa1@gmail.com hola@gmail.com", None),
+                                 ("Los de siempre", "pena_xyz", "escríbenos a unamigo@gmail.com", "https://linktr.ee/x")):
+        ids[name] = con.execute("INSERT INTO orgs(name, key, kind, fit, country, province) VALUES (?,?,'venue',2,'ES','Madrid')",
+                                (name, name.lower())).lastrowid
+        con.execute("INSERT INTO accounts(username, status, bio, external_url, org_id) VALUES (?,'ok',?,?,?)", (user, bio, url, ids[name]))
+    odd = {i for i, *_ in review._odd_names(con)}
+    assert ids["Abierto por obras"] in odd and not {ids["Sala El Tren"], ids["Los de siempre"]} & odd
+    review.org_doubts(con)
+    why = con.execute("SELECT why FROM review_log WHERE key=?", (f"org:{ids['Abierto por obras']}",)).fetchone()[0]
+    assert "@seara.espacio" in why and "espacioseara" in why
