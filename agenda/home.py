@@ -35,6 +35,7 @@ BATCH = 10                    # results per uploaded file
 MAX = 150                     # requests a day (≥90 s apart: ~4 h)
 COLLABS, COLLAB_EVERY = 50, 5 * 86400  # of them, for professional accounts whose collab posts the API leaves out (`collabs`)
 BY = re.compile(r"(?:Photo|Video)(?: shared)? by (.+?) (?:on|in) \w+")  # Instagram's alt text names who signs a post
+NEW = 40                      # of them, kept for accounts never read before (owner, 2026-12-31), however many followed ones are due
 SCOUT = 300                   # accounts read for the first time each day, by GitHub (`scout`)
 SCOUTED = 0                   # how many of those `ingest` has just stored: with none, the daily run reads some itself
 NAMES = 30                    # of them, at most, for the names of bands with a personal account (names.personal), after the rest
@@ -76,9 +77,11 @@ def _published() -> sqlite3.Connection:
     return open_copy(published_file())
 
 
-def due(con, sent: dict, now: float | None = None) -> list[str]:
+def due(con, sent: dict, now: float | None = None, room: int | None = None) -> list[str]:
     """Personal accounts to read today: tracked ones that are due (as `refresh` decides for the rest; seeds and the core
-    scene's organisers first), then pending ones in discovery's order."""
+    scene's organisers first), then pending ones in discovery's order. With `room` for only so many, NEW of the places are the
+    pending ones': the tracked ones took all 115 that day, and the queue only grew (242 on 27 December, 288 on the 31st)."""
+    from .discover import TURN
     now = now or time.time()
     rows = con.execute(
         "SELECT username, last_fetched, last_post, source, kind, fit FROM accounts a WHERE status='ok' AND pro=0 AND"
@@ -96,9 +99,12 @@ def due(con, sent: dict, now: float | None = None) -> list[str]:
             out.append((turn, last, r["username"]))
     pending = [r[0] for r in con.execute(
         "SELECT username FROM accounts WHERE status='pending' AND pro=0 AND (source<>'mention' OR priority>=1 OR"
-        " mentions>=3) ORDER BY CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END,"
-        " COALESCE(priority, 1) DESC, mentions DESC, rowid")]
-    return [u for *_, u in sorted(out)] + [u for u in pending if now - sent.get(u, 0) > 86400]
+        " mentions>=3)" + TURN)]
+    tracked, new = [u for *_, u in sorted(out)], [u for u in pending if now - sent.get(u, 0) > 86400]
+    if room is None:
+        return tracked + new
+    tracked = tracked[:max(0, room - min(len(new), NEW))]
+    return tracked + new[:max(0, room - len(tracked))]
 
 
 def collabs(con, sent: dict, now: float | None = None) -> list[str]:
@@ -214,7 +220,7 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
     lost = lost_posters(con, sent)[:POSTERS]
     max_fetch -= len(lost)
     room = max(0, max_fetch - min(len(bands), 10))  # ten places are theirs even on a full day
-    todo = due(con, sent)[:max(0, room - min(len(shared), COLLABS // 2))]  # and half of theirs to the collab posts
+    todo = due(con, sent, room=max(0, room - min(len(shared), COLLABS // 2)))  # and half of theirs to the collab posts
     shared = [u for u in shared if u not in todo][:max(0, room - len(todo))]
     todo = todo + shared
     bands = [u for u in bands if u not in todo][:max_fetch - len(todo)]

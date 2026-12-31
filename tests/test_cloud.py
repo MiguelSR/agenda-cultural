@@ -385,3 +385,17 @@ def test_the_daily_run_starts_the_reading_of_new_accounts():
     daily, scout = ((ROOT / ".github/workflows" / f).read_text() for f in ("daily-run.yml", "scout.yml"))
     assert daily.index("publish.sh") < daily.index("workflow run scout.yml")
     assert "group: writer" not in scout and "publish.sh" not in scout
+
+
+def test_the_mac_keeps_places_for_accounts_never_read(con, monkeypatch):
+    """Owner, 2026-12-31: "reserva 40 para cuentas nuevas"."""
+    monkeypatch.setattr(home, "NEW", 2)
+    con.executemany("INSERT INTO accounts(username, status, source, pro, kind, fit, country, last_fetched) VALUES (?,'ok','seed',0,'venue',2,'ES',?)",
+                    [(f"seguida{i}", i) for i in range(6)])
+    con.executemany("INSERT INTO accounts(username, status, source, pro, priority, guess) VALUES (?,'pending','mention',0,3,'collective')",
+                    [(f"nueva{i}",) for i in range(3)])
+    got = home.due(con, {}, room=5)
+    assert [u[:-1] for u in got] == ["seguida"] * 3 + ["nueva"] * 2
+    assert len(home.due(con, {}, room=20)) == 9 and home.due(con, {}, room=0) == []
+    con.execute("DELETE FROM accounts WHERE username LIKE 'nueva%'")
+    assert len(home.due(con, {}, room=5)) == 5  # places nobody new needs go to the followed ones
