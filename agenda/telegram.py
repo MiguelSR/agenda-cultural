@@ -3,8 +3,9 @@ cuando no estoy delante del PC", free, cheap in Claude, simple). From the phone 
 show, a poster, a link, an Instagram handle or a website; the Mac reads them and adds what it can.
 
 - No server: the Mac asks Telegram for new messages (`getUpdates`). Telegram keeps them only 24 h, so
-  `telegram poll` runs every hour (launchd) and only stores them on disk (data/telegram/inbox.jsonl, no Claude),
-  answering "recibido" so the owner knows it arrived; the daily run (`process`) reads them with one Claude call.
+  `telegram poll` runs every hour and only stores them (no Claude), answering "recibido" so the owner knows it
+  arrived. Right after, when some can be read (`ready`), `process` reads them with one Claude call and the site is
+  published (telegram.yml; until 2026-12-31 only the daily run read them).
 - Only the owner: the bot answers one Telegram user id, saved when the owner pairs with a one-time code
   (`telegram setup`, run by the owner in a terminal: the token is typed there, never shown to Claude or in git).
   Messages from anyone else, or from a group, are dropped unread and unanswered.
@@ -278,7 +279,70 @@ def read_shared(log=print) -> int:
         seen = {c: t for c, t in seen.items() if now - t < 60 * 86400} | {p["shortcode"]: now for p in out}
         (DIR / READ).write_text(json.dumps(seen))
         log(f"  posts compartidos leídos: {len(out)} de {len(todo)}")
+        gh.run("workflow", "run", "telegram.yml", "-R", gh.REPO, check=False)  # read now, not at the next :07
     return len(out)
+
+
+# --- hourly on GitHub: is there something to read now? -----------------------------------------
+
+EDITING = "editing.txt"  # in the `data` release: pull.sh leaves it, publish.sh takes it away
+EDITING_MIN = 60         # a database pulled only to look at it doesn't hold the messages for longer
+
+
+def busy() -> bool:
+    """The daily run is on (or waiting its turn): it is the one writer of the database until it publishes."""
+    from . import gh
+    try:
+        out = gh.run("run", "list", "-R", gh.REPO, "-w", "daily-run.yml", "-L", "5", "--json", "status", "-q", ".[].status")
+    except Exception:  # noqa: BLE001 - can't tell: the messages wait an hour more
+        return True
+    return any(s != "completed" for s in out.split())
+
+
+def _edited_by_hand() -> bool:
+    """Somebody pulled the database on the Mac within the hour and hasn't published it: a publish now would make them redo it."""
+    from . import gh
+    at = gh.run("release", "view", "data", "-R", gh.REPO, "--json", "assets",
+                "-q", f'.assets[] | select(.name=="{EDITING}") | .updatedAt').strip()
+    return bool(at) and time.time() - dt.datetime.fromisoformat(at.replace("Z", "+00:00")).timestamp() < EDITING_MIN * 60
+
+
+def ready(log=print) -> bool:
+    """Whether telegram.yml should read the waiting messages now (owner, 2026-12-31: up to 24 h went by between a message and
+    its answer). Not during the daily run, nor over a change being made on the Mac; an Instagram post the Mac hasn't read
+    yet starts nothing by itself. The answer goes to the workflow as `go`."""
+    import tempfile
+    from . import gh
+    tmp, items, read = Path(tempfile.mkdtemp()), [], set()
+    for a in gh.assets(RELEASE):
+        if a.startswith(("inbox-", "post-")):
+            got = [json.loads(l) for l in (_download_private(a, tmp) or "").split("\n") if l.strip()]
+            if a.startswith("inbox-"):
+                items += got
+            else:
+                read |= {p["shortcode"] for p in got}
+    go = [it for it in items if set(_codes(it["text"])) <= read or time.time() - (it.get("date") or 0) >= IG_WAIT * 86400]
+    why = ("nada que leer" if not go else "está en marcha el proceso diario" if busy()
+           else "hay un cambio a mano sin publicar" if _edited_by_hand() else "")
+    log(f"  mensajes: {len(items)} esperando, {len(go)} se pueden leer" + (f"; ahora no: {why}" if why else ""))
+    if out := os.environ.get("GITHUB_OUTPUT"):
+        with open(out, "a") as f:
+            f.write(f"go={int(not why)}\n")
+    return not why
+
+
+def requeue(log=print) -> int:
+    """The publish after `process` failed: its messages go back to the release, for the next hour (their additions were only in
+    the runner's copy of the database, now lost)."""
+    if not CLOUD or not DONE.exists():
+        return 0
+    items = [json.loads(l) for l in DONE.read_text().split("\n") if l.strip()]
+    f = DIR / f"inbox-{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}.jsonl"
+    f.write_text("".join(json.dumps({k: v for k, v in it.items() if k not in ("processed", "image")}, ensure_ascii=False) + "\n" for it in items))
+    _upload_private(f)
+    DONE.unlink()
+    log(f"  {len(items)} mensajes vuelven a la cola")
+    return len(items)
 
 
 def _poll(log) -> int:
@@ -323,7 +387,8 @@ def _poll(log) -> int:
             n += 1
         _save_conf(c)  # offset first: a message is never stored twice
     if n:
-        send(c, f"✓ Recibido ({n}). Lo leo en la ronda diaria y te cuento.")
+        send(c, f"✓ Recibido ({n}). " + ("Está en marcha la actualización del día; lo leo cuando acabe y te cuento." if busy()
+                                         else "Lo leo ahora y te cuento."))
     log(f"  avisos de Telegram recibidos: {n}")
     return n
 
@@ -714,7 +779,8 @@ def process(con, log=print) -> int:
             f.write(json.dumps({**it, "processed": time.time()}, ensure_ascii=False) + "\n")
     with _Lock():  # messages that arrived meanwhile stay for the next run
         rest = [l for l in INBOX.read_text().split("\n") if l.strip()][len(items):]
-        first = [it for it in waiting if not it.get("told")]
+        # the Mac looks every hour: only later than that is it worth telling
+        first = [it for it in waiting if not it.get("told") and time.time() - (it.get("date") or 0) > 2 * 3600]
         for it in first:
             it["told"] = True
         INBOX.write_text("".join(json.dumps(it, ensure_ascii=False) + "\n" for it in waiting) + "".join(l + "\n" for l in rest))

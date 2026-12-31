@@ -282,7 +282,7 @@ def main(argv=None) -> None:
     mt = sub.add_parser("metrics", help="las cifras de cada día, para Grafana")
     mt.add_argument("action", nargs="?", choices=["publish"])
     sub.add_parser("igapi").add_argument("action", choices=["setup"])
-    tg = sub.add_parser("telegram"); tg.add_argument("action", choices=["setup", "poll", "process", "deployed", "pending", "answer"])
+    tg = sub.add_parser("telegram"); tg.add_argument("action", choices=["setup", "poll", "ready", "process", "requeue", "deployed", "pending", "answer"])
     tg.add_argument("--ok", action="store_true"); tg.add_argument("--url", default="")
     tg.add_argument("--id", type=int, help="answer: the Telegram message id (from `pending`)")
     tg.add_argument("--text", default="", help="answer: the reply")
@@ -487,7 +487,7 @@ def main(argv=None) -> None:
     elif a.cmd == "igapi":
         igapi.setup()
     elif a.cmd == "telegram":
-        {"setup": telegram.setup, "poll": telegram.poll, "process": lambda: telegram.process(con),
+        {"setup": telegram.setup, "poll": telegram.poll, "ready": telegram.ready, "requeue": telegram.requeue, "process": lambda: telegram.process(con),
          "deployed": lambda: telegram.notify(telegram.deployed(a.ok, a.url)),
          "pending": lambda: print(json.dumps(telegram.pending(), ensure_ascii=False, indent=1)),
          "answer": lambda: telegram.answer(a.id, a.text)}[a.action]()

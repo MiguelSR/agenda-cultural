@@ -46,7 +46,9 @@ done
 gh release view posters -R $R >/dev/null 2>&1 ||
   gh release create posters -R $R --latest=false --title "Posters" --notes "Our copies of the shows' posters (agenda/posters.py)."
 CUT=$($PY -c 'import datetime as d; print((d.date.today() - d.timedelta(days=130)).isoformat())')
-OLD=($(gh release view posters -R $R --json assets -q ".assets[] | select(.createdAt < \"$CUT\") | .name"))
+# only on GitHub, whose runs bring every poster first: this Mac lacks many, and theirs would go with the old tar
+OLD=()
+[[ -n "$GITHUB_ACTIONS" ]] && OLD=($(gh release view posters -R $R --json assets -q ".assets[] | select(.createdAt < \"$CUT\") | .name"))
 [[ ${#OLD[@]} -gt 0 ]] && $PY -m agenda posters repack "${OLD[@]}" >/dev/null
 PT="$TMP/posters-$(date +%Y%m%d-%H%M%S).tar"
 UP=1
@@ -70,6 +72,8 @@ for i in 1 2 3 4; do
 done
 [[ -n "$SENT" ]] || { echo "publish: no se ha podido subir la base de datos"; exit 1; }
 gh release view data -R $R --json assets -q '.assets[] | select(.name=="state.tar.gz") | .updatedAt' > data/pulled.txt
+# the mark ./pull.sh left: GitHub can read the owner's messages again
+[[ -z "$GITHUB_ACTIONS" ]] && gh release delete-asset data editing.txt -R $R -y >/dev/null 2>&1 || true
 OUT=$(gh workflow run daily.yml -R $R 2>&1); echo "$OUT"
 echo "publicado $(date '+%F %T')"
 # Tell the owner on Telegram when GitHub's deploy has ended (owner, 2026-12-12), whatever its outcome.

@@ -1,14 +1,16 @@
 name: telegram
 # The owner's private inbox bot (agenda/telegram.py), polled every hour (Telegram keeps messages 24 h): the owner's
-# messages go to the `telegram` release, with a "recibido", for the daily run (daily-run.yml) to read. No Claude,
-# no database. Until 2026-12-18 the Mac did this (launchd); the owner: "no quiero depender de mi ordenador".
+# messages go to the `telegram` release, with a "recibido" (job `poll`: no Claude, no database). When there is something
+# to read and nobody else is writing the database, the job `read` reads it with Claude, publishes and answers (owner,
+# 2026-12-31: until then only the daily run read them, up to 24 h later).
 on:
   schedule:
     - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write          # the `telegram` release
+  contents: write          # the `telegram`, `data` and `posters` releases, the metrics branch
+  actions: write           # dispatches daily.yml, the deploy; sees whether daily-run is on
 
 concurrency:
   group: telegram
@@ -19,6 +21,8 @@ jobs:
     if: ${{ vars.DAILY_RUN_ON_GITHUB == '1' }}   # until then the Mac polls (launchd)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      go: ${{ steps.ready.outputs.go }}
     env:
       TZ: Europe/Madrid
       GH_TOKEN: ${{ github.token }}
@@ -34,6 +38,11 @@ jobs:
           [ -n "$TELEGRAM_CONFIG" ] || { echo "sin TELEGRAM_CONFIG"; exit 0; }
           mkdir -p data/telegram && (umask 077; printf '%s' "$TELEGRAM_CONFIG" > data/telegram/config.json)
           python -m agenda telegram poll
+      - name: Is there something to read now?
+        id: ready
+        run: |
+          [ -f data/telegram/config.json ] || { echo "sin TELEGRAM_CONFIG"; exit 0; }
+          python -m agenda telegram ready
       - name: Instagram, what is scheduled
         if: ${{ !cancelled() }}
         # the owner's recommendations: post and story at the hours chosen in a session (agenda/insta.py)
@@ -50,3 +59,49 @@ jobs:
         run: |
           [ -f data/igapi/config.json ] || { echo "sin IGAPI_CONFIG"; exit 0; }
           python -m agenda insta stats
+
+  read:
+    needs: poll
+    if: ${{ !cancelled() && needs.poll.outputs.go == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: writer          # one writer of the database at a time, with daily-run.yml
+      cancel-in-progress: false
+    env:
+      TZ: Europe/Madrid
+      AGENDA_NO_ANON: "1"
+      GH_TOKEN: ${{ github.token }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      PY: python
+      FOLLOW_URL: ${{ vars.FOLLOW_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Secrets as the files the code reads
+        env:
+          TELEGRAM_CONFIG: ${{ secrets.TELEGRAM_CONFIG }}
+        run: mkdir -p data/telegram && (umask 077; printf '%s' "$TELEGRAM_CONFIG" > data/telegram/config.json)
+      - name: Restore the published state and our copies of the posters
+        run: |
+          # when it was published, as ./pull.sh notes it: ./publish.sh refuses if somebody else publishes meanwhile
+          gh release view data --json assets -q '.assets[] | select(.name=="state.tar.gz") | .updatedAt' > data/pulled.txt
+          gh release download data -p state.tar.gz -D /tmp
+          tar xzf /tmp/state.tar.gz
+          mkdir -p data/posters
+          if gh release download posters -p '*.tar' -D /tmp/posters 2>/dev/null; then
+            for t in /tmp/posters/*.tar; do tar xf "$t" -C data/posters; done
+          fi
+      - name: Read the messages
+        run: python -m agenda telegram process
+      - name: Posters
+        run: python -m agenda posters fetch || true
+      - name: Publish
+        id: publish
+        run: ./publish.sh
+      - name: Not published, the messages go back to the queue
+        if: ${{ failure() && steps.publish.conclusion == 'failure' }}
+        run: python -m agenda telegram requeue

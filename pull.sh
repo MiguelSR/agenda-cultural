@@ -21,6 +21,15 @@ if [[ "${1:-}" != "--force" ]]; then
   fi
 fi
 TMP=$(mktemp -d)
+# GitHub reads the owner's Telegram messages every hour and publishes (telegram.yml; 2026-12-31). While this mark is there
+# (an hour at most, or until ./publish.sh) it leaves them for later; if it is doing it right now, wait for it.
+date > "$TMP/editing.txt"
+gh release upload data "$TMP/editing.txt" -R $R --clobber >/dev/null 2>&1 || echo "pull: no he podido avisar a GitHub de que hay cambios a mano"
+for i in $(seq 1 60); do
+  [[ -z "$(gh run list -R $R -w telegram.yml -s in_progress --json databaseId -q '.[].databaseId' 2>/dev/null)" ]] && break
+  [[ $i == 1 ]] && echo "pull: GitHub está leyendo los mensajes de Telegram; espero a que acabe"
+  sleep 10
+done
 gh release download data -R $R -p state.tar.gz -D "$TMP"
 [[ -f data/agenda.db ]] && sqlite3 data/agenda.db ".backup 'data/agenda.db.bak-pull'"
 rm -f data/agenda.db-wal data/agenda.db-shm

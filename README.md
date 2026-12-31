@@ -132,7 +132,7 @@ This is what "an organisation we read" means: at least one of the first two rows
 | **A show's own page** (páginas borradas) | Upcoming shows with a page on their venue's or promoter's website. Gone on two days, the show is hidden. | Every 3 days if the show is in the next 30, every 10 otherwise. |
 | **Listings** | `listings.txt`, union25.org, ventaoficial.es, conciertos.club. | Every day, only what is new. |
 | **Radar** | radar.squat.net, the next 21 days. | Every day. |
-| **The owner's messages** | What is sent to the Telegram bot. | Stored every hour, read in the daily run. |
+| **The owner's messages** | What is sent to the Telegram bot. | Read every hour and published at once (not from 05:30 to about 10:00, during the daily run). |
 
 **Accounts not known yet** wait in a queue (pendientes). Claude guesses what each one is from the text around the mention, and
 likely promoters, venues, collectives and festivals go first. Up to 150 are read each day. An account is only followed after
@@ -220,7 +220,7 @@ cp launchd/com.miguel.agenda-telegram.plist ~/Library/LaunchAgents/ && launchctl
 ```
 
 That job also reads the Instagram posts shared with the bot (GitHub can't open them): the Mac has to be on for a while. Any post from the
-app, "Compartir" → Telegram → the bot; the next daily run adds its shows if they are in Spain and answers.
+app, "Compartir" → Telegram → the bot; within an hour or two, with the Mac on, its shows are added if they are in Spain, and it answers.
 
 The daily run reads the stored messages with one Claude call and answers with what it added. Requests that
 aren't additions go to `data/telegram/notas.md`. Token and owner id: `data/telegram/config.json` (0600, not in git).
@@ -280,7 +280,7 @@ The daily run happens on GitHub Actions (`.github/workflows/daily-run.yml`, 05:3
 gives a job 6 hours). It restores the database from the `data` release, reads every source (Instagram through
 Meta's API, websites, listings, union25, radar, conciertos.club), runs Claude with the owner's subscription
 (`CLAUDE_CODE_OAUTH_TOKEN`), and `publish.sh` uploads the database and posters and triggers `daily.yml`, which
-builds the site and deploys it to GitHub Pages. `telegram.yml` polls the private inbox bot every hour.
+builds the site and deploys it to GitHub Pages. `telegram.yml` polls the private inbox bot every hour and, when there is something, reads it with Claude and publishes.
 
 Instagram sends datacenter IPs to its login page, so personal Instagram accounts (which the API can't read) are
 read by the owner's Mac (`run-daily.sh`, launchd job in `launchd/`; `agenda home fetch`): anonymously, paced, and

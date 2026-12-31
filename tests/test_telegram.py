@@ -22,6 +22,7 @@ def tg(tmp_path, monkeypatch):
     monkeypatch.setattr(gh, "assets", lambda r, prefix="": [])
     monkeypatch.setattr(gh, "upload", lambda *a: None)
     monkeypatch.setattr(gh, "delete", lambda *a: None)
+    monkeypatch.setattr(gh, "run", lambda *a, **k: "")  # never GitHub's: no run started, no daily run on
     telegram._save_conf({"token": "T", "owner": OWNER, "chat": CHAT, "offset": 0})
     sent, updates = [], []
 
@@ -50,7 +51,7 @@ def test_only_the_owner_private_chat_is_read(tg):
     items = [json.loads(l) for l in telegram.INBOX.read_text().splitlines()]
     assert [i["text"] for i in items] == ["Ósserp en La Boîte el 12"]
     assert telegram._conf()["offset"] == 5  # the others are dropped, not kept for later
-    assert tg["sent"] == [(CHAT, "✓ Recibido (1). Lo leo en la ronda diaria y te cuento.")]  # strangers get nothing
+    assert tg["sent"] == [(CHAT, "✓ Recibido (1). Lo leo ahora y te cuento.")]  # strangers get nothing
     assert telegram.poll(log=lambda *a: None) == 0
 
 
@@ -235,7 +236,7 @@ def test_a_shared_instagram_post_is_read_by_the_mac_and_added(tg, con, monkeypat
                       msg(3, "https://www.instagram.com/alguien/p/BORRADO1/")]
     from time import time
     for u in tg["updates"]:
-        u["message"]["date"] = int(time())
+        u["message"]["date"] = int(time()) - 3 * 3600  # the Mac looks every hour: not told before two
     try:
         telegram.process(con, log=quiet)  # the Mac hasn't read them: they wait, and the owner is told once
         assert sum("⏳" in t for _, t in tg["sent"]) == 3
@@ -262,3 +263,73 @@ def test_a_shared_instagram_post_is_read_by_the_mac_and_added(tg, con, monkeypat
         con.execute("DELETE FROM posts WHERE shortcode='ESPANOL1'")
         con.execute("DELETE FROM accounts WHERE username='espanol1'")
         con.commit()
+
+
+def test_messages_are_read_within_the_hour_when_nobody_else_writes(tg, monkeypatch, tmp_path):
+    """Owner, 2026-12-31: "desde q te mando el mensaje a telegram hasta q me haces caso pueden pasar 24horas"."""
+    from time import gmtime, strftime, time
+    from agenda import gh
+    rel, runs, mark = {}, ["completed"], [""]
+    monkeypatch.setattr(telegram, "CLOUD", True)
+    monkeypatch.setattr(gh, "assets", lambda r, prefix="": sorted(a for a in rel if a.startswith(prefix)))
+    monkeypatch.setattr(gh, "upload", lambda r, f, notes: rel.__setitem__(f.name, f.read_bytes()))
+
+    def down(r, name, dest):
+        (dest / name).write_bytes(rel[name])
+        return dest / name
+    monkeypatch.setattr(gh, "download", down)
+    monkeypatch.setattr(gh, "run", lambda *a, **k: "\n".join(runs) if a[0] == "run" else mark[0])
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    quiet = lambda *a: None
+    assert not telegram.ready(quiet) and out.read_text() == "go=0\n"  # nothing: Claude isn't called
+
+    def put(name, *items):
+        f = telegram.DIR / name
+        f.write_text("".join(json.dumps(i) + "\n" for i in items))
+        telegram._upload_private(f)
+    link = {"id": 1, "date": time(), "text": "https://www.instagram.com/p/ESPANOL1/"}
+    put("inbox-1.jsonl", link)
+    assert not telegram.ready(quiet)  # the Mac hasn't opened that post yet
+    put("post-1.jsonl", {"shortcode": "ESPANOL1"})
+    assert telegram.ready(quiet) and out.read_text().endswith("go=1\n")
+    runs[:] = ["in_progress", "completed"]  # the daily run is the only writer
+    assert not telegram.ready(quiet)
+    runs[:] = ["completed"]
+    ago = lambda minutes: strftime("%Y-%m-%dT%H:%M:%SZ", gmtime(time() - minutes * 60))
+    mark[0] = ago(5)  # somebody is changing the database on the Mac
+    assert not telegram.ready(quiet)
+    mark[0] = ago(90)  # pulled only to look at it
+    assert telegram.ready(quiet)
+
+
+def test_received_says_when_it_will_be_read(tg, monkeypatch):
+    monkeypatch.setattr(telegram, "busy", lambda: False)
+    tg["updates"].append(msg(1, "hola"))
+    telegram.poll(log=lambda *a: None)
+    assert "Lo leo ahora" in tg["sent"][-1][1]
+    monkeypatch.setattr(telegram, "busy", lambda: True)
+    tg["updates"].append(msg(2, "hola"))
+    telegram.poll(log=lambda *a: None)
+    assert "cuando acabe" in tg["sent"][-1][1]
+
+
+def test_messages_go_back_to_the_queue_when_the_publish_fails(tg, monkeypatch, tmp_path):
+    from agenda import gh
+    rel = {}
+    monkeypatch.setattr(gh, "upload", lambda r, f, notes: rel.__setitem__(f.name, f.read_bytes()))
+    telegram.DONE.write_text(json.dumps({"id": 5, "date": 1, "text": "Concierto en Motril", "processed": 2}) + "\n")
+    assert telegram.requeue(lambda *a: None) == 0 and not rel  # on the Mac that file is the whole history
+    monkeypatch.setattr(telegram, "CLOUD", True)
+    assert telegram.requeue(lambda *a: None) == 1
+    (name, raw), = rel.items()
+    assert name.startswith("inbox-") and b"Motril" not in raw
+
+
+def test_the_mac_and_github_dont_write_over_each_other():
+    from agenda.config import ROOT
+    wf = (ROOT / ".github/workflows/telegram.yml").read_text()
+    assert "group: writer" in wf and "AGENDA_CLOUD" not in wf  # with it publish.sh skips its check of who published last
+    pull, publish = (ROOT / "pull.sh").read_text(), (ROOT / "publish.sh").read_text()
+    assert pull.index("editing.txt") < pull.index("telegram.yml -s in_progress") < pull.index("release download data")
+    assert "delete-asset data editing.txt" in publish

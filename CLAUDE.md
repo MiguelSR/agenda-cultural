@@ -1066,6 +1066,13 @@ bot answers "📨 Se lo paso a Claude". A scheduled Claude Code task in the desk
 (tests, commit, push, publish) and replies on Telegram with `python -m agenda telegram answer --id N --text …`,
 which drops it from the queue. `notas.md` stays as a log. In a normal session, check `telegram pending` too.
 
+**Read within the hour** (owner, 2026-12-31: "desde q te mando el mensaje a telegram hasta q me haces caso pueden pasar 24horas"; every 10 minutes was offered, an hour
+is enough): only the daily run read the messages. Now telegram.yml, after its hourly poll, asks `telegram.ready`; if some can be read, its job `read` runs `process`, publishes and
+answers (no Claude when there is nothing). Not while daily-run is on (05:30–10:00, the owner asleep): the "recibido" says so. Same `writer` group. **Against writing over each
+other**: ./pull.sh leaves `editing.txt` in the `data` release and waits for a reading under way; `ready` leaves the messages for later while it is there (an hour at most), and ./publish.sh takes it
+away. If the publish fails, `telegram requeue` puts the messages back. A shared Instagram post still needs the Mac, which starts telegram.yml when it has read one. The task `telegram-claude` (corrections, questions)
+runs each hour from 10:20 to 23:20, the review's doubts only in the day's first run. Old poster tars are repacked only on GitHub: this Mac lacks many posters, and they would have gone with them.
+
 **The owner's messages are private** (owner, 2026-12-23: "los puede ver alguien en el repo no?"): they were. The repo's releases and
 artifacts are public, and the published state carried `done.jsonl` and `notas.md` (nothing reads them) while the `telegram` release held the
 waiting ones in clear. Now nothing of data/telegram is published, and inbox-*/queue-* files are encrypted (`telegram._box`, Fernet, a key made
