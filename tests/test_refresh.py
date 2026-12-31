@@ -40,3 +40,17 @@ def test_discover_reads_pending_accounts_in_batches(con, monkeypatch):
     stats = discover.run(con, max_fetch=20, log=lambda *a: None)
     assert stats["missing"] == 15
     assert con.execute("SELECT COUNT(*) FROM accounts WHERE status='missing'").fetchone()[0] == 15
+
+
+def test_a_quiet_promoter_of_the_scene_is_read_daily(con, monkeypatch, capsys):
+    """Owner, 2026-12-31: Cavernal, 11 days without posting, announced a show three days before its turn."""
+    import time
+    from agenda import __main__ as cli, ig
+    now, day = time.time(), 86400
+    con.executemany("INSERT INTO accounts(username, status, source, kind, fit, country, last_fetched, last_post) VALUES (?,'ok',?,?,?,'ES',?,?)", [
+        ("cavernal", "mention", "promoter", 3, now - day, now - 11 * day), ("semilla", "seed", "venue", 1, now - day, now - 30 * day),
+        ("sala", "mention", "venue", 3, now - day, now - 11 * day), ("dormida", "mention", "promoter", 3, now - day, now - 60 * day)])
+    asked = []
+    monkeypatch.setattr(ig, "fetch_many", lambda users, *a: asked.extend(users) or [])
+    cli.refresh(con, 50)
+    assert {"cavernal", "semilla"} <= set(asked) and not {"sala", "dormida"} & set(asked)

@@ -43,12 +43,13 @@ def by_turn(due: list, places: int) -> list:
     return first + rest
 
 
-REFRESH_API = int(os.environ.get("AGENDA_REFRESH_API", 450))
+REFRESH_API = int(os.environ.get("AGENDA_REFRESH_API", 525))
 
 
 def refresh(con, max_fetch: int) -> None:
     """Re-fetch tracked accounts (relevant promoters/venues/collectives/festivals/media, and seeds) when
-    due: daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly.
+    due: daily if they posted in the last 10 days, every 3 days if in the last 45, else weekly. The seeds and the core scene's
+    organisers daily for all those 45 (owner, 2026-12-31: Cavernal, 11 days quiet, announced Warlock Choice and was to be read 3 days later).
     Bands are not refreshed: they only serve discovery, and venues/promoters announce their shows.
     When more are due than `max_fetch`, two thirds of the places go by `turn` (the owner's seeds and the core
     scene's organisers, who announce shows that may be nowhere else; then other organisers and core venues; then the rest; owner, 2026-12-11:
@@ -64,11 +65,12 @@ def refresh(con, max_fetch: int) -> None:
         if ig.NO_ANON and r["username"] in personal:  # the Mac's anonymous lane reads them (home.py)
             continue
         age = now - (r["last_post"] or 0)
-        every = 20 * 3600 if age < 10 * 86400 else 3 * 86400 if age < 45 * 86400 else 7 * 86400
+        core, organiser = (r["fit"] or 0) >= 3, r["kind"] in ("promoter", "festival", "collective")
+        turn = 0 if r["source"] == "seed" or (core and organiser) else 1 if core or organiser else 2
+        daily = 45 if turn == 0 else 10  # days without posting before it is read less often
+        every = 20 * 3600 if age < daily * 86400 else 3 * 86400 if age < 45 * 86400 else 7 * 86400
         overdue = now - (r["last_fetched"] or 0) - every
         if overdue >= 0:
-            core, organiser = (r["fit"] or 0) >= 3, r["kind"] in ("promoter", "festival", "collective")
-            turn = 0 if r["source"] == "seed" or (core and organiser) else 1 if core or organiser else 2
             due.append(((turn, -overdue), r["username"]))
     due = by_turn(due, max_fetch)
     # accounts whose post has the poster a show should show, but its link expired before we kept a copy

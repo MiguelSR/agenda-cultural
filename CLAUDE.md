@@ -208,6 +208,8 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   and Moby Dick, who post every few days, unread for 6 days; 944 of 1,310 tracked accounts due, 489 over 3 days late). The 150 a
   day came from the anonymous lane's 90 s; Meta's API reads ~200 an hour, so on GitHub `refresh` reads `REFRESH_API` (450,
   ~2.5 h; `AGENDA_REFRESH_API`). Discovery stays at 150. The Mac's lane keeps its own 150.
+- **A quiet promoter of the scene is read daily too** (owner, 2026-12-31: Warlock Choice + Santa Planta, 30 January, missing): Cavernal hadn't posted for 11 days, so it was read every 3; it announced the
+  show, and a change in another's bill, eight hours after that day's reading. Seeds and fit-3 promoters, festivals and collectives are read every day while they posted in the last 45 days (~75 more reads a day; `REFRESH_API` 525).
 - **The whole of Meta's hourly limit** (owner, 2026-12-22: "¿no lo podemos ajustar un poco más?"): Meta allows 200 calls per
   user and rolling hour (Business Discovery included, its docs); the 20 s from 70% and the fixed 10-minute waits at 90% gave 136 an
   hour (533 accounts, 05:34–09:30). Now `igapi` keeps the time of each call: 2 s apart up to 190 in the rolling hour, then it waits
