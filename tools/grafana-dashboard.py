@@ -113,7 +113,7 @@ TECHNICAL = [
     "Ahora mismo",
     ("Última actualización diaria", {"run_hours": "Horas"}, {"kind": "stat", "unit": "h"}),
     ("Último despliegue", {"minutes": "Minutos"}, {"kind": "stat", "root": "deploys", "unit": "m"}),
-    ("Cuentas en cola", {"queue": "En cola"}, {"kind": "stat"}),
+    ("Cuentas en cola", {"queue": "En cola"}, {"kind": "stat", "help": "Las que parecen organizadores y puede leer la API."}),
     "Tiempos",
     ("Actualización diaria, de principio a publicada", {"run_hours": "Horas"}, {"unit": "h"}),
     ("En qué se va el tiempo", {f"step_{k}": v for k, v in STEPS.items()}, {"stack": True, "unit": "m",
@@ -132,7 +132,10 @@ TECHNICAL = [
      "help": "Cuentas personales de Instagram, que la API oficial no puede leer: se leen sin cuenta, despacio. "
              "Las profesionales van por la API (panel de peticiones). Desde el 18 de diciembre."}),
     ("Instagram: minutos leyendo cuentas personales", {"home_minutes": "Minutos"}, {"unit": "m"}),
-    ("Cuentas en cola que parecen salas o promotoras", {"queue": "En cola"}, {"kind": "line"}),
+    ("Cuentas de Instagram sin leer todavía", {"queue": "Parecen organizadores", "queue_personal": "Personales",
+     "queue_rest": "Dudosas y medios"}, {"kind": "line", "help": "Cada día se leen unas 300 nuevas, primero las que parecen salas, "
+     "promotoras, colectivos o festivales; las dudosas y los medios, al final. Las personales no se pueden leer por la API: van "
+     "aparte y despacio."}),
     "Claude y calidad",
     ("Llamadas a Claude", {"claude_calls": "Llamadas"}, {}),
     ("Tokens de Claude", {"claude_in": "Entrada", "claude_out": "Salida"}, {"stack": True, "unit": "short"}),
@@ -226,7 +229,13 @@ EN = {
         "Those Instagram brought first. Until 16 December, the split is an estimate.",
     "Problemas con Instagram": "Trouble with Instagram", "Muros de login": "Login walls",
     "Errores de la API": "API errors", "Cuentas leídas por primera vez": "Accounts read for the first time",
-    "Cuentas": "Accounts", "Cuentas en cola que parecen salas o promotoras": "Accounts waiting that look like venues or promoters",
+    "Cuentas": "Accounts", "Cuentas de Instagram sin leer todavía": "Instagram accounts not read yet",
+    "Las que parecen organizadores y puede leer la API.": "Those that look like organisers and the API can read.", "Parecen organizadores": "Look like organisers",
+    "Personales": "Personal", "Dudosas y medios": "Doubtful ones and media",
+    "Cada día se leen unas 300 nuevas, primero las que parecen salas, promotoras, colectivos o festivales; las dudosas y los medios, al "
+    "final. Las personales no se pueden leer por la API: van aparte y despacio.": "About 300 new ones are read each day, first those "
+    "that look like venues, promoters, collectives or festivals; the doubtful ones and media, last. Personal accounts can't be read "
+    "through the API: they go apart, slowly.",
     "Claude y calidad": "Claude and quality", "Llamadas a Claude": "Calls to Claude", "Llamadas": "Calls",
     "Tokens de Claude": "Claude tokens", "Entrada": "Input", "Salida": "Output",
     "Correcciones antes de publicar": "Corrections before publishing", "Revisión": "Review",

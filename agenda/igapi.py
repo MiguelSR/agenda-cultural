@@ -34,7 +34,7 @@ VERSION = "v27.0"
 # at CAP; each answer's X-App-Usage header (%), which also sees what another machine spends, stops us at FULL.
 # Until 2026-12-22 calls went 20 s apart from 70% and, once at 90%, 10 minutes were waited each time: 136 an hour of
 # the 200 (owner: "¿no lo podemos ajustar un poco más?"). Now 2 s apart up to CAP, then until the oldest call is an hour old.
-MIN_GAP, CAP, FULL, HOUR = 2, 190, 95, 3600
+MIN_GAP, CAP, FULL, HOUR = 2, int(os.environ.get("AGENDA_IG_CAP", 190)), 95, 3600  # scout.yml takes fewer
 FULL_RETRY = 120  # full by the header alone: no call refreshes it, so one is tried after this
 LIMIT_CODES = (4, 17, 32, 613)  # Meta's "too many calls"
 POSTS = 25

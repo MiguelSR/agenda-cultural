@@ -143,3 +143,6 @@ jobs:
       - name: The followed searches' messages, now that the day's shows are published (follow.yml)
         if: ${{ success() }}
         run: gh workflow run follow.yml -R "$GITHUB_REPOSITORY" -f after_run=true
+      - name: The accounts nobody has read yet, for tomorrow's run (scout.yml)
+        if: ${{ success() }}
+        run: gh workflow run scout.yml -R "$GITHUB_REPOSITORY"

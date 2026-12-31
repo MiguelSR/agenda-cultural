@@ -1,0 +1,37 @@
+name: scout
+# Instagram accounts nobody has read yet: 300 a day through Meta's API, apart from the daily run (agenda/home.py, `scout`;
+# owner, 2026-12-31). Started by daily-run.yml once it has published. It doesn't write the database, so it can go on while
+# somebody else does: the answers wait in the `home` release for the next daily run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write          # the `home` release
+
+concurrency:
+  group: scout
+  cancel-in-progress: false
+
+jobs:
+  read:
+    if: ${{ vars.DAILY_RUN_ON_GITHUB == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      TZ: Europe/Madrid
+      AGENDA_NO_ANON: "1"
+      AGENDA_IG_CAP: "120"   # of Meta's 200 an hour: room for what is published and measured meanwhile
+      PYTHONUNBUFFERED: "1"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Read
+        env:
+          IGAPI_CONFIG: ${{ secrets.IGAPI_CONFIG }}
+        run: |
+          [ -n "$IGAPI_CONFIG" ] || { echo "sin IGAPI_CONFIG"; exit 0; }
+          mkdir -p data/igapi && (umask 077; printf '%s' "$IGAPI_CONFIG" > data/igapi/config.json)
+          python -m agenda home scout

@@ -741,6 +741,7 @@
      ]
     }
    ],
+   "description": "Las que parecen organizadores y puede leer la API.",
    "type": "stat",
    "options": {
     "reduceOptions": {
@@ -2155,7 +2156,7 @@
   },
   {
    "id": 24,
-   "title": "Cuentas en cola que parecen salas o promotoras",
+   "title": "Cuentas de Instagram sin leer todavía",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -2192,18 +2193,29 @@
       },
       {
        "selector": "queue",
-       "text": "En cola",
+       "text": "Parecen organizadores",
+       "type": "number"
+      },
+      {
+       "selector": "queue_personal",
+       "text": "Personales",
+       "type": "number"
+      },
+      {
+       "selector": "queue_rest",
+       "text": "Dudosas y medios",
        "type": "number"
       }
      ]
     }
    ],
+   "description": "Cada día se leen unas 300 nuevas, primero las que parecen salas, promotoras, colectivos o festivales; las dudosas y los medios, al final. Las personales no se pueden leer por la API: van aparte y despacio.",
    "type": "timeseries",
    "options": {
     "legend": {
      "displayMode": "list",
      "placement": "bottom",
-     "showLegend": false
+     "showLegend": true
     },
     "tooltip": {
      "mode": "multi",
@@ -2234,7 +2246,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "En cola"
+       "options": "Parecen organizadores"
       },
       "properties": [
        {
@@ -2242,6 +2254,36 @@
         "value": {
          "mode": "fixed",
          "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Personales"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Dudosas y medios"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#7a84a8"
         }
        }
       ]

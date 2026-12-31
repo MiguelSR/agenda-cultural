@@ -217,6 +217,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   started, so it read 11 accounts and passed 157 to the Mac's lane, which reads ≤150 a day). With `AGENDA_NO_ANON` nothing else
   reads them, so `ig.fetch_many` waits for the rolling hour (10 min at a time, 2.5 h at most per batch; a job has 6 h) and the
   450 a day of `REFRESH_API` can be read at all.
+- **New accounts are read apart from the daily run** (`home.scout`, scout.yml; owner, 2026-12-31, on Grafana's queue: "esto no baja ni a tiros", then "¿tiene q ser
+  realmente esto algo acoplado a la publicación de cada día?"). The line mixed three queues: those that look like organisers were falling (505 → 355 in 5 days), the personal ones only the Mac reads
+  and the doubtful ones and media only grew, since 150 a day never got to them. Now daily-run, once it has published, starts scout.yml: 300 accounts by Meta's API (120 an hour, leaving room
+  for what is published meanwhile), no database written, the answers waiting in the `home` release like the Mac's; the next run stores them and its step "descubrimiento" classifies them, 70–90
+  minutes less there. Without those answers it reads 150 itself, as before. Media go last (`discover.TURN`: of those read since 14 December 1 in 16 was an organiser; labels 1 in 6; the likely ones 4 in 10). Grafana's
+  line is three (`metrics.queues`). The Mac's 150 a day stay, so that Instagram doesn't block it.
 - **JSON lines are split on "\n" only** (2026-12-19): captions carry U+2028 and other separators that `splitlines()` also cuts at;
   the first day's 92 answers from the Mac failed to store for it (`home.ingest`, the Telegram queues and inbox, the token log).
   A broken line is skipped, not the whole file.

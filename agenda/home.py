@@ -7,6 +7,10 @@ owner's connection, as before: one request at a time, ≥90 s apart (ig.fetch_an
 database: it reads a copy of the published one to know whom to ask, and uploads what Instagram answered to the `home`
 release, one small file per batch; the next daily run on GitHub stores it (`ingest`) and deletes those files.
 When the Mac is off, those accounts simply wait.
+
+The accounts nobody has read yet go the same way since 2026-12-31 (`scout`; owner: "¿tiene q ser realmente esto algo acoplado a
+la publicación de cada día?"): GitHub reads 300 of them through Meta's API once the day's run has published (scout.yml), and
+the next one stores the answers. It took the run 70-90 minutes a day for 150.
 """
 from __future__ import annotations
 
@@ -31,6 +35,8 @@ BATCH = 10                    # results per uploaded file
 MAX = 150                     # requests a day (≥90 s apart: ~4 h)
 COLLABS, COLLAB_EVERY = 50, 5 * 86400  # of them, for professional accounts whose collab posts the API leaves out (`collabs`)
 BY = re.compile(r"(?:Photo|Video)(?: shared)? by (.+?) (?:on|in) \w+")  # Instagram's alt text names who signs a post
+SCOUT = 300                   # accounts read for the first time each day, by GitHub (`scout`)
+SCOUTED = 0                   # how many of those `ingest` has just stored: with none, the daily run reads some itself
 NAMES = 30                    # of them, at most, for the names of bands with a personal account (names.personal), after the rest
 
 POSTERS = 10                  # and for posts whose picture link expired before we kept a copy (`lost_posters`)
@@ -171,9 +177,9 @@ def _plain(s: str | None) -> str:
     return re.sub(r"\W", "", unicodedata.normalize("NFKC", s or "").lower())
 
 
-def _result(u: str, got) -> dict | None:
+def _result(u: str, got, pro: bool = False) -> dict | None:
     if isinstance(got, ig.Profile):
-        got.pro = False
+        got.pro = pro
         return {"u": u, "at": time.time(), "kind": "profile", "p": dataclasses.asdict(got)}
     if isinstance(got, (ig.NotFound, ig.Private)):
         return {"u": u, "at": time.time(), "kind": "missing" if isinstance(got, ig.NotFound) else "private",
@@ -181,9 +187,9 @@ def _result(u: str, got) -> dict | None:
     return None  # a login wall, a 5xx: asked again another day
 
 
-def _upload(lines: list[dict]) -> None:
+def _upload(lines: list[dict], who: str = "") -> None:
     DIR.mkdir(parents=True, exist_ok=True)
-    f = DIR / f"anon-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
+    f = DIR / f"anon-{who}{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
     # every character outside ASCII written as \uXXXX: no separator inside a caption can split a line (2026-12-19)
     f.write_text("".join(json.dumps(x) + "\n" for x in lines))
     try:
@@ -266,6 +272,46 @@ def fetch(max_fetch: int = MAX, log=print) -> int:
     return n
 
 
+def scout(max_fetch: int = SCOUT, log=print) -> int:
+    """On GitHub, apart from the daily run: accounts never read before, through Meta's API, in discovery's order. No writer of
+    the database: the answers wait in the release for the next run, whose step "descubrimiento" classifies them."""
+    from . import discover
+    con = _published()
+    waiting, tmp = set(), Path(tempfile.mkdtemp())
+    for a in gh.assets(RELEASE, "anon-"):  # read already, not stored yet
+        for line in gh.download(RELEASE, a, tmp).read_text().split("\n"):
+            if line.strip():
+                waiting.add(json.loads(line).get("u"))
+    todo = [u for (u,) in con.execute("SELECT username FROM accounts WHERE status='pending' AND pro IS NOT 0"
+                                      + discover.WORTH + discover.TURN, (2,)) if u not in waiting][:max_fetch]
+    con.close()
+    log(f"cuentas nuevas: {len(todo)} para leer")
+    st = {"day": time.strftime("%Y-%m-%d"), "ig_api": 0}
+    batch, n = [], 0
+    for u, got in ig.fetch_many(todo):
+        if isinstance(got, ig.Elsewhere):  # personal (the Mac's lane reads it), or the API is not available
+            r = {"u": u, "at": time.time(), "kind": "personal"} if got.pro is False else None
+        else:
+            r = _result(u, got, pro=True)
+        if r is None:
+            log(f"  · {u}: {type(got).__name__}, se reintentará")
+            continue
+        st["ig_api"] += 1
+        n += r["kind"] == "profile"
+        batch.append(r)
+        if len(batch) >= 50:
+            _upload(batch, "api-")
+            batch = []
+    if batch:
+        _upload(batch, "api-")
+    f = DIR / f"stats-api-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    DIR.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(st))
+    gh.upload(RELEASE, f, "Instagram accounts read for the first time (agenda/home.py).")
+    log(f"cuentas nuevas: {n} leídas y subidas; {st['ig_api'] - n} personales o que no existen")
+    return n
+
+
 def _stats(names: list[str], tmp: Path, log=print) -> None:
     """The Mac lane's figures into metrics.db, added to its day (a day may have more than one run)."""
     from contextlib import closing
@@ -283,17 +329,18 @@ def _stats(names: list[str], tmp: Path, log=print) -> None:
                               " value=CASE est WHEN 1 THEN 0 ELSE value END + excluded.value, est=0", (day, k, v))
         gh.delete(RELEASE, a)
     if names:
-        log(f"cuentas personales: cifras de {len(names)} rondas del Mac a las métricas")
+        log(f"cuentas personales: cifras de {len(names)} rondas a las métricas")
 
 
 def ingest(con, log=print) -> int:
-    """On GitHub, first thing: store what the Mac read, then delete those files from the release."""
-    from . import classify, discover, triage
+    """On GitHub, first thing: store what the Mac and `scout` read, then delete those files from the release. The step
+    "descubrimiento" (discover.run) classifies the new ones, once Meta's hour is being spent on the rest."""
+    global SCOUTED
     tmp = Path(tempfile.mkdtemp())
     _stats(gh.assets(RELEASE, "stats-"), tmp, log)
     names = gh.assets(RELEASE, "anon-")
     if not names:
-        log("cuentas personales: nada nuevo del Mac")
+        log("cuentas personales: nada nuevo")
         return 0
     tmp = Path(tempfile.mkdtemp())
     for a in names:
@@ -308,16 +355,14 @@ def ingest(con, log=print) -> int:
                 except ValueError:  # one broken answer doesn't lose the rest: that account is read again
                     bad += 1
                     continue
-                n += apply(con, r)
+                n += (new := apply(con, r))
+                SCOUTED += new if a.startswith("anon-api-") else 0
     if bad:
         log(f"  ✗ cuentas personales: {bad} respuestas ilegibles")
     con.commit()
-    classify.classify_pending(con)
-    discover.expand(con)
-    triage.run(con, log=log)
     for a in names:
         gh.delete(RELEASE, a)
-    log(f"cuentas personales: {n} perfiles del Mac guardados ({len(names)} ficheros)")
+    log(f"cuentas personales: {n} perfiles guardados ({len(names)} ficheros), {SCOUTED} de ellos nuevos")
     return n
 
 
@@ -326,6 +371,9 @@ def apply(con, r: dict) -> int:
     from .discover import store_profile
     if r["kind"] == "name":
         names.store(con, r["u"], r["name"], r["at"])
+        return 0
+    if r["kind"] == "personal":  # the API can't read it: the Mac will
+        con.execute("UPDATE accounts SET pro=0 WHERE username=? AND status='pending'", (r["u"],))
         return 0
     if r["kind"] == "poster":  # a new link: `db.fix_images` gives it to the show, `posters.fetch` copies it that day
         con.execute("UPDATE posts SET image_url=? WHERE shortcode=?", (r["image_url"], r["u"]))

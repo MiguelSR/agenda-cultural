@@ -135,7 +135,7 @@ This is what "an organisation we read" means: at least one of the first two rows
 | **The owner's messages** | What is sent to the Telegram bot. | Read every hour and published at once (not from 05:30 to about 10:00, during the daily run). |
 
 **Accounts not known yet** wait in a queue (pendientes). Claude guesses what each one is from the text around the mention, and
-likely promoters, venues, collectives and festivals go first. Up to 150 are read each day. An account is only followed after
+likely promoters, venues, collectives and festivals go first. 300 are read each day, media last, apart from the daily run (`scout.yml`). An account is only followed after
 that first reading. Names enter the queue from the mentions of seeds and of accounts in Spain with fit 2 or
 3, and from websites and directories that give an account.
 

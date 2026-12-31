@@ -346,3 +346,42 @@ def test_a_poster_whose_link_expired_is_read_again_from_its_post(con, monkeypatc
     con.execute("INSERT INTO posters(file, src, fetched) VALUES (?, ?, 1)", (posters.file_for(old), old))
     con.execute("UPDATE events SET image_url=? WHERE key='2099-05-01|x|bandaza'", (old,))
     assert "LOST" not in home.lost_posters(con, {})  # we have our copy
+
+
+def test_new_accounts_are_read_apart_from_the_daily_run(con, releases, monkeypatch, tmp_path):
+    """Owner, 2026-12-31: "tiene q ser realmente esto algo acoplado a la publicación de cada día por cierto?"."""
+    from types import SimpleNamespace as NS
+    from agenda import metrics
+    monkeypatch.setattr(home, "DIR", tmp_path)
+    monkeypatch.setattr(home, "SCOUTED", 0)
+    con.executemany("INSERT INTO accounts(username, status, source, pro, priority, guess, mentions) VALUES (?,?,?,?,?,?,1)", [
+        ("revista", "pending", "mention", None, 2, "media"), ("sello", "pending", "mention", None, 2, "label"),
+        ("sala", "pending", "mention", None, 3, "venue"), ("cso", "pending", "mention", None, 3, "collective"),
+        ("casera", "pending", "mention", 0, 3, "collective"), ("diseno", "pending", "mention", None, 0, "brand"),
+        ("leida", "pending", "mention", None, 3, "venue")])
+    assert metrics.queues(con) == {"queue": 3, "queue_personal": 1, "queue_rest": 2}
+    monkeypatch.setattr(home, "_published", lambda: NS(execute=con.execute, close=lambda: None))
+    releases["home"] = {"anon-api-0.jsonl": json.dumps({"u": "leida", "kind": "personal", "at": 1}) + "\n"}
+    asked = []
+
+    def many(users):
+        asked.extend(users)
+        for u in users:
+            yield u, ig.Elsewhere(u, False) if u == "cso" else ig.Profile(username=u, via="api")
+    monkeypatch.setattr(ig, "fetch_many", many)
+    before = con.total_changes
+    assert home.scout(log=lambda *a: None) == 3
+    assert con.total_changes == before  # nobody's turn to write is needed
+    assert asked == ["sala", "cso", "sello", "revista"]  # media last; neither the personal nor the one waiting to be stored
+
+    assert home.ingest(con, log=lambda *a: None) == 3 and home.SCOUTED == 3
+    got = {r[0]: (r[1], r[2]) for r in con.execute("SELECT username, status, pro FROM accounts")}
+    assert got["sala"] == ("ok", 1) and got["cso"] == ("pending", 0) and got["leida"] == ("pending", 0)
+    assert releases["home"] == {}
+
+
+def test_the_daily_run_starts_the_reading_of_new_accounts():
+    from agenda.config import ROOT
+    daily, scout = ((ROOT / ".github/workflows" / f).read_text() for f in ("daily-run.yml", "scout.yml"))
+    assert daily.index("publish.sh") < daily.index("workflow run scout.yml")
+    assert "group: writer" not in scout and "publish.sh" not in scout

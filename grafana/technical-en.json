@@ -741,6 +741,7 @@
      ]
     }
    ],
+   "description": "Those that look like organisers and the API can read.",
    "type": "stat",
    "options": {
     "reduceOptions": {
@@ -2155,7 +2156,7 @@
   },
   {
    "id": 24,
-   "title": "Accounts waiting that look like venues or promoters",
+   "title": "Instagram accounts not read yet",
    "datasource": {
     "type": "yesoreyeram-infinity-datasource",
     "uid": "${DS_INFINITY}"
@@ -2192,18 +2193,29 @@
       },
       {
        "selector": "queue",
-       "text": "Waiting",
+       "text": "Look like organisers",
+       "type": "number"
+      },
+      {
+       "selector": "queue_personal",
+       "text": "Personal",
+       "type": "number"
+      },
+      {
+       "selector": "queue_rest",
+       "text": "Doubtful ones and media",
        "type": "number"
       }
      ]
     }
    ],
+   "description": "About 300 new ones are read each day, first those that look like venues, promoters, collectives or festivals; the doubtful ones and media, last. Personal accounts can't be read through the API: they go apart, slowly.",
    "type": "timeseries",
    "options": {
     "legend": {
      "displayMode": "list",
      "placement": "bottom",
-     "showLegend": false
+     "showLegend": true
     },
     "tooltip": {
      "mode": "multi",
@@ -2234,7 +2246,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Waiting"
+       "options": "Look like organisers"
       },
       "properties": [
        {
@@ -2242,6 +2254,36 @@
         "value": {
          "mode": "fixed",
          "fixedColor": "#ff4aa5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Personal"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5b9bff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Doubtful ones and media"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#7a84a8"
         }
        }
       ]

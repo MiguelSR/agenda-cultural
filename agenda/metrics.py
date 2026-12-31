@@ -128,6 +128,16 @@ def note_deploys(runs: list[dict]) -> None:
                        round((b - a).total_seconds() / 60, 1), int(r["conclusion"] == "success")))
 
 
+def queues(con) -> dict[str, int]:
+    """Accounts waiting for their first read, by turn (owner, 2026-12-31, on the one line that never fell: "esto no baja ni a tiros"):
+    those that look like organisers, the personal ones only the Mac can read, and the doubtful ones and media, last."""
+    got = dict.fromkeys(("queue", "queue_personal", "queue_rest"), 0)
+    for name, n in con.execute("SELECT CASE WHEN pro=0 THEN 'queue_personal' WHEN priority>=3 THEN 'queue' ELSE 'queue_rest' END,"
+                               " COUNT(*) FROM accounts WHERE status='pending' AND priority>=2 GROUP BY 1").fetchall():
+        got[name] = n
+    return got
+
+
 def snapshot(con, day: str | None = None, est: bool = False) -> None:
     """The state of the agenda and the network at the end of a day."""
     day = day or today()
@@ -144,7 +154,8 @@ def snapshot(con, day: str | None = None, est: bool = False) -> None:
         save(f"upcoming_{src}", n)
     for status, n in con.execute("SELECT status, COUNT(*) FROM accounts GROUP BY 1").fetchall():
         save(f"accounts_{status}", n)
-    save("queue", q("SELECT COUNT(*) FROM accounts WHERE status='pending' AND priority>=2"))
+    for name, n in queues(con).items():
+        save(name, n)
     if day == today():  # people following a search on Telegram (follow.py): the Worker's count, today only
         from . import follow
         if (tg := follow.stats()):

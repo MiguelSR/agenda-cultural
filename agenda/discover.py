@@ -15,6 +15,15 @@ from . import budget, classify, handles, ig, metrics, triage
 EDGES = """CREATE TABLE IF NOT EXISTS edges (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst))"""
 
 
+# The order accounts are read in for the first time: seeds, then what triage thinks are organisers; among equals those the
+# scene mentions. Media last of their kind (owner, 2026-12-31: 1 in 16 turned out an organiser, against 4 in 10 of the rest)
+TURN = (" ORDER BY CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END, COALESCE(priority, 1) DESC, guess IS 'media',"
+        " (SELECT COUNT(*) FROM edges e JOIN accounts b ON b.username=e.src WHERE e.dst=accounts.username"
+        "  AND (b.source='seed' OR (b.fit>=3 AND b.country='ES'))) DESC,"
+        " mentions DESC, rowid")
+WORTH = " AND (source<>'mention' OR priority>=? OR mentions>=3)"
+
+
 def store_profile(con, prof: ig.Profile) -> None:
     last = max((p["taken_at"] or 0 for p in prof.posts), default=None)
     con.execute("UPDATE accounts SET full_name=?, bio=?, followers=?, external_url=?, fb_page=?, status='ok',"
@@ -78,11 +87,7 @@ def next_pending(con, min_priority: int = 1):
         "UPDATE accounts SET claimed=? WHERE username=("
         " SELECT username FROM accounts WHERE status='pending' AND (claimed IS NULL OR claimed<?)"
         + (" AND pro IS NOT 0" if ig.NO_ANON else "") +  # personal ones: the Mac's lane (home.py)
-        " AND (source<>'mention' OR priority>=? OR mentions>=3)"
-        " ORDER BY CASE source WHEN 'seed' THEN 0 WHEN 'web' THEN 1 ELSE 2 END, COALESCE(priority, 1) DESC,"
-        " (SELECT COUNT(*) FROM edges e JOIN accounts b ON b.username=e.src WHERE e.dst=accounts.username"
-        "  AND (b.source='seed' OR (b.fit>=3 AND b.country='ES'))) DESC,"
-        " mentions DESC, rowid LIMIT 1) RETURNING username",
+        WORTH + TURN + " LIMIT 1) RETURNING username",
         (now, now - CLAIM_TTL, min_priority)).fetchone()
     con.commit()
     return row
