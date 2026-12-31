@@ -737,3 +737,12 @@ def test_two_prices_of_two_sources_say_from_the_lower(con):
     db.from_prices(con)
     got = dict(con.execute("SELECT key, price FROM events WHERE key IN ('two','one','fee','both','vo')"))
     assert got == {"two": "Desde 18 €", "one": "20 €", "fee": "20 €", "both": "10 € / 12 €", "vo": "Desde 20 €"}
+
+
+def test_a_name_like_a_sentence_and_a_date_without_a_place():
+    """Owner, 2026-12-29: Construimos Escaleras was shown as 'Escaleras', and Pablo García Valles in Motril on the 28th too,
+    a row the website leaves without a place."""
+    from agenda import events, venues
+    for prompt in (events.IG_PROMPT, venues.PAGES_PROMPT):
+        assert 'never "Escaleras"' in prompt
+        assert "Leave out the date that has no place" in prompt

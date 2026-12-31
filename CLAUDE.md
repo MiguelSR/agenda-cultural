@@ -958,6 +958,9 @@ answered nothing and nobody looked again). `events._missed_bill`: an organiser's
 band, has its poster read. ~7 posts a day. The 74 stored ones of organisers without any upcoming show were read again: Sabika, Vértigo Rock, Beach Beer & Chaos, Moradillos' bill…, and
 Sadness' move from Wurlitzer to El Sol. Trespa & Roll and Tresparock (July) are two festivals of one association, Trespa Joven.
 
+**A name like a sentence, a date without a place** (owner, 2026-12-29: "No es «escaleras» es «construimos escaleras»"; Pablo García Valles in Motril on
+28 and 30 January, when the website's row for the 28th is empty): both said in `events.RULES`. The empty row had taken the place of the one after it.
+
 **A jam is an event, not a band** (owner, 2026-12-20: "Cremita Jam no es un grupo, es un evento recurrente en Granada"; Mini
 Jam, Salsa Jam, Jam Funk had band pages): a performer with the word 'jam' on its own (`db.is_jam`; not Pearl Jam, The Jam or
 '… Jam Trio') is the event's name beside others and no performer alone, and gets no band page. 'Afrojam'-like names stay.

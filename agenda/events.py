@@ -88,6 +88,10 @@ RULES = """Rules:
   artists only the three. With no line-up named, the title alone, artists [].
 - The name a band gives its own style or record is not a performer: "HORTZAK… un setlist digno de su desgarrador
   Basktard Rock" is Hortzak alone (Basktard Rock is what they call their music).
+- A band's name can read like part of a sentence: keep it whole. "Construimos Escaleras en Granada para hacerte bailar" is
+  the band Construimos Escaleras, never "Escaleras"; a ticket link or hashtag often spells it (…/construimos-escaleras-en-concierto).
+- A date without a place of its own never takes the place of the date beside it: "28/01/27 19:30 h  30/01/27 19:00 h Motril
+  (Granada) Liceo" is one show in Motril, on the 30th. Leave out the date that has no place.
 - What the event is ("Concierto benéfico", "Espectáculo flamenco", "Fiesta de Nochevieja") is never an
   artist. Who does the warm-up or the DJ set before or after goes last, never before the main act.
 - A club's own programme lists the crew of each night ("SAT 16 — CERTAIN @certainmusic …", "Sat 9 - @capricho_studio_club
