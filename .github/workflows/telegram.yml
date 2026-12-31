@@ -40,8 +40,11 @@ jobs:
           python -m agenda telegram poll
       - name: Is there something to read now?
         id: ready
+        env:
+          IGAPI_CONFIG: ${{ secrets.IGAPI_CONFIG }}   # a shared post of an account the message names
         run: |
           [ -f data/telegram/config.json ] || { echo "sin TELEGRAM_CONFIG"; exit 0; }
+          [ -z "$IGAPI_CONFIG" ] || { mkdir -p data/igapi && (umask 077; printf '%s' "$IGAPI_CONFIG" > data/igapi/config.json); }
           python -m agenda telegram ready
       - name: Instagram, what is scheduled
         if: ${{ !cancelled() }}

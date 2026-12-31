@@ -288,6 +288,7 @@ def test_messages_are_read_within_the_hour_when_nobody_else_writes(tg, monkeypat
         f = telegram.DIR / name
         f.write_text("".join(json.dumps(i) + "\n" for i in items))
         telegram._upload_private(f)
+    monkeypatch.setattr(telegram, "_read_without_mac", lambda items, log: set())
     link = {"id": 1, "date": time(), "text": "https://www.instagram.com/p/ESPANOL1/"}
     put("inbox-1.jsonl", link)
     assert not telegram.ready(quiet)  # the Mac hasn't opened that post yet
@@ -333,3 +334,32 @@ def test_the_mac_and_github_dont_write_over_each_other():
     pull, publish = (ROOT / "pull.sh").read_text(), (ROOT / "publish.sh").read_text()
     assert pull.index("editing.txt") < pull.index("telegram.yml -s in_progress") < pull.index("release download data")
     assert "delete-asset data editing.txt" in publish
+
+
+def test_a_shared_post_doesnt_wait_for_the_mac_when_github_can_have_it(tg, con, monkeypatch):
+    """Owner, 2026-12-31: "si mando post de instagram y es cuenta business tb necesitas el mac encendido?"."""
+    from types import SimpleNamespace as NS
+    from agenda import gh, home, igapi
+    up, asked = [], []
+    monkeypatch.setattr(gh, "upload", lambda r, f, notes: up.append(f.name))
+    con.execute("INSERT INTO posts(shortcode, username, taken_at, caption, mentions) VALUES ('GUARDADO1','sala',1,'Hoy','[]')")
+    monkeypatch.setattr(home, "_published", lambda: NS(execute=con.execute, close=lambda: None))
+
+    def fetch(h):
+        asked.append(h)
+        if h == "personal":
+            raise igapi.NotPro(h)
+        return NS(posts=[{"shortcode": "DESALA1", "caption": "x"}, {"shortcode": "OTRO1", "caption": "y"}])
+    monkeypatch.setattr(igapi, "fetch", fetch)
+    it = lambda t: {"id": 1, "text": t}
+    url = "https://www.instagram.com/p/%s/?igsh=a"
+    try:
+        got = telegram._read_without_mac([it(url % "GUARDADO1" + " @nadie"), it("@SalaRiff. " + url % "DESALA1"),
+                                          it("@personal " + url % "SUYO1"), it(url % "SINARROBA1")], lambda *a: None)
+        assert got == {"GUARDADO1", "DESALA1"} and asked == ["salariff", "personal"]
+        assert len(up) == 1 and up[0].startswith("post-")
+        assert telegram._named("https://www.instagram.com/salariff/p/ABCDE1/") == ["salariff"]
+        assert telegram._named("escribe a hola@sala.com " + url % "ABCDE1") == []
+    finally:
+        con.execute("DELETE FROM posts WHERE shortcode='GUARDADO1'")
+        con.commit()

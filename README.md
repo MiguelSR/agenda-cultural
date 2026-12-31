@@ -220,7 +220,8 @@ cp launchd/com.miguel.agenda-telegram.plist ~/Library/LaunchAgents/ && launchctl
 ```
 
 That job also reads the Instagram posts shared with the bot (GitHub can't open them): the Mac has to be on for a while. Any post from the
-app, "Compartir" → Telegram → the bot; within an hour or two, with the Mac on, its shows are added if they are in Spain, and it answers.
+app, "Compartir" → Telegram → the bot; within an hour or two, with the Mac on (or without it when the
+message also names the account, "@salatren", if it is a professional one, or when we already keep that post), its shows are added if they are in Spain, and it answers.
 
 The daily run reads the stored messages with one Claude call and answers with what it added. Requests that
 aren't additions go to `data/telegram/notas.md`. Token and owner id: `data/telegram/config.json` (0600, not in git).

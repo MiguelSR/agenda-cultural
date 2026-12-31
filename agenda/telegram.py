@@ -258,6 +258,8 @@ def read_shared(log=print) -> int:
         return 0
     seen = json.loads((DIR / READ).read_text()) if (DIR / READ).exists() else {}
     tmp, todo = Path(tempfile.mkdtemp()), []
+    for a in gh.assets(RELEASE, "post-"):  # GitHub had them already (_read_without_mac)
+        seen |= {json.loads(l)["shortcode"]: time.time() for l in (_download_private(a, tmp) or "").split("\n") if l.strip()}
     for a in gh.assets(RELEASE, "inbox-"):
         for line in (_download_private(a, tmp) or "").split("\n"):
             if line.strip():
@@ -307,6 +309,47 @@ def _edited_by_hand() -> bool:
     return bool(at) and time.time() - dt.datetime.fromisoformat(at.replace("Z", "+00:00")).timestamp() < EDITING_MIN * 60
 
 
+def _named(text: str) -> list[str]:
+    """The accounts a message names beside a post's link: '@salatren', or instagram.com/salatren/p/…"""
+    found = re.findall(r"instagram\.com/([\w.]+)/(?:p|reels?|tv)/", text or "") + \
+        re.findall(r"(?<![\w.])@([\w.]+)", re.sub(r"https?://\S+", " ", text or ""))
+    return list(dict.fromkeys(h.lower().strip(".") for h in found))[:3]
+
+
+def _read_without_mac(items: list[dict], log) -> set[str]:
+    """Shared posts GitHub can have without opening their page (owner, 2026-12-31): one we already keep, or one of the latest 25
+    of a professional account the message names, through Meta's API. A link alone doesn't say whose it is, and the API
+    leaves out personal accounts and posts signed with others: those wait for the Mac. They go up like the Mac's."""
+    from . import home, igapi
+    codes = {c for it in items for c in _codes(it["text"])}
+    if not codes:
+        return set()
+    got = {}
+    try:
+        con = home._published()
+        for c in codes:
+            if r := con.execute("SELECT * FROM posts WHERE shortcode=?", (c,)).fetchone():
+                got[c] = _kept(r)
+        con.close()
+    except Exception as e:  # noqa: BLE001 - no copy to look at: the Mac will read them
+        log(f"  posts guardados: {type(e).__name__}")
+    for it in items:
+        for h in _named(it["text"]):
+            left = [c for c in _codes(it["text"]) if c not in got]
+            if not left:
+                break
+            try:
+                got |= {p["shortcode"]: {**p, "username": h} for p in igapi.fetch(h).posts if p["shortcode"] in left}
+            except (igapi.NotPro, igapi.Unavailable) as e:
+                log(f"  @{h}: {type(e).__name__}, el post espera al Mac")
+    if got:
+        f = DIR / f"post-{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}.jsonl"
+        f.write_text("".join(json.dumps(p) + "\n" for p in got.values()))
+        _upload_private(f)
+        log(f"  posts leídos sin el Mac: {len(got)} de {len(codes)}")
+    return set(got)
+
+
 def ready(log=print) -> bool:
     """Whether telegram.yml should read the waiting messages now (owner, 2026-12-31: up to 24 h went by between a message and
     its answer). Not during the daily run, nor over a change being made on the Mac; an Instagram post the Mac hasn't read
@@ -321,9 +364,12 @@ def ready(log=print) -> bool:
                 items += got
             else:
                 read |= {p["shortcode"] for p in got}
-    go = [it for it in items if set(_codes(it["text"])) <= read or time.time() - (it.get("date") or 0) >= IG_WAIT * 86400]
-    why = ("nada que leer" if not go else "está en marcha el proceso diario" if busy()
+    why = ("nada que leer" if not items else "está en marcha el proceso diario" if busy()
            else "hay un cambio a mano sin publicar" if _edited_by_hand() else "")
+    if not why:
+        read |= _read_without_mac([it for it in items if not set(_codes(it["text"])) <= read], log)
+    go = [it for it in items if set(_codes(it["text"])) <= read or time.time() - (it.get("date") or 0) >= IG_WAIT * 86400]
+    why = why or ("" if go else "los posts esperan al Mac")
     log(f"  mensajes: {len(items)} esperando, {len(go)} se pueden leer" + (f"; ahora no: {why}" if why else ""))
     if out := os.environ.get("GITHUB_OUTPUT"):
         with open(out, "a") as f:
@@ -631,6 +677,12 @@ def _told(ev: dict, key: str | None, new: bool) -> str:
     return (f"✓ Nuevo en la agenda: {what}" if new else f"✓ Ya lo teníamos, añadido tu aviso: {what}") + link
 
 
+def _kept(r) -> dict:
+    """A row of `posts` as `ig.fetch_post` gives a post."""
+    return {**{k: r[k] for k in ("shortcode", "username", "taken_at", "caption", "alt", "image_url")},
+            "mentions": json.loads(r["mentions"] or "[]")}
+
+
 def _shared_posts(con, items: list[dict]) -> tuple[dict[str, dict], list[str]]:
     """The Instagram posts these messages link: those we keep, and those the Mac read. And the release's files they came in."""
     import tempfile
@@ -646,8 +698,7 @@ def _shared_posts(con, items: list[dict]) -> tuple[dict[str, dict], list[str]]:
                 got[p["shortcode"]] = p
     for c in codes - set(got):
         if r := con.execute("SELECT * FROM posts WHERE shortcode=?", (c,)).fetchone():
-            got[c] = {**{k: r[k] for k in ("shortcode", "username", "taken_at", "caption", "alt", "image_url")},
-                      "mentions": json.loads(r["mentions"] or "[]")}
+            got[c] = _kept(r)
     return {c: p for c, p in got.items() if c in codes}, files
 
 

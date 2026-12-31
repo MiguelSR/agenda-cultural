@@ -1070,7 +1070,9 @@ which drops it from the queue. `notas.md` stays as a log. In a normal session, c
 is enough): only the daily run read the messages. Now telegram.yml, after its hourly poll, asks `telegram.ready`; if some can be read, its job `read` runs `process`, publishes and
 answers (no Claude when there is nothing). Not while daily-run is on (05:30–10:00, the owner asleep): the "recibido" says so. Same `writer` group. **Against writing over each
 other**: ./pull.sh leaves `editing.txt` in the `data` release and waits for a reading under way; `ready` leaves the messages for later while it is there (an hour at most), and ./publish.sh takes it
-away. If the publish fails, `telegram requeue` puts the messages back. A shared Instagram post still needs the Mac, which starts telegram.yml when it has read one. The task `telegram-claude` (corrections, questions)
+away. If the publish fails, `telegram requeue` puts the messages back. A shared Instagram post needs the Mac (which starts telegram.yml when it has read one) unless we already keep
+that post, or the message names its account ("@salatren" beside the link) and Meta's API gives it among its latest 25 (`_read_without_mac`; owner, same day): the link alone doesn't say whose it is, and personal
+accounts and posts signed with others aren't in the API. The task `telegram-claude` (corrections, questions)
 runs each hour from 10:20 to 23:20, the review's doubts only in the day's first run. Old poster tars are repacked only on GitHub: this Mac lacks many posters, and they would have gone with them.
 
 **The owner's messages are private** (owner, 2026-12-23: "los puede ver alguien en el repo no?"): they were. The repo's releases and
