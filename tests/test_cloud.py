@@ -353,7 +353,6 @@ def test_new_accounts_are_read_apart_from_the_daily_run(con, releases, monkeypat
     from types import SimpleNamespace as NS
     from agenda import metrics
     monkeypatch.setattr(home, "DIR", tmp_path)
-    monkeypatch.setattr(home, "SCOUTED", 0)
     con.executemany("INSERT INTO accounts(username, status, source, pro, priority, guess, mentions) VALUES (?,?,?,?,?,?,1)", [
         ("revista", "pending", "mention", None, 2, "media"), ("sello", "pending", "mention", None, 2, "label"),
         ("sala", "pending", "mention", None, 3, "venue"), ("cso", "pending", "mention", None, 3, "collective"),
@@ -374,7 +373,12 @@ def test_new_accounts_are_read_apart_from_the_daily_run(con, releases, monkeypat
     assert con.total_changes == before  # nobody's turn to write is needed
     assert asked == ["sala", "cso", "sello", "revista"]  # media last; neither the personal nor the one waiting to be stored
 
-    assert home.ingest(con, log=lambda *a: None) == 3 and home.SCOUTED == 3
+    # stored and published that same day (store.yml): the files only go once the database is out
+    assert not home.scouted(con)
+    files = dict(releases["home"])
+    assert home.ingest(con, log=lambda *a: None, keep=True) == 3 and home.scouted(con)
+    assert releases["home"] == files
+    assert home.clear(log=lambda *a: None) == len(files)
     got = {r[0]: (r[1], r[2]) for r in con.execute("SELECT username, status, pro FROM accounts")}
     assert got["sala"] == ("ok", 1) and got["cso"] == ("pending", 0) and got["leida"] == ("pending", 0)
     assert releases["home"] == {}
@@ -385,6 +389,38 @@ def test_the_daily_run_starts_the_reading_of_new_accounts():
     daily, scout = ((ROOT / ".github/workflows" / f).read_text() for f in ("daily-run.yml", "scout.yml"))
     assert daily.index("publish.sh") < daily.index("workflow run scout.yml")
     assert "group: writer" not in scout and "publish.sh" not in scout
+
+
+def test_new_accounts_are_stored_the_same_day_when_nobody_else_writes(releases, monkeypatch, tmp_path):
+    """Owner, 2026-12-31: "por qué esperamos al día siguiente?"."""
+    from agenda.config import ROOT
+    on, by_hand = set(), [False]
+    monkeypatch.setattr(home, "_running", lambda w: w in on)
+    monkeypatch.setattr(telegram, "busy", lambda: "daily" in on)
+    monkeypatch.setattr(telegram, "_edited_by_hand", lambda: by_hand[0])
+    monkeypatch.setattr(home, "DATA", tmp_path)
+    monkeypatch.setattr(home, "published_stamp", lambda: "hoy")
+    quiet = lambda *a: None  # noqa: E731
+    releases["home"] = {"anon-1.jsonl": "", "stats-1.json": ""}
+    assert not home.ready(quiet)  # only the Mac's: they wait for the day's new accounts
+    releases["home"]["anon-api-1.jsonl"] = ""
+    assert home.ready(quiet)
+    for w in ("scout.yml", "store.yml", "daily"):
+        on.add(w)
+        assert not home.ready(quiet)
+        on.clear()
+    (tmp_path / "pulled.txt").write_text("hoy\n")
+    assert home.ours(quiet)
+    by_hand[0] = True  # ./pull.sh on the Mac: that change goes first
+    assert not home.ready(quiet) and not home.ours(quiet)
+    by_hand[0] = False
+    (tmp_path / "pulled.txt").write_text("ayer\n")  # somebody published meanwhile
+    assert not home.ours(quiet)
+    store, poll = ((ROOT / ".github/workflows" / f).read_text() for f in ("store.yml", "telegram.yml"))
+    assert "group: writer" in store and "workflow run store.yml" in poll
+    assert store.index("home store") < store.index("home ours || exit 0") < store.index("./publish.sh") < store.index("home clear")
+    pull = (ROOT / "pull.sh").read_text()
+    assert pull.index("editing.txt") < pull.index('.name=="Publish"') < pull.index("release download data") and "name: Publish" in store
 
 
 def test_the_mac_keeps_places_for_accounts_never_read(con, monkeypatch):

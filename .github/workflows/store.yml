@@ -1,0 +1,63 @@
+name: store
+# What scout.yml and the Mac read today, stored, classified, its shows extracted and published the same day (owner, 2026-12-31:
+# "por qué esperamos al día siguiente?"). Started by telegram.yml's hourly poll once the reading has ended and nobody
+# is changing the database (`home ready`). A change made by hand meanwhile goes first: this publishes nothing, the answers
+# stay in the `home` release and it starts again an hour later (or the next daily run stores them).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write          # the `home`, `data` and `posters` releases, the metrics branch
+  actions: write           # dispatches daily.yml, the deploy
+
+concurrency:
+  group: writer            # one writer of the database at a time, with daily-run.yml
+  cancel-in-progress: false
+
+jobs:
+  store:
+    if: ${{ vars.DAILY_RUN_ON_GITHUB == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      TZ: Europe/Madrid
+      AGENDA_NO_ANON: "1"
+      AGENDA_IG_CAP: "120"
+      AGENDA_BUDGET_CLAUDE: "300"   # the daily run has its own; what this reads, that one no longer has to
+      PYTHONUNBUFFERED: "1"
+      GH_TOKEN: ${{ github.token }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      PY: python
+      FOLLOW_URL: ${{ vars.FOLLOW_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Secrets as the files the code reads
+        env:
+          IGAPI_CONFIG: ${{ secrets.IGAPI_CONFIG }}
+          TELEGRAM_CONFIG: ${{ secrets.TELEGRAM_CONFIG }}
+        run: |
+          mkdir -p data/igapi data/telegram
+          umask 077
+          [ -n "$IGAPI_CONFIG" ] && printf '%s' "$IGAPI_CONFIG" > data/igapi/config.json
+          [ -n "$TELEGRAM_CONFIG" ] && printf '%s' "$TELEGRAM_CONFIG" > data/telegram/config.json
+          true
+      - name: Restore the published state and our copies of the posters
+        run: |
+          gh release view data --json assets -q '.assets[] | select(.name=="state.tar.gz") | .updatedAt' > data/pulled.txt
+          gh release download data -p state.tar.gz -D /tmp
+          tar xzf /tmp/state.tar.gz
+          mkdir -p data/posters
+          if gh release download posters -p '*.tar' -D /tmp/posters 2>/dev/null; then
+            for t in /tmp/posters/*.tar; do tar xf "$t" -C data/posters; done
+          fi
+      - name: Store
+        run: python -m agenda home store
+      - name: Publish                 # ./pull.sh looks for this step by its name
+        run: |
+          python -m agenda home ours || exit 0
+          ./publish.sh
+          python -m agenda home clear

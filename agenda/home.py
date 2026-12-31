@@ -9,8 +9,9 @@ release, one small file per batch; the next daily run on GitHub stores it (`inge
 When the Mac is off, those accounts simply wait.
 
 The accounts nobody has read yet go the same way since 2026-12-31 (`scout`; owner: "¿tiene q ser realmente esto algo acoplado a
-la publicación de cada día?"): GitHub reads 300 of them through Meta's API once the day's run has published (scout.yml), and
-the next one stores the answers. It took the run 70-90 minutes a day for 150.
+la publicación de cada día?"): GitHub reads 300 of them through Meta's API once the day's run has published (scout.yml). It took
+the run 70-90 minutes a day for 150. And both lanes' answers are stored, classified and published that same day (store.yml;
+owner, same day: "por qué esperamos al día siguiente?"), when nobody else is changing the database (`ready`, `ours`).
 """
 from __future__ import annotations
 
@@ -37,7 +38,7 @@ COLLABS, COLLAB_EVERY = 50, 5 * 86400  # of them, for professional accounts whos
 BY = re.compile(r"(?:Photo|Video)(?: shared)? by (.+?) (?:on|in) \w+")  # Instagram's alt text names who signs a post
 NEW = 40                      # of them, kept for accounts never read before (owner, 2026-12-31), however many followed ones are due
 SCOUT = 300                   # accounts read for the first time each day, by GitHub (`scout`)
-SCOUTED = 0                   # how many of those `ingest` has just stored: with none, the daily run reads some itself
+STORED = "guardadas.json"     # the release's files `ingest` stored, deleted once the database is published (`clear`)
 NAMES = 30                    # of them, at most, for the names of bands with a personal account (names.personal), after the rest
 
 POSTERS = 10                  # and for posts whose picture link expired before we kept a copy (`lost_posters`)
@@ -318,7 +319,7 @@ def scout(max_fetch: int = SCOUT, log=print) -> int:
     return n
 
 
-def _stats(names: list[str], tmp: Path, log=print) -> None:
+def _stats(names: list[str], tmp: Path, log=print, keep: bool = False) -> None:
     """The Mac lane's figures into metrics.db, added to its day (a day may have more than one run)."""
     from contextlib import closing
     from . import metrics
@@ -333,18 +334,68 @@ def _stats(names: list[str], tmp: Path, log=print) -> None:
                 else:
                     m.execute("INSERT INTO daily VALUES (?,?,?,0) ON CONFLICT(day, name) DO UPDATE SET"
                               " value=CASE est WHEN 1 THEN 0 ELSE value END + excluded.value, est=0", (day, k, v))
-        gh.delete(RELEASE, a)
+        if not keep:
+            gh.delete(RELEASE, a)
     if names:
         log(f"cuentas personales: cifras de {len(names)} rondas a las métricas")
 
 
-def ingest(con, log=print) -> int:
+def scouted(con) -> bool:
+    """Accounts read by `scout` were stored in the last 30 hours: without any, the daily run reads some itself."""
+    con.execute("CREATE TABLE IF NOT EXISTS runs (name TEXT PRIMARY KEY, at REAL)")
+    r = con.execute("SELECT at FROM runs WHERE name='scout'").fetchone()
+    return bool(r) and time.time() - r[0] < 30 * 3600
+
+
+def _running(workflow: str) -> bool:
+    out = gh.run("run", "list", "-R", gh.REPO, "-w", workflow, "-L", "5", "--json", "status", "-q", ".[].status")
+    return any(s != "completed" for s in out.split())
+
+
+def ready(log=print) -> bool:
+    """Whether what `scout` read today can be stored now (telegram.yml asks every hour, and starts store.yml): it has ended,
+    and nobody else is changing the database."""
+    from . import telegram
+    why = ("nada que guardar" if not gh.assets(RELEASE, "anon-api-") else "aún se están leyendo" if _running("scout.yml")
+           else "ya se están guardando" if _running("store.yml") else "está en marcha el proceso diario" if telegram.busy()
+           else "hay un cambio a mano sin publicar" if telegram._edited_by_hand() else "")
+    log("cuentas nuevas: " + (why or "listas para guardar"))
+    return not why
+
+
+def ours(log=print) -> bool:
+    """Just before store.yml publishes: nobody has pulled the database on the Mac nor published another since it was restored.
+    A change by hand goes first; the answers stay in the release and are stored an hour later."""
+    from . import telegram
+    f = DATA / "pulled.txt"
+    if telegram._edited_by_hand() or not f.exists() or f.read_text().strip() != published_stamp():
+        log("cuentas nuevas: hay un cambio a mano de por medio; se guardarán más tarde")
+        return False
+    return True
+
+
+def clear(log=print) -> int:
+    """The published database has them: the files `ingest(keep=True)` stored leave the release."""
+    f = DIR / STORED
+    names = json.loads(f.read_text()) if f.exists() else []
+    for a in names:
+        gh.delete(RELEASE, a)
+    f.unlink(missing_ok=True)
+    log(f"cuentas nuevas: {len(names)} ficheros guardados y borrados")
+    return len(names)
+
+
+def ingest(con, log=print, keep: bool = False) -> int:
     """On GitHub, first thing: store what the Mac and `scout` read, then delete those files from the release. The step
-    "descubrimiento" (discover.run) classifies the new ones, once Meta's hour is being spent on the rest."""
-    global SCOUTED
-    tmp = Path(tempfile.mkdtemp())
-    _stats(gh.assets(RELEASE, "stats-"), tmp, log)
+    "descubrimiento" (discover.run) classifies the new ones, once Meta's hour is being spent on the rest.
+    With `keep` (store.yml, which may not get to publish) they are only noted down, for `clear`."""
+    tmp, new_ones = Path(tempfile.mkdtemp()), 0
+    stats = gh.assets(RELEASE, "stats-")
+    _stats(stats, tmp, log, keep)
     names = gh.assets(RELEASE, "anon-")
+    if keep:
+        DIR.mkdir(parents=True, exist_ok=True)
+        (DIR / STORED).write_text(json.dumps(stats + names))
     if not names:
         log("cuentas personales: nada nuevo")
         return 0
@@ -362,13 +413,16 @@ def ingest(con, log=print) -> int:
                     bad += 1
                     continue
                 n += (new := apply(con, r))
-                SCOUTED += new if a.startswith("anon-api-") else 0
+                new_ones += new if a.startswith("anon-api-") else 0
     if bad:
         log(f"  ✗ cuentas personales: {bad} respuestas ilegibles")
+    if new_ones:
+        con.execute("CREATE TABLE IF NOT EXISTS runs (name TEXT PRIMARY KEY, at REAL)")
+        con.execute("INSERT OR REPLACE INTO runs VALUES ('scout', ?)", (time.time(),))
     con.commit()
-    for a in names:
+    for a in names if not keep else []:
         gh.delete(RELEASE, a)
-    log(f"cuentas personales: {n} perfiles guardados ({len(names)} ficheros), {SCOUTED} de ellos nuevos")
+    log(f"cuentas personales: {n} perfiles guardados ({len(names)} ficheros), {new_ones} de ellos nuevos")
     return n
 
 

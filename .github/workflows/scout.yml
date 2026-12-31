@@ -1,7 +1,7 @@
 name: scout
 # Instagram accounts nobody has read yet: 300 a day through Meta's API, apart from the daily run (agenda/home.py, `scout`;
 # owner, 2026-12-31). Started by daily-run.yml once it has published. It doesn't write the database, so it can go on while
-# somebody else does: the answers wait in the `home` release for the next daily run.
+# somebody else does: the answers wait in the `home` release until store.yml, or the next daily run, stores them.
 on:
   workflow_dispatch:
 

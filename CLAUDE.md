@@ -226,6 +226,11 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   minutes less there. Without those answers it reads 150 itself, as before. Media go last (`discover.TURN`: of those read since 14 December 1 in 16 was an organiser; labels 1 in 6; the likely ones 4 in 10). Grafana's
   line is three (`metrics.queues`). The Mac's 150 a day stay, so that Instagram doesn't block it. Of them 40 are for personal
   accounts never read (`home.NEW`; owner, same day: "reserva 40 para cuentas nuevas"): the followed ones took all of them that day (115, no new one), and that queue grew from 242 to 288 in four days.
+- **What those readings bring is published the same day** (`home store`, store.yml; owner, 2026-12-31: "por qué esperamos al día siguiente?"): waiting for the 05:30 run was only to have one
+  writer. Now the hourly telegram.yml asks `home ready` (the reading has ended, no daily run, no change by hand under way) and starts store.yml, in the group `writer`: the new accounts and what the Mac read
+  that morning are stored, classified, their shows extracted and passed through styles, duplicates, review and posters, and published. **A change by hand goes first**: with `./pull.sh`'s mark, or
+  another publish meanwhile, it publishes nothing (`home ours`) and is tried again an hour later; the answers leave the `home` release only once published (`home clear`). At most 300 Claude calls of its own.
+  The daily run reads new accounts itself only when none was stored in 30 hours (`home.scouted`). Not in Grafana's step minutes.
 - **Followers' messages at 10:00, however early the run ends** (owner, same day: "no quiero mandarle mensajes a la gente tan temprano"): follow.yml waits for that hour before it downloads the
   database. Without it an 8:30 end would have sent nothing all day (`awake` starts at 9:00, and the 14:00 fallback leaves it to the run). The bot's own messages to the owner before 10:00 make no sound.
 - **JSON lines are split on "\n" only** (2026-12-19): captions carry U+2028 and other separators that `splitlines()` also cuts at;

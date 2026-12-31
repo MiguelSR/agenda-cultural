@@ -46,6 +46,11 @@ jobs:
           [ -f data/telegram/config.json ] || { echo "sin TELEGRAM_CONFIG"; exit 0; }
           [ -z "$IGAPI_CONFIG" ] || { mkdir -p data/igapi && (umask 077; printf '%s' "$IGAPI_CONFIG" > data/igapi/config.json); }
           python -m agenda telegram ready
+      - name: The accounts read for the first time today, stored and published (store.yml)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          if python -m agenda home ready; then gh workflow run store.yml -R "$GITHUB_REPOSITORY"; fi
       - name: Instagram, what is scheduled
         if: ${{ !cancelled() }}
         # the owner's recommendations: post and story at the hours chosen in a session (agenda/insta.py)

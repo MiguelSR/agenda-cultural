@@ -183,6 +183,29 @@ def run_lanes(con, steps: list, read=None) -> None:
 LANE_WAIT = 1800  # seconds a lane may wait for the other's write: a step commits as it goes, this is only a bound
 
 
+def store(con, log=print) -> None:
+    """The accounts read today, stored and published the same day (store.yml; owner, 2026-12-31): classified, their posts'
+    shows extracted and passed through the same checks as the daily run's. Its steps aren't timed as the run's (Grafana).
+    Nothing is published if the first one fails; each of the others may, as there."""
+    home.ingest(con, log, keep=True)
+    for name, fn in {"descubrimiento": lambda: log(discover.run(con, 0, 2)),
+                     "extracción": lambda: events.extract_ig(con),
+                     "red": lambda: (orgs.sync(con), orgs.classify(con)),
+                     "estilos": lambda: styles.fill(con),
+                     "duplicados": lambda: dupes.judge(con),
+                     "revisión": lambda: review.run(con),
+                     "carteles": lambda: (db.posters_from_posts(con), db.fix_images(con), posters.fetch(con)),
+                     "clasificación": lambda: (orgs.sync(con), orgs.classify(con), orgs.translate_notes(con))}.items():
+        log(f"-- {name} {time.strftime('%H:%M:%S')}")
+        try:
+            fn()
+        except budget.Exhausted as e:
+            log(f"  · {name}: {e}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  ✗ {name}: {type(e).__name__}: {e}", file=sys.stderr)
+        con.commit()
+
+
 def status(con) -> None:
     q = lambda s, *a: con.execute(s, a).fetchall()
     print("cuentas por estado:", dict(q("SELECT status, COUNT(*) FROM accounts GROUP BY status")))
@@ -279,7 +302,7 @@ def main(argv=None) -> None:
     ins.add_argument("--only", choices=["post", "story"])
     sub.add_parser("reloj", help="token para que Cloudflare arranque los procesos a su hora (lo ejecuta el dueño)")
     hm = sub.add_parser("home", help="el carril sin cuenta de Instagram en el Mac (cuentas personales)")
-    hm.add_argument("action", choices=["fetch", "ingest", "scout"]); hm.add_argument("--max", type=int, default=150)
+    hm.add_argument("action", choices=["fetch", "ingest", "scout", "ready", "store", "ours", "clear"]); hm.add_argument("--max", type=int, default=150)
     sub.add_parser("status")
     mt = sub.add_parser("metrics", help="las cifras de cada día, para Grafana")
     mt.add_argument("action", nargs="?", choices=["publish"])
@@ -359,6 +382,11 @@ def main(argv=None) -> None:
     if a.cmd == "home" and a.action == "scout":
         home.scout()
         return
+    if a.cmd == "home" and a.action == "clear":
+        home.clear()
+        return
+    if a.cmd == "home" and a.action in ("ready", "ours"):  # questions of the workflows: yes is 0
+        raise SystemExit(0 if getattr(home, a.action)() else 1)
     if a.cmd == "home" and a.action == "fetch":  # the Mac's lane never opens the database (home.py)
         home.fetch(a.max)
         return
@@ -444,8 +472,8 @@ def main(argv=None) -> None:
                  # lane A, Meta's API: ~200 accounts an hour, 450 a day on GitHub (owner, 2026-12-19)
                  ("cuentas personales", lambda c: home.ingest(c)),  # what the Mac read (home.py)
                  ("instagram", lambda c: refresh(c, REFRESH_API if ig.NO_ANON else a.max)),
-                 ("descubrimiento", lambda c: print(discover.run(c, 0 if home.SCOUTED else a.discover, 2))),
-                 # ^ what scout.yml read the day before is classified; only without it are accounts read here
+                 ("descubrimiento", lambda c: print(discover.run(c, 0 if home.scouted(c) else a.discover, 2))),
+                 # ^ new accounts are read by scout.yml and stored by store.yml; only without them are some read here
                  # lane B, websites and listings, while lane A waits for Meta
                  ("conciertos.club", lambda c: cc.update(c)), ("radar", lambda c: events.update_radar(c)),
                  ("webs", lambda c: (print(venues.crawl(c)), venues.resolve(c))),
@@ -473,6 +501,8 @@ def main(argv=None) -> None:
         cut = [n for n, _ in steps].index("red")
         steps = steps[:cut] if a.part == 1 else steps[cut:] if a.part == 2 else steps
         run_lanes(con, steps, read)
+    elif a.cmd == "home" and a.action == "store":
+        store(con)
     elif a.cmd == "home":
         home.ingest(con)
         print(discover.run(con, 0, 2))

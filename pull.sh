@@ -30,6 +30,16 @@ for i in $(seq 1 60); do
   [[ $i == 1 ]] && echo "pull: GitHub está leyendo los mensajes de Telegram; espero a que acabe"
   sleep 10
 done
+# store.yml (the accounts read today) publishes nothing once the mark is there; if it was publishing already, wait until
+# its database is up
+for i in $(seq 1 60); do
+  ID=$(gh run list -R $R -w store.yml -s in_progress --json databaseId -q '.[0].databaseId' 2>/dev/null || true)
+  [[ -z "$ID" ]] && break
+  AT=$(gh run view "$ID" -R $R --json jobs -q '.jobs[].steps[] | select(.name=="Publish" and .status=="in_progress") | .startedAt' 2>/dev/null || true)
+  [[ -z "$AT" || "$(gh release view data -R $R --json assets -q '.assets[] | select(.name=="state.tar.gz") | .updatedAt')" > "$AT" ]] && break
+  [[ $i == 1 ]] && echo "pull: GitHub está publicando las cuentas nuevas; espero a que acabe"
+  sleep 10
+done
 gh release download data -R $R -p state.tar.gz -D "$TMP"
 [[ -f data/agenda.db ]] && sqlite3 data/agenda.db ".backup 'data/agenda.db.bak-pull'"
 rm -f data/agenda.db-wal data/agenda.db-shm
