@@ -535,6 +535,10 @@ def _set_org(con, oid: int, field: str, value: str) -> None:
     """In the organisation and where `orgs.sync` takes it from: its Instagram account, its site, its promoter row."""
     con.execute(f"UPDATE orgs SET {field}=? WHERE id=?", (value, oid))
     if field == "name":  # an account in its owner's name ('Pedro Alcalde' is Hecatombe Records, 2026-12-23): the account keeps it
+        # its shows give that name ('Sala Vizzio' had none linked: its key was its account's; owner, 2027-01-01)
+        from .cc import norm
+        if k := norm(value):
+            con.execute("INSERT OR IGNORE INTO channels(type, value, org_id) VALUES ('name', ?, ?)", (k, oid))
         return
     con.execute(f"UPDATE accounts SET {field}=? WHERE org_id=?", (value, oid))
     if field == "province":

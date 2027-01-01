@@ -427,6 +427,7 @@ def sync(con, log=print) -> None:
     link_events(con)
     _drop_ghosts(con, log)
     place_by_shows(con, log)
+    by_its_shows(con, log)
     from . import review
     review.reapply_orgs(con)  # what the owner or a session corrected wins over all the above
     merge(con, apply=True, log=log, exact=True)
@@ -482,6 +483,29 @@ def place_by_shows(con, log=print) -> int:
         if town and towns.count(town) * 2 > len(towns):
             con.execute("UPDATE orgs SET city=? WHERE id=?", (town, o["id"]))
     con.commit()
+    return n
+
+
+SEVERAL = 3
+BIG = re.compile(r"\b(arena|recinto|coliseum|plaza|placa|parc|pabell\w+|estadio|infraestructura|institucional|municipal|multiusos"
+                 r"|congresos|auditorio|teatro cultural|clasica|comedia|entidad bancaria|fundacion|mercado|gran(des)? (formato|escala|aforo|giras|festival\w*|nombres)|conciertos grandes"
+                 r"|grandes (giras|conciertos)|microteatro|warner)\b")
+
+
+def by_its_shows(con, log=print) -> int:
+    """A room with several shows that we accept (fit ≥ 1, so no tributes) is in the directory, though its account reads like a
+    nightclub's (owner, 2027-01-01, on Sala Vizzio: "cuando tenga varios conciertos q nosotros aceptamos la metemos"). Not arenas,
+    theatres nor institutions, which have hundreds. The note said why it was out: it isn't for readers."""
+    n = 0
+    for o in con.execute("SELECT o.* FROM orgs o JOIN org_events x ON x.org_id=o.id AND x.role='venue' JOIN events e ON e.key=x.event_key"
+                         " WHERE o.kind='venue' AND o.fit<2 AND e.fit>=1 AND e.date>=date('now', '-180 days')"
+                         " GROUP BY o.id HAVING COUNT(*)>=?", (SEVERAL,)).fetchall():
+        if institution(o["key"], o["name"]) or BIG.search(norm_words(f"{o['name']} {o['note'] or ''}")):
+            continue
+        con.execute("UPDATE orgs SET fit=2, note='' WHERE id=?", (o["id"],))
+        n += 1
+    con.commit()
+    log(f"  {n} salas en el directorio por sus conciertos")
     return n
 
 

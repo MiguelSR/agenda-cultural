@@ -50,6 +50,10 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   institutional infrastructure (arenas, auditoriums, chains, big tour promoters); 0 = mostly tributes/covers, party
   nights, not music. The 293 accounts and 165 orgs at 1 were judged again: 149 accounts went to 2, 52 to 0; the
   directory went from 826 to 1,002. Discovery still expands only from fit ≥ 2.
+  **A room with several shows we accept is in the directory** (owner, 2027-01-01, on Sala Vizzio, Alcorcón, out of it as a nightclub: "cuando tenga varios
+  conciertos q nosotros aceptamos la metemos"): `orgs.by_its_shows` (each sync) puts at 2 a venue with 3+ shows of fit ≥ 1 in the last 180 days or ahead,
+  whatever its Instagram looks like; not arenas, theatres or institutions. Its note said why it was out, so it goes. ~60 rooms that day (La Riviera, Jimmy Jazz, Fun House,
+  El Sótano, Porta Caeli…; five had been left 'sin clasificar'). Their Instagram is read like the scene's (`db.SCENE_HOST`). And a name corrected by hand is a `name` channel too: Vizzio's shows weren't linked to it.
 - Owner's seed accounts and venues are in `seeds.txt` (La Trinchera, Planta Baja, CSA Las Vegas,
   Sala El Tren, Wurlitzer Ballroom, Copérnico). Málaga, Granada and Madrid matter most.
 - **Small festivals matter too** (owner, 2026-11-28: Alpujarrako, Almendra Rock, Huevo Rock, MolviRock,

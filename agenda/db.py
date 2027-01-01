@@ -62,7 +62,9 @@ READ_ORGANISER = ("(fit>=2 AND (country='ES' AND kind IN ('promoter','venue','co
 # A venue whose own Instagram was judged off-scene (tributes, pop, cocktails) but that hosts scene shows: read and
 # extracted like the scene's (owner, 2026-12-18: Kraanium at The Time, El Ejido, fit 0 for its tribute nights, missed).
 SCENE_HOST = ("(a.kind='venue' AND a.org_id IN (SELECT oe.org_id FROM org_events oe JOIN events e ON e.key=oe.event_key"
-              " WHERE oe.role='venue' AND e.fit>=2 AND e.date>=date('now', '-180 days')))")
+              " WHERE oe.role='venue' AND e.fit>=2 AND e.date>=date('now', '-180 days')"
+              # and the rooms in the directory by their shows (`orgs.by_its_shows`, 2027-01-01)
+              " UNION SELECT id FROM orgs WHERE kind='venue' AND fit>=2))")
 
 
 HELD_TOO_LONG = 60  # seconds

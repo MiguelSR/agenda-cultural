@@ -470,3 +470,31 @@ def test_a_name_that_neither_the_handle_nor_the_email_has_is_a_doubt(con):
     review.org_doubts(con)
     why = con.execute("SELECT why FROM review_log WHERE key=?", (f"org:{ids['Abierto por obras']}",)).fetchone()[0]
     assert "@seara.espacio" in why and "espacioseara" in why
+
+
+def test_a_room_with_several_accepted_shows_is_in_the_directory(con):
+    """Owner, 2027-01-01, on Sala Vizzio, out of it as a nightclub: "cuando tenga varios conciertos q nosotros aceptamos la metemos"."""
+    import datetime as dt
+    day = lambda n: (dt.date.today() + dt.timedelta(n)).isoformat()
+    rooms = {"Sala Vizzio": (3, 1, "Sala con discoteca"), "Sala Dos": (2, 1, "Discoteca"), "Sala Versiones": (4, 0, "Tributos"),
+             "Teatro Mayor": (5, 1, "Teatro"), "Sala Enorme": (5, 1, "Recinto de grandes giras")}
+    ids = {}
+    for name, (n, fit, note) in rooms.items():
+        ids[name] = add_org(con, name, "Madrid")
+        con.execute("UPDATE orgs SET fit=0, note=? WHERE id=?", (note, ids[name]))
+        for i in range(n):
+            _event(con, f"{day(i + 1)}|{orgs.norm(name)}|b{i}", name, "Madrid", fit=fit)
+    orgs.link_events(con)
+    orgs.by_its_shows(con, log=lambda *a: None)
+    got = {n: tuple(con.execute("SELECT fit, note FROM orgs WHERE id=?", (i,)).fetchone()) for n, i in ids.items()}
+    assert got["Sala Vizzio"] == (2, "")  # the note said why it was out
+    assert [n for n, (f, _) in got.items() if f >= 2] == ["Sala Vizzio"]
+
+
+def test_a_corrected_name_links_the_shows_that_give_it(con):
+    from agenda import review
+    oid = add_org(con, "salavizzioalcorcon", "Madrid")
+    _event(con, "2027-02-27|vizzio|arsen", "Sala Vizzio", "Madrid")
+    review.fix(con, f"org:{oid}", "name", "Sala Vizzio", "owner")
+    orgs.link_events(con)
+    assert con.execute("SELECT COUNT(*) FROM org_events WHERE org_id=?", (oid,)).fetchone()[0] == 1
