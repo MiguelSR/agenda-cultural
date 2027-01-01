@@ -579,8 +579,8 @@ media site with neither town nor province is dropped now (`venues._extract`); a 
 
 **union25's 'Hora' is often the doors** (2026-12-18: Haze "apertura de puertas 20:00, inicio 21:00", Mikel Erentxun, Memocracia
 '10:30 am' for 22:30): `union25._start` takes the start the page's text gives ('inicio', 'comienzo', 'primer pase', 'dos pases',
-'horario previsto', or another 'a las' hour when the label is the doors'). Pages already read keep their old hour; the review's
-doubts catch them. Its text also says "Versiones" for cover bands (Putovizio, The Crooks, The Children of Queen): fit 0 by hand.
+'horario previsto', or another 'a las' hour when the label is the doors'). The pages read
+before that were asked again on 2027-01-01 (688: 257 upcoming shows had the doors' hour; where a venue's own page said otherwise, nothing was changed). Its text also says "Versiones" for cover bands (Putovizio, The Crooks, The Children of Queen): fit 0 by hand.
 
 **What the event is isn't who plays** (owner, 2026-12-16: 'Concierto benéfico' at Apolo, 'Espectáculo Flamenco' at Café
 Berlín, 'Escuela ESMUVA + ESMUVA', 'pinchadiscos_djs + Macy Gray', 'uni.bertsolariak' listed as artists). `db.GENERIC` takes such whole
