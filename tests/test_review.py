@@ -212,4 +212,6 @@ def test_code_drops_doubts_that_are_about_fit_or_a_promoters_town():
     item = lambda kind, about: {"kind": kind, "doubt": "No sé…", "doubt_about": about}
     assert doubt_of(item("venue", "fit")) is None and doubt_of(item("venue", "none")) is None
     assert doubt_of(item("promoter", "place")) is None
+    # owner, 2027-01-01: a town that fits, or a festival between two editions, mislead nobody
+    assert doubt_of(item("venue", "deduced")) is None and doubt_of(item("festival", "edition")) is None
     assert doubt_of(item("venue", "place")) and doubt_of(item("promoter", "closed")) and doubt_of(item("festival", "identity"))

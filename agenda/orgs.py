@@ -64,7 +64,7 @@ SOCIAL = re.compile(r"instagram|facebook|linktr\.ee|lnk\.bio|linkin\.bio|beacons
                     r"google\.|goo\.gl|bit\.ly|smartmenu|netlify|entradas|tickets?\b|ticketgate|qr4events|compralaentrada|"
                     r"forms\.gle|gofund|mtrbio|paypal|bio\.site|hoo\.be|campsite\.bio|solo\.to|carrd\.co|taplink|allmylinks|entrees\.es|tomaticket|ticketmaster|eventbrite|"
                     r"youtu\.be|mtr\.bio|atom\.bio|share\.google|\bg\.co\b|wa\.me|linkfly|notikumi|eventick|soundcloud|mixcloud|helloasso|"
-                    r"weezevent|ticketrona|musikaze|giglon|mutick|lostmerch|"
+                    r"weezevent|ticketrona|fienta|payhip|musikaze|giglon|mutick|lostmerch|"
                     r"\bra\.co\b|fourvenues|passline|ticketandroll|xceed|shotgun\.live", re.I)
 
 
@@ -654,7 +654,7 @@ SCHEMA = {
             "fit": {"type": "integer", "minimum": 0, "maximum": 3},
             "note": {"type": "string", "description": "max 12 words, Spanish"},
             "doubt": {"type": "string", "description": "Spanish, '' if none"},
-            "doubt_about": {"type": "string", "enum": ["none", "place", "identity", "closed", "fit"]},
+            "doubt_about": {"type": "string", "enum": ["none", "place", "deduced", "identity", "closed", "edition", "fit"]},
         },
         "required": ["id", "kind", "province", "city", "genres", "fit", "note", "doubt", "doubt_about"]}}},
     "required": ["items"],
@@ -694,9 +694,11 @@ For each organisation give:
   one short Spanish sentence; '' if none. A promoter, label or media without a known town is not a doubt, nor is
   how much of the programme is DJs, parties or covers, how commercial or self-managed it is, or not seeing concerts
   in the posts: that is what fit is for
-- doubt_about: what the doubt is about: place (its town or province), identity (whether it is one place or another, or
-  what it is), closed (whether it still exists), fit (its style, its programme, how commercial, municipal or
-  self-managed it is, few or no concerts seen), none
+- doubt_about: what the doubt is about: place (its town or province: you can't tell between places, or something
+  contradicts it), deduced (nothing contradicts the town you gave, it is only not stated outright: taken from its name,
+  a tag, a venue, its shows), identity (whether it is one place or another, or what it is), closed (whether it still
+  exists), edition (a festival's last edition has passed, or the next isn't announced), fit (its style, its programme, how
+  commercial, municipal or self-managed it is, few or no concerts seen), none
 
 Organisations (JSON):
 {data}

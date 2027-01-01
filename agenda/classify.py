@@ -23,7 +23,7 @@ SCHEMA = {
             "fit": {"type": "integer", "minimum": 0, "maximum": 3},
             "note": {"type": "string", "description": "max 12 words, Spanish"},
             "doubt": {"type": "string", "description": "Spanish, '' if none"},
-            "doubt_about": {"type": "string", "enum": ["none", "place", "identity", "closed", "fit"]},
+            "doubt_about": {"type": "string", "enum": ["none", "place", "deduced", "identity", "closed", "edition", "fit"]},
         },
         "required": ["username", "kind", "country", "province", "city", "genres", "fit", "note", "doubt", "doubt_about"]}}},
     "required": ["items"],
@@ -57,9 +57,11 @@ For each account give:
   one short Spanish sentence; '' if none. A promoter, label or media without a known town is not a doubt, nor is
   how much of the programme is DJs, parties or covers, how commercial or self-managed it is, or not seeing concerts
   in the posts: that is what fit is for
-- doubt_about: what the doubt is about: place (its town or province), identity (whether it is one place or another, or
-  what it is), closed (whether it still exists), fit (its style, its programme, how commercial, municipal or
-  self-managed it is, few or no concerts seen), none
+- doubt_about: what the doubt is about: place (its town or province: you can't tell between places, or something
+  contradicts it), deduced (nothing contradicts the town you gave, it is only not stated outright: taken from its name,
+  a tag, a venue, its shows), identity (whether it is one place or another, or what it is), closed (whether it still
+  exists), edition (a festival's last edition has passed, or the next isn't announced), fit (its style, its programme, how
+  commercial, municipal or self-managed it is, few or no concerts seen), none
 
 Accounts (JSON):
 {data}
@@ -70,7 +72,9 @@ def doubt_of(item: dict) -> str | None:
     """The doubt worth the owner's time (2026-12-29: the prompt alone didn't keep out matters of fit nor promoters'
     towns, and 184 were waiting): Claude says what each is about and code drops those."""
     about = item.get("doubt_about")
-    if about in ("fit", "none") or about == "place" and item["kind"] in ("promoter", "label", "media"):
+    # a town that fits and a festival between two editions mislead nobody (owner, 2027-01-01: 202 were waiting, some 30
+    # of them worth a look)
+    if about in ("fit", "none", "deduced", "edition") or about == "place" and item["kind"] in ("promoter", "label", "media"):
         return None
     return item.get("doubt") or None
 

@@ -148,3 +148,28 @@ def test_a_good_name_is_not_changed_for_the_account_s_other_name(con):
     assert bill(con, "a")[1] == ["Marcelo Criminal", "Elena Setién", "pablopablo", "Ragebeat"]
     assert names.clean("p\u0331\u0353e\u0321n\u0338c\u0319a\u0359") == "penca"
     assert names.clean("Demuja \u267b\ufe0f Dubmuja") == "Demuja"
+
+
+def test_a_handle_that_only_looks_like_a_longer_name(con):
+    # owner, 2027-01-01: @helenhelenyeeehaw (three e's) was shown as 'Helen Helen Yeehaw'; the band is Helen Helen
+    con.execute("INSERT INTO posts(shortcode, username, caption, mentions) VALUES ('AAA', 'x', 'hoy',"
+                " '[\"helenhelenyeeehaw\", \"quentingasylosz\", \"martagrandeslios\"]')")
+    web = ({"type": "web", "url": "https://sala.es/x"},)
+    for i in range(3):
+        show(con, f"h{i}", ["Helen Helen", "Quentin Gas", "Marta Grandes"], date=f"2020-12-1{i}", sources=web)
+    show(con, "q", ["Quentin Gas & Los Zíngaros"], date="2020-12-20", sources=web)
+    show(con, "a", ["Helen Helen Yeehaw", "Quentin Gas & Los Zíngaros"], "Noche: Helen Helen Yeehaw")
+    assert names.handle_of("Helen Helen Yeehaw", {"helenhelenyeeehaw": "helenhelenyeeehaw"})
+    assert not names.handle_of("Marta", {"martha": "martha"})
+    names.apply(con)
+    assert bill(con, "a")[:2] == ("Noche: Helen Helen", ["Helen Helen", "Quentin Gas & Los Zíngaros"])
+
+
+def test_a_tidied_handle_is_asked_too(con, monkeypatch):
+    con.execute("INSERT INTO posts(shortcode, username, caption, mentions) VALUES ('AAA', 'x', 'hoy', '[\"helenhelenyeeehaw\"]')")
+    show(con, "a", ["Helen Helen Yeehaw"])
+    asked = []
+    monkeypatch.setattr(igapi, "configured", lambda: True)
+    monkeypatch.setattr(igapi, "name", lambda u: asked.append(u))
+    names.fill(con, log=lambda *a: None)
+    assert asked == ["helenhelenyeeehaw"] and names.personal(con) == ["helenhelenyeeehaw"]

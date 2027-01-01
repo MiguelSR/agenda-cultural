@@ -56,6 +56,16 @@ def of_handle(name: str, handle: str) -> bool:
     return any(len(_key(w)) >= 4 and _key(w) in h for w in name.split()) or SequenceMatcher(None, h, k).ratio() >= 0.8
 
 
+def handle_of(a: str, said: dict) -> str | None:
+    """The post's handle behind a performer, also when Claude tidied its letters: 'Helen Helen Yeehaw' came from
+    @helenhelenyeeehaw, with three e's (owner, 2027-01-01)."""
+    k = _key(a)
+    if k in said or len(k) <= 8:
+        return said.get(k)
+    near = max(said, key=lambda h: SequenceMatcher(None, h, k).ratio(), default="")
+    return said[near] if SequenceMatcher(None, near, k).ratio() >= 0.93 else None
+
+
 def ensure(con) -> None:
     con.execute("CREATE TABLE IF NOT EXISTS handle_names (username TEXT PRIMARY KEY, name TEXT, at REAL)")
 
@@ -84,7 +94,7 @@ def fill(con, limit: int = PER_DAY, log=print) -> int:
     for r, arts, said in _shows(con):
         only_ig = all(s.get("type") == "ig" for s in json.loads(r["sources"]))
         for a in arts:
-            u = said.get(_key(a)) or (a.lstrip("@") if handle_like(a) else None)
+            u = handle_of(a, said) or (a.lstrip("@") if handle_like(a) else None)
             if u and u not in asked and (only_ig or handle_like(a)):
                 asked.add(u)
                 todo.append(u)
@@ -111,7 +121,7 @@ def personal(con) -> list[str]:
     out = []
     for r, arts, said in _shows(con):
         for a in arts:
-            if u := left.pop(_key(a), None):
+            if u := left.pop(_key(handle_of(a, said) or a), None):
                 out.append(u)
     return out
 
@@ -162,6 +172,32 @@ def without_added(a: str, province: str | None, said: dict, seen: dict) -> str |
     return max(n, key=lambda x: (x != x.upper(), n[x], x)) if n else None
 
 
+def _counts(con) -> dict[str, list]:
+    """In how many shows each performer is, and in how many of them somebody besides Instagram says so."""
+    seen: dict[str, list] = {}
+    for r in con.execute("SELECT artists, sources FROM events WHERE COALESCE(fit, 1)>0"):
+        other = any(s.get("type") != "ig" for s in json.loads(r["sources"] or "[]"))
+        for k in {_pkey(a) for a in json.loads(r["artists"] or "[]")}:
+            n = seen.setdefault(k, [0, 0])
+            n[0] += 1
+            n[1] += other
+    return seen
+
+
+def known_start(a: str, said: dict, counts: dict, seen: dict) -> str | None:
+    """'Helen Helen Yeehaw' → 'Helen Helen' (owner, 2027-01-01): the name is a handle of the post that no other source uses,
+    and it begins with a band of ours, of two words or more, found in three shows at least and in more than the long one."""
+    words, mine = a.split(), counts.get(_pkey(a), [0, 0])
+    if len(words) < 3 or mine[1] or not handle_of(a, said):
+        return None
+    for i in range(len(words) - 1, 1, -1):
+        k = _pkey(" ".join(words[:i]))
+        if len(k) >= 8 and counts.get(k, [0])[0] >= max(3, mine[0] + 1):
+            n = Counter(x for x, _ in seen[k])
+            return max(n, key=lambda x: (x != x.upper(), n[x], x))
+    return None
+
+
 def apply(con) -> int:
     """Put the real names in the shows' bills and titles, and an organisation's name where its handle is the venue
     ('core.disco' → 'Sala Core'). Run by each build: a source read again brings the handle back."""
@@ -170,17 +206,17 @@ def apply(con) -> int:
     handles = {k: u for k, (u, _) in names.items()}
     names = {k: n for k, (u, n) in names.items() if of_handle(n, u)}
     known = _known(con) if names else {}
-    seen = _elsewhere(con)
+    seen, counts = _elsewhere(con), _counts(con)
     venues = {r["username"]: r["name"] for r in con.execute(
         "SELECT a.username, o.name FROM accounts a JOIN orgs o ON o.id=a.org_id WHERE o.kind='venue'")}
     n = 0
     for r, arts, said in _shows(con):
-        new, short = [], {}
+        new, short = [], {}  # short: what each changed name became
         prov = r["province"]
         for a in arts:
-            k, b = _key(a), a
-            if s := without_added(a, prov, said, seen):
-                b = short[a] = s
+            k, b = _key(handle_of(a, said) or a), a
+            if s := without_added(a, prov, said, seen) or known_start(a, said, counts, seen):
+                b = s
             elif k in names and (k in said or handle_like(a)):
                 b = known.get(_pkey(names[k]), names[k])
                 # a name that already reads well isn't changed for a longer or merely restyled one
@@ -196,6 +232,8 @@ def apply(con) -> int:
                 elif not handle_like(a) and _pkey(b) in _key(a) and _pkey(b) not in known \
                         and not only_handle(a, handles[k], b):
                     b = a
+            if b != a:
+                short[a] = b
             if all(_pkey(b) != _pkey(x) for x in new):
                 new.append(b)
         title, bill = r["title"] or "", " + ".join(arts)
@@ -204,10 +242,7 @@ def apply(con) -> int:
                 title = title[:-len(bill)] + " + ".join(new)
             else:
                 for a in arts:
-                    if a in short:
-                        title = title.replace(a, short[a])
-                    elif a not in new and _key(a) in names:
-                        title = title.replace(a, known.get(_pkey(names[_key(a)]), names[_key(a)]))
+                    title = title.replace(a, short.get(a, a))
         venue = r["venue"]
         if venue and handle_like(venue) and re.search(r"[._@]", venue):
             venue = venues.get(venue.lstrip("@"), venue)

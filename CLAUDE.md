@@ -621,6 +621,10 @@ both prompts say so, and since 2026-12-29 Claude also names what each doubt is a
 fit and a promoter's town (they kept coming: 184 were waiting). Same day as the prompts: a name's ending matches another's only at a word (`orgs._ends`:
 AliveAsturias had joined 'Tribeca Live' by 'alive').
 
+**All the doubts waiting, settled at once** (owner, 2027-01-01: "Sí, resuélvelas"): 50 about shows and 202 about organisations. Of the shows' most were right to raise (doors' hours from
+guides, two sessions or an after in one entry, a festival described by one of its bands). Of the organisations' only some 30 were worth a look: `doubt_about` has two more answers that
+`classify.doubt_of` drops, `deduced` (a town that fits, only not stated) and `edition` (a festival's last one has passed). Festivals that said goodbye and closed venues went to fit 0.
+
 **A venue off the scene that hosts the scene** (owner, 2026-12-18: Kraanium at The Time, El Ejido, missing). The Time's Instagram
 was classified fit 0 on 2026-12-07 (tributes, pop, cocktails), so it was never read again nor its posts extracted, though it hosts
 metal shows (Loncha, fit 3). Now a venue whose org hosted a fit ≥ 2 show in the last 180 days or ahead (`db.SCENE_HOST`) is
@@ -1180,6 +1184,9 @@ the post and the band to be of that province (Peterpunk isn't Peter). A sound fi
 **A good name isn't changed for the account's other name** (2026-12-28, on 'ragebeat_hc + ingude.hc', which were still in the queue of 60 a day; the owner: "está mal
 el nombre del grupo"): asking for 150 more at once turned Marcelo Criminal into 'marcelo garcía' and Elena Setién into 'Setien Elena'. A performer already written
 like a name only takes another source's spelling or a part of its own handle; @pablopablo isn't 'Pablo'; names buried in accents or emojis are read clean.
+**A handle tidied into a longer name** (owner, 2027-01-01: 'Helen Helen Yeehaw' is Helen Helen; "de nuevo hemos vuelto a asumir (mal) el nombre de un grupo por un handle"):
+the account is @helenhelenyeeehaw, with three e's, and the name written with two no longer matched it, so it was never asked. `names.handle_of` finds the post's handle spelt almost
+alike; `names.known_start` takes the band of ours (two words or more, 3+ shows) a handle's name begins with, when no other source uses the long one. Over the whole database: 4 shows changed, all right.
 **Bands with a personal account** (owner, 2026-12-23: 'Desarrollos Esmeralda' is Esmeralda, "lo podías haber sacado del nombre de la cuenta"): Meta's API
 can't read them (78 of the first 230 asked), so the Mac's lane asks their page (`names.personal`, up to 30 of its 150 requests a day, ten kept even on
 a full day; answers of kind `name`). And a shorter name from the account wins when ours was only the handle written as words (`names.only_handle`:
