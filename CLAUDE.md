@@ -840,6 +840,10 @@ and town, and posts and stories published per day. What `insta publish` sends at
 (`_note_done`; the first two, by hand). Tests never touch the release (conftest's `_no_instagram_release`: a publish test
 had written to it).
 
+**First carousel** (owner, 2027-01-01: New Year's resolutions, 8 images, https://www.instagram.com/p/DhpiHXSIagw/), made and approved in a local page imitating Instagram. Meta's API takes
+it: one `/media` per image (`is_carousel_item`, `alt_text`), then one `CAROUSEL` with its `children`. It can't pin a post to the profile: the owner does it in the app. What the owner
+corrected: each joke must be about going to concerts, and short everyday words ("sin publi"); cookies and sign-up don't matter on Instagram.
+
 **Completing with a post we already keep** (owner, 2026-12-30: Sigilo + Sacra, "este concierto no tiene cartel que podamos usar"): the page used the kept post's
 picture link, expired on the 7th without a copy of ours. `enrich.read` asks Instagram for such a post again (`_image_gone`), and the kept link is renewed.
 **It kept happening** (owner: "¿volverá a pasar esto más adelante?"): 40 pictures (78 shows) had no copy, over half from before 7 December, when copies began; the
