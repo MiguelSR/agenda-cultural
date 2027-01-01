@@ -138,3 +138,32 @@ def test_a_free_pass_is_not_called_the_ticket():
     page = pages._show_page(r, [], "2026-12-24")
     assert "Pase QR gratuito" in page and "Comprar entradas" not in page
     assert pages.event_ld(r)["offers"]["url"] == "https://p.es/x" and pages.event_ld(r)["offers"]["price"] == "10"
+
+
+def test_the_address_a_caption_gives_for_tickets_without_https():
+    """Owner, 2027-01-01: Manguales' posts say "ENTRADAS: MANGUAL.ES" and none of its shows had the button."""
+    t = lambda c: tickets.from_text(c, EV)
+    assert t("20 € socios\n\n🌐 ENTRADAS: MANGUAL.ES\n\nOrganiza: M.") == "https://mangual.es"
+    assert t("🎟️ TICKETS & INFO: DRUMSOFWAR.COM") == "https://drumsofwar.com"
+    assert t("🎟️ Entradas disponibles en:\nwww.drumsofwar.com/es") == "https://www.drumsofwar.com/es"
+    assert t("Entradas: https://entradium.com/es/events/x y en mangual.es") == "https://entradium.com/es/events/x"
+    for no in ("Entradas en entradium.com", "Entradas en el enlace de la bio", "Entradas: reservas@gmail.com", "Entradas: @mangual.es",
+               "Entradas: instagram.com/mangual", "Entradas en taquilla. Sala x.y", "https://mangual.es"):
+        assert t(no) is None, no
+    web = {"type": "web", "url": "a", "tickets": "https://mangual.es"}
+    shop = {"type": "ig", "url": "b", "tickets": "https://shop.weeztix.com/b2/tickets?event=45"}
+    assert tickets.best([web, shop]) == shop["tickets"] and tickets.best([web]) == web["tickets"]  # a front page, the last resort
+
+
+def test_a_captions_address_that_doesnt_open_is_no_link(con, monkeypatch):
+    import datetime as dt
+    day = (dt.date.today() + dt.timedelta(9)).isoformat()
+    for i, site in enumerate(("mangual.es", "misspelt.es")):
+        con.execute("INSERT INTO posts(shortcode, username, caption, taken_at) VALUES (?,?,?,0)", (f"P{i}", "m", f"ENTRADAS: {site.upper()}"))
+        # looked at before, with the old rules
+        db.upsert_event(con, {"key": f"{day}|sala{i}|banda{i}", "date": day, "title": f"Banda{i}", "artists": [f"Banda{i}"], "venue": f"Sala {i}", "province": "Madrid", "fit": 3},
+                        {"type": "ig", "url": f"https://www.instagram.com/p/P{i}/", "account": "m", "tickets": ""})
+    monkeypatch.setattr(tickets, "_answers", lambda u: u if "mangual" in u else None)
+    tickets.fill(con, log=lambda *a: None)
+    got = {r["title"]: tickets.best(r["sources"]) for r in con.execute("SELECT title, sources FROM events WHERE date=?", (day,))}
+    assert got == {"Banda0": "https://mangual.es", "Banda1": None}

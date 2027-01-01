@@ -17,7 +17,10 @@ from __future__ import annotations
 import html as H
 import json
 import re
+import urllib.error
 import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 from . import metrics
 
@@ -30,7 +33,9 @@ SHOPS = re.compile(
     r"taquilla\.com|fourvenues\.com|passline\.com|xceed\.me|shotgun\.live|ticketib\.com|tickentradas\.com|"
     r"elcorteingles\.es|entradasatualcance\.com|yesticket\.org|qtickets\.es|ticketea\.com|"
     r"entradas\.conciertos\.club|kultur\.(eus|es)|ticketsmonster\.es|tiketa\.es|wtickets\.es|"
-    r"ticketsplatform\.com|entrance\.es|ultimaentrada\.com|entradasinaem\.es|bacantix\.com|ticketing\.liveticket\.es|geeticket\.com|tickettailor\.com)$", re.I)
+    r"ticketsplatform\.com|entrance\.es|ultimaentrada\.com|entradasinaem\.es|bacantix\.com|ticketing\.liveticket\.es|geeticket\.com|tickettailor\.com|"
+    r"weeztix\.com|eventix\.io|mutick\.com|woutick\.(com|es)|contraticket\.es|rockingticket\.com|vivaticket\.com|ticketfever\.es|gotobeat\.com|enterticket\.com|"
+    r"epticket\.com|qr4events\.com)$", re.I)
 RESALE = re.compile(r"viagogo|stubhub|ticketswap|seatwave|tixel", re.I)
 # affiliate networks: their redirect carries the target in a parameter; anything else on them is dropped
 AFFILIATE = re.compile(r"(^|\.)(pxf\.io|sjv\.io|evyy\.net|prf\.hn|awin1\.com|tradedoubler\.com|linksynergy\.com|"
@@ -127,12 +132,41 @@ def from_page(page: str, page_url: str, ev: dict, strict: bool = False) -> str |
     return None
 
 
+# "ENTRADAS: MANGUAL.ES", "Tickets & info: www.drumsofwar.com": the address after the word, with no https:// (owner, 2027-01-01)
+SAID = re.compile(r"\b(?:entradas?|entrades|tickets|boletos|venta anticipada|anticipadas?)\b[^\w\n@#]{0,12}"
+                  r"(?:(?:disponibles|available|en|at|info|y|ya|a la venta|on sale|now)\b[^\w\n@#]{0,4}){0,4}\n?[^\w\n@#]{0,6}"
+                  r"((?:https?://)?(?:[a-z0-9-]+\.)+(?:com|es|net|org|cat|eus|gal|shop|info|club|bar|io)\b(?:/[^\s<>\"')]*)?)", re.I)
+NOT_TICKETS = re.compile(r"(^|\.)(instagram|facebook|fb|youtube|spotify|tiktok|twitter|x|whatsapp|gmail|hotmail|linktr|bandcamp|google)\.", re.I)
+
+
+def from_words(text: str | None) -> str | None:
+    """The organiser's own address a caption gives for tickets. Not the front page of a shop that sells everybody's shows."""
+    for m in SAID.finditer(text or ""):
+        u = m[1].rstrip(".,;:!")
+        if u.endswith("-") or m.end() < len(text) and text[m.end()] in "@…":  # cut short, or a mail address
+            continue
+        u = clean(u if u.lower().startswith("http") else "https://" + u)
+        if not u:
+            continue
+        p = urllib.parse.urlsplit(u)
+        if NOT_TICKETS.search(p.hostname) or SHOPS.search(p.hostname) and not _is_shop(u):
+            continue
+        return urllib.parse.urlunsplit((p.scheme, p.netloc.lower(), p.path, p.query, ""))
+    return None
+
+
+def _front(url: str) -> bool:
+    """A site's front page: better than nothing, after any page of the show."""
+    p = urllib.parse.urlsplit(url)
+    return not p.path.strip("/") and not p.query
+
+
 def from_text(text: str | None, ev: dict) -> str | None:
-    """An Instagram caption's ticket shop URL ("link en bio" isn't one)."""
+    """An Instagram caption's ticket shop URL ("link en bio" isn't one), else the address it gives for tickets."""
     urls = [u for u in (clean(x.rstrip(".,;:!")) for x in URL.findall(text or "")) if u and _is_shop(u)]
     urls = list(dict.fromkeys(urls))
     named = [u for u in urls if _names_show(u, ev)]
-    return named[0] if named else urls[0] if len(urls) == 1 else None
+    return named[0] if named else urls[0] if len(urls) == 1 else from_words(text)
 
 
 # union25's own pages sell nothing: its button on free shows goes to /concierto-gratuito
@@ -163,11 +197,27 @@ def best(sources, price: str | None = None) -> str | None:
     """The link to show: the venue's or promoter's own page first, union25 after them, conciertos.club last.
     A free show has nothing to buy (owner, 2026-12-15): only a ticket shop's page for it, where one books."""
     sources = json.loads(sources) if isinstance(sources, str) else sources
-    got = [(RANK.get(s.get("type"), 3) + (0.5 if s.get("account") == "Union 25" else 0), i, s["tickets"])
+    got = [(RANK.get(s.get("type"), 3) + (0.5 if s.get("account") == "Union 25" else 0)
+            + (5 if _front(s["tickets"]) else 0), i, s["tickets"])
            for i, s in enumerate(sources or []) if s.get("tickets")
            and not UNION25.match(s["tickets"])
            and (not is_free(price) or (_is_shop(s["tickets"]) and not GENERAL.search(s["tickets"])))]
     return min(got)[2] if got else None
+
+
+def _answers(url: str) -> str | None:
+    """An address read in a caption, as it opens: some have no https, others only with www., or were misspelt."""
+    from .config import USER_AGENT_CC
+    p = urllib.parse.urlsplit(url)
+    for u in dict.fromkeys((url, url if p.netloc.startswith("www.") else url.replace("://", "://www.", 1), "http" + url[5:])):
+        try:
+            urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": USER_AGENT_CC}), timeout=10).close()
+            return u
+        except urllib.error.HTTPError as e:  # it is there, though it turns us away
+            return None if e.code in (404, 410) else u
+        except (OSError, ValueError):
+            continue
+    return None
 
 
 def fill(con, limit: int = 600, log=print) -> int:
@@ -187,21 +237,33 @@ def fill(con, limit: int = 600, log=print) -> int:
     caps = {}
     todo: dict[str, list] = {}
     n_ig = 0
+    # the addresses the captions give, all asked at once and before writing: one by one, 4 minutes with the database held
+    said = set()
     for r in rows:
-        srcs = json.loads(r["sources"])
-        changed = False
-        for s in srcs:
-            if "tickets" in s:
-                continue
-            if s["type"] == "ig":
+        for s in json.loads(r["sources"]):
+            if s["type"] == "ig" and not s.get("tickets"):
                 sc = s["url"].rstrip("/").rsplit("/", 1)[-1]
                 if sc not in caps:
                     row = con.execute("SELECT caption FROM posts WHERE shortcode=?", (sc,)).fetchone()
                     caps[sc] = row["caption"] if row else None
+                if (u := from_text(caps[sc], dict(r))) and not _is_shop(u):
+                    said.add(u)
+    with ThreadPoolExecutor(12) as pool:
+        opens = dict(zip(said, pool.map(_answers, said)))
+    for r in rows:
+        srcs = json.loads(r["sources"])
+        changed = False
+        for s in srcs:
+            if s.get("tickets") or "tickets" in s and s["type"] != "ig":  # captions cost nothing: looked at again with new rules
+                continue
+            if s["type"] == "ig":
+                sc = s["url"].rstrip("/").rsplit("/", 1)[-1]
                 if caps[sc] is not None:
-                    s["tickets"] = from_text(caps[sc], dict(r)) or ""
+                    was = s.get("tickets")
+                    got = from_text(caps[sc], dict(r)) or ""
+                    s["tickets"] = got if not got or _is_shop(got) else opens.get(got) or ""
                     n_ig += bool(s["tickets"])
-                    changed = True
+                    changed |= s["tickets"] != was
             elif s["type"] == "web" and s.get("url") and s["url"] not in many:
                 # a page per show; one from schema.org data (not in venue_pages) must name the show
                 host = urllib.parse.urlsplit(s["url"]).netloc

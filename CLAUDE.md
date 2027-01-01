@@ -1470,6 +1470,11 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   shop's page for that show, where one books the invitation (Stereolikes, Rei Ortolá), then labelled "reservar ↗" /
   "Reservar entrada gratis" (`tickets.is_free`, `best(sources, price)`). "Entrada libre hasta las 00:30" or "gratis
   socios" aren't free. union25.org's own pages (its button on free shows goes to /concierto-gratuito) are never a link.
+  **"ENTRADAS: MANGUAL.ES", without https** (owner, 2027-01-01: none of Manguales' shows had the button): `tickets.from_words` takes the address a caption gives after "entradas"/"tickets", if it
+  opens (`_answers`); a front page is the last resort (`_front`) and that of a shop that sells everybody's shows is none. ~370 upcoming shows had nothing else. Captions are looked at again each run.
+  Manguales' shop (Weeztix, linked from mangual.es) has a page per show, put in by hand for its 17: the shop's data comes from an API whose robots.txt disallows everybody, so it isn't read by code.
+  It also showed that Drums of War 2027 moved from Barcelona to Revi Live, Madrid (its posts since 24 December): each day was there twice, once per city. Joined by hand, with the poster that says Madrid.
+  Atlantean Kodex's tour has the poster the owner sent (`hand_posters`), which says Joker's House in Barcelona; the shop says Sala Bóveda: to be confirmed.
 - **Shareable URL** (owner, 2026-12-05): the agenda's filters live in the query string, rewritten on
   every change — but the address stays clean on arrival (saved filters included) and with the default
   filters (owner, later that day: params on every visit were annoying); it fills in once a filter
