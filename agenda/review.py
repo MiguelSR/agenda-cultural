@@ -14,6 +14,7 @@ the site, found duplicates and slips that extraction, which sees one post or pag
 from __future__ import annotations
 
 import datetime as dt
+import difflib
 import hashlib
 import json
 import re
@@ -330,11 +331,22 @@ def _stored(c: dict):
     return json.dumps(_list(v), ensure_ascii=False) if c["field"] == "artists" else v or None
 
 
-def _asked_before(con, key: str, quote: str | None) -> bool:
+TRIBUTE = re.compile(r"tributo|versiones|covers?\b|homenaje", re.I)
+
+
+def _asked_before(con, key: str, quote: str | None, why: str = "") -> bool:
     """A doubt about the same words of the same show, already listed, asked or settled: a source read again doesn't
-    raise it twice (2026-12-30: Hazas at Zentral, asked to the owner the day before). Other words are another doubt."""
-    return bool(quote) and con.execute("SELECT 1 FROM review_log WHERE op='flag' AND key=? AND quote=? AND status IN"
-                                       " ('flag', 'asked', 'settled')", (key, quote)).fetchone() is not None
+    raise it twice (2026-12-30: Hazas at Zentral, asked to the owner the day before). Almost the same words with the
+    same figures count, and so does a second doubt on whether it is a tribute (owner, 2027-01-01: 'Va x Pata Negra',
+    then 'Va por Pata Negra'). Other words are another doubt."""
+    for q, w in con.execute("SELECT quote, why FROM review_log WHERE op='flag' AND key=? AND status IN"
+                            " ('flag', 'asked', 'settled')", (key,)).fetchall():
+        if TRIBUTE.search(why or "") and TRIBUTE.search(w or ""):
+            return True
+        if quote and q and (q == quote or re.findall(r"\d+", q) == re.findall(r"\d+", quote)
+                            and difflib.SequenceMatcher(None, q.lower(), quote.lower()).ratio() >= 0.85):
+            return True
+    return False
 
 
 def run(con, log=print, days: int = DAYS, max_calls: int = MAX_CALLS, dry: bool = False) -> dict:
@@ -365,7 +377,7 @@ def run(con, log=print, days: int = DAYS, max_calls: int = MAX_CALLS, dry: bool 
                 status[i] = "held"
             held.append(f"{batch[0][0][0]['date']}: {len(gone)} de {shows}")
         for (c, r, o), st in zip(rows, status):
-            if st == "flag" and _asked_before(con, r["key"], c.get("quote")):
+            if st == "flag" and _asked_before(con, r["key"], c.get("quote"), c["why"]):
                 continue
             n[st.split(":")[0]] += 1
             what = {"merge": f"= {o['title'] if o else '?'}", "set": f"{c.get('field')}: {r[c['field']] if c.get('field') else ''}"

@@ -137,6 +137,17 @@ def test_the_same_doubt_is_not_raised_twice(con, claude):
     assert review.run(con, log=lambda *a: None)["flag"] == 1
 
 
+def test_a_doubt_in_almost_the_same_words_is_not_raised_again(con, claude):
+    k = add(con, "Pata Negra", ["Pata Negra"], "Berlín", "a", "Va x Pata Negra. Va por Pata Negra. 19:00 / 20:00 / 21:00")
+    review.ensure_schema(con)
+    con.execute("INSERT INTO review_log(at, key, op, quote, why, status) VALUES (0, ?, 'flag', 'Va x Pata Negra',"
+                " 'Parece un homenaje: ¿es un tributo?', 'settled')", (k,))
+    con.execute("INSERT INTO review_log(at, key, op, quote, why, status) VALUES (0, ?, 'flag', '19:00 / 20:00', '¿hora?', 'settled')", (k,))
+    asked = lambda quote, why: review._asked_before(con, k, quote, why)
+    assert asked("Va por Pata Negra", "¿qué es?") and asked("otra cosa", "Comprobar si es un tributo o versiones")
+    assert not asked("19:00 / 21:00", "¿hora?") and not asked("cancelado", "¿se hace?")
+
+
 def test_the_scenes_mentions_are_explored_first(con):
     from agenda import discover
     con.execute(discover.EDGES)

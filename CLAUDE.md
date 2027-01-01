@@ -497,7 +497,8 @@ Doubts (`flag`) go to the daily Claude session (owner, same day: "cómo lo voy a
 `telegram-claude` reads `agenda review --flags`, opens the sources, corrects with `--set KEY FIELD VALUE --why …`, `--settle ID`,
 and asks the owner only what the sources don't settle, in one Telegram message (`--asked ID`); the owner's reply carries the
 question (`telegram.poll`) and reaches the same session as a note. Unanswered, the show stays as it is.
-The same doubt (same show, same quote) isn't raised again once listed, asked or settled (`review._asked_before`, 2026-12-30: Hazas at Zentral, asked the day before).
+The same doubt (same show, same quote) isn't raised again once listed, asked or settled (`review._asked_before`, 2026-12-30: Hazas at Zentral, asked the day before). Nor in almost
+the same words with the same figures, nor whether it is a tribute twice for one show (owner, 2027-01-01: "ya me lo preguntaste ayer", 'Va x Pata Negra' and then 'Va por Pata Negra').
 Web pages' text is kept from that day on (`source_text`, pages with few shows); before, only Instagram's captions were. Fixed at
 the origin that day: conciertos.club's category ("Pop-rock/Indie") was stored as the description (2,372 cleaned) and its button
 "Comprar entradas" as the price.
