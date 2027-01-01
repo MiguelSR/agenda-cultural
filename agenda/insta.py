@@ -334,7 +334,8 @@ def draft(con, key: str, genre_label: str | None = None, band: str | None = None
     by_hand = band if band and band != was else "" if CUT.search(was) or was == old.get("bill") else was
     meta = {"key": key, "genre": g, "band": by_hand or now, "bill": now,
             "date_label": date_label or old.get("date_label") or short_date(ev["date"]),
-            "place": place or old.get("place") or " / ".join(x for x in (ev["venue"], ev["city"]) if x),
+            # the venue alone is a draft made before its town was known, not the owner's words
+            "place": place or (old.get("place") if old.get("place") != ev["venue"] else "") or " / ".join(x for x in (ev["venue"], ev["city"]) if x),
             "tags": found, **({"fix": fix} if fix else {}),
             **{k: old[k] for k in ("scheduled", "source") if old.get(k)}}
     # the owner's own words open the caption (owner, 2026-12-20); the facts follow, written again from the

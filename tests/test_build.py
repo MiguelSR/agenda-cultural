@@ -180,6 +180,20 @@ def test_show_without_town_takes_its_venues(con):
     assert got["b"] == ("Granada", "Granada") and got["c"] == (None, None)
 
 
+def test_a_show_with_only_its_province_takes_its_venues_town(con):
+    # owner, 2027-01-01: 'Sala Fundición' alone on the image; the venue's website doesn't say Logroño
+    from agenda import site
+    for key, venue, city, prov in [("a", "Sala Fundición", "Logroño", "La Rioja"), ("b", "Fundición", "", "La Rioja"),
+                                   ("c", "Sala Fundición", None, "Sevilla"), ("d", "Bar Único", None, "Huesca")]:
+        con.execute("INSERT INTO events (key, date, title, venue, city, province, fit, sources) VALUES (?,?,?,?,?,?,?,?)",
+                    (key, "2099-01-01", "X", venue, city, prov, 2, "[]"))
+    con.execute("INSERT INTO orgs (key, name, kind, city, province) VALUES ('unico', 'Único', 'venue', 'Jaca', 'Huesca'),"
+                " ('barunico', 'Bar Único', 'venue', 'Jaca', 'Huesca')")
+    site.fill_places(con)
+    got = {r["key"]: r["city"] for r in con.execute("SELECT key, city FROM events")}
+    assert got == {"a": "Logroño", "b": "Logroño", "c": None, "d": "Jaca"}
+
+
 def test_show_page_links_where_to_buy(site):
     # owner, 2026-12-14: "para que el usuario se ahorre un clic"
     out = site[1]

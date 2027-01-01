@@ -43,6 +43,19 @@ def test_a_draft_fills_both_templates_from_the_show(con, tmp_path, monkeypatch):
     assert meta["caption"].startswith("Hoy recomendamos doom.\n\nDoom: @simon_del_desierto_doom")
 
 
+def test_a_draft_made_before_the_town_was_known_gets_it(con, tmp_path, monkeypatch):
+    # owner, 2027-01-01: Sala Fundición's image didn't say Logroño; a place written by hand stays
+    monkeypatch.setattr(insta, "DIR", tmp_path / "insta")
+    key = show(con, tmp_path)
+    con.execute("UPDATE events SET city=''")
+    place = lambda d: json.loads((d / "meta.json").read_text())["place"]
+    assert place(insta.draft(con, key, later=True)) == "Sala Juglar"
+    con.execute("UPDATE events SET city='Madrid'")
+    assert place(insta.draft(con, key, later=True)) == "Sala Juglar / Madrid"
+    assert place(insta.draft(con, key, place="Juglar, Lavapiés", later=True)) == "Juglar, Lavapiés"
+    assert place(insta.draft(con, key, later=True)) == "Juglar, Lavapiés"
+
+
 def test_a_handle_spells_a_band_with_letters_like_o_slash():
     assert insta._why("gascoiiigne", {"artists": ["Gascøiiigne"], "venue": "Ca Revolta"}) == "grupo: Gascøiiigne"
 

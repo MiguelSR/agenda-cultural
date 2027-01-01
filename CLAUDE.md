@@ -1062,6 +1062,10 @@ and the date from an account without a known province; now such a post must name
 takes the town and province of other shows at the same venue (the most common, if one wins), else the announcing
 account's.
 
+**A province and no town** (owner, 2027-01-01: Kamikaze Helmets' Instagram image said only "Sala Fundición", not Logroño): a venue's own website seldom names its town, and `fill_places`
+looked only at shows without a province; 330 upcoming ones had just the province. `site.fill_towns` (each build) takes the town of the venue's other shows in that province, else its entry's;
+15 left. A draft whose place was the venue alone takes the town when it is made again (`insta.draft`); one written by hand stays.
+
 **Tour posts that list only the support acts** (owner, 2026-12-05: "Kids of Rage + Acid Snot" was
 missing a band): @hfmncrew (a booking agency, not a band) posted "2027 Tour Dates" as lines like
 "16/01/2027 || BADALONA @ DOSROMBOS + KIDS OF RAGE + ACID SNOT"; the headliner, Ignite, was only on

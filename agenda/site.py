@@ -61,7 +61,34 @@ def fill_places(con) -> None:
         if place:
             con.execute("UPDATE events SET province=?, city=COALESCE(NULLIF(city, ''), ?) WHERE key=?",
                         (place[1], place[0], r["key"]))
+    fill_towns(con)
     con.commit()
+
+
+def fill_towns(con) -> None:
+    """Shows with a province and no town: the town most of the venue's other shows in that province name, else its entry's
+    (owner, 2027-01-01: 'Sala Fundición' alone on an Instagram image; its website never says Logroño)."""
+    from collections import Counter
+    from .db import _key
+    bare = lambda v: _key(v).removeprefix("sala")
+    towns: dict[tuple, Counter] = {}
+    for r in con.execute("SELECT venue, city, province FROM events WHERE COALESCE(city, '')!='' AND COALESCE(province, '')!=''"
+                         " AND venue IS NOT NULL"):
+        towns.setdefault((bare(r["venue"]), r["province"]), Counter())[r["city"]] += 1
+    entry: dict[tuple, set] = {}
+    for r in con.execute("SELECT name, city, province FROM orgs WHERE kind='venue' AND COALESCE(city, '')!=''"):
+        entry.setdefault((bare(r["name"]), r["province"]), set()).add(r["city"])
+    for r in con.execute("SELECT key, venue, province FROM events WHERE COALESCE(city, '')='' AND COALESCE(province, '')!=''"
+                         " AND COALESCE(venue, '')!=''").fetchall():
+        k = (bare(r["venue"]), r["province"])
+        if len(k[0]) < 4:
+            continue
+        top = towns.get(k, Counter()).most_common(2)
+        town = top[0][0] if top and (len(top) == 1 or top[0][1] > top[1][1]) else None
+        if not top and len(entry.get(k, ())) == 1:
+            [town] = entry[k]
+        if town:
+            con.execute("UPDATE events SET city=? WHERE key=?", (town, r["key"]))
 
 
 def _day(ts: float | None) -> str | None:
