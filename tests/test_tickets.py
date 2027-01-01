@@ -167,3 +167,18 @@ def test_a_captions_address_that_doesnt_open_is_no_link(con, monkeypatch):
     tickets.fill(con, log=lambda *a: None)
     got = {r["title"]: tickets.best(r["sources"]) for r in con.execute("SELECT title, sources FROM events WHERE date=?", (day,))}
     assert got == {"Banda0": "https://mangual.es", "Banda1": None}
+
+
+def test_an_affiliates_short_link_becomes_the_shops_own(con, monkeypatch):
+    """Owner, 2027-01-02: union25's tidd.ly links paid it a commission."""
+    import datetime as dt
+    day = (dt.date.today() + dt.timedelta(9)).isoformat()
+    for x in ("good", "down", "gone"):
+        db.upsert_event(con, {"key": f"{day}|sala{x}|{x}", "date": day, "title": x, "artists": [x], "venue": f"Sala {x}", "province": "Madrid", "fit": 2},
+                        {"type": "web", "url": f"https://union25.org/{x}", "account": "Union 25", "tickets": f"https://tidd.ly/{x}"})
+    awin = "https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fwww.elcorteingles.es%2Fentradas%2Fx%2F&platform=sl"
+    monkeypatch.setattr(tickets, "_leads_to", lambda u: {"good": awin, "down": None, "gone": ""}[u.rsplit("/", 1)[-1]])
+    assert tickets.unshorten(con, log=lambda *a: None) == 1
+    srcs = {r["title"]: r["sources"] for r in con.execute("SELECT title, sources FROM events WHERE date=?", (day,))}
+    assert {t: tickets.best(s) for t, s in srcs.items()} == {"good": "https://www.elcorteingles.es/entradas/x/", "down": None, "gone": None}
+    assert "tidd.ly/down" in srcs["down"] and "tidd.ly" not in srcs["gone"]  # no answer: asked again another day

@@ -15,6 +15,7 @@ and referral parameters (utm_*, ref, aff…) are removed; a link still on an aff
 from __future__ import annotations
 
 import html as H
+import http.client
 import json
 import re
 import urllib.error
@@ -41,6 +42,8 @@ RESALE = re.compile(r"viagogo|stubhub|ticketswap|seatwave|tixel", re.I)
 AFFILIATE = re.compile(r"(^|\.)(pxf\.io|sjv\.io|evyy\.net|prf\.hn|awin1\.com|tradedoubler\.com|linksynergy\.com|"
                        r"anrdoezrs\.net|dpbolvw\.net|jdoqocy\.com|kqzyfj\.com|tkqlhce\.com|skimresources\.com|"
                        r"go\.redirectingat\.com|impactradius\.com|ojrq\.net|mkr3\.net|tp\.media)$", re.I)
+# Awin's short links, as union25 gives them (owner, 2027-01-02: "quita los afiliados"): the target is only in where they lead
+SHORT = re.compile(r"^https?://(www\.)?tidd\.ly/", re.I)
 # Impact's tracking links, whatever their domain (ticketmaster-es.tm7508.net, fever.pxf.io): /c/<id>/<id>/<id>?u=…
 IMPACT = re.compile(r"^/c/\d+/\d+/\d+")
 TARGET = ("u", "url", "murl", "ued", "destination", "dest", "redirect", "r")
@@ -200,7 +203,7 @@ def best(sources, price: str | None = None) -> str | None:
     got = [(RANK.get(s.get("type"), 3) + (0.5 if s.get("account") == "Union 25" else 0)
             + (5 if _front(s["tickets"]) else 0), i, s["tickets"])
            for i, s in enumerate(sources or []) if s.get("tickets")
-           and not UNION25.match(s["tickets"])
+           and not UNION25.match(s["tickets"]) and not SHORT.match(s["tickets"])
            and (not is_free(price) or (_is_shop(s["tickets"]) and not GENERAL.search(s["tickets"])))]
     return min(got)[2] if got else None
 
@@ -218,6 +221,40 @@ def _answers(url: str) -> str | None:
         except (OSError, ValueError):
             continue
     return None
+
+
+def _leads_to(short: str) -> str | None:
+    """Where an affiliate's short link says it goes, without following it: nobody's visit is counted. None: no answer."""
+    p = urllib.parse.urlsplit(short)
+    try:
+        c = http.client.HTTPSConnection(p.hostname, timeout=10)
+        c.request("HEAD", p.path)
+        r = c.getresponse()
+        c.close()
+    except (OSError, http.client.HTTPException):
+        return None
+    return None if r.status >= 500 or r.status == 429 else r.getheader("location") or ""
+
+
+def unshorten(con, log=print) -> int:
+    """Affiliates' short links become the shop's own address. One that doesn't answer stays, never shown (`best`), for another day."""
+    rows = con.execute("SELECT key, sources FROM events WHERE date>=date('now') AND sources LIKE '%tidd.ly/%'").fetchall()
+    short = {s["tickets"] for r in rows for s in json.loads(r["sources"]) if SHORT.match(s.get("tickets") or "")}
+    with ThreadPoolExecutor(4) as pool:
+        leads = dict(zip(short, pool.map(_leads_to, short)))
+    n = 0
+    for r in rows:
+        srcs, changed = json.loads(r["sources"]), False
+        for s in srcs:
+            if (to := leads.get(s.get("tickets"))) is not None:
+                s["tickets"] = clean(to) or ""
+                n += bool(s["tickets"])
+                changed = True
+        if changed:
+            con.execute("UPDATE events SET sources=? WHERE key=?", (json.dumps(srcs, ensure_ascii=False), r["key"]))
+    con.commit()
+    log(f"  enlaces de afiliado: {n} cambiados por el de la tienda, de {len(short)} direcciones")
+    return n
 
 
 def fill(con, limit: int = 600, log=print) -> int:

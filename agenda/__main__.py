@@ -445,6 +445,7 @@ def main(argv=None) -> None:
             print(posters.repack(con, a.tar))
     elif a.cmd == "tickets":
         tickets.fill(con, limit=100000)
+        tickets.unshorten(con)
     elif a.cmd == "images":
         venues.page_images(con, limit=2000)
     elif a.cmd == "gone":
@@ -487,7 +488,7 @@ def main(argv=None) -> None:
                  ("entradas", lambda c: tickets.fill(c)),
                  ("páginas borradas", lambda c: gone.crawl(c)),  # shows taken away by their venue (owner, 2026-12-24)
                  ("agendas de prensa", lambda c: print(listings.crawl(c))),
-                 ("union25", lambda c: (print(union25.crawl(c)), union25.crawl_venues(c))),
+                 ("union25", lambda c: (print(union25.crawl(c)), tickets.unshorten(c), union25.crawl_venues(c))),
                  ("venta oficial", lambda c: print(ventaoficial.crawl(c))),  # owner, 2026-12-19
                  ("guía del rock", lambda c: print(guide.crawl(c))),
                  # lane C, Instagram's posts to Claude as they come (owner, 2026-12-22)

@@ -1479,6 +1479,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   shop's page for that show, where one books the invitation (Stereolikes, Rei Ortolá), then labelled "reservar ↗" /
   "Reservar entrada gratis" (`tickets.is_free`, `best(sources, price)`). "Entrada libre hasta las 00:30" or "gratis
   socios" aren't free. union25.org's own pages (its button on free shows goes to /concierto-gratuito) are never a link.
+  **union25's short links were an affiliate's** (owner, 2027-01-02: "quita los afiliados"): 144 upcoming shows had `tidd.ly/…`, Awin's, all to El Corte Inglés. `tickets.unshorten`
+  (after union25's step) asks the short link where it leads, without following it, and keeps the shop's own address; one that doesn't answer isn't shown and is asked another day.
   **"ENTRADAS: MANGUAL.ES", without https** (owner, 2027-01-01: none of Manguales' shows had the button): `tickets.from_words` takes the address a caption gives after "entradas"/"tickets", if it
   opens (`_answers`); a front page is the last resort (`_front`) and that of a shop that sells everybody's shows is none. ~370 upcoming shows had nothing else. Captions are looked at again each run.
   Manguales' shop (Weeztix, linked from mangual.es) has a page per show, put in by hand for its 17: the shop's data comes from an API whose robots.txt disallows everybody, so it isn't read by code.
