@@ -130,7 +130,9 @@ VENUE_ALIAS = {("committee", "Valencia"): "Sala Moon", ("sala committee", "Valen
                ("salatren", "Granada"): "Sala El Tren", ("sala tren", "Granada"): "Sala El Tren",
                ("sala premier granada", "Granada"): "Sala Premier",
                # aretoa = hall: Errenteria's cultural centre, as Oarsomusika writes it both ways (2027-01-01)
-               ("niessen aretoa", "Gipuzkoa"): "Niessen Kulturgunea"}
+               ("niessen aretoa", "Gipuzkoa"): "Niessen Kulturgunea",
+               # a slip of the account that announced a show there (owner, 2027-01-01)
+               ("sala revi vizzio", "Madrid"): "Sala Vizzio"}
 
 
 def venue_name(venue: str | None, province: str | None) -> str | None:

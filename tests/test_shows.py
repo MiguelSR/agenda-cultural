@@ -724,6 +724,7 @@ def test_a_concert_at_committee_is_at_sala_moon(con):
     db.dedupe_events(con)
     assert con.execute("SELECT venue FROM events WHERE date=?", (day,)).fetchone()["venue"] == "Sala Moon"
     assert db.venue_name("Committee", "Madrid") == "Committee"
+    assert db.venue_name("Sala Revi Vizzio", "Madrid") == "Sala Vizzio"  # a slip of who posted it (owner, 2027-01-01)
     assert db.venue_name("Rocknrollagranada", "Granada") == db.venue_name("RocknRolla Underground Club", "Granada") == "RocknRolla"
 
 
