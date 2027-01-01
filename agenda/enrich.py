@@ -175,7 +175,7 @@ def add_tags(con, tags: list[str]) -> int:
 
 def apply(con, key: str, fix: dict, src: dict | None, why: str = "") -> list[str]:
     """Write what the source (or the owner, src None) said into the show; what changed."""
-    from . import posters, review
+    from . import posters, review, styles
     review.ensure_schema(con)
     r = con.execute("SELECT * FROM events WHERE key=?", (key,)).fetchone()
     if not r:
@@ -192,6 +192,9 @@ def apply(con, key: str, fix: dict, src: dict | None, why: str = "") -> list[str
     sets: dict = {}
     if fix.get("styles"):
         sets["genres"] = json.dumps(fix["styles"])
+        bill = fix.get("artists") or json.loads(ev["artists"] or "[]")
+        if src is None and len(bill) == 1:  # the owner's word is the band's style on all its dates
+            styles.set_band(con, bill[0], fix["styles"])
         if int(ev["fit"] or 0) < 1:  # a show the owner recommends is shown
             sets["fit"] = 1
     if fix.get("subgenres"):

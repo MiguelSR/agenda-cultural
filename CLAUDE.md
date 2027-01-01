@@ -722,6 +722,13 @@ soonest first, each once in 60 days: the handle the show's post names (77 bands)
 of 20, and @florida is a tourist board: Claude is told which was a try and takes it only when it fits). Personal accounts aren't
 readable. Bandcamp's robots.txt disallows ClaudeBot and its search: not a source. MusicBrainz answered 5 of 22 (503 the rest)
 and found only namesakes: not used. First 97 accounts: 61 read, 18 shows with a style, all right when checked by hand.
+**One style per band** (`band_styles`; owner, 2027-01-01: Guadalupe Plata was jazz/blues, indie or rock depending on the date: "esto no puede ser… ¿no tenemos esto
+centralizado?"). It wasn't: each show kept what its first source said, and the guides' broad categories (conciertos.club's "Jazz/Blues", union25's "pop-rock/indie") said different
+things; 536 bands with shows ahead. Now Claude (Sonnet) decides once each band whose shows disagree (`styles.judge_bands`, in the step `estilos`), at most two styles, and every build
+puts it on all its shows (`styles.unify`), whatever a source says later. With support acts, the headliner's first; festivals (5+ names) are left alone; a name of several artists or a
+party gets none. By hand: `agenda styles --set "Grupo" rock,jazz`; a style the owner corrects on an Instagram draft is the band's too, never judged again.
+The owner proposed a counter per band, the most cited winning. Tried on the 504: alone it agreed on 209 and was plainly wrong on many (Mocedades and Ignite rock/indie), since a
+guide repeats its category on every date; 212 bands had 3 shows or fewer. So it is a help: kept in `band_styles.given` without the guides, and what most shows say is added as the second style.
 **What we already knew and didn't use** (owner, 2026-12-24, on Grex and Sylvania in Granada: "tenemos info… ¿por qué no la sabemos?"): 122
 styleless shows had their band with a style on another date. `styles.by_band` wanted two shows of the band alone on the bill; now every show it
 heads (up to 4 names) counts, weighed by its sources, and one is enough unless only a guide's broad category backs it (Malú 'indie'). 93 got one.

@@ -337,7 +337,8 @@ def merge_styles(con) -> int:
     from .config import MERGED_STYLES
     n, tables = 0, {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     for old, new in MERGED_STYLES.items():
-        for table, col in (("events", "genres"), ("accounts", "genres"), ("orgs", "genres"), ("bill_styles", "styles")):
+        for table, col in (("events", "genres"), ("accounts", "genres"), ("orgs", "genres"), ("bill_styles", "styles"),
+                           ("band_styles", "styles")):
             if table not in tables:
                 continue
             for r in con.execute(f"SELECT rowid AS id, * FROM {table} WHERE {col} LIKE ?", (f'%"{old}"%',)).fetchall():

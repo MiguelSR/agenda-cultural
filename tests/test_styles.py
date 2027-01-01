@@ -208,3 +208,52 @@ def test_one_source_alone_doesnt_change_a_bands_style(con):
     assert genres(con, "y") == ["rock"] and genres(con, "bill") == ["metal"]
     event(con, "q0", ["Nuevo"], ["rock"]); event(con, "q1", ["Nuevo"], ["metal"])
     assert styles.outvoted(con) == 0  # too few to say
+
+
+def test_a_band_has_one_style_on_all_its_shows(con, monkeypatch):
+    # owner, 2027-01-01: Guadalupe Plata was jazz, indie or rock depending on the date
+    for key, arts, g in (("g1", ["Guadalupe Plata"], ["jazz"]), ("g2", ["Guadalupe Plata"], ["indie", "rock"]),
+                         ("g3", ["Guadalupe Plata", "Telonero"], ["punk"]), ("g4", ["Guadalupe Plata"], []),
+                         ("fest", ["Guadalupe Plata", "B", "C", "D", "E"], ["metal"]), ("o", ["Otra"], ["indie"]),
+                         ("r1", ["Ruido"], ["metal"]), ("r2", ["Ruido"], ["folk"])):
+        event(con, key, arts, g)
+    asked = []
+
+    def ask(prompt, schema, **kw):
+        data = json.loads(prompt.split("Acts (JSON):")[1])
+        asked.append([d["name"] for d in data])
+        return {"acts": [{"id": d["id"], "kind": "act", "styles": ["rock", "jazz"]} if d["name"] == "Guadalupe Plata"
+                         else {"id": d["id"], "kind": "several", "styles": []} for d in data]}
+    monkeypatch.setattr(styles.llm, "ask", ask)
+    styles.judge_bands(con, log=lambda *_: None)
+    assert sorted(asked[0]) == ["Guadalupe Plata", "Ruido"]  # only the ones whose shows disagree
+    assert [genres(con, k) for k in ("g1", "g2", "g4")] == [["rock", "jazz"]] * 3
+    assert genres(con, "g3") == ["rock", "jazz", "punk"]  # the headliner's, and the support act's
+    assert [genres(con, k) for k in ("fest", "o", "r1", "r2")] == [["metal"], ["indie"], ["metal"], ["folk"]]
+    event(con, "new", ["Guadalupe Plata"], ["pop"])  # a later source says something else
+    styles.apply(con)
+    assert genres(con, "new") == ["rock", "jazz"]
+    styles.judge_bands(con, log=lambda *_: None)
+    assert len(asked) == 1  # once
+
+
+def test_the_owners_style_is_the_bands(con):
+    from agenda import enrich
+    event(con, "a", ["Banda"], ["indie"])
+    event(con, "b", ["Banda"], ["jazz"])
+    con.execute("UPDATE events SET fit=2")
+    enrich.apply(con, "a", {"styles": ["metal"]}, None, "x")
+    styles.apply(con)
+    assert genres(con, "a") == genres(con, "b") == ["metal"]
+
+
+def test_the_count_of_what_sources_say_gives_the_second_style():
+    # owner, 2027-01-01: a counter per band; only as a help, and without the guides' repeated categories
+    row = lambda g, src: {"genres": json.dumps(g), "sources": json.dumps(src)}
+    web, cc = [{"type": "web", "account": "Sala"}], [{"type": "cc"}]
+    n = styles.told([row(["rock"], web)] * 4 + [row(["indie"], web)] + [row(["pop"], cc)] * 3)
+    assert n == {"rock": 4, "indie": 1}
+    assert styles.with_count(["pop"], n, 7) == ["pop", "rock"]
+    assert styles.with_count(["pop"], n, 12) == ["pop"]  # not most of its shows
+    assert styles.with_count(["pop", "flamenco"], n, 5) == ["pop", "flamenco"]
+    assert styles.with_count([], n, 5) == []

@@ -263,7 +263,7 @@ def main(argv=None) -> None:
     sub.add_parser("images")
     sub.add_parser("tickets")
     sub.add_parser("dupes")
-    sub.add_parser("styles")
+    sy = sub.add_parser("styles"); sy.add_argument("--set", nargs=2, metavar=("GRUPO", "ESTILOS"))  # "rock,jazz", for all its dates
     hd = sub.add_parser("handles", help="busca cuentas sin @ en los posts ya leídos por la API de Meta")
     hd.add_argument("--days", type=int, default=60)
     fd = sub.add_parser("feed", help="los posts sugeridos en Instagram, de un fichero HAR exportado por el dueño")
@@ -524,7 +524,14 @@ def main(argv=None) -> None:
         names.fill(con, a.max)
         print("  conciertos corregidos:", names.apply(con))
     elif a.cmd == "styles":
-        styles.fill(con)
+        if a.set:
+            got = [g.strip() for g in a.set[1].split(",")]
+            if not set(got) <= set(styles.OURS):
+                raise SystemExit("estilos: " + ", ".join(styles.OURS))
+            styles.set_band(con, a.set[0], got)
+            print("  conciertos corregidos:", styles.unify(con))
+        else:
+            styles.fill(con)
     elif a.cmd == "metrics":
         metrics.run(con, a.action == "publish")
     elif a.cmd == "igapi":
