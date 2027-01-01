@@ -142,6 +142,12 @@ def build(con, log=print) -> None:
     orgs.snapshot(con, since)
     for o in directory:  # the organisation's events, as positions in `events` (shown when it's clicked)
         o["ev"] = [index[k] for k in o.pop("ek") if k in index]
+    # an open show links its venue's page (owner, 2027-01-01): after the pages, since only then it's known which exist
+    from . import pages
+    H = pages.write(con, log)
+    for key, i in index.items():
+        if u := H.org_url(H.venue_of.get(key)):
+            events[i]["vo"] = u.strip("/").removeprefix("org/")
     data = {"built": dt.datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"), "styles": STYLES,
             "sub": {k: subgenres.label(k) for k in sorted(used)}, "provinces": list(PROVINCES), "directory": directory,
             **({"bot": FOLLOW_BOT} if FOLLOW_BOT else {}), **({"gc": config.GOATCOUNTER} if config.GOATCOUNTER else {})}
@@ -172,8 +178,6 @@ def build(con, log=print) -> None:
                             f' href="https://t.me/{FOLLOW_BOT}?start=t">Seguir esta búsqueda en Telegram ↗</a>', 1)
     (SITE / "index.html").write_text(page.replace("<!--STATIC-->", static_block(events)).replace(
         '"@type": "WebSite", ', f'"@type": "WebSite", "dateModified": "{dt.date.today().isoformat()}", ', 1))
-    from . import pages
-    pages.write(con, log)
     from . import network
     network.build(con, log)
     log(f"  web: {len(events)} eventos ({cut} en data.js), {len(directory)} organizaciones en el directorio")

@@ -1422,6 +1422,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   Todas las fechas, Elegir fechas…); "Elegir fechas…" shows two date fields prefilled with the range
   shown until then, and a shared link with dates arrives in that mode. Styles are one dropdown button
   ("Todos los estilos", "Metal, Punk", "3 estilos") with a checklist that stays open while choosing.
+- **An open show links its venue's page** (owner, 2027-01-01, a friend's feedback: no way from it to the venue's other shows): the venue's name, in another tab so the agenda stays
+  as it was; closed, it is plain text and a click opens the show. Not a search by the name: weaker, and it loses the reader's filters. `vo` in data.js, only when the venue has a page (so `site.build` writes the pages first).
 - **Chosen dates** (owner, 2026-12-18: an end before the start could be picked; a start in March opened the end's calendar
   on this month): the end's `min` is the start, and the start has no bound (owner, same day: a `max` kept it before 16 Jan); a start after the end moves the end to it (so
   its calendar opens there), an end typed before the start moves the start.

@@ -60,6 +60,24 @@ def test_one_show_open_at_a_time(site, page):
     assert p.locator("article.ev.open").count() == 0
 
 
+def test_an_open_show_links_its_venues_page_in_another_tab(site, page):
+    # owner, 2027-01-01, from a friend's feedback: no way from an open show to the venue's other shows
+    p = home(page, site[0])
+    p.wait_for_selector(".ev .vl", state="attached")
+    c = p.locator("#list article.ev:has(.vl)").first
+    a = c.locator(".vl")
+    a.scroll_into_view_if_needed()
+    b = a.bounding_box()
+    p.mouse.click(b["x"] + 5, b["y"] + b["height"] / 2)  # closed, the venue's name opens the show like the rest of it
+    assert c.get_attribute("aria-expanded") == "true" and len(p.context.pages) == 1
+    assert a.bounding_box()["height"] >= 24
+    with p.context.expect_page() as new:
+        a.click()
+    new.value.wait_for_load_state()
+    assert "/org/" in new.value.url and a.inner_text() in new.value.locator("main").inner_text()
+    assert c.get_attribute("aria-expanded") == "true"  # the agenda stays as it was
+
+
 def test_links_inside_a_show_dont_toggle_it(site, desktop):
     p = home(desktop, site[0])
     p.context.grant_permissions(["clipboard-read", "clipboard-write"])

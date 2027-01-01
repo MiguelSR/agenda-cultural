@@ -706,7 +706,8 @@ a town). For example, metal and punk in Granada and Málaga:
 """
 
 
-def write(con, log=print) -> int:
+def write(con, log=print):
+    """Every generated page; returns the `Hubs`, which knows which ones exist."""
     out = SITE / "e"
     if out.exists():
         for f in [*out.glob("*.html"), *out.glob("*.ics")]:
@@ -779,4 +780,4 @@ def write(con, log=print) -> int:
     n_orgs = con.execute("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES'").fetchone()[0]
     (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today) + T.llms() + H.guides.llms() + H.llms())
     log(f"  páginas de concierto: {len(rows)}; de provincia: {len(by_prov)}; sitemap: {len(urls)} direcciones")
-    return len(rows)
+    return H

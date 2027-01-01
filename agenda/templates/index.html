@@ -228,6 +228,11 @@ input[type=search] { flex: 1 1 180px; min-width: 0; }
 .ev .title .fit { display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: 2px; }
 .ev .artists { font-size: 14.5px; margin-top: 2px; }
 .ev .meta { color: var(--muted); font-size: 13.5px; margin-top: 3px; }
+/* the venue links to its page, in another tab, only once the show is open: closed, a click there opens the show (owner, 2027-01-01) */
+.ev .vl { color: inherit; text-decoration: none; pointer-events: none; }
+.ev.open .vl { pointer-events: auto; display: inline-block; padding: 3px 0; color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--pink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.ev.open .vl::after { content: " ↗" / ""; }
+.ev.open .vl:hover { text-decoration-thickness: 4px; }
 .ev .desc { font-size: 14px; margin-top: 5px; max-width: 68ch; }
 .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
 .tag { font-size: 11.5px; font-weight: 700; background: var(--chip); border-radius: 2px; padding: 2px 7px; }
@@ -669,7 +674,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       pass: "pase QR gratuito ↗", passTitle: (h) => "Pase gratuito en " + h + ": mira hasta qué hora vale",
       late: (d) => "madrugada del " + d,
       cal: "añadir al calendario", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
-      remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", evShare: "compartir", evShareTitle: "Compartir este concierto",
+      remove: "Quitar", evLink: "enlace", evLinkTitle: "Enlace a este concierto", venueTitle: (v) => `Más conciertos en ${v}`, evShare: "compartir", evShareTitle: "Compartir este concierto",
       copied: "Enlace copiado", copyThis: "Copia este enlace:", gone: "Ese concierto ya no está en la agenda.",
       follow: "Seguir esta búsqueda en Telegram", followTitle: "Recibe cada mañana en Telegram los conciertos nuevos de esta búsqueda",
       askTitle: "Seguir en Telegram", askText: "Una vez al día, el bot te mandará los conciertos nuevos que entren en la agenda de:",
@@ -783,7 +788,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       pass: "free QR pass ↗", passTitle: (h) => "Free pass at " + h + ": check until what time it is valid",
       late: (d) => "after midnight, early " + d,
       cal: "add to calendar", calGoogle: "Google Calendar", calIcs: "Apple, Outlook… (.ics)",
-      remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", evShare: "share", evShareTitle: "Share this show",
+      remove: "Remove", evLink: "link", evLinkTitle: "Link to this show", venueTitle: (v) => `More shows at ${v}`, evShare: "share", evShareTitle: "Share this show",
       copied: "Link copied", copyThis: "Copy this link:", gone: "That show is no longer listed.",
       follow: "Follow this search on Telegram", followTitle: "Get the new shows of this search on Telegram every morning",
       askTitle: "Follow on Telegram", askText: "Once a day, the bot will send you the new shows added to the agenda for:",
@@ -1230,7 +1235,8 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   const late = (e) => (e.nx ? T.late(lateFmt.format(parseDay(e.nx)).replace(",", "")) : null);
 
   function card(e) {
-    const where = [late(e), e.v, e.c && e.c !== e.v ? e.c : null, e.p && e.p !== e.c ? e.p : null].filter(Boolean).join(" · ");
+    const venue = e.v && e.vo ? `<a class="vl" href="org/${esc(e.vo)}/" target="_blank" rel="noopener" title="${esc(T.venueTitle(e.v))}">${esc(e.v)}</a>` : esc(e.v || "");
+    const where = [esc(late(e) || ""), venue, e.c && e.c !== e.v ? esc(e.c) : "", e.p && e.p !== e.c ? esc(e.p) : ""].filter(Boolean).join(" · ");
     const artists = e.a.filter((a) => norm(a) !== norm(e.ti)).join(", ");
     const tags = e.g.filter((g) => g !== "otros").map((g) => `<span class="tag">${esc(styleName(g))}</span>`).join("") +
       (e.sg || []).map((s) => `<span class="tag sub">${esc(D.sub[s] || s)}</span>`).join("");
@@ -1242,7 +1248,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     return `<article class="ev${e.k === focusId ? " hl" : ""}" tabindex="0" aria-expanded="false"><div class="time">${esc(e.t || "")}</div><div>
       <div class="title"><span class="fit" style="background:${FITC[e.f ?? 1]}" title="${esc(T["fit" + Math.max(1, e.f ?? 1)])}"></span>${esc(e.ti || artists)}</div>
       ${artists ? `<div class="artists">${esc(artists)}</div>` : ""}
-      <div class="meta">${esc(where)}${e.pr ? " · " + esc(e.pr) : ""}</div>
+      <div class="meta">${where}${e.pr ? " · " + esc(e.pr) : ""}</div>
       ${e.de && e.s.some((s) => s.t !== "cc") ? `<div class="desc">${esc(e.de)}</div>` : ""}
       ${tags ? `<div class="tags">${tags}</div>` : ""}<div class="src">${srcs}<a class="perm" href="e/${encodeURIComponent(e.k)}" data-e="${esc(e.k)}"
         title="${esc(SHEET ? T.evShareTitle : T.evLinkTitle)}">${SHEET ? SHARE_ICON + esc(T.evShare) : esc(T.evLink) + " ⧉"}</a></div>
