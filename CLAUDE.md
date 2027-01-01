@@ -982,6 +982,11 @@ Jam, Salsa Jam, Jam Funk had band pages): a performer with the word 'jam' on its
 union25 gave 'Buio Omega Fest: A Night of Gore' as both title and artist, and the name-less check (`db._words`)
 only compared the artist with the title before ':'. Now either counts; it joined Gruesome Stuff Relish's bill.
 
+**A promoter's handle among the bands'** (owner, 2027-01-01: Oarsomusika, Errenteria, shown as the headliner of its own Punk/Oi! Jaialdia): a news account's post
+listed it beside the three bands without saying who was who, and nobody had read its account. It is a seed now. No rule by code: of 17 upcoming bills with a promoter's name, nearly
+all are sound systems or bands that do play. The day was on its poster (the post's "larunbatan" was the slip): for a doubt about a date, read the organiser's own post first.
+'Niessen aretoa' is Niessen Kulturgunea (`db.VENUE_ALIAS`).
+
 **A band twice in one bill** (owner, 2026-12-23: 'Los Loncha + Bihotza + Loncha Velasco', 4 dates): the short form had an article, so the full
 name didn't replace it when sources joined. `_fuller_bill` compares without the article, and `db.named_twice` (each build) leaves the whole name
 when a bill has both ('Merino + Sandra Merino', 'Scila + Sons of Aguirre & Scila'); 'Ruido' and 'Ruido Blanco' may be two bands.
