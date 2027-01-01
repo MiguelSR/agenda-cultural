@@ -1013,6 +1013,8 @@ said "tenemos una cita… junto a @_razorbleed_ y @ekuasym"; only its alt text s
 THRASH". `events.RULES` now says the collab author of a first-person post plays and is the headliner (Haiku
 ignored a general wording; it took it with that very example). Radity (same tour) was added by hand.
 
+**An April Fools' show** (2027-01-01, seen while giving shows their town): Festival Hivernacle "announced" Radiohead on 28 December with #SantsInnocents, and it was on our bill. Said in `events.RULES`.
+
 **A band's own post that doesn't name it** (owner, 2026-12-26: 'Mercy' at Sala Spectrum, Murcia, beside Yo Diablo's show the same night): the post, a collab on the
 room's grid, was Yo Diablo's ("Photo by Yo Diablo") and said "volvemos a MERCY a darlo absolutamente todo". Said in `events.RULES`; joined by hand.
 

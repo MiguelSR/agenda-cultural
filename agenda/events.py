@@ -54,6 +54,8 @@ RULES = """Rules:
   (or list the post in needs_poster when the image probably has it).
   When a weekday or "mañana" contradicts the written date, the date is a slip: "Mañana sábado 28.12.26" posted
   on 27 November is 28 November.
+- 28 December is Spain's April Fools' Day (Santos Inocentes, "Sants Innocents", "inocentada"): skip a joke posted
+  around that day, such as an act far too big for who announces it (Radiohead at a small town's festival).
 - A night that starts after midnight has the date of the night it is announced for, with its real hour:
   "Nochevieja, apertura 01:00" is 31 December at 01:00, not 1 January.
 - venue/city/province: use the account context when the post doesn't say (a venue's own posts are at
