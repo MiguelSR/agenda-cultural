@@ -1163,6 +1163,10 @@ waiting for Meta, and `db.watch` logs "escritura abierta N s" when a lane holds 
 Sites found by the network step are read the next day (webs used to come after it). Each step stamps its start and end in
 the log (`-> name stamp`, `<- name stamp`) and its progress under its name (`metrics.CURRENT`), so Grafana shows both.
 
+**A daily message that doesn't fit names the scene's shows first** (owner, 2027-01-01: "el bot de Telegram no me ha avisado de lo de acid mother's temple y
+Guadalupe plata en granada"). It had: Granada had 22 new shows that day, a message names 12 a province, the soonest, and those two, in April, were in "…y 10 más" behind tablaos and DJ
+sessions. Now the 12 are those of highest fit, then the soonest (`follow._section`, `w`), still shown by day; the first message (7 days, the Worker's) keeps the soonest.
+
 **Extraction from the first moment** (owner, 2026-12-22: "que empiece desde el primer momento"): the step `extracción` (Claude
 reading Instagram's posts; websites were always read and extracted at once) is a third lane, `events.extract_ig(until=…)`: whole
 batches of 8 as the posts are stored (a call for one post costs nearly the same as for eight), the rest when the other lanes

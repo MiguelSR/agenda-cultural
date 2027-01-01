@@ -214,6 +214,17 @@ def test_a_long_message_stays_within_telegram_s_limit():
     assert follow._visible(m) < 4096 and "más en otras provincias" in m and "<b>A CORUÑA</b>" in m and "<b>Metal, Punk / Hardcore</b>" in m
 
 
+def test_the_scene_s_shows_are_named_when_not_all_fit(con, monkeypatch):
+    # owner, 2027-01-01: Acid Mothers Temple and Guadalupe Plata (April) were left in "…y 10 más" behind sooner DJ sessions
+    day = lambda n: (dt.date(2027, 1, 1) + dt.timedelta(days=n)).isoformat()
+    evs = [{"k": f"dj{n}", "d": day(n), "t": "23:30", "ti": f"Sesión {n}", "v": "Sala", "c": "Granada", "p": "Granada",
+            "g": {"rock"}, "h": "", "w": 1} for n in range(20)]
+    evs += [{**evs[0], "k": "amt", "d": day(107), "ti": "Acid Mothers Temple", "w": 2}]
+    m = follow.message([follow.decode(follow.encode(["Granada"]))], evs, False)
+    assert "Acid Mothers Temple" in m and "…y 9 más en Granada" in m
+    assert m.index("Sesión 0") < m.index("Sesión 10") < m.index("Acid Mothers Temple") and "Sesión 11<" not in m
+
+
 def test_the_bot_picture_is_the_favicon_to_the_edges():
     # owner, 2026-12-18: "mantén en sync la foto del bot y la A del favicon de la web"
     import io

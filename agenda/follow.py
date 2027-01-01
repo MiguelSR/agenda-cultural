@@ -158,7 +158,7 @@ def shows(con, since: str | None, until: str) -> list[dict]:
         sg = subgenres.of_event(r)
         out.append({"k": r["key"].replace("|", "_"), "d": r["date"], "t": r["time"] and r["time"] + (" (madrugada)" if next_day(r) else ""), "ti": r["title"] or ", ".join(arts),
                     "v": r["venue"], "c": r["city"], "p": r["province"], "g": set(json.loads(r["genres"] or "[]") or ["otros"]),
-                    "h": haystack(r, sg)})
+                    "h": haystack(r, sg), "w": 1 if r["fit"] is None else r["fit"]})
     return out
 
 
@@ -183,9 +183,12 @@ def _e(s) -> str:  # as `esc` in bot/worker.js, so both write the same message
 
 def _section(prov: str, items: list[dict], k: int) -> str:
     """A province's shows, day by day, each with its style in bold (owner, 2026-12-18: "vaya chapa infernal! separa
-    visual provincias y días, y resalta en negrita el género")."""
+    visual provincias y días, y resalta en negrita el género"). When they don't all fit, the scene's go in first, then the
+    soonest (owner, 2027-01-01: Acid Mothers Temple and Guadalupe Plata, in April, were among the "…y 10 más" behind
+    DJ sessions and tablaos); still shown by day."""
     lines, last = [f"<b>{_e(prov.upper())}</b>"], None
-    for x in items[:k]:
+    chosen = sorted(sorted(range(len(items)), key=lambda i: -items[i].get("w", 0))[:k])
+    for x in (items[i] for i in chosen):
         if x["d"] != last:
             d = dt.date.fromisoformat(x["d"])
             lines.append(f"\n<u>{DAYS[d.weekday()].capitalize()} {d.day} de {MONTHS[d.month - 1]}</u>")  # a line starts
@@ -346,7 +349,7 @@ def stats() -> dict | None:
 
 def week_file(con) -> list[dict]:
     """site/seguir-7d.json: the next 7 days' shows with what a search looks at, for the Worker's first message."""
-    return [{**x, "g": sorted(x["g"])} for x in shows(con, None, "")]
+    return [{**{k: v for k, v in x.items() if k != "w"}, "g": sorted(x["g"])} for x in shows(con, None, "")]
 
 
 def site_file() -> dict:
