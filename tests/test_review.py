@@ -121,6 +121,22 @@ def test_doubts_are_listed_until_settled_and_a_fix_stays(con, claude):
     assert review.open_flags(con) == []
 
 
+def test_a_show_without_a_town_is_a_doubt_once_per_venue(con, claude):
+    # owner, 2027-01-01: "avísame al telegram cuando entre un concierto sin ciudad y te lo corrijo ahí como una duda más"
+    claude["changes"] = lambda ids: []
+    ks = [add(con, t, [t], "Sala Rara", t) for t in ("Alfa", "Beta")]
+    known = add(con, "Gama", ["Gama"], "Sala Fija", "g")
+    con.execute("UPDATE events SET city='' WHERE key!=?", (known,))
+    con.execute("UPDATE events SET city='Granada' WHERE key=?", (known,))
+    for _ in range(2):
+        review.run(con, log=lambda *a: None)
+        (f,) = review.open_flags(con)
+        assert f["key"] in ks and f["doubt"].startswith("No sabemos en qué ciudad es")
+    review.fix(con, f["key"], "city", "Motril", "lo dice el owner")
+    review.run(con, log=lambda *a: None)
+    assert review.open_flags(con) == [] and {get(con, k, "city") for k in ks} == {"Motril"}
+
+
 def test_the_same_doubt_is_not_raised_twice(con, claude):
     add(con, "Hazas", ["Hazas"], "Zentral", "a", "28 de noviembre: Dinamita")
     doubt = {"quote": "28 de noviembre: Dinamita", "why": "¿es ese día?"}

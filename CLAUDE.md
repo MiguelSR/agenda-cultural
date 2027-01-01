@@ -1065,6 +1065,9 @@ account's.
 **A province and no town** (owner, 2027-01-01: Kamikaze Helmets' Instagram image said only "Sala Fundición", not Logroño): a venue's own website seldom names its town, and `fill_places`
 looked only at shows without a province; 330 upcoming ones had just the province. `site.fill_towns` (each build) takes the town of the venue's other shows in that province, else its entry's;
 15 left. A draft whose place was the venue alone takes the town when it is made again (`insta.draft`); one written by hand stays.
+The 15 were settled by hand (Ca Beleño is in Colloto, Festival Observa in Sabadell, Hivernacle in Vilafranca; only Depedro's Les Nits de Sant Carles, Mallorca, isn't known). From then on
+(owner, same day: "avísame al telegram cuando entre un concierto sin ciudad y te lo corrijo ahí como una duda más") `review.town_doubts`, in the step `revisión`, makes each a doubt, once per
+venue: the daily session looks for it and asks the owner only what it can't find.
 
 **Tour posts that list only the support acts** (owner, 2026-12-05: "Kids of Rage + Acid Snot" was
 missing a band): @hfmncrew (a booking agency, not a band) posted "2027 Tour Dates" as lines like

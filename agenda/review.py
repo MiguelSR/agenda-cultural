@@ -401,6 +401,8 @@ def run(con, log=print, days: int = DAYS, max_calls: int = MAX_CALLS, dry: bool 
                     if now := con.execute("SELECT * FROM events WHERE key=?", (r["key"],)).fetchone():
                         con.execute("INSERT OR REPLACE INTO reviewed VALUES (?,?,?)", (r["key"], signature(now), time.time()))
             con.commit()
+    if not dry:
+        n["flag"] += town_doubts(con)
     log(f"  revisión: {n['shows']} eventos leídos, {n['applied']} cambios, {n['flag']} dudas, {n['refused']} rechazados"
         + (f", quedan {len(batches) - max_calls} tandas" if len(batches) > max_calls else ""))
     if held and not dry:
@@ -425,6 +427,33 @@ def reapply(con) -> int:
     return n
 
 
+NO_TOWN = "No sabemos en qué ciudad es"
+
+
+def town_doubts(con) -> int:
+    """An upcoming show still without a town once its venue's other shows and entry were looked at (`site.fill_places`): a doubt
+    like the others, asked to the owner on Telegram when the sources don't say it (owner, 2027-01-01). Once per venue: the
+    town given for one of its shows fills the others."""
+    from .site import fill_places
+    ensure_schema(con)
+    fill_places(con)
+    told = {db._key(r["venue"]) or r["key"] for r in con.execute(
+        "SELECT e.key, e.venue FROM review_log l JOIN events e ON e.key=l.key WHERE l.op='flag' AND l.why LIKE ?", (NO_TOWN + "%",))}
+    n = 0
+    for r in con.execute("SELECT key, title, venue, province FROM events WHERE COALESCE(city, '')='' AND COALESCE(fit, 1)>0"
+                         " AND date>=date('now','localtime') ORDER BY date").fetchall():
+        where = db._key(r["venue"]) or r["key"]
+        if where in told:
+            continue
+        told.add(where)
+        why = NO_TOWN + (f" ({r['province']})" if r["province"] else ", ni en qué provincia") + "."
+        con.execute("INSERT INTO review_log VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (time.time(), r["key"], "flag", None, None, None, None, "", why, "flag", r["title"]))
+        n += 1
+    con.commit()
+    return n
+
+
 def open_flags(con) -> list[dict]:
     """Doubts of upcoming shows nobody settled yet, with the show and its pages, for the daily Claude session
     (owner, 2026-12-16): it opens the sources; only what they don't settle is asked to the owner."""
@@ -433,6 +462,8 @@ def open_flags(con) -> list[dict]:
     for f in con.execute("SELECT l.rowid AS id, l.why, l.quote, l.status, e.* FROM review_log l JOIN events e ON e.key=l.key"
                          " WHERE l.status IN ('flag', 'asked') AND e.date>=date('now','localtime') AND COALESCE(e.fit, 1)>0"
                          " ORDER BY e.date, l.rowid").fetchall():
+        if f["why"].startswith(NO_TOWN) and f["city"]:
+            continue  # another source or show of the venue said it since
         out.append({"id": f["id"], "key": f["key"], "doubt": f["why"], "asked": f["status"] == "asked", "quote": f["quote"],
                     "date": f["date"], **{k: f[k] for k in FIELDS if f[k]},
                     "pages": [s.get("url") for s in json.loads(f["sources"] or "[]")]})
