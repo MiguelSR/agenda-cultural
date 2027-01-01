@@ -917,6 +917,23 @@ def test_following_before_the_list_is_drawn_takes_the_links_filters(site, page):
     assert "start=p" in p.locator("#followAsk a").get_attribute("href")
 
 
+def test_the_arrow_at_the_styles_shows_when_one_is_chosen(site, page):
+    """owner, 2027-01-01: the button turns pink with a style chosen, and the pink arrow on it couldn't be seen"""
+    p = page
+    p.goto(site[0] + "?estilo=metal")
+    p.wait_for_selector("#follow:not([hidden])")
+    look = lambda: p.evaluate("getComputedStyle(document.getElementById('styleBtn')).backgroundColor")
+    before = look()
+    p.click("#follow")
+    p.locator("#followAsk button").click()
+    assert p.locator(".scrawl").count() == 3
+    arrow = p.evaluate("getComputedStyle(document.querySelector('.scrawl')).stroke")
+    assert look() != arrow == before
+    p.locator("#q").click()
+    p.wait_for_function("!document.querySelector('.pointed')")
+    assert look() == before
+
+
 def test_the_arrows_at_the_filters_go_away_by_themselves(site, desktop):
     """owner, 2026-12-25: they go away after a little while, touched or not"""
     p = desktop

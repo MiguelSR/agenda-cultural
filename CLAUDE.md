@@ -676,7 +676,7 @@ reads `FOLLOW_URL`. Counted from that day (its morning message added by hand).
 **What is going to be followed is said first** (owner, 2026-12-25: somebody followed "t", everything): the link opens a box (`#followAsk`, a
 `<dialog>`) with the provinces, styles and words, and "Continuar en Telegram" or "Cambiar filtros"; without filters it says so and "Elegir filtros" is the main button.
 That button draws pink marker arrows at the province, search and styles (`pointAtFilters`; owner, same day: "medio punkis… nada con brillos"), not at the dates; gone by themselves in 5 s or when a filter is touched.
-Not only for those who see them (owner, same day): the focus goes to the filters, whose label tells a screen reader what to choose; the three fields get a strong border (an ink edge on the arrows was tried: the owner prefers them without).
+Not only for those who see them (owner, same day): the focus goes to the filters, whose label tells a screen reader what to choose; the three fields get a strong border (an ink edge on the arrows was tried: the owner prefers them without). While pointed at, a styles button with one chosen isn't pink: the arrow on it couldn't be seen (owner, 2027-01-01).
 
 **The button on the pages people land on** (owner, 2026-12-29: "apenas sube el número de gente que usa lo de Telegram"; 3 to 7 daily messages): only the
 agenda had it, while search engines and ChatGPT (~40 visits a day) send people to the generated pages. `follow.button` puts "Avísame por Telegram de los conciertos de
