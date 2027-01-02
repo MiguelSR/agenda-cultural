@@ -508,6 +508,7 @@ def test_an_organisation_without_province_takes_its_legal_notices(con, monkeypat
     assert at("Domicilio: Barrio Requejada, 14. 1º D, 39312 Polanco. El fichero se almacenará en OVH, con domicilio en 2 Rue Kellermann, 59100 Roubaix") == "Cantabria"
     assert at("Hosting: los datos están alojados en los servidores de Raiola, domicilio Avda. X 27003 Lugo") is None
     assert at("Teléfono de contacto 28012 455") == at("Llevamos 15000 conciertos") == at("Contacto: 28012/2026") == None
+    assert at("Domicilio social: datos registrales, Rexistro 15986 de 27 de xullo de 2006") is None  # Clubtura, a register's number
     orgs.ensure_schema(con)
     for i, name, kind in ((801, "Agencia", "promoter"), (802, "Un Fest", "festival"), (803, "Otra", "promoter")):
         con.execute("INSERT INTO orgs(id, key, name, kind, country, fit) VALUES (?,?,?,?,'ES',2)", (i, name.lower(), name, kind))

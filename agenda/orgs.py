@@ -855,7 +855,7 @@ POSTAL = dict(zip(range(1, 53), (
     "La Rioja", "Lugo", "Madrid", "Málaga", "Murcia", "Navarra", "Ourense", "Asturias", "Palencia", "Las Palmas", "Pontevedra", "Salamanca",
     "Santa Cruz de Tenerife", "Cantabria", "Segovia", "Sevilla", "Soria", "Tarragona", "Teruel", "Toledo", "Valencia", "Valladolid", "Bizkaia",
     "Zamora", "Zaragoza", "Ceuta", "Melilla")))
-CODE = re.compile(r"(?<![\d.,/+-])((?:0[1-9]|[1-4]\d|5[0-2])\d{3})(?=[\s,.()·–-]{1,4}[^\W\d])")  # a word after it: the town
+CODE = re.compile(r"(?<![\d.,/+-])((?:0[1-9]|[1-4]\d|5[0-2])\d{3})(?=[\s,.()·–-]{1,4}[A-ZÁÉÍÓÚÀÈÒÑ])")  # a name after it: the town (Clubtura's 'Rexistro 15986 de 27 de xullo' isn't one)
 LEGAL = ("/aviso-legal/", "/contacto/", "/politica-de-privacidad/")
 OWN_ADDRESS = re.compile(r"domicili|direcci[oó]n|adre[cç]a|enderezo|helbide|sede|seu social|\b[NC]\.?I\.?F\b|contact|\b(?:c/|calle|carrer|r[uú]a|avda|avenida|plaza|pla[cç]a|barri[oa]|ronda|paseo)", re.I)
 HOSTING = re.compile(r"hosting|alojad|alojamiento|allotja|servidor|encargad[oa]s? del? tratamiento|agencia espa[nñ]ola|protecci[oó]n de datos \(|aepd|jorge juan", re.I)
