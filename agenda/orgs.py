@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import datetime as dt
 import functools
+import html
+import http.client
 import json
 import re
 import time
@@ -846,11 +848,83 @@ def directory(con, since: str) -> list[dict]:
     return out
 
 
+# A postal code's first two figures are the province
+POSTAL = dict(zip(range(1, 53), (
+    "Álava", "Albacete", "Alicante", "Almería", "Ávila", "Badajoz", "Baleares", "Barcelona", "Burgos", "Cáceres", "Cádiz", "Castellón",
+    "Ciudad Real", "Córdoba", "A Coruña", "Cuenca", "Girona", "Granada", "Guadalajara", "Gipuzkoa", "Huelva", "Huesca", "Jaén", "León", "Lleida",
+    "La Rioja", "Lugo", "Madrid", "Málaga", "Murcia", "Navarra", "Ourense", "Asturias", "Palencia", "Las Palmas", "Pontevedra", "Salamanca",
+    "Santa Cruz de Tenerife", "Cantabria", "Segovia", "Sevilla", "Soria", "Tarragona", "Teruel", "Toledo", "Valencia", "Valladolid", "Bizkaia",
+    "Zamora", "Zaragoza", "Ceuta", "Melilla")))
+CODE = re.compile(r"(?<![\d.,/+-])((?:0[1-9]|[1-4]\d|5[0-2])\d{3})(?=[\s,.()·–-]{1,4}[^\W\d])")  # a word after it: the town
+LEGAL = ("/aviso-legal/", "/contacto/", "/politica-de-privacidad/")
+OWN_ADDRESS = re.compile(r"domicili|direcci[oó]n|adre[cç]a|enderezo|helbide|sede|seu social|\b[NC]\.?I\.?F\b|contact|\b(?:c/|calle|carrer|r[uú]a|avda|avenida|plaza|pla[cç]a|barri[oa]|ronda|paseo)", re.I)
+HOSTING = re.compile(r"hosting|alojad|alojamiento|allotja|servidor|encargad[oa]s? del? tratamiento|agencia espa[nñ]ola|protecci[oó]n de datos \(|aepd|jorge juan", re.I)
+
+
+def address_in(text: str) -> tuple[str, str] | None:
+    """(province, the words that say it): the postal code a website gives as its own address. Not its hosting company's, nor when it gives several provinces alike."""
+    found: dict[str, list[str]] = {}
+    for m in CODE.finditer(text):
+        before = text[max(0, m.start() - 160):m.start()]
+        if OWN_ADDRESS.search(before) and not HOSTING.search(text[max(0, m.start() - 260):m.end() + 60]):
+            found.setdefault(POSTAL[int(m[1][:2])], []).append(text[max(0, m.start() - 60):m.end() + 30].strip())
+    top = sorted(found.items(), key=lambda x: -len(x[1]))
+    return (top[0][0], top[0][1][0]) if top and (len(top) == 1 or len(top[0][1]) > len(top[1][1])) else None
+
+
+def read_address(url: str) -> tuple[str, str, str] | None:
+    """The address on a website's legal notice or contact page: (province, its words, the page)."""
+    from .venues import fetch
+    p = urllib.parse.urlsplit(url if "://" in url else "https://" + url)
+    for path in LEGAL:
+        try:
+            got = fetch(f"{p.scheme}://{p.netloc}{path}")
+        except (OSError, ValueError, http.client.HTTPException):
+            continue
+        to = got and urllib.parse.urlsplit(got[1])
+        if to and to.path.strip("/") and to.netloc.removeprefix("www.") == p.netloc.removeprefix("www."):  # nor sent to the front page or another site
+            text = re.sub(r"<(script|style)\b.*?</\1>|<[^>]+>", " ", got[0], flags=re.S | re.I)
+            if at := address_in(re.sub(r"\s+", " ", html.unescape(text))):
+                return *at, got[1]
+    return None
+
+
+def place_by_site(con, limit: int = 40, log=print) -> int:
+    """Where an organisation without a province is, from its own website's legal notice (owner, 2027-01-02: many of them on
+    the map were out of Spain's provinces: agencies and magazines that say they work everywhere). Each asked once in 60 days.
+    Checked that day on 130 whose province we knew: 25 gave an address, 20 the same. Not festivals: theirs is the company's."""
+    from . import review
+    from concurrent.futures import ThreadPoolExecutor
+    review.ensure_schema(con)
+    con.execute("CREATE TABLE IF NOT EXISTS place_asked (org_id INTEGER PRIMARY KEY, at REAL)")
+    todo = []
+    for o in con.execute("SELECT * FROM orgs WHERE fit>=2 AND COALESCE(province, '')='' AND COALESCE(country, 'ES')='ES' AND kind NOT IN ('venue', 'festival') AND id NOT IN"
+                         " (SELECT org_id FROM place_asked WHERE at>?)", (time.time() - 60 * 86400,)).fetchall():
+        sites = [r[0] for r in con.execute("SELECT value FROM channels WHERE org_id=? AND type='web'", (o["id"],))]
+        sites += [u for (x,) in con.execute("SELECT external_url FROM accounts WHERE org_id=?", (o["id"],)) if (u := bio_site(x))]
+        if sites:
+            todo.append((o["id"], o["name"], sites[0]))
+    todo = todo[:limit]
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(lambda t: read_address(t[2]), todo))
+    n = 0
+    for (oid, name, _), at in zip(todo, got):
+        con.execute("INSERT OR REPLACE INTO place_asked VALUES (?, ?)", (oid, time.time()))
+        if at:
+            review.fix(con, f"org:{oid}", "province", at[0], f"{at[2]}: «{at[1]}»")
+            log(f"  · {name}: {at[0]} («{at[1]}»)")
+            n += 1
+    con.commit()
+    log(f"  {n} de {len(todo)} organizaciones situadas por el aviso legal de su web")
+    return n
+
+
 def mark_guessed(con) -> int:
     """`orgs.place_guessed`: 1 when the place is only deduced, 0 when we know it (owner, 2026-12-29, after Humo
     Internacional, from Oviedo, was in Barcelona; only to query, never shown). Named on a venue's website, an organiser
     takes the place of that show. Sure ones: an Instagram account that was read says it, or a person or a session checked
-    it (`review --set org:ID province …`, also with the same value). Venues and festivals are where their shows are."""
+    it (`review --set org:ID province …`, also with the same value), unless its reason begins with "deducida" (2027-01-02: an
+    organiser that says nowhere where it is, whose nights are all in one town). Venues and festivals are where their shows are."""
     from . import review
     ensure_schema(con)
     review.ensure_schema(con)
@@ -859,7 +933,8 @@ def mark_guessed(con) -> int:
         " AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.classified_at IS NOT NULL AND a.province=orgs.province"
         " AND (a.org_id=orgs.id OR a.username IN (SELECT value FROM channels WHERE org_id=orgs.id AND type='instagram')))"
         " AND NOT EXISTS (SELECT 1 FROM review_log l WHERE l.key='org:' || orgs.id AND l.op='org' AND l.field='province'"
-        " AND l.status='applied'))")
+        " AND l.status='applied') OR COALESCE((SELECT l.why FROM review_log l WHERE l.key='org:' || orgs.id AND l.op='org' AND l.field='province'"
+        " AND l.status='applied' ORDER BY l.at DESC LIMIT 1), '') LIKE 'deducida%')")
     con.commit()
     return con.execute("SELECT COUNT(*) FROM orgs WHERE place_guessed=1 AND fit>=2").fetchone()[0]
 

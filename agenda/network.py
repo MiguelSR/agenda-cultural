@@ -127,7 +127,8 @@ def build(con, log=print) -> dict:
 
     # 1. Relevant organisations and seeds.
     for oid, o in orgs.items():
-        if (o["fit"] or 0) >= 2 and o["kind"] in ORG_KINDS and (o["country"] or "ES") == "ES":
+        # without a country nor a province: agencies from abroad that bring tours here (read, but not on a map of Spain; owner, 2027-01-02)
+        if (o["fit"] or 0) >= 2 and o["kind"] in ORG_KINDS and (o["country"] or ("ES" if o["province"] else "")) == "ES":
             org_node(oid)
     for a in acc.values():
         if a["source"] == "seed" and a["org_id"] in orgs:

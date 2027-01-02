@@ -607,6 +607,12 @@ país y no se atan a una ciudad… aun así queremos leerlas"): Claude had left 
 known country is read and its posts extracted (shows abroad are skipped); the prompt says ES for one that puts on shows in Spain, without a town. The 19 that
 were so, reviewed by hand: 10 to ES (Hueso Promociones: the owner), a Chilean and a Canadian one out, Barracudas' old account dropped, 6 European tour agencies left without a country, now read.
 
+**Where the organisations without a province are** (owner, 2027-01-02: "muchas organizaciones sin ciudad en la sección red"): 153, mostly agencies and magazines that say they work all
+over Spain. `orgs.place_by_site` (step "red", 40 a day, each once in 60 days) reads the legal notice or contact page of their own website with code: a postal code's first two figures are
+the province. Some 30 were settled by their own words (legal notice, Bandcamp, a profile); some 20 that say it nowhere but do all their nights in one town are marked as deduced: a reason that begins
+with "deducida" keeps `place_guessed` at 1. Claude with web search found the base of only 10 of 121: not worth repeating. Agencies without a known country are still read but not drawn on the map.
+Those left are really everywhere (a circuit of ateneus, Galicia's agendas) or don't say it: the map's corner is called "Toda España o sede desconocida".
+
 **Doubts about the directory reach the owner** (owner, 2026-12-17, on "verificar provincia": "yo no voy verificando ficha por ficha, en
 estos casos mándame telegram"; and "si tú mismo has podido ver q es en Barcelona, pónselo directamente"). Classification writes
 its doubts in a field of their own (`doubt`), never in the public note; `review.org_doubts` (each sync) lists them once, plus

@@ -494,7 +494,7 @@ def main(argv=None) -> None:
                  # lane C, Instagram's posts to Claude as they come (owner, 2026-12-22)
                  ("extracción", lambda c: events.extract_ig(c, until=read)),
                  # one after another again
-                 ("red", lambda c: (orgs.sync(c), orgs.classify(c), orgs.find_sites(c))),
+                 ("red", lambda c: (orgs.sync(c), orgs.classify(c), orgs.find_sites(c), orgs.place_by_site(c))),
                  ("estilos", lambda c: (names.fill(c), styles.fill(c))),  # the shows that came without one (owner, 2026-12-16)
                  ("duplicados", lambda c: dupes.judge(c)),  # before publishing (owner, 2026-12-15)
                  ("revisión", lambda c: review.run(c)),  # whole days, compared (owner, 2026-12-16)

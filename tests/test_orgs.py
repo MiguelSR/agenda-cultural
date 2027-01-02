@@ -498,3 +498,25 @@ def test_a_corrected_name_links_the_shows_that_give_it(con):
     review.fix(con, f"org:{oid}", "name", "Sala Vizzio", "owner")
     orgs.link_events(con)
     assert con.execute("SELECT COUNT(*) FROM org_events WHERE org_id=?", (oid,)).fetchone()[0] == 1
+
+
+def test_an_organisation_without_province_takes_its_legal_notices(con, monkeypatch):
+    """owner, 2027-01-02: "muchas organizaciones sin ciudad en la sección red": the postal code says the province"""
+    from agenda import orgs, review, venues
+    at = lambda t: (orgs.address_in(t) or [None])[0]
+    assert at("Giradiscos SL Ronda de Atocha 10, 5-J 28012 Madrid info@x.org") == "Madrid"
+    assert at("Domicilio: Barrio Requejada, 14. 1º D, 39312 Polanco. El fichero se almacenará en OVH, con domicilio en 2 Rue Kellermann, 59100 Roubaix") == "Cantabria"
+    assert at("Hosting: los datos están alojados en los servidores de Raiola, domicilio Avda. X 27003 Lugo") is None
+    assert at("Teléfono de contacto 28012 455") == at("Llevamos 15000 conciertos") == at("Contacto: 28012/2026") == None
+    orgs.ensure_schema(con)
+    for i, name, kind in ((801, "Agencia", "promoter"), (802, "Un Fest", "festival"), (803, "Otra", "promoter")):
+        con.execute("INSERT INTO orgs(id, key, name, kind, country, fit) VALUES (?,?,?,?,'ES',2)", (i, name.lower(), name, kind))
+        con.execute("INSERT INTO channels(org_id, type, value) VALUES (?, 'web', ?)", (i, f"https://s{i}.es"))
+    page = "<p>Domicilio: C/ Mayor 1, 48200 Durango</p>"
+    monkeypatch.setattr(venues, "fetch", lambda u: (page, u if "s801" in u or "s802" in u else "https://elsewhere.es/contacto/"))
+    assert orgs.place_by_site(con, log=lambda *a: None) == 1
+    assert [tuple(r) for r in con.execute("SELECT id, province FROM orgs WHERE id>800 ORDER BY id")] == [(801, "Bizkaia"), (802, None), (803, None)]
+    assert orgs.place_by_site(con, log=lambda *a: None) == 0  # asked once in 60 days
+    review.fix(con, "org:803", "province", "Granada", "deducida: todas sus noches son allí")
+    orgs.mark_guessed(con)
+    assert {r[0]: r[1] for r in con.execute("SELECT id, place_guessed FROM orgs WHERE id>800")} == {801: 0, 802: 0, 803: 1}
