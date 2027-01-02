@@ -26,8 +26,9 @@ UA = "agenda-underground (+https://agendaunderground.es/)"
 
 
 def changed_urls(state: dict) -> list[str]:
-    return [SITE_URL] + [SITE_URL + urllib.parse.quote(p) for p, (_, when) in state["pages"].items()
-                         if when > state["since"]]
+    """Changed, and gone: Bing wants to hear of dead links too (owner, 2027-01-02)."""
+    when = {p: w for p, (_, w) in state["pages"].items()} | state.get("gone", {})
+    return [SITE_URL] + [SITE_URL + urllib.parse.quote(p) for p, w in when.items() if w > state["since"]]
 
 
 def live_state(get, run: str, tries: int = 24) -> dict:

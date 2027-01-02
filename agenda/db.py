@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS venues (
     province TEXT NOT NULL, name TEXT NOT NULL, city TEXT, cc_slug TEXT, ig TEXT,
     PRIMARY KEY (province, name)
 );
+CREATE TABLE IF NOT EXISTS moved (  -- a show joined to another or moved to another day: its page leads to the one left
+    key TEXT PRIMARY KEY, to_key TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS hand_posters (  -- the poster the owner chose for a show: never replaced
     key TEXT PRIMARY KEY, image_url TEXT NOT NULL, at REAL
 );
@@ -512,6 +514,45 @@ def same_festival(a, b) -> bool:
     return _no_place(a) or _no_place(b) or same_venue(a, b)
 
 
+def _fest_head(r) -> str:
+    """The name before the colon, without article, year nor edition: 'El Festivalino', 'Festivalino 2027' → 'festivalino'."""
+    return _head((r["title"] if "title" in r.keys() else None) or "")
+
+
+@lru_cache(maxsize=100_000)
+def _head(title: str) -> str:
+    head = EDITION.sub(" ", re.split(r"[:(·|]", title)[0])
+    return _key(ART.sub("", re.sub(r"\b20\d\d\b|!", " ", head).strip()))
+
+
+def same_named_festival(a, b) -> bool:
+    """One festival, whatever its name is made of (owner, 2027-01-02: Valparock was four shows, one per band; Festivalino,
+    Viña Rock, Leyendas del Rock two a day: `same_festival` only knew those called 'fest'). The same day and town, and
+    either the very same name, one of them without a place of its own ('Valparock: Preso' at 'Valparock'); or a band whose
+    venue is the festival's name ('Trastienda RC' at 'Viña Rock'), when the other is the whole festival: its bill or its bare
+    name, not one act of a cycle around town ('Festival Santas Pascuas: Rodrigo Cuevas' at the Baluarte)."""
+    g = lambda r, k: r[k] if k in r.keys() else None
+    if not g(a, "province") or g(a, "province") != g(b, "province") or _town(a) != _town(b) or not _town(a):
+        return False
+    if bool(g(a, "fit")) != bool(g(b, "fit")) and None not in (g(a, "fit"), g(b, "fit")):
+        return False  # a tribute of the same festival stays hidden, apart from its bill
+    x, y = _fest_head(a), _fest_head(b)
+    spot = lambda r: _key(ART.sub("", re.sub(r"\b20\d\d\b", " ", g(r, "venue") or "").strip()))
+
+    def placeless(r, name):
+        v = spot(r)
+        return not v or v in NO_PLACE or v == name or v in (_town(r), _town(r) + _key(g(r, "province")))
+    if x == y and len(x) >= 5 and x not in COMMON and not GENERIC.fullmatch(x):
+        # an event's name, not a band's: it has a year or a bill after it, in one of the two
+        named = any(re.search(r"\b20\d\d\b|:\s", g(r, "title") or "") or FEST.search(g(r, "title") or "") for r in (a, b))
+        return named and (placeless(a, x) or placeless(b, y))
+    for fest, act, name in ((a, b, x), (b, a, y)):
+        acts = _performers(fest) - {_pkey(name), _pkey(g(fest, "title") or "")}
+        if len(name) >= 7 and spot(act) == name and len(acts) != 1 and len(acts) != 2:
+            return True
+    return False
+
+
 def _town(r) -> str:
     return _key(re.split(r"[-/(]", (r["city"] if "city" in r.keys() else None) or "")[0])
 
@@ -687,7 +728,7 @@ def same_show(a, b) -> bool:
     'Mea Culpa + Lluvia' ↔ 'Meaculpa + Lluvia', not 'Fuet!' ↔ 'HERDOIL + Chulería Joder!' at one venue.
     An event without usable words (a poster with no names) matches on the venue alone."""
     from .cc import norm
-    if same_bill_in_town(a, b) or same_lineup(a, b) or same_festival(a, b) or same_account(a, b) or same_fest_account(a, b):
+    if same_bill_in_town(a, b) or same_lineup(a, b) or same_festival(a, b) or same_named_festival(a, b) or same_account(a, b) or same_fest_account(a, b):
         return True
     if not same_venue(a, b):
         return False
@@ -974,6 +1015,14 @@ def dedupe_events(con) -> int:
     return total
 
 
+def note_move(con, old: str, new: str) -> None:
+    """The show `old` is `new` from now on: pages.py keeps its page, leading there (owner, 2027-01-02: Bing complained of a
+    404 at O Pepotazo's, the second most shown in Google that week, joined into another)."""
+    con.execute("UPDATE moved SET to_key=? WHERE to_key=?", (new, old))
+    con.execute("DELETE FROM moved WHERE key=?", (new,))
+    con.execute("INSERT OR REPLACE INTO moved(key, to_key, at) VALUES (?,?,?)", (old, new, stamp()))
+
+
 def _dedupe_pass(con) -> int:
     rows = con.execute("SELECT * FROM events WHERE date>=date('now','-1 day') ORDER BY date").fetchall()
     from .dupes import known_apart, known_same
@@ -996,6 +1045,7 @@ def _dedupe_pass(con) -> int:
             keep, drop = (a, b) if rank(a) >= rank(b) else (b, a)
             gone.update((keep["key"], drop["key"]))  # keep's row is stale now: next pass
             con.execute("DELETE FROM events WHERE key=?", (drop["key"],))
+            note_move(con, drop["key"], keep["key"])
             con.execute("UPDATE OR IGNORE hand_posters SET key=? WHERE key=?", (keep["key"], drop["key"]))
             if (drop["born"] or "") < (keep["born"] or ""):  # the show is as old as the first of the two
                 con.execute("UPDATE events SET born=?, born_by=?, born_at=? WHERE key=?",
@@ -1109,6 +1159,7 @@ def move_show(con, key: str, day: str) -> str:
     for table, col in (("org_events", "event_key"), ("org_seen", "event_key"), ("review_log", "key")):
         if con.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
             con.execute(f"UPDATE OR IGNORE {table} SET {col}=? WHERE {col}=?", (new, key))
+    note_move(con, key, new)
     return new
 
 
@@ -1311,7 +1362,8 @@ def _fuller_bill(con, ev: dict) -> None:
         min(len(x), len(y)) >= 5 and SequenceMatcher(None, x, y).ratio() >= 0.8)  # 'Cuelgue' ↔ 'Quelgue'
     place = _key(row["venue"] or ev.get("venue"))
     # Instagram handles ('bensterling_dj', 'muyfragilxd') only when there is no name for that band
-    handle = lambda a: bool(re.search(r"[._@]", a)) or (a == a.lower() and " " not in a and len(a) > 8)
+    # (an account has no capitals: 'A.S.M.' is a name, lost from V Sagato Rock's bill, 2027-01-02)
+    handle = lambda a: bool(re.search(r"[._@]", a) and (a[0] == "@" or a == a.lower())) or (a == a.lower() and " " not in a and len(a) > 8)
     names = lambda arts: sum(not handle(a) for a in arts)
     base, extra = (new, have) if (names(new), len(new)) > (names(have), len(have)) else (have, new)
     # The whole bill given by its accounts (owner, 2026-12-17: Palante Fest stayed 'Parquesvr' alone; its line-up post
@@ -1347,6 +1399,9 @@ def _fuller_bill(con, ev: dict) -> None:
     prefix = fest or next((t.split(":")[0].strip() for t in (row["title"], ev.get("title"))
                    if t and ":" in t and not any(like(_key(t.split(":")[0]), _key(x)) for x in union)), None)
     prefix = prefix or next((t for t in (row["title"], ev.get("title")) if t and FEST.search(t)), None)
+    # 'Viña Rock', with no bands, and 'Trastienda RC' at 'Viña Rock': the name isn't lost
+    prefix = prefix or next((t for t, v in ((row["title"], ev.get("venue")), (ev.get("title"), row["venue"]))
+                             if t and v and _fest_head({"title": t}) == _fest_head({"title": v})), None)
     title = f"{prefix}: {' + '.join(union)}" if prefix else " + ".join(union)
     con.execute("UPDATE events SET title=?, artists=? WHERE key=?",
                 (title, json.dumps(union, ensure_ascii=False), ev["key"]))

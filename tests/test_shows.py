@@ -747,3 +747,58 @@ def test_a_name_like_a_sentence_and_a_date_without_a_place():
     for prompt in (events.IG_PROMPT, venues.PAGES_PROMPT):
         assert 'never "Escaleras"' in prompt
         assert "Leave out the date that has no place" in prompt
+
+
+def test_a_festival_whatever_its_name_is_made_of():
+    # Valparock was four shows, Festivalino and Viña Rock two a day (owner, 2027-01-02)
+    at = lambda t, arts=(), **k: ev(date="2027-08-21", title=t, artists=list(arts), **{"city": "Valparaíso", "province": "Zamora", **k})
+    assert db.same_show(at("Valparock: Preso", ["Preso"], venue="Valparock"), at("Valparock 2027: Porretas", ["Porretas"]))
+    assert db.same_show(at("Valparock: Preso", ["Preso"], venue="Valparock"), at("Valparock: Sota", ["Sota"], venue="Valparock"))
+    assert db.same_show(at("Festivalino 2027"), at("El Festivalino"))
+    vina = at("Viña Rock 2027: Sôber + Porretas + Poncho K", ["Sôber", "Porretas", "Poncho K"], venue="Recinto Ferial")
+    assert db.same_show(vina, at("Trastienda RC", ["Trastienda RC"], venue="Viña Rock"))
+    assert db.same_show(vina, at("Viña Rock"))
+    assert not db.same_show(vina, at("Viña Rock", city="Zamora"))
+    # a cycle around town isn't one show, nor two nights under a common name, nor a hidden tribute of the festival
+    assert not db.same_show(at("Festival Santas Pascuas: Rodrigo Cuevas", ["Rodrigo Cuevas"], venue="Baluarte"),
+                            at("Hoss Swet", ["Hoss Swet"], venue="Festival Santas Pascuas"))
+    assert not db.same_show(at("Inverfest: Bulo", ["Bulo"], venue="El Sol"), at("Inverfest: Cariño", ["Cariño"], venue="La Riviera"))
+    assert not db.same_show(at("Concierto: Uno", ["Uno"], venue="Bar Pepe"), at("Concierto: Dos", ["Dos"]))
+    assert not db.same_named_festival(at("Valparock: Preso", ["Preso"], fit=3), at("Valparock: Barrigada", ["Barrigada"], fit=0))
+
+
+def _store(con, *rows):
+    for key, title, arts, venue in rows:
+        con.execute("INSERT INTO events(key, date, title, artists, venue, city, province, genres, fit, sources)"
+                    " VALUES (?,?,?,?,?,'Villamalea','Albacete','[]',3,?)",
+                    (key, key[:10], title, json.dumps(arts), venue, json.dumps([{"type": "web", "url": "u" + key}])))
+
+
+def test_a_name_with_dots_is_kept_when_a_festivals_posts_join(con):
+    import datetime as dt
+    d = (dt.date.today() + dt.timedelta(days=60)).isoformat()
+    _store(con, (f"{d}|x|asm", "V Sagato Rock: A.S.M.", ["A.S.M."], None),
+           (f"{d}|x|otro", "V Sagato Rock: Otro Grupo", ["Otro Grupo"], "Sagato Rock"))
+    assert db.dedupe_events(con) == 1
+    left = con.execute("SELECT * FROM events").fetchone()
+    assert sorted(json.loads(left["artists"])) == ["A.S.M.", "Otro Grupo"] and left["title"].startswith("V Sagato Rock: ")
+
+
+def test_a_joined_shows_page_leads_to_the_one_left(con, tmp_path):
+    # Bing: a 404 at O Pepotazo's page, joined into another (owner, 2027-01-02)
+    import datetime as dt
+    from agenda import pages
+    d = (dt.date.today() + dt.timedelta(days=60)).isoformat()
+    _store(con, (f"{d}|a|uno", "Valparock 2027", [], None), (f"{d}|b|dos", "Valparock", [], None))
+    db.dedupe_events(con)
+    left = con.execute("SELECT key FROM events").fetchone()[0]
+    gone = next(k for k in (f"{d}|a|uno", f"{d}|b|dos") if k != left)
+    (tmp_path / f"{pages.page_id(left)}.html").write_text("x")
+    assert pages.moved(con, tmp_path) == [f"e/{pages.page_id(gone)}"]
+    html = (tmp_path / f"{pages.page_id(gone)}.html").read_text()
+    assert f'content="0; url={pages.SITE_URL}e/{pages.page_id(left)}"' in html and 'rel="canonical"' in html
+    # joined again later: both lead to the last one; and one that is a show again leads nowhere
+    db.note_move(con, left, "final")
+    assert {r[0] for r in con.execute("SELECT to_key FROM moved")} == {"final"}
+    db.note_move(con, "final", left)
+    assert con.execute("SELECT 1 FROM moved WHERE key=?", (left,)).fetchone() is None

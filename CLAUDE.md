@@ -939,6 +939,15 @@ more than 3 different shows isn't given them all (`orgs._agenda_pages`: Neon Col
 **A festival's edition number** (owner, 2026-12-26: Skulls of Metal, Begíjar, twice: '25° Skulls of Metal: Leize' and 'Skulls of Metal XXV: Neurosis').
 `db.EDITION` leaves ordinals and Roman numerals out of a festival's name, and two numbered names count as a festival without the word 'fest'.
 
+**A festival not called "fest"** (owner, 2027-01-02, from Google's figures: "busca festis repes y arregla"): Valparock was four shows, one per band, each in its own page; Festivalino, Viña Rock,
+Leyendas del Rock, Low, Santander Music two or more a day. `db.same_named_festival`: same day and town and the very same name (no article, year nor edition), one without a place of its own; or a band whose venue
+is the festival's name ('Trastienda RC' at 'Viña Rock') beside its whole bill, never one act of a cycle around town (Inverfest). 14 more by hand (Bonus Track Montmeló is PintorRock's); 60 joined. Rozalén was on
+Sagato Rock's bill for sending a video. And 'A.S.M.' is a name, not a handle: an account has no capitals (`_fuller_bill`).
+
+**A joined show's page leads to the one left** (owner, same day, Bing: "you have not notified IndexNow about new dead links", O Pepotazo's page, the second most shown in Google that week): until then the
+page of a show joined to another, or moved to another day, became a 404: 489 in December. `db.note_move` keeps where each went (table `moved`), `pages.moved` writes a page there that leads to it, and
+IndexNow is told once of pages gone or moved (`gone` in pages-seen.json). 380-odd of December's were recovered from the backups.
+
 **Committee is Sala Moon** (owner, 2026-12-27, on Muchachito Bombo Infierno in Valencia): Salamandra's website gives each concert at Sala Moon as
 "Committee", the nightclub of the same building; the ticket shops of the four we had say Moon. `db.VENUE_ALIAS`, on insert and each build: a room that one
 site calls by another place's name goes there. "Hacemos caso a la sala" is for hours and dates; a band's poster and the ticket shop agreeing on the room win.
@@ -1641,6 +1650,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   it. The memory is `pages-seen.json` on the live site (GitHub's build never uploads the database): daily.yml brings it to data/
   before building; IndexNow sends the pages changed since the last build that told it, once this run's file is live (Pages can serve the old
   one for 10 minutes). Nothing on our side was found to block Bing (200, no noindex, robots, sitemap, links from the home): a new domain.
+- **Google's figures, first export** (owner, 2027-01-02; 25–31 December): 581 clicks and 16,839 impressions in 7 days, flat at ~80 a day; 427 of the clicks to show pages (average place 7.5), small shows nobody else tells
+  doing best. "Conciertos en X" depends on the place: Asturias ~9th, Córdoba, Cantabria, Extremadura 65th–90th. In its AI answers: 85 clicks, 1,326 impressions. The 28-day one on 30 January (scheduled reminder).
 - **Full schema.org MusicEvent** (`pages.event_ld`; owner, 2026-12-06, Search Console's first report
   flagged missing offers, organizer, endDate, image, performer): times carry Madrid's UTC offset;
   `endDate` is an estimate (same day without a time, else start + 3 h); `organizer` is the directory's

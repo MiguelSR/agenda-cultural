@@ -706,6 +706,26 @@ a town). For example, metal and punk in Granada and Málaga:
 """
 
 
+def _moved_page(path: str) -> str:
+    """The page of a show that was joined to another: it leads there, for links already shared and for search engines."""
+    url = SITE_URL + e(path)
+    return (f'<!doctype html><html lang="es"><meta charset="utf-8"><title>Este concierto está en otra página</title>'
+            f'<link rel="canonical" href="{url}"><meta http-equiv="refresh" content="0; url={url}">'
+            f'<p><a href="{url}">Ver el concierto</a></p>')
+
+
+def moved(con, out, log=print) -> list[str]:
+    """Writes those pages in `out` (site/e) for the shows whose own page is no more; returns their paths."""
+    done = []
+    for r in con.execute("SELECT key, to_key FROM moved").fetchall():
+        old, new = out / f"{page_id(r['key'])}.html", out / f"{page_id(r['to_key'])}.html"
+        if new.exists() and not old.exists():
+            old.write_text(_moved_page(f"e/{page_id(r['to_key'])}"))
+            done.append(f"e/{page_id(r['key'])}")
+    log(f"  páginas que llevan a otra: {len(done)}")
+    return done
+
+
 def write(con, log=print):
     """Every generated page; returns the `Hubs`, which knows which ones exist."""
     out = SITE / "e"
@@ -772,7 +792,7 @@ def write(con, log=print):
     paths = {"provincias/": None} | {p: None for p in sections.write(H, SITE)} | {p: None for p in H.sitemap_paths()} | {
         f"e/{page_id(r['key'])}": r["updated_at"] for r in rows if r["date"] >= today}
     urls = [f"<url><loc>{SITE_URL}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq></url>"] + [
-        f"<url><loc>{SITE_URL}{e(p)}</loc><lastmod>{when}</lastmod></url>" for p, when in changes.stamp(paths).items()]
+        f"<url><loc>{SITE_URL}{e(p)}</loc><lastmod>{when}</lastmod></url>" for p, when in changes.stamp(paths, moved=moved(con, out, log)).items()]
     (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + "\n".join(urls) + "\n</urlset>\n")

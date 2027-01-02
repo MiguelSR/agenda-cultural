@@ -54,3 +54,24 @@ def test_waits_for_this_deploy(monkeypatch):
     monkeypatch.setattr(indexnow.time, "sleep", lambda s: None)
     answers = iter(['{"run": "1"}', '{"run": "2"}'])
     assert indexnow.live_state(lambda u: io.BytesIO(next(answers).encode()), "2") == {"run": "2"}
+
+
+def test_bing_is_told_once_of_pages_gone_or_moved(tmp_path, monkeypatch):
+    # owner, 2027-01-02: "you have not notified IndexNow about new dead links"
+    data, site = tmp_path / "data", tmp_path / "site"
+    data.mkdir(); (site / "e").mkdir(parents=True)
+    monkeypatch.setattr(changes, "DATA", data); monkeypatch.setattr(changes, "SITE", site)
+    monkeypatch.setenv("AGENDA_PING", "1")
+
+    def build(now, shows, moved=()):
+        for f in (site / "e").glob("*"):
+            f.unlink()
+        for x in [*shows, *moved]:
+            (site / f"{x}.html").write_text(PAGE.format(t=x, css="", d=now, o=""))
+        changes.stamp({x: None for x in shows}, now, moved)
+        state = json.loads((site / changes.NAME).read_text())
+        (data / changes.NAME).write_text(json.dumps(state))
+        return [u.removeprefix(indexnow.SITE_URL) for u in indexnow.changed_urls(state)[1:]]
+    build(T1, ["e/a", "e/b", "e/c"])
+    assert build(T2, ["e/a"], ["e/b"]) == ["e/b", "e/c"]
+    assert build(T3, ["e/a"], ["e/b"]) == []
