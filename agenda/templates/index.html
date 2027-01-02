@@ -544,6 +544,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
 
   <main id="directory" hidden>
     <div id="dirList"></div>
+    <div id="dirMore" class="empty" hidden data-i18n="loading">Cargando más…</div>
   </main>
 
   <main id="network" hidden>
@@ -1430,45 +1431,69 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
   $("dirList").addEventListener("click", (ev) => {
     const b = ev.target.closest(".accn"); if (!b) return;
     const id = b.dataset.id; dirOpen.has(id) ? dirOpen.delete(id) : dirOpen.add(id);
-    renderDir();
-    const again = [...$("dirList").querySelectorAll(".accn")].find((x) => x.dataset.id === id);
-    if (again) { again.focus({ preventScroll: true }); if (dirOpen.has(id)) again.closest(".acc").scrollIntoView({ block: "nearest" }); }
+    // only this entry is drawn again, not the whole directory
+    const acc = b.closest(".acc"); acc.insertAdjacentHTML("afterend", dirCard(dirRows.find((x) => x.p + "|" + x.n === id)));
+    const now = acc.nextElementSibling; acc.remove();
+    now.querySelector(".accn").focus({ preventScroll: true }); if (dirOpen.has(id)) now.scrollIntoView({ block: "nearest" });
   });
+  const dirText = new Map();  // an entry's text to search in, made plain once
   function dirMatch(x) {
-    return provOk(x.p) && (!st.kind || x.k === st.kind) && (!st.styles.size || x.g.some((g) => st.styles.has(g))) &&
-      (!st.q || st.qm(norm([x.n, x.ig, x.c, x.no, x.ne, (x.sv || []).map((s) => s[0]).join(" ")].join(" "))));
+    if (!provOk(x.p) || (st.kind && x.k !== st.kind) || (st.styles.size && !x.g.some((g) => st.styles.has(g)))) return false;
+    if (!st.q) return true;
+    if (!dirText.has(x)) dirText.set(x, norm([x.n, x.ig, x.c, x.no, x.ne, (x.sv || []).map((s) => s[0]).join(" ")].join(" ")));
+    return st.qm(dirText.get(x));
   }
-  function renderDir() {
-    if (D.near) { $("dirList").innerHTML = LOADING(); return; }
-    const accs = D.directory.filter(dirMatch);
+  const siteHost = (u) => u.replace(/^https?:\/\//, "");
+  function dirCard(x) {
+    const id = x.p + "|" + x.n, open = dirOpen.has(id);
+    const evs = (x.ev || []).map((i) => D.events[i]).filter((e) => e && (e.f ?? 1) > 0);
+    // What is read and when, or why the website isn't (this replaced the "fuentes" page)
+    const rd = x.rd || {}, k = (s) => s ? ` <span class="k">${esc(s)}</span>` : "";
+    const read = (d, z) => d ? [`${T.read} ${shortDay(d)}`, z ? T.emptyAgenda : ""].filter(Boolean).join(" · ") : "";
+    const webU = rd.web ? rd.web.u : x.w;
+    const links = [x.ig ? `<span><a href="https://www.instagram.com/${esc(x.ig)}/" target="_blank" rel="noopener">@${esc(x.ig)} ↗</a>${k(read(rd.ig))}</span>` : "",
+      webU ? `<span><a href="${esc(webU)}" target="_blank" rel="noopener">${esc(siteHost(webU))} ↗</a>${k(rd.web ? read(rd.web.lf, rd.web.z) : rd.why && rd.why !== "pending" ? rd.why : "")}</span>` : "",
+      !webU && rd.why ? `<span class="k">${esc(rd.why === "pending" ? T.webPending : T.webWhy(rd.why))}</span>` : ""].filter(Boolean).join("");
+    const meta = [KIND[x.k] || x.k, x.c, evs.length ? T.upcoming(evs.length) : "",
+      x.fo ? x.fo.toLocaleString(LOC) + " " + T.followers : ""].filter(Boolean).join(" · ");
+    const seen = (x.sv || []).length ? `<div class="note">${T.organisesAt} ${x.sv.map(([v, n]) => `${esc(v)} (${n})`).join(", ")}</div>` : "";
+    const list = open ? `<div class="accev">${evs.length ? evs.map((e) =>
+      `<div class="accd">${esc(dayFmt.format(parseDay(e.d)))}</div>${card(e)}`).join("")
+      : `<p class="empty">${T.noUpcoming}</p>`}</div>` : "";
+    return `<div class="acc${open ? " open" : ""}">
+     <button class="accn" data-id="${esc(id)}" aria-expanded="${open}">${esc(x.n)}${evs.length ? ` <span class="cnt">${evs.length}</span>` : ""}</button>
+     <div class="meta">${esc(meta)}</div>${links ? `<div class="meta links">${links}</div>` : ""}
+     <div class="note">${esc((LANG === "en" && x.ne) || x.no || "")}</div>${seen}${list}</div>`;
+  }
+  // Drawn in chunks as the reader scrolls, like the agenda (owner, 2027-01-02: each letter typed drew up to 1,800
+  // entries, 27,000 elements). `keep`: more data has arrived, what was drawn stays on the page.
+  let dirRows = [], dirCount = new Map(), dirNext = 0;
+  function renderDir(keep) {
+    if (D.near) { $("dirList").innerHTML = LOADING(); $("dirMore").hidden = true; return; }
+    const upTo = keep === true ? dirNext : 0;
     const byProv = new Map();
-    for (const x of accs) { const p = x.p || T.noProvince; if (!byProv.has(p)) byProv.set(p, []); byProv.get(p).push(x); }
-    const host = (u) => u.replace(/^https?:\/\//, "");
-    const parts = [...byProv.entries()].sort((a, b) => a[0].localeCompare(b[0], "es")).map(([p, list]) =>
-      `<h2 class="dirh">${esc(p)} <small class="built">${list.length}</small></h2><div class="dir">${list.sort((a, b) =>
-        (b.f - a.f) || (b.e || 0) - (a.e || 0) || (b.fo || 0) - (a.fo || 0)).map((x) => {
-        const id = x.p + "|" + x.n, open = dirOpen.has(id);
-        const evs = (x.ev || []).map((i) => D.events[i]).filter((e) => e && (e.f ?? 1) > 0);
-        // What is read and when, or why the website isn't (this replaced the "fuentes" page)
-        const rd = x.rd || {}, k = (s) => s ? ` <span class="k">${esc(s)}</span>` : "";
-        const read = (d, z) => d ? [`${T.read} ${shortDay(d)}`, z ? T.emptyAgenda : ""].filter(Boolean).join(" · ") : "";
-        const webU = rd.web ? rd.web.u : x.w;
-        const links = [x.ig ? `<span><a href="https://www.instagram.com/${esc(x.ig)}/" target="_blank" rel="noopener">@${esc(x.ig)} ↗</a>${k(read(rd.ig))}</span>` : "",
-          webU ? `<span><a href="${esc(webU)}" target="_blank" rel="noopener">${esc(host(webU))} ↗</a>${k(rd.web ? read(rd.web.lf, rd.web.z) : rd.why && rd.why !== "pending" ? rd.why : "")}</span>` : "",
-          !webU && rd.why ? `<span class="k">${esc(rd.why === "pending" ? T.webPending : T.webWhy(rd.why))}</span>` : ""].filter(Boolean).join("");
-        const meta = [KIND[x.k] || x.k, x.c, evs.length ? T.upcoming(evs.length) : "",
-          x.fo ? x.fo.toLocaleString(LOC) + " " + T.followers : ""].filter(Boolean).join(" · ");
-        const seen = (x.sv || []).length ? `<div class="note">${T.organisesAt} ${x.sv.map(([v, n]) => `${esc(v)} (${n})`).join(", ")}</div>` : "";
-        const list = open ? `<div class="accev">${evs.length ? evs.map((e) =>
-          `<div class="accd">${esc(dayFmt.format(parseDay(e.d)))}</div>${card(e)}`).join("")
-          : `<p class="empty">${T.noUpcoming}</p>`}</div>` : "";
-        return `<div class="acc${open ? " open" : ""}">
-         <button class="accn" data-id="${esc(id)}" aria-expanded="${open}">${esc(x.n)}${evs.length ? ` <span class="cnt">${evs.length}</span>` : ""}</button>
-         <div class="meta">${esc(meta)}</div>${links ? `<div class="meta links">${links}</div>` : ""}
-         <div class="note">${esc((LANG === "en" && x.ne) || x.no || "")}</div>${seen}${list}</div>`;
-      }).join("")}</div>`);
-    $("dirList").innerHTML = parts.join("") || `<p class="empty">${T.dirEmpty}</p>`;
+    for (const x of D.directory) if (dirMatch(x)) { const p = x.p || T.noProvince; if (!byProv.has(p)) byProv.set(p, []); byProv.get(p).push(x); }
+    dirRows = [...byProv].sort((a, b) => a[0].localeCompare(b[0], "es")).flatMap(([, list]) => list.sort((a, b) =>
+      (b.f - a.f) || (b.e || 0) - (a.e || 0) || (b.fo || 0) - (a.fo || 0)));
+    dirCount = new Map([...byProv].map(([p, list]) => [p, list.length]));
+    dirNext = 0;
+    $("dirList").innerHTML = dirRows.length ? "" : `<p class="empty">${T.dirEmpty}</p>`;
+    moreDir(Math.max(CHUNK, upTo));
+    if (keep !== true) window.scrollTo({ top: Math.min(window.scrollY, $("directory").offsetTop) });
   }
+  function moreDir(n = CHUNK) {
+    const prov = (i) => dirRows[i].p || T.noProvince, end = Math.min(dirRows.length, dirNext + n);
+    while (dirNext < end) {
+      const p = prov(dirNext), html = [], first = !dirNext || prov(dirNext - 1) !== p;
+      while (dirNext < end && prov(dirNext) === p) html.push(dirCard(dirRows[dirNext++]));
+      if (first) $("dirList").insertAdjacentHTML("beforeend", `<h2 class="dirh">${esc(p)} <small class="built">${dirCount.get(p)}</small></h2><div class="dir">${html.join("")}</div>`);
+      else $("dirList").lastElementChild.insertAdjacentHTML("beforeend", html.join(""));
+    }
+    $("dirMore").hidden = dirNext >= dirRows.length;
+  }
+  new IntersectionObserver((es) => {
+    if (es.some((e) => e.isIntersecting)) while (!$("dirMore").hidden && $("dirMore").getBoundingClientRect().top < innerHeight + 800 && !$("directory").hidden) moreDir();
+  }, { rootMargin: "800px" }).observe($("dirMore"));
 
   for (const b of $("kindRow").querySelectorAll(".chip")) {
     b.onclick = () => { st.kind = b.dataset.kind; drawKind(); render(); };
@@ -1878,7 +1903,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       }
       if (!plist.hidden) drawProvList();
       extend();  // behind another tab too: coming back to the agenda finds it whole
-      if (!$("directory").hidden) renderDir();
+      if (!$("directory").hidden) renderDir(true);
     };
     for (const src of srcs) {
       const sc = document.createElement("script");

@@ -972,3 +972,37 @@ def test_a_visit_from_the_bot_or_chatgpt_is_told_to_the_counter(page, site):
         assert "ref=" not in page.url and "utm_" not in page.url
     home(page, site[0], "?fbclid=x")
     assert page.evaluate("(window.goatcounter || {}).referrer === undefined")
+
+
+def test_the_directory_is_drawn_as_the_reader_scrolls(site, page):
+    """owner, 2027-01-02: "en la búsqueda del directorio empieza a haber algunos problemas de performance": every letter drew it whole"""
+    page.add_init_script("""const parse = JSON.parse; JSON.parse = (t, f) => { const v = parse(t, f);
+      const many = (l) => Array.from({ length: 300 }, (_, i) => ({ ...l[i % l.length], n: 'Sala número ' + i, no: i === 299 ? 'la del ñandú' : 'x' }));
+      if (v && v.directory && v.directory.length) v.directory = many(v.directory);
+      else if (Array.isArray(v) && v[0] && v[0].rd) return many(v);
+      return v; }""")
+    p = home(page, site[0], "#directorio")
+    p.wait_for_selector("#dirList .accn")
+    n = lambda: p.locator("#dirList .accn").count()
+    assert 60 <= n() < 200
+    for _ in range(40):
+        if p.locator("#dirMore").is_hidden():
+            break
+        p.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        p.wait_for_timeout(50)
+    assert n() == 300
+    # each province once, with all its organisations under it, and its count
+    heads = p.eval_on_selector_all("#dirList .dirh", "hs => hs.map(h => [h.firstChild.textContent.trim(), +h.querySelector('small').textContent, h.nextElementSibling.children.length])")
+    assert len({h[0] for h in heads}) == len(heads) and all(c == k for _, c, k in heads) and sum(c for _, c, _ in heads) == 300
+    # opening one leaves the others where they are
+    b = p.locator("#dirList .accn").nth(150)
+    b.click()
+    assert n() == 300 and p.locator("#dirList .acc.open").count() == 1
+    p.locator("#dirList .acc.open .accn").click()
+    assert n() == 300 and p.locator("#dirList .acc.open").count() == 0
+    # the search looks in all of them, drawn or not, and starts at the top
+    p.fill("#q", "ÑANDU")
+    p.wait_for_function("document.querySelectorAll('#dirList .accn').length === 1")
+    p.fill("#q", "")
+    p.wait_for_function("document.querySelectorAll('#dirList .accn').length > 1")
+    assert n() < 200
