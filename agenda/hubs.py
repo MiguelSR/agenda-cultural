@@ -30,7 +30,7 @@ import time
 from collections import Counter
 from urllib.parse import urlsplit
 
-from . import follow, subgenres
+from . import address, follow, subgenres
 from .config import MERGED_STYLES, STYLES
 from .db import is_jam
 
@@ -169,6 +169,8 @@ class Hubs:
             if (o := self.orgs[oid])["kind"] == "venue":
                 self.elsewhere[oid] = [x for x in evs if not self.is_at(o, x[0])]
                 self.org_ev[oid] = [x for x in evs if self.is_at(o, x[0])]
+        address.ensure_schema(con)
+        self.address = {r["org_id"]: r["address"] for r in con.execute("SELECT org_id, address FROM addresses")}
         self.indexed: dict[str, bool] = {}  # path → indexed, for every hub page written this build
         # bands: every spelling of a name (slug) together, the commonest spelling shown
         self.art: dict[str, list] = {}
@@ -200,6 +202,11 @@ class Hubs:
         words = lambda v: {w for w in re.findall(r"\w+", db._plain(v or "")) if norm(w)}
         x, y = words(r["venue"]), words(o["name"])  # 'LAUT' ↔ 'LAUT Concert'
         return not r["venue"] or same_venue(a, b) or _near_venue(a, b) or bool(x and y and (x <= y or y <= x))
+
+    def address_of(self, r) -> str | None:
+        """Street and number of a show's venue."""
+        oid = self.venue_of.get(r["key"])
+        return self.address.get(oid) if oid in self.orgs and self.is_at(self.orgs[oid], r) else None
 
     # --- index decisions -------------------------------------------------------------------------
     def _decide(self, path: str, kind: str, n: int, enter: int, stay: int) -> bool | None:
@@ -456,7 +463,8 @@ class Hubs:
         sg = [subgenres.label(k) for k, _ in sorted(subs.items(), key=lambda x: -x[1])][:6]
         lead = f'{kind}{" en " + where if where else ""}.'
         if o["note"]:
-            lead += " " + o["note"].rstrip(".") + "."
+            # a festival's page has said where and when just above
+            lead = ("" if fest else lead + " ") + o["note"].rstrip(".") + "."
         facts = []
         if st:
             facts.append(f"Estilos: {_list(st)}" + (f" (sobre todo {_list(sg)})" if sg else "") + ".")
@@ -474,6 +482,8 @@ class Hubs:
             links.append(f'<a class="btn" href="../../{e(slug(o["province"]))}/">Conciertos en {e(o["province"])}</a>')
         if self.guides:
             links.append(self.guides.button(o))
+        if o["kind"] == "venue":
+            return self._venue_page(o, path, lead, st, sg, up, past, links)
         hosted = [r for r, role in evs if role != "venue" and r["venue"] and r["date"] >= self.today]
         at = sorted({r["venue"] for r in hosted})
         body = (f'<h1 class="big">{e(o["name"])}</h1><p class="lead">{e(lead)}</p>'
@@ -513,6 +523,56 @@ class Hubs:
         if fest:
             return self._page(f"{self.fests.title(fest)} · Agenda underground", self.fests.lead(fest), path, ld, body, crumb, bc)
         return self._page(f"{title}: conciertos · Agenda underground", desc, path, ld, body, crumb, bc)
+
+    def _venue_page(self, o: dict, path: str, lead: str, st: list, sg: list, up: list, past: list, links: list) -> str:
+        """What who looks for a venue by its name wants (owner, 2027-01-02: "mejoremos las fichas de las salas"; Google showed El
+        Estallido 105 times for one click): where it is and what is on this week, first; the rest, after its shows."""
+        from .pages import SITE_URL, cut, day_short, directions, e, event_ld, night_order, title_of
+        oid, name, city = o["id"], o["name"], o["city"] or o["province"] or ""
+        street = self.address.get(oid)
+        where = ", ".join(x for x in (street, city) if x)
+        week_end = (dt.date.fromisoformat(self.today) + dt.timedelta(days=6)).isoformat()
+        week, later = [r for r in up if r["date"] <= week_end], [r for r in up if r["date"] > week_end]
+        # the note often says what it is: 'Bar de rock y pizza…' after 'Bar en Burgos' says it twice
+        what = (o["note"] or "").rstrip(". ")
+        what = what + "." if what else lead
+        style = f" Estilos: {_list(st)}" + (f" (sobre todo {_list(sg)})" if sg else "") + "." if st else ""
+        place = (f'<p class="where">{e(where)} <a href="{e(directions(name, street, city))}" rel="noopener nofollow" target="_blank">Cómo llegar ↗</a></p>'
+                 if street else f'<p class="where">{e(", ".join(x for x in (o["city"], o["province"] if o["province"] != o["city"] else None) if x))}</p>')
+        own = [x for x in links if 'rel="noopener"' in x]
+        body = (f'<h1 class="big">{e(name)}</h1>{place}<p class="lead">{e(what + style)}</p>'
+                + (f'<nav class="go">{"".join(own)}</nav>' if own else ""))
+        show = lambda rows: self._show_list(rows, no_place=True)
+        if week:
+            body += f"<h2>Esta semana</h2>{show(week)}"
+        if later:
+            body += f"<h2>{'Más adelante' if week else 'Próximos conciertos'}</h2>{show(later)}"
+        if not up:
+            body += '<p class="lead none">Ahora no tenemos conciertos suyos en la agenda.</p>'
+        body += f'{self._follow_org(o, up + past, up)}<nav class="go">{"".join(x for x in links if x not in own)}</nav>'
+        since = (dt.date.fromisoformat(self.today) - dt.timedelta(days=ORG_PAST)).isoformat()
+        if recent := [r for r in past if r["date"] >= since][:12]:
+            body += f"<h2>Conciertos recientes</h2>{show(sorted(recent, key=lambda r: r['date']))}"
+        other = sorted((r for r, _ in self.elsewhere.get(oid, []) if r["date"] >= self.today), key=lambda r: (r["date"], night_order(r)))
+        if other:
+            body += f"<h2>También anuncia, en otros sitios</h2>{self._show_list(other, with_prov=True)}"
+        ch = self.ch.get(oid, {})
+        same = [x for x in (ch.get("web"), f"https://www.instagram.com/{ch['instagram']}/" if ch.get("instagram") else None) if x]
+        ld = {"@context": "https://schema.org", "@type": "MusicVenue", "name": name, "url": SITE_URL + path, **({"sameAs": same} if same else {}),
+              **({"description": o["note"]} if o["note"] else {}),
+              "address": {"@type": "PostalAddress", **({"streetAddress": street} if street else {}), "addressLocality": o["city"] or "",
+                          "addressRegion": o["province"] or "", "addressCountry": "ES"},
+              **({"event": [event_ld(r, self) for r in up[:20]]} if up else {})}
+        # search results: who plays next and where it is, not what kind of place it is
+        nexts = [f"{re.sub(r'^\w+ ', '', day_short(r['date']))}, {cut(title_of(r), 45)}" for r in up[:2]]
+        desc = ((f"Próximos conciertos: {'; '.join(nexts)}. " if len(nexts) > 1 else f"Próximo concierto: {nexts[0]}. " if nexts else "")
+                + (f"Está en {where}. " if where else "") + what)
+        town = f", {city}" if city and city.lower() not in name.lower() else ""
+        title = f"{name}{town}: {'próximos ' if up else ''}conciertos{' y dirección' if street else ''}"
+        from .pages import slug
+        crumb = (f'› <a href="../../{e(slug(o["province"]))}/">{e(o["province"])}</a> › {e(name)}' if o["province"] else f"› {e(name)}")
+        bc = ([(o["province"], slug(o["province"]) + "/")] if o["province"] else []) + [(name, path)]
+        return self._page(f"{title} · Agenda underground", desc, path, ld, body, crumb, bc)
 
     def _follow_org(self, o: dict, shows: list, up: list) -> str:
         """Its shows on Telegram, by its name or, for a place, as its shows write it ('Moon', 'Sala Moon')."""

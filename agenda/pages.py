@@ -17,7 +17,7 @@ import html
 import json
 import re
 import unicodedata
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from zoneinfo import ZoneInfo
 
 from .config import FOLLOW_BOT, PROVINCES, SITE, STYLES
@@ -186,6 +186,7 @@ ul.more .t,ul.more .m{grid-row:2;margin-top:4px;font-size:14px;line-height:1.45;
 ul.more .t{font-variant-numeric:tabular-nums}ul.more .t:empty{display:none}ul.more .t:empty+span .m{grid-column:1/3}
 footer{margin:48px 0 12px;padding-top:12px;border-top:3px solid var(--ink);font-size:13px;color:var(--muted)}
 footer a{color:var(--ink);text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:2px}
+.where{font-weight:600;font-size:18px;margin:0 0 10px}.where a{color:var(--ink);margin-left:8px;white-space:nowrap;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}.lead.none{margin-top:28px}
 .lead{color:var(--muted);margin:6px 0 0;font-size:16.5px}
 nav.tabs{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin-left:auto}nav.tabs a{font:800 21px/1 var(--cond);font-stretch:70%;color:var(--ink);text-decoration:none;padding:6px 8px 5px}
 nav.tabs a:hover{background:var(--chip)}nav.tabs a[aria-current]{background:var(--pink);color:var(--on-pink)}nav.tabs a.lang{font:600 13px/1 "Archivo","Archivo Fallback",system-ui,sans-serif;padding:8px 6px}nav.tabs a.lang:not([aria-current]){color:var(--muted)}
@@ -197,6 +198,9 @@ h1.big{font-size:64px;line-height:.88;margin:26px 0 12px;text-shadow:.03em .03em
 h3.day{position:sticky;top:20px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;margin:0;font:800 17px/1.12 var(--cond);font-stretch:70%;color:var(--ink)}
 h3.day b{grid-row:1/3;font:900 64px/.8 var(--cond);font-stretch:62%;letter-spacing:-.02em;color:var(--pink);font-variant-numeric:lining-nums}h3.day span{grid-column:2}h3.day span:first-child{align-self:end}
 @media (max-width:700px){.d{display:block}h3.day{position:static;margin-bottom:18px}h3.day b{font-size:56px}}
+ul.bands{list-style:none;margin:16px 0;padding:0;columns:3;column-gap:24px}ul.bands li{break-inside:avoid;padding:5px 0;line-height:1.3;font-weight:500}
+ul.bands a{color:var(--ink);text-decoration:none}ul.bands a:hover{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px}.d ul.bands{margin-top:0;columns:2}.go.days{margin-top:16px}
+@media (max-width:560px){ul.bands{columns:2}}
 ul.dir{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:18px}ul.dir li{position:relative;background:var(--panel);padding:20px 22px 16px}ul.dir li:hover{background:var(--chip)}
 ul.dir .n{font-weight:800;font-size:18px;line-height:1.2;color:var(--ink);text-decoration:none}ul.dir a.n::after{content:"";position:absolute;inset:0}ul.dir .w{font-size:13px;color:var(--muted);margin-left:8px}
 ul.dir p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}ul.dir p.s{margin-top:12px}ul.dir p.s b{color:var(--pink)}ul.dir p.s a{position:relative;color:var(--ink);text-decoration:none;font-weight:600}
@@ -297,6 +301,11 @@ def poster(url: str | None) -> str | None:
     return _PUBLIC(url)
 
 
+def directions(name: str, street: str, city: str) -> str:
+    """Google Maps at a venue: its name and address, for who presses it; nothing of it loads here."""
+    return "https://www.google.com/maps/search/?api=1&query=" + quote(", ".join(x for x in (name, street, city) if x))
+
+
 def event_ld(r, H=None, title: str | None = None) -> dict:
     """schema.org MusicEvent of a show, for its page and the organisations' pages.
 
@@ -308,7 +317,7 @@ def event_ld(r, H=None, title: str | None = None) -> dict:
     prov = r["province"]
     img = poster(r["image_url"]) or SITE_URL + "og-noche.png"
     place_ = {"@type": "Place", "name": r["venue"] or r["city"] or prov or "España",
-              "address": {"@type": "PostalAddress", "addressLocality": r["city"] or "",
+              "address": {"@type": "PostalAddress", **({"streetAddress": a} if H and (a := H.address_of(r)) else {}), "addressLocality": r["city"] or "",
                           "addressRegion": prov or "", "addressCountry": "ES"}}
     ld = {"@type": "MusicEvent", "name": title, "url": url,
           "startDate": _iso(next_day(r) or r["date"], r["time"]), "endDate": _iso(next_day(r) or r["date"], r["time"], 3),
@@ -430,6 +439,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     more = "".join(
         f'<li><span class="t">{e(o["time"] or "")}</span><span><a href="{e(page_id(o["key"]))}">{e(title_of(o))}</a>'
         f'<span class="m">{e(with_night(o, place(o)))}</span></span></li>' for o in others)
+    street = H.address_of(r) if H and not past else None
     day = day_short(r["date"])
     fest = H.fests.button(r) if H and H.fests else ""  # the whole festival, when it is one of its days
     return f"""<!doctype html>
@@ -467,6 +477,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {f'<p class="artists">{art_html}</p>' if artists else ""}
 <p class="meta when">{e(when(r)[0].upper() + when(r)[1:])}</p>
 <p class="meta">{f'<a href="{e(venue_url)}">{e(r["venue"])}</a>, ' + e(place(r)[len(r["venue"]):].lstrip(", ")) if venue_url and r["venue"] and place(r).startswith(r["venue"]) else e(place(r))}{f" · {e(r['price'])}" if r["price"] else ""}</p>
+{f'<p class="meta">{e(street)} · <a href="{e(directions(r["venue"] or "", street, r["city"] or ""))}" rel="noopener nofollow" target="_blank">Cómo llegar ↗</a></p>' if street else ""}
 {f'<div class="tags">{"".join(f"<a class=tag href={chr(34)}{e(u)}{chr(34)}>{e(t)}</a>" if u else f"<span class=tag>{e(t)}</span>" for t, u in tags)}</div>' if tags else ""}
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
 {H.fests.note(r) if H and H.fests else ""}{more_dates}

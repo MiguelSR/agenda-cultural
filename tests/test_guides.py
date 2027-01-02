@@ -137,7 +137,7 @@ def test_a_venues_page_keeps_apart_what_it_announces_elsewhere(con, built):
     H, page = built([show("2027-01-09|a|encasa", "Sala Copérnico"), show("2027-01-09|b|sindecir", None),
                      show("2027-01-09|c|fuera", "Apolo", "Barcelona")])
     mine, others = page(H.org_path[1]).split("También anuncia, en otros sitios")
-    assert "encasa" in mine and "sindecir" in mine and "Apolo" not in mine and "2 conciertos próximos" in mine
+    assert "encasa" in mine and "sindecir" in mine and "Apolo" not in mine
     assert "fuera" in others and "Apolo" in others
 
 

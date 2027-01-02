@@ -162,7 +162,7 @@ class Fests:
     def note(self, r) -> str:
         """On the page of a day whose bill is the whole festival's."""
         f = self.of.get(r["key"])
-        return ('<p class="meta">Es el cartel de varios días: todavía no sabemos cuál toca cada grupo.</p>'
+        return ('<p class="meta">Es el cartel de varios días: falta saber cuál toca cada grupo.</p>'
                 if f and r["key"] in f["open"] else "")
 
     def _bands(self, f: dict, rows=None) -> list[str]:
@@ -180,29 +180,32 @@ class Fests:
         return f'<p class="tix"><a href="{e(tix[0])}" rel="noopener nofollow" target="_blank">{what} ↗</a></p>' if len(tix) == 1 else ""
 
     def block(self, f: dict) -> str:
-        """Its days with who plays each one; the bill of the days it isn't divided among, once."""
-        from .pages import _and, DAY_END, day_head, e, page_id, with_night
+        """Its days with who plays each one. When the bill isn't divided yet, all of it together and the days apart, without saying
+        which days it is known for (owner, 2027-01-02: "«Artistas confirmados» queda mucho más orgánico… este formato es ladrillo
+        total"): names in columns, not a paragraph of underlined ones."""
+        from .pages import DAYS, MONTHS, day_head, e, page_id, with_night
         H = self.H
-        link = lambda a: f'<a href="{e(u)}">{e(a)}</a>' if (u := H.artist_url(a)) else e(a)
-        shared = [r for r in f["rows"] if r["key"] in f["open"]]
-        out = ""
-        if shared:
-            days = list(dict.fromkeys(str(int(r["date"][8:])) for r in shared))
-            of = f" de los días {_and(days)}" if len(shared) < len(f["rows"]) else ""
-            out += (f'<h2>Cartel{of}</h2><p class="artists">{", ".join(link(a) for a in self._bands(f, shared))}</p>'
-                    '<p class="lead">Todavía no sabemos qué día toca cada grupo.</p>')
-        out += "<h2>Día a día</h2>"
-        cur = None
+        def names(bands):
+            return '<ul class="bands">' + "".join(
+                f'<li><a href="{e(u)}">{e(a)}</a></li>' if (u := H.artist_url(a)) else f"<li>{e(a)}</li>" for a in bands) + "</ul>"
+        page = lambda r: f'/e/{e(page_id(r["key"]))}'
+        bands = self._bands(f)
+        if f["open"] or not bands:
+            out = (f'<h2>Artistas confirmados</h2>{names(bands)}<p class="lead">Falta saber qué día toca cada uno.</p>' if bands else "")
+            days = ""
+            for r in f["rows"]:
+                d = dt.date.fromisoformat(r["date"])
+                days += f'<a class="btn" href="{page(r)}">{DAYS[d.weekday()].capitalize()} {d.day} de {MONTHS[d.month - 1]}</a>'
+            return f'{out}<h2>Días</h2><nav class="go days">{days}</nav>'
+        out, cur = "<h2>Día a día</h2>", None
         for r in f["rows"]:
             if r["date"] != cur:
-                out += (DAY_END if cur else "") + day_head(r["date"])
+                out += ("</div></section>" if cur else "") + day_head(r["date"]).removesuffix('<ul class="more">') + "<div>"
                 cur = r["date"]
-            bands = self._bill(f, r)
-            text = "Grupos por confirmar" if r["key"] in f["open"] or not bands else " + ".join(bands)
-            sub = " · ".join(x for x in (with_night(r, r["venue"] or ""), r["price"] or "") if x)
-            out += (f'<li><span class="t">{e(r["time"] or "")}</span><span><a href="/e/{e(page_id(r["key"]))}">{e(text)}</a>'
-                    f'<span class="m">{e(sub)}</span></span></li>')
-        return out + DAY_END
+            bill = self._bill(f, r)
+            sub = " · ".join(x for x in (r["time"], with_night(r, r["venue"] or ""), r["price"]) if x)
+            out += (names(bill) if bill else "<p>Grupos por confirmar</p>") + f'<p class="lead">{e(sub)}{" · " if sub else ""}<a href="{page(r)}">Ver este día</a></p>'
+        return out + "</div></section>"
 
     def ld(self, f: dict, url: str) -> dict:
         from .pages import SITE_URL, event_ld, poster

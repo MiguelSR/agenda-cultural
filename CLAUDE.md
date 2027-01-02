@@ -1726,6 +1726,13 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   the year or edition in the name. A bill that
   sources give whole to several days (17 festivals) is told once, "todavía no sabemos qué día toca cada grupo" (`_undivided`; owner, same day, on Drums of War). Not tours, yearly concerts nor 'Festival de Jazz de…', which last for months. First build: 94. A line-up corrected with `review --set … artists` as a JSON list had become one
   band (Drums of War): `review._list` takes both forms.
+  Then (owner, same day, on "Cartel de los días 26, 27 y 28": "no necesitamos ese nivel de granularidad… este formato es ladrillo total"): the whole bill together as "Artistas confirmados", in columns without
+  underlines, one line saying the days aren't known yet, and a button per day.
+- **A venue's page answers who looks for it by its name** (`hubs._venue_page`, `address.py`; owner, 2027-01-02: "mejoremos las fichas de las salas", after Google's figures: El Estallido, Burgos, shown 105 times
+  for one click). First its street and number with "Cómo llegar" (a plain link to Google Maps; nothing of it loads here), then "Esta semana" and "Más adelante"; the buttons to other pages go after its shows. The
+  title says "próximos conciertos y dirección", the description names the next two shows and the address; so do its shows' pages and their schema.org (`streetAddress`). The address is read with code, never
+  guessed: its Instagram bio, its own website's pages (two at least), its captions (three times the same), else its website's front or contact page (`address.update`, step "red", 40 a day, once in 60 days). Not
+  the legal notice: that is the company's (Villanos, Madrid, gave Valencia); nor a website that doesn't name it. By hand, and kept: `review --set org:ID address "C/ X, 3"`, or "" when it was wrong.
 - **Salas by style, inside the style pages** (owner, 2026-12-29: "¿tiene sentido tener cosas tipo /madrid/salas/punk?" → "me parece bien"): `/madrid/punk/` has
   "Salas de punk en Madrid" (`hubs._style_places`: the places (up to 20) with 2+ of its shows, recent and coming, when 3+ places have them), a button to it and "Conciertos y salas de…"
   in the title. Pages of their own were counted first: ~35, half of them Madrid's and Barcelona's, and Madrid's punk venues are all rock's too. If the venues' pages

@@ -24,7 +24,7 @@
     if (a.closest('.src')) return 'fuente'
     var u = new URL(a.href, location.href)
     if (u.origin !== location.origin)
-      return /(^|\.)t\.me$/.test(u.hostname) ? 'telegram' : /(^|\.)instagram\.com$/.test(u.hostname) ? 'instagram' : 'otra-web'
+      return /(^|\.)t\.me$/.test(u.hostname) ? 'telegram' : u.pathname.indexOf('/maps/') === 0 ? 'como-llegar' : /(^|\.)instagram\.com$/.test(u.hostname) ? 'instagram' : 'otra-web'
     var k = kind(u.pathname), q = u.searchParams
     if (k !== 'agenda') return k
     return q.has('e') ? 'agenda-ese-concierto' : q.has('desde') ? (q.has('prov') ? 'agenda-ese-dia-en-la-provincia' : 'agenda-ese-dia')

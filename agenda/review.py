@@ -584,6 +584,12 @@ def _set_org(con, oid: int, field: str, value: str) -> None:
 
 def _fix_org(con, key: str, field: str, value: str, why: str) -> None:
     o = con.execute("SELECT * FROM orgs WHERE 'org:' || id=?", (key,)).fetchone()
+    if o is not None and field == "address":  # a venue's street and number; '' when the one we read was wrong
+        from . import address
+        address.ensure_schema(con)
+        con.execute("INSERT OR REPLACE INTO addresses VALUES (?,?,'hand',?)", (o["id"], value, time.time()))
+        con.commit()
+        return
     if o is None or field not in ORG_FIELDS:
         raise SystemExit(f"no existe esa ficha o ese campo ({', '.join(ORG_FIELDS)})")
     if field == "province" and value not in PROVINCES or field == "fit" and value not in "0123":
