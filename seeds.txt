@@ -104,3 +104,4 @@ abejarockoficial        # AbejaRock, Béjar (Salamanca): volunteer-run benefit r
 humointl                # Humo Internacional, Oviedo (ex Discos Humeantes): label that puts on shows (Humofest) and books its bands (owner, 2026-12-29)
 personal.no.autorizado  # personal no autorizado, Huelva: collective of emerging artists; fanzines, film club, performance, some sound nights (owner, 2026-12-30)
 oarsomusika            # Oarsomusika, Errenteria (Gipuzkoa): association that puts on rock and punk shows at Niessen and Lekuona Fabrika; Oarsoinua, Oarsokore (owner, 2027-01-01)
+compostelasoulclub      # Compostela Soul Club, Santiago: soul nights with a live band at Sala Fantástica (owner, 2027-01-02)
