@@ -9,7 +9,7 @@
   function kind(path) {
     var p = path.replace(/index\.html$/, '').split('/').filter(Boolean)
     if (!p.length) return 'agenda'
-    var fixed = { e: 'concierto', grupo: 'grupo', org: 'sala-o-promotora', estilo: 'estilo-en-toda-espana', provincias: 'provincias',
+    var fixed = { e: 'concierto', festival: 'festival', grupo: 'grupo', org: 'sala-o-promotora', estilo: 'estilo-en-toda-espana', provincias: 'provincias',
                   directorio: 'directorio', acerca: 'acerca' }[p[0]]
     if (fixed) return fixed
     if (p.length === 1) return 'provincia'

@@ -431,6 +431,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
         f'<li><span class="t">{e(o["time"] or "")}</span><span><a href="{e(page_id(o["key"]))}">{e(title_of(o))}</a>'
         f'<span class="m">{e(with_night(o, place(o)))}</span></span></li>' for o in others)
     day = day_short(r["date"])
+    fest = H.fests.button(r) if H and H.fests else ""  # the whole festival, when it is one of its days
     return f"""<!doctype html>
 <html lang="es" data-theme="dark">
 <head>
@@ -474,7 +475,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 {"" if past else f'<details class="cal"><summary>añadir al calendario</summary><p><a href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a><a href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p></details>'}
 </div>{f'{POSTER_BUTTON}<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.parentNode.remove()"></button>' if img else ""}</article>
 <nav class="go" aria-label="Más conciertos">
-{f'<a class="btn main" href="{e(prov_url)}">Más conciertos el {e(day)} en {e(prov)}</a>' if prov_url else ""}
+{fest}{f'<a class="btn{"" if fest else " main"}" href="{e(prov_url)}">Más conciertos el {e(day)} en {e(prov)}</a>' if prov_url else ""}
 <a class="btn{"" if prov_url else " main"}" href="{e(day_url)}">Todos los conciertos del {e(day)}</a>
 <a class="btn" href="../?e={e(pid)}">Ver en la agenda</a>
 {f'<a class="btn" href="../{e(slug(prov))}/">Próximos conciertos en {e(prov)}</a>' if prov else ""}
@@ -743,11 +744,14 @@ def write(con, log=print):
     H = Hubs(con, rows, today)
     from .guides import Guides
     H.guides = Guides(H)
+    from .fests import Fests
+    H.fests = Fests(H)
     H.write(SITE, log)
     from .towns import Towns
     T = Towns(H)
     T.write(SITE, log)
     H.guides.write(SITE, log)
+    H.fests.write(SITE, log)
     by_day: dict[tuple, list] = {}
     for r in rows:
         by_day.setdefault((r["date"], r["province"]), []).append(r)
@@ -798,6 +802,6 @@ def write(con, log=print):
                                       + "\n".join(urls) + "\n</urlset>\n")
     (SITE / "robots.txt").write_text(ROBOTS)
     n_orgs = con.execute("SELECT COUNT(*) FROM orgs WHERE fit>=2 AND COALESCE(country,'ES')='ES'").fetchone()[0]
-    (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today) + T.llms() + H.guides.llms() + H.llms())
+    (SITE / "llms.txt").write_text(_llms(counts, len(upcoming), n_orgs, today) + T.llms() + H.guides.llms() + H.fests.llms() + H.llms())
     log(f"  páginas de concierto: {len(rows)}; de provincia: {len(by_prov)}; sitemap: {len(urls)} direcciones")
     return H

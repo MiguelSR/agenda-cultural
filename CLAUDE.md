@@ -1720,6 +1720,11 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   next show and, on a line of their own, web and instagram. Posters on the cards were tried for an hour ("las imágenes también saturan"); those without shows are one line each, below.
   **A place by its own name** (owner, same day, reading Granada's): not its account's nor its town's or slogan's (RocknRolla, not 'Rocknrollagranada'; Mala Vida; Perro
   Andaluz): the entry with `review --set org:ID name`, the shows' venue in `db.VENUE_ALIAS`. And a small bar isn't a "Sala": `hubs.kind_es` takes the word its note begins with.
+- **One page for a festival of several days** (`fests.py`; owner, 2027-01-02, from Google's figures: people search 'Festivalino', 'Drums of War 2027', 'Pintor Rock' and each day had its own page): its dates,
+  place, bill, tickets and days. In its entry when it is in the directory (two pages of one festival would compete), else `/festival/<name>/`, without the year: next year's edition finds it known, and once
+  passed it leads to its province. The days keep their pages, which lead to it. What is a festival: one name on consecutive days (up to 5), two places at most, and 'fest', a festival of the network, or
+  the year or edition in the name. Not tours, yearly concerts nor 'Festival de Jazz de…', which last for months. First build: 94. A line-up corrected with `review --set … artists` as a JSON list had become one
+  band (Drums of War): `review._list` takes both forms.
 - **Salas by style, inside the style pages** (owner, 2026-12-29: "¿tiene sentido tener cosas tipo /madrid/salas/punk?" → "me parece bien"): `/madrid/punk/` has
   "Salas de punk en Madrid" (`hubs._style_places`: the places (up to 20) with 2+ of its shows, recent and coming, when 3+ places have them), a button to it and "Conciertos y salas de…"
   in the title. Pages of their own were counted first: ~35, half of them Madrid's and Barcelona's, and Madrid's punk venues are all rock's too. If the venues' pages

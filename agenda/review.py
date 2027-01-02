@@ -242,6 +242,11 @@ def refuse(con, c: dict, r, other=None) -> str | None:
 
 
 def _list(v: str) -> list[str]:
+    if v.strip().startswith("["):  # given as JSON: it became one band called '["Dismember", …]' (2027-01-02, Drums of War)
+        try:
+            return [str(a).strip() for a in json.loads(v) if str(a).strip()]
+        except ValueError:
+            pass
     return [a.strip() for a in v.split("|") if a.strip()]
 
 

@@ -183,6 +183,7 @@ class Hubs:
                 spell.setdefault(k, {})[a] = spell.get(k, {}).get(a, 0) + 1
         self.words = follow.Words(self)  # the words that follow a page's shows on Telegram
         self.guides = None  # guides.py, set before `write`
+        self.fests = None   # fests.py, the same
         self.art_name = {k: max(v, key=lambda a: (v[a], a != a.upper())) for k, v in spell.items()}
 
     def is_at(self, o: dict, r) -> bool:
@@ -435,6 +436,7 @@ class Hubs:
         evs = sorted(self.org_ev.get(oid, []), key=lambda x: (x[0]["date"], night_order(x[0])))
         up = [r for r, _ in evs if r["date"] >= self.today]
         past = [r for r, _ in evs if r["date"] < self.today][::-1]
+        fest = self.fests and self.fests.of_org.get(oid)  # its edition of several days, all in one (fests.py)
         ch = self.ch.get(oid, {})
         web, ig = ch.get("web"), ch.get("instagram")
         kind = kind_es(o)
@@ -458,8 +460,9 @@ class Hubs:
         facts = []
         if st:
             facts.append(f"Estilos: {_list(st)}" + (f" (sobre todo {_list(sg)})" if sg else "") + ".")
-        facts.append(f"{len(up)} concierto{'s' if len(up) != 1 else ''} próximo{'s' if len(up) != 1 else ''} en la agenda."
-                     if up else "Ahora no tiene conciertos próximos en la agenda.")
+        if not fest:
+            facts.append(f"{len(up)} concierto{'s' if len(up) != 1 else ''} próximo{'s' if len(up) != 1 else ''} en la agenda."
+                         if up else "Ahora no tiene conciertos próximos en la agenda.")
         links = []
         if web:
             links.append(f'<a class="btn" href="{e(web)}" rel="noopener" target="_blank">Web</a>')
@@ -475,10 +478,14 @@ class Hubs:
         at = sorted({r["venue"] for r in hosted})
         body = (f'<h1 class="big">{e(o["name"])}</h1><p class="lead">{e(lead)}</p>'
                 f'<p class="lead">{e(" ".join(facts))}'
-                f'{" Organiza en " + e(_list(at[:6])) + "." if at and o["kind"] != "venue" else ""}</p>'
+                f'{" Organiza en " + e(_list(at[:6])) + "." if at and o["kind"] != "venue" and not fest else ""}</p>'
                 f'<nav class="go">{"".join(links)}</nav>' + self._follow_org(o, [r for r, _ in evs], up))
-        if up:
-            body += f"<h2>Próximos conciertos</h2>{self._show_list(up, with_prov=o['kind'] != 'venue', no_place=o['kind'] == 'venue')}"
+        if fest:
+            body = body.replace(f'<h1 class="big">{e(o["name"])}</h1>', f'<h1 class="big">{e(self.fests.full(fest))}</h1>'
+                                f'<p class="lead">{e(self.fests.lead(fest))}</p>{self.fests.tickets(fest)}', 1) + self.fests.block(fest)
+        if rest := [r for r in up if not fest or self.fests.of.get(r["key"]) is not fest]:
+            body += (f"<h2>{'Más conciertos' if fest else 'Próximos conciertos'}</h2>"
+                     f"{self._show_list(rest, with_prov=o['kind'] != 'venue', no_place=o['kind'] == 'venue')}")
         recent = [r for r in past if r["date"] >= (dt.date.fromisoformat(self.today) - dt.timedelta(days=ORG_PAST)).isoformat()]
         if recent:
             body += (f"<h2>Conciertos recientes</h2>"
@@ -495,7 +502,7 @@ class Hubs:
               ("address" if o["kind"] == "venue" else "areaServed"): (
                   {"@type": "PostalAddress", "addressLocality": o["city"] or "", "addressRegion": o["province"] or "",
                    "addressCountry": "ES"} if o["kind"] == "venue" else (o["province"] or "España")),
-              "event": [event_ld(r, self) for r in up[:20]]}
+              "event": ([self.fests.ld(fest, url)] if fest else []) + [event_ld(r, self) for r in rest[:20]]}
         if not ld["event"]:
             del ld["event"]
         title = f"{o['name']}{' (' + (o['city'] or o['province']) + ')' if (o['city'] or o['province']) else ''}"
@@ -503,6 +510,8 @@ class Hubs:
         crumb = (f'› <a href="../../{e(slug(o["province"]))}/">{e(o["province"])}</a> › {e(o["name"])}'
                  if o["province"] else f"› {e(o['name'])}")
         bc = ([(o["province"], slug(o["province"]) + "/")] if o["province"] else []) + [(o["name"], path)]
+        if fest:
+            return self._page(f"{self.fests.title(fest)} · Agenda underground", self.fests.lead(fest), path, ld, body, crumb, bc)
         return self._page(f"{title}: conciertos · Agenda underground", desc, path, ld, body, crumb, bc)
 
     def _follow_org(self, o: dict, shows: list, up: list) -> str:
