@@ -7,7 +7,7 @@ import re
 import time
 import urllib.request
 
-from . import db, llm, metrics
+from . import db, llm, metrics, net
 from .cc import event_key
 from .config import IMG, PROVINCES, STYLES, USER_AGENT_CC
 from .db import upsert_event
@@ -296,7 +296,7 @@ def _ask_posts(rows, today, organisers: set[str] = frozenset()) -> tuple[dict, d
 def _download(url: str, path) -> bool:
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with net.urlopen(req, timeout=60) as r:
             path.write_bytes(r.read())
         return True
     except Exception:

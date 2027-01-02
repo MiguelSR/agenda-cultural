@@ -4,7 +4,7 @@ import datetime as dt
 import json
 import time
 
-from agenda import db, posters
+from agenda import db, net, posters
 
 IG = "https://scontent-mad2-1.cdninstagram.com/v/t51.2885-15/{pic}_n.jpg?stp=x&oe={oe:X}&_nc_sid=1"
 
@@ -27,7 +27,7 @@ def test_addresses_with_accents_or_spaces_download(monkeypatch):
     asked = []
     monkeypatch.setattr(venues, "allowed", lambda u: True)
     monkeypatch.setattr(venues, "_wait", lambda h: None)
-    monkeypatch.setattr(posters.urllib.request, "urlopen",
+    monkeypatch.setattr(net, "urlopen",
                         lambda req, timeout: asked.append(req.full_url) or io.BytesIO(b"img"))
     assert posters._get("https://s.es/up/MÁLAGA 1.jpg") == b"img"
     assert asked == ["https://s.es/up/M%C3%81LAGA%201.jpg"]
@@ -95,7 +95,7 @@ def test_the_poster_the_owner_chose_is_never_replaced(con, monkeypatch):
            "image": mine, "shortcode": "M", "taken_at": 1, "mentions": []}
     def no_network(*a, **k):
         raise OSError
-    monkeypatch.setattr(enrich.urllib.request, "urlopen", no_network)
+    monkeypatch.setattr(net, "urlopen", no_network)
     enrich.apply(con, "k9", {}, src)
     img = lambda k: con.execute("SELECT image_url FROM events WHERE key=?", (k,)).fetchone()[0]
     db.fix_images(con)

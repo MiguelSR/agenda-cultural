@@ -376,6 +376,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   listing gives date, name and place. Read again that way, its 11 dates match TodoHeavyMetal's. The wrong shows were taken out by hand (and 6 more dates that their one listing no longer gave).
 - Listings with countdowns ("⏳ Faltan 12 días", "HOY") have them stripped before chunking, so a chunk
   keeps its hash from one day to the next.
+- **Other people's addresses only lead to the public internet** (`net.urlopen`; owner, 2027-01-02, from a review ChatGPT made: a site's sitemap or redirect could send the crawler to this machine or its
+  network; it missed that `Sitemap: file:///…` opened a file). Only http(s), only public IPs, checked when connecting, each redirect too. Any download whose address comes from a site, a post or a caption uses
+  it, never `urllib.request.urlopen`; fixed addresses (Meta, Telegram, conciertos.club, radar) needn't. Sitemaps on another domain are still read: some sites have them so.
 - **Sitemaps for infinite-scroll agendas** (owner, 2026-12-06: Apolo's agenda loads more shows as you
   scroll; the owner found its `/es/load-events` API, but robots.txt disallows `/load-events`, so not that).
   `venues.sitemap_events`: the site's sitemap (robots.txt `Sitemap:` or `/sitemap.xml`; an index is

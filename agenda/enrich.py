@@ -15,7 +15,7 @@ import re
 import time
 import urllib.request
 
-from . import llm
+from . import llm, net
 from .config import STYLES, USER_AGENT_CC
 
 SHORTCODE = re.compile(r"instagram\.com/(?:([A-Za-z0-9_.]+)/)?(?:p|reel)/([A-Za-z0-9_-]+)")
@@ -131,7 +131,7 @@ def _poster_file(src: dict):
     IMG.mkdir(parents=True, exist_ok=True)
     f = IMG / f"enrich-{src['shortcode'] or abs(hash(src['url']))}.jpg"
     try:
-        f.write_bytes(urllib.request.urlopen(urllib.request.Request(src["image"], headers={"User-Agent": USER_AGENT_CC}), timeout=30).read())
+        f.write_bytes(net.urlopen(urllib.request.Request(src["image"], headers={"User-Agent": USER_AGENT_CC}), timeout=30).read())
     except OSError:
         return None
     return f
@@ -210,7 +210,7 @@ def apply(con, key: str, fix: dict, src: dict | None, why: str = "") -> list[str
         sets["image_url"] = src["image"]
         con.execute("INSERT OR REPLACE INTO hand_posters (key, image_url, at) VALUES (?,?,?)", (key, src["image"], time.time()))
         try:
-            raw = urllib.request.urlopen(urllib.request.Request(src["image"], headers={"User-Agent": USER_AGENT_CC}), timeout=30).read()
+            raw = net.urlopen(urllib.request.Request(src["image"], headers={"User-Agent": USER_AGENT_CC}), timeout=30).read()
             if posters._webp(raw, posters.POSTERS / posters.file_for(src["image"])):
                 con.execute("INSERT OR IGNORE INTO posters (file, src, fetched) VALUES (?,?,?)",
                             (posters.file_for(src["image"]), src["image"], time.time()))

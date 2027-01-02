@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from . import metrics
+from . import metrics, net
 
 # ticket shops (not resale: viagogo, stubhub, ticketswap)
 SHOPS = re.compile(
@@ -214,7 +214,7 @@ def _answers(url: str) -> str | None:
     p = urllib.parse.urlsplit(url)
     for u in dict.fromkeys((url, url if p.netloc.startswith("www.") else url.replace("://", "://www.", 1), "http" + url[5:])):
         try:
-            urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": USER_AGENT_CC}), timeout=10).close()
+            net.urlopen(urllib.request.Request(u, headers={"User-Agent": USER_AGENT_CC}), timeout=10).close()
             return u
         except urllib.error.HTTPError as e:  # it is there, though it turns us away
             return None if e.code in (404, 410) else u

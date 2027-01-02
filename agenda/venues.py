@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 import urllib.robotparser
 
-from . import budget, llm, metrics
+from . import budget, llm, metrics, net
 from .cc import norm
 from .config import PROVINCES, ROOT, USER_AGENT_CC
 from .db import add_account, save_text, upsert_event
@@ -171,7 +171,7 @@ def allowed(url: str) -> bool:
         try:
             _wait(parts.netloc)
             req = urllib.request.Request(host + "/robots.txt", headers={"User-Agent": USER_AGENT_CC})
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with net.urlopen(req, timeout=30) as r:
                 rp.parse(r.read().decode("utf-8", "replace").splitlines())
         except Exception:
             rp.parse([])  # no robots.txt: everything allowed
@@ -255,7 +255,7 @@ def fetch(url: str) -> tuple[str, str] | None:
         return None
     _wait(urllib.parse.urlsplit(url).netloc)
     req = urllib.request.Request(ascii_url(url), headers={"User-Agent": USER_AGENT_CC})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with net.urlopen(req, timeout=60) as r:
         raw, final = r.read(), r.geturl()
         charset = r.headers.get_content_charset() or "utf-8"
     return raw.decode(charset, "replace"), final

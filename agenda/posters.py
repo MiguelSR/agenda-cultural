@@ -82,7 +82,7 @@ def _webp(raw: bytes, dest: Path) -> bool:
 
 
 def _get(url: str) -> bytes | None:
-    from . import venues
+    from . import net, venues
     url = venues.ascii_url(url)  # 'MÁLAGA_2027-2.jpg', 'Mumbo Jumbo.png': urllib refuses them as they are
     host = urllib.parse.urlsplit(url).netloc
     if "cdninstagram" not in host and "fbcdn" not in host:
@@ -93,7 +93,7 @@ def _get(url: str) -> bytes | None:
         time.sleep(0.5)
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with net.urlopen(req, timeout=60) as r:
             return r.read()
     except Exception:
         return None

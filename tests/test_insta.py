@@ -7,6 +7,15 @@ from PIL import Image
 from agenda import insta
 
 
+@pytest.fixture(autouse=True)
+def _posters_on_disk(monkeypatch):
+    """The fixture's poster is a file, which a real download refuses (test_net.py)."""
+    import urllib.request
+    from agenda import net
+    real = net.urlopen
+    monkeypatch.setattr(net, "urlopen", lambda req, timeout=60: (urllib.request.urlopen if getattr(req, "full_url", req).startswith("file:") else real)(req, timeout=timeout))
+
+
 def show(con, tmp_path, artists=("Simón del Desierto", "Luciférnaga")):
     poster = tmp_path / "cartel.jpg"
     Image.new("RGB", (300, 400), (180, 140, 60)).save(poster)

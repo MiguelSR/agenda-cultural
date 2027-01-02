@@ -19,7 +19,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-from . import igapi, posters, subgenres
+from . import igapi, net, posters, subgenres
 from .config import DATA, ROOT, STYLES
 
 DIR = DATA / "insta"
@@ -239,7 +239,7 @@ def _poster_jpg(url: str, dest: Path) -> None:
     if not posters.expired(url):
         try:
             from .config import USER_AGENT_CC  # our name, like every site we read (r2.dev refuses Python's own: 16 Toneladas)
-            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT_CC}), timeout=30).read()
+            raw = net.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT_CC}), timeout=30).read()
         except OSError:
             raw = None
     if raw is None:
