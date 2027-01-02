@@ -169,6 +169,12 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   **Bio links to one show elsewhere** (`orgs.bio_site`; owner, 2026-12-13): Al-Andalus Dub Culture's bio linked its date at El Tren and the account became El Tren's org; Bloody Fest and Alergia Fest (salavol.com/agenda/…) were VOL, three ra.co party crews Elements Cave. Ticket shops (ra.co, fourvenues, passline, ticketandroll…) aren't websites.
   Token: `python -m agenda igapi setup` (the owner types app id, secret and an Explorer token; a Page token that
   doesn't expire is kept in data/igapi/config.json, 0600, never seen by Claude).
+- **The owner's Muse agent, for a few accounts** (`muse.py`; owner, 2027-01-02: Meta's assistant reads personal accounts, posts signed with others and
+  posters). Its terms (4.28) forbid collecting at scale or building datasets; it called 200 accounts a day "large scale". Reading hundreds with it, and with an account made for that, was refused:
+  **tens, not hundreds**. Of 14,661 shows since December only 181 came from personal accounts alone, 76 accounts, 19 of them 113: those 19 first, Mondays and Thursdays. It writes a row per show in
+  a Google sheet of the owner's, published as CSV (GitHub and Gmail ask for approval each time); its address is the secret `MUSE_SHEET`. The daily step `hoja de Muse` checks each new row with code (the post's
+  shortcode carries its time, an account we know, the date), leaves out what we have from that post, and Claude judges the rest; "cambio" or "cancelado" is only a doubt for the daily session. The owner is
+  told if no row comes in 10 days. No pictures. The Mac still reads those accounts: to take them off it once the sheet has proved as good. Its first test had poster names we had missed (Síntese, Tremolo).
 - **Collab posts, read by the Mac** (owner, 2026-12-24: "este no lo tenemos a pesar de seguir la riff, q raro"). Meta's API leaves out every post another account
   signs, though it is on the profile's grid: for Sala Riff its newest was of 30 November, while the page had four of December. Measured on the grids
   read before 2026-12-12: 36% of the posts of our professional organisers (2,693 of 7,471), half or more for 164 accounts. `home.collabs`: the Mac's lane also

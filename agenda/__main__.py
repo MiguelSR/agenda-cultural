@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from . import address, asked, budget, cc, classify, db, discover, dupes, events, feed, gone, guide, home, ig, igapi, handles, listings, metrics, names, orgs, posters, review, site, styles, telegram, tickets, triage, union25, venues, ventaoficial
+from . import address, asked, budget, cc, classify, db, discover, dupes, events, feed, gone, guide, home, ig, igapi, handles, listings, metrics, muse, names, orgs, posters, review, site, styles, telegram, tickets, triage, union25, venues, ventaoficial
 from .config import ROOT
 
 CC_FRESH_HOURS = 12
@@ -494,6 +494,7 @@ def main(argv=None) -> None:
                  # lane C, Instagram's posts to Claude as they come (owner, 2026-12-22)
                  ("extracción", lambda c: events.extract_ig(c, until=read)),
                  # one after another again
+                 ("hoja de Muse", lambda c: muse.update(c)),  # after our own reading of the same posts (owner, 2027-01-02)
                  ("red", lambda c: (orgs.sync(c), orgs.classify(c), orgs.find_sites(c), orgs.place_by_site(c), address.update(c))),
                  ("estilos", lambda c: (names.fill(c), styles.fill(c))),  # the shows that came without one (owner, 2026-12-16)
                  ("duplicados", lambda c: dupes.judge(c)),  # before publishing (owner, 2026-12-15)

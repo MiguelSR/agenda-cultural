@@ -86,6 +86,8 @@ jobs:
           FOLLOW_URL: ${{ vars.FOLLOW_URL }}
         run: python -m agenda tokens || echo "comprobación de tokens fallida"
       - name: Daily run, first part
+        env:
+          MUSE_SHEET: ${{ secrets.MUSE_SHEET }}  # the published address of the owner's sheet (muse.py)
         run: |
           LOG="logs/daily-$(date +%F).log"
           echo "== inicio $(date '+%F %T')" >> "$LOG"   # live.py starts reading here
