@@ -521,3 +521,17 @@ def test_an_organisation_without_province_takes_its_legal_notices(con, monkeypat
     review.fix(con, "org:803", "province", "Granada", "deducida: todas sus noches son allí")
     orgs.mark_guessed(con)
     assert {r[0]: r[1] for r in con.execute("SELECT id, place_guessed FROM orgs WHERE id>800")} == {801: 0, 802: 0, 803: 1}
+
+
+def test_our_own_account_is_nobodys_path(con, tmp_path, monkeypatch):
+    """owner, 2027-01-01: "no entiendo cómo llego a la plaza del sexi": Simón del Desierto mentioned us, and accounts given
+    by hand are stored as discovered from ours"""
+    from agenda import config, network
+    monkeypatch.setattr(network, "SITE", tmp_path)
+    for u, kind, src, up in (("semillax", "venue", "seed", None), (config.OWN_INSTAGRAM, "media", "mention", "semillax"),
+                             ("plazax", "venue", "mention", config.OWN_INSTAGRAM)):
+        con.execute("INSERT OR REPLACE INTO accounts(username, full_name, status, source, kind, country, province, fit, classified_at,"
+                    " last_fetched, discovered_from) VALUES (?,?,'ok',?,?,'ES','Granada',3,1,1,?)", (u, u, src, kind, up))
+    orgs.sync(con, log=lambda *a: None)
+    n = next(n for n in network.build(con, log=lambda *a: None)["nodes"] if n["ig"] == "plazax")
+    assert n["hand"] == 1 and "par" not in n and "via" not in n

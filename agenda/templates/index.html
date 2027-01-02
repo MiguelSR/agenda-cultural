@@ -702,6 +702,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       ld: "descubrimiento", lm: "mención", le: "eventos compartidos", reset: "Ver todo",
       entered: "entró el", via_seed: "Semilla: punto de partida elegido a mano.", via_pick: "Semilla elegida por Claude: una de las salas con más conciertos de Granada, Málaga y Madrid.",
       via_ig: "Mencionada en Instagram por", via_web: "Nombrada como organizadora en la web de", via_list: "Con conciertos anunciados por",
+      via_hand: "Añadida a mano: salía en una publicación compartida por el autor de la web o la etiquetamos en nuestro Instagram.", lhand: "añadida a mano",
       via_none: "Llegó desde las agendas generales (conciertos.club, radar.squat.net, prensa musical).", path: "Camino desde la semilla",
       day: "Día", total: "Total", netMissing: "No se pudo cargar la red.", through: "a través de", mentionedBy: "Mencionada por", mentions: "Menciona a",
       hostedBy: "Conciertos anunciados u organizados por", playsAt: "Anuncia u organiza conciertos en",
@@ -817,6 +818,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
       ld: "discovery", lm: "mention", le: "shared events", reset: "Show all",
       entered: "joined on", via_seed: "Seed: a hand-picked starting point.", via_pick: "Seed picked by Claude: one of the venues with the most shows in Granada, Málaga and Madrid.",
       via_ig: "Mentioned on Instagram by", via_web: "Named as organiser on the website of", via_list: "With shows announced by",
+      via_hand: "Added by hand: in a post shared by the site's author, or tagged by us on Instagram.", lhand: "added by hand",
       via_none: "Came from general listings (conciertos.club, radar.squat.net, music press).", path: "Path from the seed",
       day: "Day", total: "Total", netMissing: "The network could not be loaded.", through: "through", mentionedBy: "Mentioned by", mentions: "Mentions",
       hostedBy: "Shows announced or organised by", playsAt: "Announces or organises shows at",
@@ -1587,7 +1589,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     for (const n of N.nodes) by[n.di]?.push(n);
     const how = (n) => { const par = byId[n.par];
       if (isSeed(n.g)) return T["l" + n.g];
-      return par ? `${T["l" + n.g] || T.llist} ${par.n}` : T.lnone; };
+      return par ? `${T["l" + n.g] || T.llist} ${par.n}` : n.hand ? T.lhand : T.lnone; };
     const ex = N.explored ? `<p class="note">${esc(T.explored(new Date(N.explored).toLocaleString(LOC, { dateStyle: "medium", timeStyle: "short" })))}</p>` : "";
     $("netLog").innerHTML = ex + by.map((ns, i) => [ns, i]).reverse().filter(([ns]) => ns.length).map(([ns, i], k) => {
       ns.sort((a, b) => G.indexOf(a.g) - G.indexOf(b.g) || (a.p || "~").localeCompare(b.p || "~", "es") || a.n.localeCompare(b.n, "es"));
@@ -1714,7 +1716,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     return path.map((p, i) => {
       const name = `<button data-id="${esc(p.id)}">${esc(p.n)}</button>`;
       const k = [KIND[p.k] || p.k, p.p, `${T.entered} ${shortDay(p.t)}`].filter(Boolean).join(" · "), up = byId[p.par];
-      if (isSeed(p.g) || !up) return li(name, k, esc(isSeed(p.g) ? T["via_" + p.g] : T.via_none), p.g);
+      if (isSeed(p.g) || !up) return li(name, k, esc(isSeed(p.g) ? T["via_" + p.g] : p.hand ? T.via_hand : T.via_none), p.g);
       if (!p.via) return li(name, k, how(p.in.find((l) => l.s === p.par) || {}, up.n), p.g);
       const from = [up.n, ...p.via];
       return p.via.map((v, j) => li(p.st[j].ig ? `${esc(v)} ${igLink(p.st[j].ig)}` : esc(v), "", how(p.st[j], from[j]))).join("") +
@@ -1726,7 +1728,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
     if (!id) { $("netInfo").innerHTML = ""; return; }
     const n = byId[id], par = byId[n.par];
     const through = n.via ? ` (${T.through} ${n.via.map(esc).join(", ")})` : "";
-    const via = isSeed(n.g) ? T["via_" + n.g] : par ? `${T["via_" + n.g] || T.via_list} <b>${esc(par.n)}</b>${through}.` : T.via_none;
+    const via = isSeed(n.g) ? T["via_" + n.g] : par ? `${T["via_" + n.g] || T.via_list} <b>${esc(par.n)}</b>${through}.` : n.hand ? T.via_hand : T.via_none;
     const path = pathTo(id), fromSeed = isSeed(path[0].g);
     const vis = (ls, key, r) => ls.filter((l) => visible(byId[l[key]]) && !l.v && (l.r || "m") === r);
     const ins = vis(n.in, "s", "m"), outs = vis(n.out, "t", "m");

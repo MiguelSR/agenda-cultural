@@ -84,6 +84,7 @@ STYLES: dict[str, str] = {
 }
 
 # GoatCounter's site code (owner, 2026-12-20: visits counted, no cookies, no personal data); "" counts nothing.
+OWN_INSTAGRAM = "agendaunderground_es"  # ours: accounts given by hand come "from" it (feed.store, enrich.add_tags)
 GOATCOUNTER = "agendaunderground"
 
 

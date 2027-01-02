@@ -302,6 +302,9 @@ Instagram handle a requirement for a promoter/venue to enter the network or the 
   Non Servium page, 'Ene 23 2027' and the tour's first stops Girona and Santurtzi in the text, gave no show; its
   JSON-LD had the date). The prompt also says a venue's own event page is a show there even when the text is a
   band's tour announcement. El Tren's 29 empty pages were read again (the rest were past shows).
+- **A page that gives the date after each name** (2027-01-02, two of the review's doubts, Josetxu Piperrak and Mujeres a day early): Jimmy Jazz Gasteiz's front page
+  ('/' and '/eu/') was read as if it were a show's page, and each of its shows took the date of the one before: 21 upcoming ones twice or on a wrong day, joined by hand.
+  A site's front page is never a show's now (`venues.HOME`), and the pages' prompt says to see first in which order name and date come, as the listings' did.
 - **Lists of other events on an event page** (owner, 2026-12-10, after M.I.N.D.S.'s poster on Pyramid Collective):
   Planta Baja's "productos relacionados", Escenario Santander's other dates of a cycle… Claude took those shows
   too and credited them to the wrong page (19 upcoming shows, sometimes its image). The prompt now says only the
@@ -1580,6 +1583,9 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   a search box over the map (name, account or province, accents ignored), and "Ver paso a paso" under the selected one: every step from the seed with the post, bio or
   page where it was seen and its date, the bands in between too (`st` in network.js, beside `via`). Folded by default ("no quiero meter ruido eh?"). It works
   backwards too: each step's first mention was already in `posts`; ~20 of 175 paths through a band lack some link.
+- **Our own account is nobody's path** (owner, 2027-01-01, on La Plaza del Sexi: "no entiendo cómo llego a la plaza del sexi en el último paso"): what
+  the owner gives (a feed file, a shared post, accounts tagged on a draft) is stored as discovered from @agendaunderground_es (`config.OWN_INSTAGRAM`), and since
+  Simón del Desierto had mentioned us, the map said "mentioned by" us. Those ~50 organisations now say "Añadida a mano" and have no path (`hand` in network.js).
 - **Nodes stay inside their province** (owner, 2026-12-05: crowded ones spilled into neighbours; owner
   chose packing over clustering, which would have hidden the growth animation): the spiral keeps only
   points inside the province's polygon (`geo.load()["_rings"]`) at a margin from its border; if they

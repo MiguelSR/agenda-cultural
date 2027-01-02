@@ -85,6 +85,9 @@ Today is {today}. For each page (identified by url) extract:
    when its text is the band's tour announcement naming other cities (El Tren's Non Servium page).
    A night that starts after midnight has the date it is announced for: "5 de enero, 00:00 (madrugada
    del miércoles 6)" is date 5 January, time 00:00.
+   On a page that lists several shows, see first in which order it gives name, support acts and date: when the
+   date comes after each name ("Kop + Rat-zinger Viernes 8 Enero EZEZEZ + Sal Del Coche Sábado 9 Enero"), Kop is on
+   the 8th and EZEZEZ on the 9th; never give a show the date of the one before it.
    Only the show(s) the page itself is about: not the lists of other events many pages show around
    it ("productos relacionados", "próximos eventos", the other dates of a cycle).
 """ + RULES + """
@@ -333,6 +336,10 @@ def load(con) -> None:
     con.commit()
 
 
+# A site's front page, in any of its languages, is never the page of one show (2027-01-02: Jimmy Jazz Gasteiz's '/' and '/eu/')
+HOME = re.compile(r"^https?://[^/]+/?(?:(?:es|eu|ca|gl|en|va|fr|pt)/?)?(?:#.*)?$", re.I)
+
+
 def _event_links(v, today: str, log) -> list[str]:
     """Event page URLs from the venue's agenda page; learns the agenda URL from the home page once.
     A home page that shows a few featured shows still leads to the agenda (owner, 2026-12-06:
@@ -353,7 +360,7 @@ def _event_links(v, today: str, log) -> list[str]:
                                           links=json.dumps(ls, ensure_ascii=False)), LINKS_SCHEMA)
         known = {x["url"] for x in ls}
         v.setdefault("listing", {}).update({x["url"]: x["text"] for x in ls})
-        evs = [u for u in res["event_urls"] if u in known and u not in found]
+        evs = [u for u in res["event_urls"] if u in known and u not in found and not HOME.search(u)]
         found += evs
         nxt = res["agenda_url"] if res["agenda_url"] in known and res["agenda_url"] != final else ""
         if not nxt or v["agenda_url"]:

@@ -322,3 +322,17 @@ def test_more_claude_calls_only_while_the_queue_of_websites_lasts(con, monkeypat
     budget.FILE.unlink()
     budget.LIMITS["claude"] = 800
     assert budget.for_the_queue(con, "2026-12-25") == 800
+
+
+def test_a_sites_front_page_is_not_a_show(monkeypatch):
+    # 2027-01-02: Jimmy Jazz Gasteiz's '/' and '/eu/' were read as event pages, each show with the date of the one before
+    for u in ("https://jj.test/", "https://jj.test", "https://jj.test/eu/", "https://jj.test/es"):
+        assert venues.HOME.search(u), u
+    for u in ("https://jj.test/kop/", "https://jj.test/es/kop", "https://jj.test/?evento=7", "https://jj.test/agenda/"):
+        assert not venues.HOME.search(u), u
+    monkeypatch.setattr(venues, "fetch", lambda u: ('<a href="/">Inicio</a><a href="/eu/">Euskara</a><a href="/kop/">Kop</a>', u))
+    monkeypatch.setattr(venues.llm, "ask", lambda *a, **k: {"event_urls": ["https://jj.test/", "https://jj.test/eu/", "https://jj.test/kop/"],
+                                                            "agenda_url": "", "events_on_page": False})
+    v = {"name": "JJ", "kind": "venue", "province": "Álava", "site": "https://jj.test/", "agenda_url": "https://jj.test/agenda/"}
+    assert venues._event_links(v, "2027-01-02", print) == ["https://jj.test/kop/"]
+    assert "never give a show the date of the one before it" in venues.PAGES_PROMPT

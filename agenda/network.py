@@ -20,7 +20,7 @@ import math
 import time
 
 from . import geo
-from .config import SITE
+from .config import OWN_INSTAGRAM, SITE
 from .orgs import ORG_KINDS, account_name, ensure_schema
 
 SPACING = 8.5                                   # map units between nodes in a province's spiral
@@ -163,6 +163,11 @@ def build(con, log=print) -> dict:
             continue
         p = None
         igs = [acc[nid[2:]]] if nid.startswith("a:") else by_org_acc.get(int(nid[1:]), [])
+        # ours isn't an organisation that mentions others: what comes "from" it was given by hand, and has no path (owner,
+        # 2027-01-01: La Plaza del Sexi "mentioned" by us, and we by Simón del Desierto)
+        if any(a["discovered_from"] == OWN_INSTAGRAM for a in igs):
+            node["hand"] = 1
+            continue
         for a in igs:
             if a["discovered_from"] in acc and a["discovered_from"] != a["username"]:
                 p = acc_node(a["discovered_from"])
