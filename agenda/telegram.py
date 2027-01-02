@@ -630,7 +630,7 @@ def _note(text: str, item: dict | None = None) -> None:
     with QUEUE.open("a") as f:
         f.write(json.dumps({"id": (item or {}).get("id"), "date": (item or {}).get("date"), "note": text.strip(),
                             "message": (item or {}).get("text", ""), "image": (item or {}).get("image"),
-                            "queued": time.time()}, ensure_ascii=False) + "\n")
+                            "image_id": (item or {}).get("image_id"), "queued": time.time()}, ensure_ascii=False) + "\n")
 
 
 def _queued() -> tuple[list[dict], dict[str, set], set]:
@@ -654,7 +654,13 @@ def _queued() -> tuple[list[dict], dict[str, set], set]:
 def pending() -> list[dict]:
     """Notes waiting for Claude (`python -m agenda telegram pending` prints them as JSON)."""
     notes, _, answered = _queued()
-    return [n for n in notes if (n.get("id") or 0) not in answered]
+    left = [n for n in notes if (n.get("id") or 0) not in answered]
+    for n in left:  # a photo read on GitHub stayed there, its path of no use here (2027-01-02)
+        fid = n.pop("image_id", None)
+        if fid and not (n.get("image") and Path(n["image"]).exists()):
+            here = IMG / f"tg_{n.get('id')}.jpg"
+            n["image"] = str(here) if here.exists() else _download_photo(_conf(), fid, str(n.get("id")))
+    return left
 
 
 def answer(msg_id: int | None, text: str) -> None:
@@ -820,8 +826,12 @@ def process(con, log=print) -> int:
         ev = events._clean(raw)
         if ev and raw.get("post") in sources:
             img = next((it.get("image") for it in items if str(it["id"]) == raw["post"]), None)
-            key, new = upsert_event(con, {**ev, "image_url": _poster(con, img, raw["post"])}, sources[raw["post"]]) \
-                or (None, True)
+            poster = _poster(con, img, raw["post"])
+            key, new = upsert_event(con, {**ev, "image_url": poster}, sources[raw["post"]]) or (None, True)
+            if key and poster and sum(e.get("post") == raw["post"] for e in res["events"]) == 1:
+                # the owner's poster of that one show is the one it keeps, not the "save the date" it had
+                con.execute("UPDATE events SET image_url=? WHERE key=?", (poster, key))
+                con.execute("INSERT OR REPLACE INTO hand_posters (key, image_url, at) VALUES (?,?,?)", (key, poster, time.time()))
             say(raw["post"], _told(ev, key, new))
     fill_places(con)  # a poster naming only the room: its town is in our other shows there
     for a in res["accounts"]:

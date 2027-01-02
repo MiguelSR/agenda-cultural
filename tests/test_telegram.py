@@ -417,3 +417,38 @@ def test_the_owner_isnt_woken_up(tg, monkeypatch):
         monkeypatch.setattr(telegram, "_asleep", lambda: asleep)
         telegram.send({"token": "T", "chat": 1}, "Publicado")
     assert got == [True, None]
+
+
+def test_a_photo_read_on_github_reaches_claude_and_stays_as_the_shows_poster(tg, con, monkeypatch, tmp_path):
+    # 2027-01-02: XVI Metalmeria Fest's poster, three logos unread, was left on GitHub's runner for the session that had to
+    # read it, and the show kept the "save the date" picture it had
+    from PIL import Image
+    from agenda import posters
+    monkeypatch.setattr(telegram, "IMG", tmp_path / "img")
+    monkeypatch.setattr(posters, "POSTERS", tmp_path / "posters")
+    downloads = []
+
+    def photo(c, fid, name):
+        downloads.append(fid)
+        f = tmp_path / "img" / f"tg_{name}.jpg"
+        f.parent.mkdir(exist_ok=True)
+        Image.new("RGB", (60, 90), "red").save(f)
+        return str(f)
+    monkeypatch.setattr(telegram, "_download_photo", photo)
+    ev = {"title": "XVI Metalmeria Fest", "artists": [], "date": "2099-04-03", "time": "", "venue": "Berlin Social Club",
+          "city": "Almería", "province": "Almería", "genres": ["metal"], "subgenres": [], "price": "", "fit": 3, "description": ""}
+    db.upsert_event(con, {**events._clean(ev), "image_url": "https://cdn.example/fecha.jpg"},
+                    {"type": "ig", "url": "https://www.instagram.com/p/x/", "account": "metalmeria"})
+    u = msg(9, "")
+    u["message"]["photo"] = [{"file_id": "small"}, {"file_id": "FID"}]
+    tg["updates"].append(u)
+    monkeypatch.setattr(llm, "ask", lambda *a, **k: {
+        "events": [{**ev, "post": "9", "title": "XVI Metalmeria Fest: Living Death", "artists": ["Living Death"]}],
+        "accounts": [], "sites": [], "places": [], "notes": [{"post": "9", "text": "tres logos sin leer"}], "not_understood": []})
+    telegram.process(con, log=lambda *a: None)
+    [row] = con.execute("SELECT key, image_url FROM events").fetchall()
+    assert row["image_url"] == "https://agendaunderground.es/aviso/9"
+    assert tuple(con.execute("SELECT key, image_url FROM hand_posters").fetchone()) == (row["key"], row["image_url"])
+    (tmp_path / "img" / "tg_9.jpg").unlink()  # the Mac, not the machine that read it
+    [n] = telegram.pending()
+    assert downloads[-1] == "FID" and n["image"] == str(tmp_path / "img" / "tg_9.jpg") and "image_id" not in n

@@ -871,6 +871,9 @@ poster on this disk without its row (lost with a later ./pull.sh) was never uplo
 **A poster given by hand stays** (owner, 2026-12-30: completing a show with a link is their way to give it a poster, published on Instagram or not; "sí, que
 no cambie"): `hand_posters` keeps the one `enrich.apply` brought, and `db.fix_images`, which picks among a show's Instagram posts, puts it back; it follows the show when two are joined.
 
+A photo sent to the bot too (2027-01-02, XVI Metalmeria Fest: it kept the "save the date" and the photo was lost): when it gives one show, it is that show's
+poster (`telegram.process`). And a photo read on GitHub stayed on its runner: the note for the Claude session now carries Telegram's file id, and `telegram pending` downloads it here.
+
 **Posts scheduled without the owner's words** (owner, 2026-12-30: schedules some and writes the text later): their cards in the list have a yellow frame and "Falta tu texto"
 (`insta_ui.no_words`, read in the caption itself); a list of them at the top was "ese cartel feo", removed. Only a notice: at its hour the post goes out with the facts alone.
 
