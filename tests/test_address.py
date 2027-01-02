@@ -15,7 +15,8 @@ TODAY = "2027-01-02"
     ("Montero Calvo, 2, Valladolid", []), ("📍 Montero Calvo, 2, Valladolid", ["Montero Calvo, 2"]),
     ("📍Ferrerias kalea 27 - Arrasate", ["Ferrerias kalea, 27"]), ("Avda. Almanzora s/n, 18690 Almuñécar", ["Avda. Almanzora, s/n"]),
     ("C/Pedro Antonio de Alarcón nº 61", ["C/ Pedro Antonio de Alarcón, 61"]), ("📍Plaza Mariana Pineda, 18009.", []),
-    ("Camiseta Razzmatazz, 27 €", []), ("calle 20:00", []), ("C/ Dos de Mayo, 6", ["C/ Dos de Mayo, 6"]), ("RÚA DOS LOUREIROS 16", ["Rúa dos Loureiros, 16"]), ("En la plaza a las 21:30h", []), ("Gran Vía de la Plaça de l'U d'Octubre de 2017", []),
+    ("Camiseta Razzmatazz, 27 €", []), ("calle 20:00", []), ("C/ Aguilón 9-28005 Madrid", ["C/ Aguilón, 9"]), ("Avda. de los Guindos 19-952 24 00 00", ["Avda. de los Guindos, 19"]),
+    ("C/ Mayor 10-12", ["C/ Mayor, 10-12"]), ("Calle Costanilla de los Ángeles, 20", ["Costanilla de los Ángeles, 20"]), ("C/ Dos de Mayo, 6", ["C/ Dos de Mayo, 6"]), ("RÚA DOS LOUREIROS 16", ["Rúa dos Loureiros, 16"]), ("En la plaza a las 21:30h", []), ("Gran Vía de la Plaça de l'U d'Octubre de 2017", []),
     ("El blues de Chicago en los años 50", []), ("Calle del concierto 5 de enero", []),
 ])
 def test_a_street_and_its_number(text, found):

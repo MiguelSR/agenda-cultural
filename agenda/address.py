@@ -11,6 +11,7 @@ import http.client
 import json
 import re
 import time
+import urllib.error
 from collections import Counter
 from urllib.parse import urlsplit
 
@@ -40,6 +41,10 @@ def _tidy(way: str, name: str, num: str) -> str | None:
     way = re.sub(r"\s", "", way.lower()) if "/" in way else way.lower()
     way = SAY.get(way) or SAY.get(way.rstrip(".")) or way.capitalize()
     name = re.sub(r"\s+", " ", name).strip(" .-–'\"")
+    if (two := re.fullmatch(r"(\d+)\s?-\s?(\d+)", num)) and not 0 < int(two[2]) - int(two[1]) <= 20:  # '9-28005', '19-952 24…': a postal code, a telephone
+        num = two[1]
+    if way == "C/" and re.match(r"(?:costanilla|cuesta|plaza|paseo|avenida)\b|.* kalea$", name, re.I):  # 'Calle Costanilla de los Ángeles'
+        way = ""
     name = re.sub(r" n$", "", name, flags=re.I)  # 'Juan de Austria N 33'
     words = name.split()
     if (not re.search(r"[^\W\d_]{3}", name) or len(words) > 7 or re.search(r"\w{4}\. \w|[^\w\s.,'’´`ºª·&-]", name)
@@ -48,7 +53,7 @@ def _tidy(way: str, name: str, num: str) -> str | None:
     words = [w if w.lower() in SMALL else w.capitalize() if name.isupper() else w[:1].upper() + w[1:] for w in words]
     words = [w.lower() if w.lower() in SMALL or w.lower() == "dos" and way == "Rúa" else w for w in words]  # not 'C/ Dos de Mayo'
     name = " ".join(words)
-    return f"{way} {name}, {re.sub(r'\s', '', num).lower()}"
+    return f"{way} {name}".strip() + f", {re.sub(r'\s', '', num).lower()}"
 
 
 def find(text: str | None, pin: bool = True) -> list[str]:
@@ -99,8 +104,10 @@ def read_site(url: str, name: str) -> tuple[str, str] | None:
     for path in PAGES:
         try:
             got = fetch(f"{p.scheme}://{p.netloc}{path}")
-        except (OSError, ValueError, http.client.HTTPException):
-            continue
+        except (OSError, ValueError, http.client.HTTPException) as err:
+            if isinstance(err, urllib.error.HTTPError):  # that page isn't there
+                continue
+            return None  # no answer: not a minute more for each page
         if not got:
             continue
         body = got[0]
@@ -171,6 +178,6 @@ def update(con, limit: int = 40, log=print) -> int:
         if have.get(i) != (a, src):
             con.execute("INSERT OR REPLACE INTO addresses VALUES (?,?,?,?)", (i, a, src, time.time()))
     con.commit()
-    total = con.execute("SELECT COUNT(*) FROM addresses").fetchone()[0]
+    total = con.execute("SELECT COUNT(*) FROM addresses WHERE address!=''").fetchone()[0]
     log(f"  direcciones: {total} de {len(venues)} salas ({len(todo)} webs preguntadas)")
     return total
