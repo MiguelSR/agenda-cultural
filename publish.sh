@@ -78,7 +78,9 @@ OUT=$(gh workflow run daily.yml -R $R 2>&1); echo "$OUT"
 echo "publicado $(date '+%F %T')"
 # Tell the owner on Telegram when GitHub's deploy has ended (owner, 2026-12-12), whatever its outcome.
 sleep 5
-RUN=$(gh run list -R $R -w daily.yml -e workflow_dispatch -L 1 --json databaseId -q '.[0].databaseId')
+# the run GitHub says it started; its list can lag and give the one before, already deployed (2027-01-02)
+RUN=$(grep -oE 'actions/runs/[0-9]+' <<<"$OUT" | grep -oE '[0-9]+$' | tail -1 || true)
+[[ -n "$RUN" ]] || RUN=$(gh run list -R $R -w daily.yml -e workflow_dispatch -L 1 --json databaseId -q '.[0].databaseId')
 if [[ -n "$RUN" ]]; then
   # the site is live when the job `deploy` ends; what follows (IndexNow) isn't waited for (owner, 2026-12-24)
   OK=()
