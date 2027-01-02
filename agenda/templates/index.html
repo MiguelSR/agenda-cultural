@@ -1465,7 +1465,7 @@ details.nettable th:first-child, details.nettable td:first-child { text-align: l
      <div class="meta">${esc(meta)}</div>${links ? `<div class="meta links">${links}</div>` : ""}
      <div class="note">${esc((LANG === "en" && x.ne) || x.no || "")}</div>${seen}${list}</div>`;
   }
-  // Drawn in chunks as the reader scrolls, like the agenda (owner, 2027-01-02: each letter typed drew up to 1,800
+  // Drawn in chunks as the reader scrolls, like the agenda (owner, 2027-01-02: each letter typed drew up to 2,445
   // entries, 27,000 elements). `keep`: more data has arrived, what was drawn stays on the page.
   let dirRows = [], dirCount = new Map(), dirNext = 0;
   function renderDir(keep) {

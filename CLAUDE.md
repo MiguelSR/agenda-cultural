@@ -1623,7 +1623,7 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   cards and 1,400 full-size (640px) Instagram posters at once. Now days are added in chunks of ~60
   events as the reader scrolls (IntersectionObserver), the search text is normalised once per event,
   and fit-0 events are not written to data.js at all (−28%).
-  **The directory too** (owner, 2027-01-02: "en la búsqueda del directorio empieza a haber algunos problemas de performance"): it had grown from ~800 to ~1,800 entries and each
+  **The directory too** (owner, 2027-01-02: "en la búsqueda del directorio empieza a haber algunos problemas de performance"): it had grown from ~800 to 2,445 entries and each
   letter typed drew all that matched (27,000 elements; 0.44 s blocked on a slow phone). Now 60 at a time as the reader scrolls (`moreDir`), each entry's search text made plain once, and opening one draws only that one.
 - No "Solo escena" / "Incluir comercial" checkboxes (owner, 2026-11-30: useless and redundant with the
   style filter). Fit 0 (mainstream, tributes, party nights) is never shown; colours still mark fit.
