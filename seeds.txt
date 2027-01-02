@@ -105,3 +105,4 @@ humointl                # Humo Internacional, Oviedo (ex Discos Humeantes): labe
 personal.no.autorizado  # personal no autorizado, Huelva: collective of emerging artists; fanzines, film club, performance, some sound nights (owner, 2026-12-30)
 oarsomusika            # Oarsomusika, Errenteria (Gipuzkoa): association that puts on rock and punk shows at Niessen and Lekuona Fabrika; Oarsoinua, Oarsokore (owner, 2027-01-01)
 compostelasoulclub      # Compostela Soul Club, Santiago: soul nights with a live band at Sala Fantástica (owner, 2027-01-02)
+entresuelogrx           # Pub Entresuelo, Granada (Plaza San Agustín 2): since 1989; soul jam, hip hop jam, sound systems, benefit nights (owner, 2027-01-02)
