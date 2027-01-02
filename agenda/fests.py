@@ -81,6 +81,7 @@ class Fests:
                 H._decide(path, f"fest:{prov}", 1, 1, 1)
             for r in rows:
                 self.of[r["key"]] = f
+            f["open"] = self._undivided(f)
 
     @staticmethod
     def _says(r) -> bool:
@@ -149,9 +150,24 @@ class Fests:
         h = _head(f["name"])
         return [a for a in json.loads(r["artists"] or "[]") if (k := _key(a)) and not (k in h and len(k) >= 8 or h in k)]
 
-    def _bands(self, f: dict) -> list[str]:
+    def _undivided(self, f: dict) -> set[str]:
+        """The days whose bill is the festival's, not theirs: sources give it whole, a few names more or less, to each day
+        (owner, 2027-01-02: every band on every day of Drums of War, whose warm-up did have its own). Half of the shorter
+        bill in another day's is enough; a band that plays twice isn't."""
+        bills = {r["key"]: {_key(a) for a in self._bill(f, r)} for r in f["rows"]}
+        alike = lambda a, b: min(len(a), len(b)) > 1 and 2 * len(a & b) >= min(len(a), len(b))
+        day = {r["key"]: r["date"] for r in f["rows"]}
+        return {k for k, b in bills.items() if any(day[k] != day[o] and alike(b, c) for o, c in bills.items())}
+
+    def note(self, r) -> str:
+        """On the page of a day whose bill is the whole festival's."""
+        f = self.of.get(r["key"])
+        return ('<p class="meta">Es el cartel de varios días: todavía no sabemos cuál toca cada grupo.</p>'
+                if f and r["key"] in f["open"] else "")
+
+    def _bands(self, f: dict, rows=None) -> list[str]:
         out: dict[str, str] = {}
-        for r in f["rows"]:
+        for r in f["rows"] if rows is None else rows:
             for a in self._bill(f, r):
                 out.setdefault(_key(a), a)
         return list(out.values())
@@ -164,15 +180,16 @@ class Fests:
         return f'<p class="tix"><a href="{e(tix[0])}" rel="noopener nofollow" target="_blank">{what} ↗</a></p>' if len(tix) == 1 else ""
 
     def block(self, f: dict) -> str:
-        """Its days with who plays each one, or the whole bill once when we don't know which day each band plays."""
-        from .pages import DAY_END, day_head, day_short, e, page_id, with_night
+        """Its days with who plays each one; the bill of the days it isn't divided among, once."""
+        from .pages import _and, DAY_END, day_head, e, page_id, with_night
         H = self.H
         link = lambda a: f'<a href="{e(u)}">{e(a)}</a>' if (u := H.artist_url(a)) else e(a)
-        bills = [{_key(a) for a in self._bill(f, r)} for r in f["rows"]]
-        whole = len(bills) > 1 and bool(bills[0]) and all(b == bills[0] for b in bills)
+        shared = [r for r in f["rows"] if r["key"] in f["open"]]
         out = ""
-        if whole:
-            out += (f'<h2>Cartel</h2><p class="artists">{", ".join(link(a) for a in self._bands(f))}</p>'
+        if shared:
+            days = list(dict.fromkeys(str(int(r["date"][8:])) for r in shared))
+            of = f" de los días {_and(days)}" if len(shared) < len(f["rows"]) else ""
+            out += (f'<h2>Cartel{of}</h2><p class="artists">{", ".join(link(a) for a in self._bands(f, shared))}</p>'
                     '<p class="lead">Todavía no sabemos qué día toca cada grupo.</p>')
         out += "<h2>Día a día</h2>"
         cur = None
@@ -181,7 +198,7 @@ class Fests:
                 out += (DAY_END if cur else "") + day_head(r["date"])
                 cur = r["date"]
             bands = self._bill(f, r)
-            text = (f"Ficha del {day_short(r['date'])}" if whole or not bands else " + ".join(bands))
+            text = "Grupos por confirmar" if r["key"] in f["open"] or not bands else " + ".join(bands)
             sub = " · ".join(x for x in (with_night(r, r["venue"] or ""), r["price"] or "") if x)
             out += (f'<li><span class="t">{e(r["time"] or "")}</span><span><a href="/e/{e(page_id(r["key"]))}">{e(text)}</a>'
                     f'<span class="m">{e(sub)}</span></span></li>')

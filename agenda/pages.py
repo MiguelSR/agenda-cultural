@@ -469,7 +469,7 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <p class="meta">{f'<a href="{e(venue_url)}">{e(r["venue"])}</a>, ' + e(place(r)[len(r["venue"]):].lstrip(", ")) if venue_url and r["venue"] and place(r).startswith(r["venue"]) else e(place(r))}{f" · {e(r['price'])}" if r["price"] else ""}</p>
 {f'<div class="tags">{"".join(f"<a class=tag href={chr(34)}{e(u)}{chr(34)}>{e(t)}</a>" if u else f"<span class=tag>{e(t)}</span>" for t, u in tags)}</div>' if tags else ""}
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
-{more_dates}
+{H.fests.note(r) if H and H.fests else ""}{more_dates}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
 {"" if past or not tix else f'<p class="tix"><a href="{e(tix)}" rel="noopener nofollow" target="_blank">{"Reservar entrada gratis" if is_free(r["price"]) else "Pase QR gratuito" if is_pass(tix) else "Comprar entradas"} ↗</a> <span>en {e((urlparse(tix).hostname or "").removeprefix("www."))}</span></p>'}
 {"" if past else f'<details class="cal"><summary>añadir al calendario</summary><p><a href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a><a href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p></details>'}

@@ -36,7 +36,7 @@ def test_its_days_are_one_page_and_each_leads_to_it(built):
     assert "<title>Viña Rock 2027: fechas y cartel" in html and "noindex" not in html
     assert ("Viña Rock 2027 se celebra del 29 de abril al 1 de mayo de 2027 en Recinto Ferial, Villarrobledo (Albacete). "
             "Tocan Porretas, Sôber y Narco. Precio: 90 €.") in html
-    assert html.count('<section class="d">') == 3 and ">Porretas + Sôber</a>" in html and "Ficha del sábado 1 de mayo" in html
+    assert html.count('<section class="d">') == 3 and ">Porretas + Sôber</a>" in html and "Grupos por confirmar" in html
     assert "festival/vina-rock/" in H.sitemap_paths() and "festival/vina-rock/" in H.fests.llms()
     ld = json.loads(html.split('ld+json">')[1].split("</script>")[0])
     assert (ld["@type"], ld["startDate"], ld["endDate"], len(ld["subEvent"])) == ("Festival", "2027-04-29", "2027-05-01", 3)
@@ -46,7 +46,7 @@ def test_its_days_are_one_page_and_each_leads_to_it(built):
 
 def test_one_bill_for_every_day_is_told_once(built):
     html = built([show(d, "Pepinorock 2027: A Uno + B Dos", ["A Uno", "B Dos"]) for d in ("2027-04-29", "2027-04-30")])[1]("festival/pepinorock")
-    assert "Todavía no sabemos qué día toca cada grupo" in html and html.count(">A Uno</a>") == 1 and html.count("Ficha del") == 2
+    assert "Todavía no sabemos qué día toca cada grupo" in html and html.count(">A Uno</a>") == 1 and html.count("Grupos por confirmar") == 2
 
 
 def test_a_festival_of_the_directory_has_it_in_its_own_page(con, built):
@@ -91,3 +91,16 @@ def test_its_name_without_year_nor_edition(title, name):
 def test_a_line_up_corrected_as_json_is_a_list():
     from agenda import review
     assert review._list('["Dismember", "Nile"]') == review._list("Dismember|Nile") == ["Dismember", "Nile"]
+
+
+def test_a_bill_repeated_on_some_days_is_told_once_and_the_others_keep_theirs(built):
+    # owner, 2027-01-02: every band on every day of Drums of War; only its warm-up had a bill of its own
+    all_ = ["A Uno", "B Dos", "C Tres", "D Cuatro"]
+    rows = [show("2027-08-25", "Drums of War 2027: Death SS + Atheist", ["Death SS", "Atheist"]), show("2027-08-26", "Drums of War 2027", all_),
+            show("2027-08-27", "Drums of War 2027", all_[:3]), show("2027-08-28", "Drums of War 2027", ["E Cinco", "A Uno", "F Seis"])]
+    H, page = built(rows)
+    html = page("festival/drums-of-war")
+    assert "<h2>Cartel de los días 26 y 27</h2>" in html and html.count(">B Dos</a>") == 1
+    assert ">Death SS + Atheist</a>" in html and ">E Cinco + A Uno + F Seis</a>" in html and html.count("Grupos por confirmar") == 2
+    assert "todavía no sabemos cuál toca" in pages._show_page(rows[1], [], TODAY, H)
+    assert "todavía no sabemos cuál toca" not in pages._show_page(rows[0], [], TODAY, H)

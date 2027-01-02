@@ -1723,7 +1723,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
 - **One page for a festival of several days** (`fests.py`; owner, 2027-01-02, from Google's figures: people search 'Festivalino', 'Drums of War 2027', 'Pintor Rock' and each day had its own page): its dates,
   place, bill, tickets and days. In its entry when it is in the directory (two pages of one festival would compete), else `/festival/<name>/`, without the year: next year's edition finds it known, and once
   passed it leads to its province. The days keep their pages, which lead to it. What is a festival: one name on consecutive days (up to 5), two places at most, and 'fest', a festival of the network, or
-  the year or edition in the name. Not tours, yearly concerts nor 'Festival de Jazz de…', which last for months. First build: 94. A line-up corrected with `review --set … artists` as a JSON list had become one
+  the year or edition in the name. A bill that
+  sources give whole to several days (17 festivals) is told once, "todavía no sabemos qué día toca cada grupo" (`_undivided`; owner, same day, on Drums of War). Not tours, yearly concerts nor 'Festival de Jazz de…', which last for months. First build: 94. A line-up corrected with `review --set … artists` as a JSON list had become one
   band (Drums of War): `review._list` takes both forms.
 - **Salas by style, inside the style pages** (owner, 2026-12-29: "¿tiene sentido tener cosas tipo /madrid/salas/punk?" → "me parece bien"): `/madrid/punk/` has
   "Salas de punk en Madrid" (`hubs._style_places`: the places (up to 20) with 2+ of its shows, recent and coming, when 3+ places have them), a button to it and "Conciertos y salas de…"
