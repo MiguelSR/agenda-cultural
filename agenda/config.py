@@ -93,6 +93,11 @@ def count_tag() -> str:
             if GOATCOUNTER else "")
 
 
+def exits_tag() -> str:
+    """Generated pages only: how those who come from a search leave them (site/salidas.js; owner, 2027-01-02)."""
+    return '<script async src="/salidas.js"></script>' if GOATCOUNTER else ""
+
+
 # The public Telegram bot that sends followed searches (follow.py); "" hides "Seguir esta búsqueda en Telegram" until it exists.
 FOLLOW_BOT = "agendaunderground_subs_bot"
 

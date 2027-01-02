@@ -1753,6 +1753,9 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   **Sharing a show is counted twice** (owner, same day: "así podemos comparar las veces q ha sido compartido vs el rate success"): events
   `compartir-concierto` (the phone's sheet, only when something was shared) and `copiar-enlace-concierto`, each with the show's address after a slash (owner, next day: "¿no puedo saber cuál es?"), and the link given carries `?ref=compartido`, the
   source of the visits it brings. Which app it went to can't be known; og: tags can't tell either.
+  **How people leave the pages search engines bring them to** (owner, 2027-01-02: "mi feeling es q les damos demasiadas opciones"): `site/salidas.js`, on generated pages only, counts
+  for those who come from a search engine or an assistant (not `?ref=` links) `seo-<page>/0-llega`, `/1-pulsa-algo` and `/<where to>` (agenda, entradas, ciudad, cabecera…); filter "seo-" in
+  GoatCounter. Look at it around 30 January, with 300 arrivals or more per kind of page, and take away what nobody presses. Their source is "recuento-de-salidas", not Google again.
 - **Radar as inspiration** (owner, 2026-12-19): the about page's first part says the site is inspired by radar.squat.net, the agenda
   of social centres and self-managed spaces, for a wider audience and focused on music, with a link. No comparison of ethics
   (owner: "no quiero meterme en todo el berenjenal político").
