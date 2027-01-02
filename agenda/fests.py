@@ -183,11 +183,9 @@ class Fests:
         """Its days with who plays each one. When the bill isn't divided yet, all of it together and the days apart, without saying
         which days it is known for (owner, 2027-01-02: "«Artistas confirmados» queda mucho más orgánico… este formato es ladrillo
         total"): names in columns, not a paragraph of underlined ones."""
-        from .pages import DAYS, MONTHS, day_head, e, page_id, with_night
+        from .pages import DAYS, MONTHS, band_list, day_head, e, page_id, with_night
         H = self.H
-        def names(bands):
-            return '<ul class="bands">' + "".join(
-                f'<li><a href="{e(u)}">{e(a)}</a></li>' if (u := H.artist_url(a)) else f"<li>{e(a)}</li>" for a in bands) + "</ul>"
+        names = lambda bands: band_list(bands, H)
         page = lambda r: f'/e/{e(page_id(r["key"]))}'
         bands = self._bands(f)
         if f["open"] or not bands:

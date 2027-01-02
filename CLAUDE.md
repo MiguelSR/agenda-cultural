@@ -1734,6 +1734,8 @@ waking up, polled at :07 too and Telegram answered 409 to one of them: the faile
   band (Drums of War): `review._list` takes both forms.
   Then (owner, same day, on "Cartel de los días 26, 27 y 28": "no necesitamos ese nivel de granularidad… este formato es ladrillo total"): the whole bill together as "Artistas confirmados", in columns without
   underlines, one line saying the days aren't known yet, and a button per day.
+  And on any show's page with 5+ names (owner, same day, on a day of Drums of War: "es infernal"; ~500 upcoming ones): the heading is the event's name, or its first three "y más", and the bill goes in that
+  block under the card (`pages.heading`). The page's title, og: tags and schema.org keep the whole title.
 - **A venue's page answers who looks for it by its name** (`hubs._venue_page`, `address.py`; owner, 2027-01-02: "mejoremos las fichas de las salas", after Google's figures: El Estallido, Burgos, shown 105 times
   for one click). First its street and number with "Cómo llegar" (a plain link to Google Maps; nothing of it loads here), then "Esta semana" and "Más adelante"; the buttons to other pages go after its shows. The
   title says "próximos conciertos y dirección", the description names the next two shows and the address; so do its shows' pages and their schema.org (`streetAddress`). The address is read with code, never

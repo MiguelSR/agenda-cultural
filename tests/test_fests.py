@@ -104,3 +104,18 @@ def test_a_bill_not_divided_by_days_is_all_together(built):
     assert "Jueves 26 de agosto</a>" in html and "Día a día" not in html and "Cartel de los" not in html
     assert "falta saber cuál toca" in pages._show_page(rows[1], [], TODAY, H)
     assert "falta saber cuál toca" not in pages._show_page(rows[0], [], TODAY, H)
+
+
+def test_a_long_bill_isnt_in_the_shows_heading(con):
+    # owner, 2027-01-02, on a day of Drums of War: 23 bands in giant letters, "es infernal… moverlos a otro bloque"
+    bands = ["A Uno", "B Dos", "C Tres", "D Cuatro", "E Cinco"]
+    full = "Noche Ruido: " + " + ".join(bands)
+    html = pages._show_page(show("2027-08-26", full, bands), [], TODAY)
+    assert "<h1>Noche Ruido</h1>" in html and "<h2>Artistas</h2>" in html and "<li>E Cinco</li>" in html
+    assert f'og:title" content="{full}"' in html
+    html = pages._show_page(show("2027-08-26", " + ".join(bands), bands), [], TODAY)
+    assert "<h1>A Uno + B Dos + C Tres y más</h1>" in html and "<li>D Cuatro</li>" in html
+    html = pages._show_page(show("2027-08-26", "La bohème", bands), [], TODAY)
+    assert "<h1>La bohème</h1>" in html and "<li>A Uno</li>" in html
+    html = pages._show_page(show("2027-08-26", "Noche Ruido: A Uno + B Dos", bands[:2]), [], TODAY)
+    assert "<h1>Noche Ruido: A Uno + B Dos</h1>" in html and "<h2>Artistas" not in html

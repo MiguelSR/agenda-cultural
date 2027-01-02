@@ -399,11 +399,33 @@ POSTER_BUTTON = ('<button type="button" class="poster" aria-expanded="false" ari
                  "this.setAttribute('aria-label',b?'Reducir el cartel':'Ampliar el cartel')\">")
 
 
+LONG_BILL = 5
+
+
+def band_list(bands: list, H=None) -> str:
+    """A long bill in columns, each name to its page."""
+    return '<ul class="bands">' + "".join(
+        f'<li><a href="{e(u)}">{e(a)}</a></li>' if (u := H and H.artist_url(a)) else f"<li>{e(a)}</li>" for a in bands) + "</ul>"
+
+
+def heading(title: str, bands: list) -> str:
+    """The h1 of a show with a long bill (owner, 2027-01-02, on a day of Drums of War, 23 bands in giant letters: "es infernal"):
+    the event's name; without one, its first three, since the block below has them all. Search engines and links still get the whole title."""
+    named = [b for b in bands if slug(b) in slug(title)]
+    if len(named) < LONG_BILL:
+        return title
+    head, colon, tail = title.partition(": ")
+    if colon and not any(slug(b) in slug(head) for b in bands):
+        return head
+    return " + ".join(named[:3]) + " y más"
+
+
 def _show_page(r, others: list, today: str, H=None) -> str:
     pid = page_id(r["key"])
     title = title_of(r)
     artists = json.loads(r["artists"] or "[]")
-    if all(slug(a) in slug(title) for a in artists):  # the title already names them all
+    bill = artists if len(artists) >= LONG_BILL else []
+    if bill or all(slug(a) in slug(title) for a in artists):  # the title already names them all
         artists = []
     url = f"{SITE_URL}e/{pid}"
     img = poster(r["image_url"]) or ""
@@ -433,13 +455,14 @@ def _show_page(r, others: list, today: str, H=None) -> str:
     linked = [(a, H.artist_url(a)) for a in json.loads(r["artists"] or "[]")] if H else []
     linked = [(a, u) for a, u in linked if u]
     art_html = ", ".join(f'<a href="{e(u)}">{e(a)}</a>' if (u := dict(linked).get(a)) else e(a) for a in artists)
-    more_dates = ("" if artists or not linked else
+    more_dates = ("" if artists or bill or not linked else
                   '<p class="meta">Más fechas de ' + _and([f'<a href="{e(u)}">{e(a)}</a>' for a, u in linked]) + "</p>")
     upd = dt.datetime.fromtimestamp(r["updated_at"] or 0, MADRID)
     more = "".join(
         f'<li><span class="t">{e(o["time"] or "")}</span><span><a href="{e(page_id(o["key"]))}">{e(title_of(o))}</a>'
         f'<span class="m">{e(with_night(o, place(o)))}</span></span></li>' for o in others)
     street = H.address_of(r) if H and not past else None
+    note = H.fests.note(r) if H and H.fests else ""
     day = day_short(r["date"])
     fest = H.fests.button(r) if H and H.fests else ""  # the whole festival, when it is one of its days
     return f"""<!doctype html>
@@ -473,18 +496,19 @@ def _show_page(r, others: list, today: str, H=None) -> str:
 <main>
 <article class="card"><div>
 {'<p class="past">Este concierto ya pasó.</p>' if past else ""}
-<h1>{e(title)}</h1>
+<h1>{e(heading(title, bill))}</h1>
 {f'<p class="artists">{art_html}</p>' if artists else ""}
 <p class="meta when">{e(when(r)[0].upper() + when(r)[1:])}</p>
 <p class="meta">{f'<a href="{e(venue_url)}">{e(r["venue"])}</a>, ' + e(place(r)[len(r["venue"]):].lstrip(", ")) if venue_url and r["venue"] and place(r).startswith(r["venue"]) else e(place(r))}{f" · {e(r['price'])}" if r["price"] else ""}</p>
 {f'<p class="meta">{e(street)} · <a href="{e(directions(r["venue"] or "", street, r["city"] or ""))}" rel="noopener nofollow" target="_blank">Cómo llegar ↗</a></p>' if street else ""}
 {f'<div class="tags">{"".join(f"<a class=tag href={chr(34)}{e(u)}{chr(34)}>{e(t)}</a>" if u else f"<span class=tag>{e(t)}</span>" for t, u in tags)}</div>' if tags else ""}
 {f'<p class="desc">{e(r["description"])}</p>' if r["description"] else ""}
-{H.fests.note(r) if H and H.fests else ""}{more_dates}
+{note if not bill else ""}{more_dates}
 {f'<p class="src">Fuentes: {"".join(sources)}</p>' if sources else ""}
 {"" if past or not tix else f'<p class="tix"><a href="{e(tix)}" rel="noopener nofollow" target="_blank">{"Reservar entrada gratis" if is_free(r["price"]) else "Pase QR gratuito" if is_pass(tix) else "Comprar entradas"} ↗</a> <span>en {e((urlparse(tix).hostname or "").removeprefix("www."))}</span></p>'}
 {"" if past else f'<details class="cal"><summary>añadir al calendario</summary><p><a href="{e(calendar(r, title, url)[0])}" rel="nofollow noopener" target="_blank">Google Calendar</a><a href="{e(pid)}.ics" rel="nofollow" download>Apple, Outlook… (.ics)</a></p></details>'}
 </div>{f'{POSTER_BUTTON}<img src="{e(img)}" alt="Cartel" loading="lazy" onerror="this.parentNode.remove()"></button>' if img else ""}</article>
+{f'<h2>{"Artistas confirmados" if note else "Artistas"}</h2>{band_list(bill, H)}{note}' if bill else ""}
 <nav class="go" aria-label="Más conciertos">
 {fest}{f'<a class="btn{"" if fest else " main"}" href="{e(prov_url)}">Más conciertos el {e(day)} en {e(prov)}</a>' if prov_url else ""}
 <a class="btn{"" if prov_url else " main"}" href="{e(day_url)}">Todos los conciertos del {e(day)}</a>
